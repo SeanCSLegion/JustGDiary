@@ -101,6 +101,24 @@ class HomeViewModelTest {
         assertTrue("B 是空的一天，不能被 A 的内容覆盖", viewModel.state.value.dayBlocks!!.isEmpty())
     }
 
+    @Test
+    fun `a day without a diary resolves to an empty list instead of null`() = runBlocking {
+        val viewModel = HomeViewModel(container, now = { at(hour = 12) })
+
+        withTimeout(5_000) {
+            while (viewModel.state.value.dayBlocks == null) yield()
+        }
+        // 库是空的：首页选中的今天没有日记，必须给出“已确认空”的空列表。
+        assertTrue("没有日记的日期不能停在 null（界面会永远转圈）", viewModel.state.value.dayBlocks!!.isEmpty())
+
+        viewModel.select("2026-11-01")
+        withTimeout(5_000) {
+            while (viewModel.state.value.dayBlocks == null) yield()
+        }
+        assertEquals("2026-11-01", viewModel.state.value.selectedKey)
+        assertTrue("切到另一个空白天也必须是空列表", viewModel.state.value.dayBlocks!!.isEmpty())
+    }
+
     private fun block(id: Long): EditBlock = EditBlock(
         id = id,
         diaryId = 1,

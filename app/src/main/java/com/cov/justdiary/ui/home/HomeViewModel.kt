@@ -38,7 +38,7 @@ class HomeViewModel(
         val year: Int = 0,
         /** 有日记的日期（`diary_flag`），范围是这个月所在年 ±1 年。 */
         val flags: Set<String> = emptySet(),
-        /** 选中日的片段；`null` 表示这一天还没有日记。 */
+        /** 选中日的片段；`null` = 正在读取，空列表 = 确认这一天没有日记。 */
         val dayBlocks: List<EditBlock>? = null,
         val weekStart: String = "monday",
         /** `auto_time`：当日面板是否显示片段的开始时间（设置变化后要跟着刷新）。 */
@@ -172,8 +172,10 @@ class HomeViewModel(
             .onFailure { Log.db.w("读取 $key 失败：${it.message}") }
             .getOrNull()
         if (generation != dayLoadGeneration) return
+        // 没有日记就是「确认没有内容」，必须回空列表；null 只代表“还在查”，
+        // 否则界面会把空白天一直画成加载态（1.5 的回归，见 HomeDayPanel）。
         val blocks = if (diary == null) {
-            null
+            emptyList()
         } else {
             runCatching { container.repository.getBlocks(diary.id) }
                 .onFailure { Log.db.w("读取片段失败：${it.message}") }

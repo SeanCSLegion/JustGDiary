@@ -5,10 +5,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import com.cov.justdiary.R
 import com.cov.justdiary.model.DateUtil
 import com.cov.justdiary.model.EditBlock
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -86,6 +88,20 @@ class HomeDayPanelTest {
 
         assertEquals("「继续写日记」进阅读态", 1, opened)
         assertEquals("「继续写日记」不进编辑态", 0, written)
+    }
+
+    @Test
+    fun `continue writing button sits below the day card`() {
+        panel(blocks = listOf(block()), onOpenDay = {}, onWrite = {})
+
+        val cardText = rule.onNodeWithText("已经写过的一条").getUnclippedBoundsInRoot()
+        val button = rule.onNodeWithText(str(R.string.index_continue_write))
+            .getUnclippedBoundsInRoot()
+
+        assertTrue(
+            "「继续写日记」不能压在卡片正文上：AnimatedContent 的内容作用域必须再套一层 Column",
+            button.top >= cardText.bottom,
+        )
     }
 
     @Test

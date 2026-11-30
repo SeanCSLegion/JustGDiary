@@ -117,7 +117,6 @@ internal fun DayPanel(
     val dayKey = DateUtil.dayKeyOf(selectedDate)
     val isToday = dayKey == todayKey
     val isFuture = dayKey > todayKey
-    val hasBlocks = !blocks.isNullOrEmpty()
 
     Column(modifier = modifier) {
         if (showHeader) {
@@ -184,43 +183,54 @@ internal fun DayPanel(
                     .widthIn(max = 560.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                // null 只表示「还在查」；查完没有日记时 ViewModel 会给空列表，
+                // 否则空白天会永远停在加载态、连「写日记」入口都不出来。
                 val panelState = when {
                     blocks == null -> 0 // Loading
-                    hasBlocks -> 1 // Content
-                    else -> 2 // Confirmed empty
+                    blocks.isEmpty() -> 2 // Confirmed empty
+                    else -> 1 // Content
                 }
                 AnimatedContent(
-                    targetState = panelState to blocks,
+                    targetState = panelState,
                     transitionSpec = { fadeIn(tween(170)) togetherWith fadeOut(tween(100)) },
                     label = "selected-day-content",
-                ) { (target, targetBlocks) ->
-                if (target == 0 || target != panelState || targetBlocks != blocks) {
-                    // null 是异步加载中；只有查询确认返回空集合后才允许展示空态和写入口。
-                    Box(Modifier.fillMaxWidth().heightIn(min = 120.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-                    }
-                } else if (target == 1) {
-                    targetBlocks.orEmpty().forEach { block ->
-                        DayBlockCard(
-                            block = block,
-                            dateFormats = dateFormats,
-                            showTime = showTime,
-                            imageLoader = imageLoader,
-                            onOpenDay = onOpenDay,
+                ) { target ->
+                    when (target) {
+                        0 -> Box(
+                            Modifier.fillMaxWidth().heightIn(min = 120.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        }
+                        1 -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            blocks.orEmpty().forEach { block ->
+                                DayBlockCard(
+                                    block = block,
+                                    dateFormats = dateFormats,
+                                    showTime = showTime,
+                                    imageLoader = imageLoader,
+                                    onOpenDay = onOpenDay,
+                                )
+                            }
+                            if (isToday) {
+                                // 「继续写日记」= **进阅读态**（2026-09-28 用户返工）。
+                                // 这一天已经有内容，先让用户看到写过的内容；要接着写就在阅读页点
+                                // 顶栏的「写点什么」，那才是「新建片段」的入口（与 iOS 的
+                                // `openDiary` / `openEditor` 两个入口的分工一致）。
+                                Button(onClick = onOpenDay, modifier = Modifier.fillMaxWidth()) {
+                                    Text(stringResource(R.string.index_continue_write))
+                                }
+                            }
+                        }
+                        else -> DayEmptyState(
+                            isFuture = isFuture,
+                            isToday = isToday,
+                            onWrite = onWrite,
                         )
                     }
-                    if (isToday) {
-                        // 「继续写日记」= **进阅读态**（2026-09-28 用户返工）。
-                        // 这一天已经有内容，先让用户看到写过的内容；要接着写就在阅读页点
-                        // 顶栏的「写点什么」，那才是「新建片段」的入口（与 iOS 的
-                        // `openDiary` / `openEditor` 两个入口的分工一致）。
-                        Button(onClick = onOpenDay, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.index_continue_write))
-                        }
-                    }
-                } else {
-                    DayEmptyState(isFuture = isFuture, isToday = isToday, onWrite = onWrite)
-                }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
             }
