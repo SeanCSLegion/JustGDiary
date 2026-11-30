@@ -1,6 +1,7 @@
 package com.cov.justdiary.service
 
 import com.cov.justdiary.data.DiaryRepository
+import com.cov.justdiary.model.LocPrecision
 import com.cov.justdiary.model.LocQuality
 
 /**
@@ -56,16 +57,15 @@ object RegionBackfiller {
      */
     fun reversePlacemark(placemark: PlacemarkText?): ReversePlacemark? {
         if (placemark == null) return null
+        // 与实时记录共用同一套地区映射：Android 的 subAdminArea 既可能是市也可能是区县，
+        // 不能再把 subAdminArea 无条件当成 region2。v4 修复也依赖这里覆盖旧数据。
+        val region = LocationRules.regionFromLivePlacemark(placemark, LocQuality.precise)
         return ReversePlacemark(
-            country = placemark.country,
-            countryCode = placemark.isoCountryCode,
-            region1 = placemark.administrativeArea.ifEmpty { placemark.subAdministrativeArea },
-            region2 = placemark.subAdministrativeArea.ifEmpty { placemark.locality },
-            region3 = if (placemark.locality.isNotEmpty()) {
-                placemark.subLocality
-            } else {
-                ""
-            },
+            country = region.country,
+            countryCode = region.countryCode,
+            region1 = region.region1,
+            region2 = region.region2,
+            region3 = region.region3,
         )
     }
 
@@ -84,21 +84,46 @@ object RegionBackfiller {
 
         var updated = 0
         val failed = mutableListOf<Long>()
-        for ((id, latitude, longitude) in pending) {
-            val place = reversePlacemark(reverseGeocode(latitude, longitude))
-            if (place == null) {
-                failed.add(id)
+        for (row in pending) {
+            val placemark = reverseGeocode(row.latitude, row.longitude)
+            val place = reversePlacemark(placemark)
+            if (place == null || placemark == null) {
+                failed.add(row.id)
                 continue
             }
-            repository.updateBlockRegions(
-                id = id,
+            // 老行如果有 precise 质量，说明当时是精确授权：按新规则把记录档补成 exact，
+            // 这样旧日记也能在编辑菜单里重新选「精确位置」。显示列 loc_text/loc_precision 不动。
+            val precise = row.locQuality == LocQuality.precise
+            // 旧行已经记录过 exact/street 时保留原记录原文，避免"修复地区"顺手改掉历史地点名。
+            val alreadyRecorded = (row.recordedLocPrecision == LocPrecision.exact ||
+                row.recordedLocPrecision == LocPrecision.street) && row.recordedLocText.isNotEmpty()
+            val recordPrecision = if (precise && !alreadyRecorded) LocPrecision.exact else ""
+            val region = com.cov.justdiary.model.LocRegion(
                 country = place.country,
                 countryCode = place.countryCode,
                 region1 = place.region1,
                 region2 = place.region2,
                 region3 = place.region3,
-                // iOS 回填时固定写 precise（不区分当前授权精度）
-                locQuality = LocQuality.precise,
+                locQuality = row.locQuality,
+            )
+            val recordedText = if (recordPrecision == LocPrecision.exact) {
+                LocationResolver.textFromPlacemark(placemark, LocPrecision.exact)
+                    .ifEmpty { LocationResolver.textFromRegion(region, LocPrecision.exact) }
+            } else {
+                ""
+            }
+            repository.repairBlockRegions(
+                id = row.id,
+                country = place.country,
+                countryCode = place.countryCode,
+                region1 = place.region1,
+                region2 = place.region2,
+                region3 = place.region3,
+                locQuality = row.locQuality,
+                placeName = placemark.name,
+                thoroughfare = placemark.thoroughfare,
+                recordedLocText = recordedText,
+                recordedLocPrecision = recordPrecision,
             )
             updated++
         }

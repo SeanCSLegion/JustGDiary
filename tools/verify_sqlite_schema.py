@@ -88,8 +88,11 @@ def main() -> int:
         "id", "diary_id", "start_time_utc", "loc_text", "latitude", "longitude", "content_json",
         "search_text", "loc_precision", "loc_quality", "country", "country_code",
         "region1", "region2", "region3", "created_utc", "updated_utc",
+        # Android v4 纯追加列：记录精度 / 显示精度拆分，不覆盖 iOS 已有列。
+        "recorded_loc_text", "recorded_loc_precision", "place_name", "thoroughfare",
+        "region_meta_version",
     }
-    check("edit_block 列名与 iOS 完全一致（含 region1/2/3）", cols == expected_cols, str(cols ^ expected_cols))
+    check("edit_block 列名 = iOS 列 + Android v4 追加列", cols == expected_cols, str(cols ^ expected_cols))
 
     indices = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='index'")}
     check(
@@ -109,10 +112,12 @@ def main() -> int:
         (diary_id, 1000, "南山区 · 深圳市 · 广东省 · 中国", 22.54, 113.95,
          '{"parts":[{"runs":[{"text":"搬来深圳第一周"}],"style":"title"},'
          '{"runs":[{"text":"楼下肠粉很温柔"}],"style":"body"}],"v":2}',
-         "搬来深圳第一周楼下肠粉很温柔", "exact", "precise", "中国", "CN", "广东省", "深圳市", "南山区", 1000, 1000),
+         "搬来深圳第一周楼下肠粉很温柔", "exact", "precise", "中国", "CN", "广东省", "深圳市", "南山区", 1000, 1000,
+         "深圳湾公园, 滨海大道 · 深圳市 · 广东省 · 中国", "exact", "深圳湾公园", "滨海大道", 1),
         (diary_id, 2000, "", 0.0, 0.0,
          '{"parts":[{"style":"body","text":"晚上沿着深圳湾走了很久"}],"v":2}',
-         "晚上沿着深圳湾走了很久", "none", "coarse", "", "", "", "", "", 2000, 2000),
+         "晚上沿着深圳湾走了很久", "none", "coarse", "", "", "", "", "", 2000, 2000,
+         "", "none", "", "", 1),
     ]
     for b in blocks:
         db.execute(sql["INSERT_BLOCK"], b)
@@ -129,21 +134,40 @@ def main() -> int:
     historical = (
         diary_id, 3000, "旧地点文本不参与分享重建", 22.54, 113.95,
         '{"parts":[],"v":2}', "", "exact", "precise", "中国", "CN",
-        "广东省", "深圳市", "", 3000, 3000,
+        "广东省", "南山区", "", 3000, 3000,
+        "旧地点文本不参与分享重建", "exact", "", "", 0,
     )
     db.execute(sql["INSERT_BLOCK"], historical)
     historical_id = db.execute("SELECT last_insert_rowid()").fetchone()[0]
     pending = db.execute(sql["SELECT_BLOCKS_NEEDING_REGION"].replace("?", "30")).fetchall()
-    check("带已有省市、缺 region3 的历史记录会被选中", any(row[0] == historical_id for row in pending))
-    db.execute(sql["UPDATE_BLOCK_REGIONS"], ("CN-name", "CN2", "新省", "新市", "新区", "precise2", historical_id))
-    retained = db.execute(
-        "SELECT country, country_code, region1, region2, region3, loc_quality FROM edit_block WHERE id=?",
+    check("旧映射版本（region_meta_version<1）且有坐标的记录会被选中", any(row[0] == historical_id for row in pending))
+    db.execute(
+        sql["REPAIR_BLOCK_REGIONS"],
+        (
+            "中国", "中国", "CN", "CN", "广东省", "广东省", "深圳市", "深圳市", "南山区", "南山区",
+            "precise", "precise",
+            "深圳湾公园", "深圳湾公园", "滨海大道", "滨海大道",
+            "深圳湾公园, 滨海大道 · 深圳市 · 广东省 · 中国",
+            "深圳湾公园, 滨海大道 · 深圳市 · 广东省 · 中国",
+            "exact", "exact", historical_id,
+        ),
+    )
+    repaired = db.execute(
+        "SELECT country, country_code, region1, region2, region3, loc_quality, region_meta_version, "
+        "place_name, thoroughfare, recorded_loc_precision "
+        "FROM edit_block WHERE id=?",
         (historical_id,),
     ).fetchone()
-    check("回填补上区县，同时保留已有省市", retained == ("中国", "CN", "广东省", "深圳市", "新区", "precise"), str(retained))
-    db.execute(sql["UPDATE_BLOCK_REGIONS"], ("x", "x", "x", "x", "覆盖", "x", historical_id))
-    retained_region3 = db.execute("SELECT region3 FROM edit_block WHERE id=?", (historical_id,)).fetchone()[0]
-    check("回填不会覆盖已有 region3", retained_region3 == "新区", retained_region3)
+    check(
+        "v4 修复覆盖错误的 region2，并补回城市/区县与精确记录",
+        repaired == (
+            "中国", "CN", "广东省", "深圳市", "南山区", "precise", 1,
+            "深圳湾公园", "滨海大道", "exact",
+        ),
+        str(repaired),
+    )
+    pending_after = db.execute(sql["SELECT_BLOCKS_NEEDING_REGION"].replace("?", "30")).fetchall()
+    check("修复后不会重复选中", all(row[0] != historical_id for row in pending_after), str(pending_after))
 
     # ---------------------------------------------------------------- FTS + CJK
     print("\n[FTS5 与 CJK 切分]")

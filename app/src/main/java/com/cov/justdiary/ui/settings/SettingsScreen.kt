@@ -500,6 +500,26 @@ private fun SettingsBody(
                     )
                 }
                 RowDivider()
+                // 新增日记的默认**显示**精度。记录精度不受它限制：精确权限下仍保存完整位置，
+                // 这里只决定新片段默认把哪一档文字显示给用户。
+                MenuRow(
+                    icon = SettingsIcons.autoLoc,
+                    title = stringResource(R.string.settings_default_loc),
+                    sub = stringResource(R.string.settings_default_loc_sub),
+                    value = locPrecisionLabel(settings.defaultLocPrecision),
+                    options = listOf(
+                        LocPrecision.exact,
+                        LocPrecision.district,
+                        LocPrecision.city,
+                        LocPrecision.province,
+                    ).map { level ->
+                        MenuOption(
+                            label = locPrecisionLabel(level),
+                            selected = settings.defaultLocPrecision == level,
+                        ) { viewModel.setDefaultLocPrecision(level) }
+                    },
+                )
+                RowDivider()
                 // 分享长图里的地点上限。选项**只有**隐藏 / 区县 / 城市 / 省份：
                 // 精确地点与街道不在 `LocPrecision.shareable` 里，用户选不到（iOS 同此）。
                 // 选项由 `shareable` 派生，加一级就自动出现，不必手写四遍。

@@ -122,6 +122,7 @@ class LocationRulesTest {
     @Test
     fun `recorded precision and text survive a round trip through precision changes`() {
         val options = LocationRules.precisionOptions(recorded)
+        // 记录档是 exact 时「精确位置」必须在；老快照没有 placemark，不凭空给街道。
         assertEquals(
             listOf(LocPrecision.exact, LocPrecision.district, LocPrecision.city, LocPrecision.province),
             options,
@@ -153,6 +154,172 @@ class LocationRulesTest {
         assertEquals(listOf(LocPrecision.city, LocPrecision.province), LocationRules.precisionOptions(cityOnly))
     }
 
+    // ------------------------------------------------------------------ 记录精度 vs 显示精度
+
+    private val livePlacemark = PlacemarkText(
+        name = "深圳湾公园",
+        thoroughfare = "滨海大道",
+        subLocality = "南山区",
+        locality = "深圳市",
+        administrativeArea = "广东省",
+        country = "中国",
+    )
+
+    @Test
+    fun `precise capture saves exact even when the default display is district`() {
+        val snapshot = LocationRules.buildSnapshot(
+            latitude = 22.54,
+            longitude = 113.95,
+            placemark = livePlacemark,
+            region = shenzhen,
+            precise = true,
+            preferredDisplay = LocPrecision.district,
+        )!!
+
+        // 保存的是精确事实，显示才是用户选的区县。
+        assertEquals(LocPrecision.exact, snapshot.recordedPrecision)
+        assertEquals("深圳湾公园, 滨海大道 · 深圳市 · 广东省 · 中国", snapshot.recordedText)
+        assertEquals(LocPrecision.district, snapshot.locPrecision)
+        assertEquals("南山区 · 深圳市 · 广东省 · 中国", snapshot.locText)
+
+        // 之后编辑仍能切回精确，且原文不丢。
+        assertEquals(
+            listOf(LocPrecision.exact, LocPrecision.street, LocPrecision.district, LocPrecision.city, LocPrecision.province),
+            LocationRules.precisionOptions(snapshot),
+        )
+        assertEquals(snapshot.recordedText, LocationRules.textForPrecision(snapshot, LocPrecision.exact))
+    }
+
+    @Test
+    fun `precise capture still records exact when geocoder has no street or place name`() {
+        val pm = PlacemarkText(locality = "深圳市", administrativeArea = "广东省", country = "中国")
+        val region = LocRegion("中国", "CN", "广东省", "深圳市", "", LocQuality.precise)
+        val snapshot = LocationRules.buildSnapshot(
+            latitude = 22.54,
+            longitude = 113.95,
+            placemark = pm,
+            region = region,
+            precise = true,
+            preferredDisplay = LocPrecision.exact,
+        )!!
+
+        assertEquals(LocPrecision.exact, snapshot.recordedPrecision)
+        assertEquals(LocPrecision.exact, snapshot.locPrecision)
+        // 没有街道字段就不提供街道，但精确档必须还在。
+        assertEquals(
+            listOf(LocPrecision.exact, LocPrecision.city, LocPrecision.province),
+            LocationRules.precisionOptions(snapshot),
+        )
+    }
+
+    @Test
+    fun `a default district falls back to city when the geocoder has no district`() {
+        val pm = PlacemarkText(
+            locality = "深圳市",
+            administrativeArea = "广东省",
+            country = "中国",
+        )
+        val region = LocRegion("中国", "CN", "广东省", "深圳市", "", LocQuality.precise)
+        val snapshot = LocationRules.buildSnapshot(
+            latitude = 22.54,
+            longitude = 113.95,
+            placemark = pm,
+            region = region,
+            precise = true,
+            preferredDisplay = LocPrecision.district,
+        )!!
+
+        assertEquals(LocPrecision.exact, snapshot.recordedPrecision)
+        assertEquals(LocPrecision.city, snapshot.locPrecision)
+        assertEquals("深圳市 · 广东省 · 中国", snapshot.locText)
+    }
+
+    @Test
+    fun `coarse permission cannot produce an exact recording`() {
+        val snapshot = LocationRules.buildSnapshot(
+            latitude = 22.54,
+            longitude = 113.95,
+            placemark = livePlacemark,
+            region = shenzhen,
+            precise = false,
+            preferredDisplay = LocPrecision.exact,
+        )!!
+
+        assertEquals(LocPrecision.city, snapshot.recordedPrecision)
+        assertEquals(LocPrecision.city, snapshot.locPrecision)
+        assertFalse(LocationRules.precisionOptions(snapshot).contains(LocPrecision.exact))
+    }
+
+    @Test
+    fun `a lower display preference never overwrites the recorded text`() {
+        val snapshot = LocationRules.buildSnapshot(
+            latitude = 22.54,
+            longitude = 113.95,
+            placemark = livePlacemark,
+            region = shenzhen,
+            precise = true,
+            preferredDisplay = LocPrecision.city,
+        )!!
+        val afterDisplayChange = snapshot.copy(
+            locPrecision = LocPrecision.province,
+            locText = LocationRules.textForPrecision(snapshot, LocPrecision.province),
+        )
+
+        // 只改显示字段：记录档位与原文保持不变，仍能切回精确。
+        assertEquals(LocPrecision.exact, afterDisplayChange.recordedPrecision)
+        assertEquals(snapshot.recordedText, afterDisplayChange.recordedText)
+        assertEquals(snapshot.recordedText, LocationRules.textForPrecision(afterDisplayChange, LocPrecision.exact))
+    }
+
+    @Test
+    fun `chinese sub admin district maps to region3 and city to region2`() {
+        val pm = PlacemarkText(
+            name = "深圳湾公园",
+            thoroughfare = "滨海大道",
+            locality = "深圳市",
+            subAdministrativeArea = "南山区",
+            subLocality = "",
+            administrativeArea = "广东省",
+            country = "中国",
+        )
+        val region = LocationRules.regionFromLivePlacemark(pm, LocQuality.precise)
+        assertEquals("广东省", region.region1)
+        assertEquals("深圳市", region.region2)
+        assertEquals("南山区", region.region3)
+    }
+
+    @Test
+    fun `us county goes to region3 and city stays in region2`() {
+        val pm = PlacemarkText(
+            locality = "Cupertino",
+            subAdministrativeArea = "Santa Clara County",
+            subLocality = "",
+            administrativeArea = "California",
+            country = "United States",
+        )
+        val region = LocationRules.regionFromLivePlacemark(pm, LocQuality.precise)
+        assertEquals("California", region.region1)
+        assertEquals("Cupertino", region.region2)
+        assertEquals("Santa Clara County", region.region3)
+    }
+
+    @Test
+    fun `municipality city and province are not duplicated in text`() {
+        val pm = PlacemarkText(
+            locality = "北京市",
+            subAdministrativeArea = "朝阳区",
+            subLocality = "",
+            administrativeArea = "北京市",
+            country = "中国",
+        )
+        val region = LocationRules.regionFromLivePlacemark(pm, LocQuality.precise)
+        assertEquals("北京市", region.region1)
+        assertEquals("北京市", region.region2)
+        assertEquals("朝阳区", region.region3)
+        assertEquals("北京市 · 中国", LocationResolver.textFromRegion(region, LocPrecision.city))
+        assertEquals("朝阳区 · 北京市 · 中国", LocationResolver.textFromRegion(region, LocPrecision.district))
+    }
+
     // ------------------------------------------------------------------ 精度与质量档位
 
     @Test
@@ -166,11 +333,12 @@ class LocationRulesTest {
     }
 
     /**
-     * 新片段（手里还有地理编码结果）：菜单只受**这次定位的上限**约束 ——
-     * 系统给不出更细的位置，菜单里就不该有更细的级别。
+     * 记录档是 exact 时，菜单**始终**提供精确位置；有真实街道字段才额外给街道。
+     *
+     * 旧实现会因为 `thoroughfare` 为空或 `accuracy` 被降级而把精确档砍掉，这里锁死回归。
      */
     @Test
-    fun `a new block offers only the levels its fix can support`() {
+    fun `an exact snapshot always offers exact and only offers street with real street data`() {
         val live = recorded.copy(
             maxPrecision = LocPrecision.city,
             placemark = PlacemarkText(
@@ -182,13 +350,21 @@ class LocationRulesTest {
                 country = "中国",
             ),
         )
-        assertEquals(listOf(LocPrecision.city, LocPrecision.province), LocationRules.precisionOptions(live))
-        // 上限之内可以按任意档位重新拼 —— exact 真的拿得到地点名与街道
+        assertEquals(
+            listOf(LocPrecision.exact, LocPrecision.street, LocPrecision.district, LocPrecision.city, LocPrecision.province),
+            LocationRules.precisionOptions(live),
+        )
         assertEquals(
             "深圳湾公园, 滨海大道 · 深圳市 · 广东省 · 中国",
             LocationRules.textForPrecision(live, LocPrecision.exact),
         )
         assertEquals("滨海大道 · 深圳市 · 广东省 · 中国", LocationRules.textForPrecision(live, LocPrecision.street))
+
+        val noStreet = live.copy(placemark = live.placemark?.copy(thoroughfare = ""))
+        assertEquals(
+            listOf(LocPrecision.exact, LocPrecision.district, LocPrecision.city, LocPrecision.province),
+            LocationRules.precisionOptions(noStreet),
+        )
     }
 
     @Test

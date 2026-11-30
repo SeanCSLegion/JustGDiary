@@ -130,14 +130,11 @@ fun HomeScreen(
     /** 内联图片加载器（接 `MediaStore`）。 */
     imageLoader: suspend (String) -> ImageBitmap? = { null },
     /**
-     * 数据版本（导入备份、别处改过日记）。
+     * 设置版本（语言 / 主题 / 周起始 / `auto_time`）。
      *
-     * 变化时**重置回「今天 + 月态」**（规范 §1 规则 3）。
-     * 原来 `monthKey/selectedKey/mode` 是 `rememberSaveable` 且没有任何重置路径 ——
-     * 切主题会重建 Activity，`rememberSaveable` 反倒把"年态"恢复回来。
+     * 变化时重置回「今天 + 月态」。日记数据版本**不再**传进来：数据刷新由
+     * RootScreen 的 `viewModel.refresh()` 完成，不能借它重置视图状态（Issue #15）。
      */
-    dataVersion: Int = 0,
-    /** 设置版本（语言 / 主题 / 周起始 / `auto_time`）。变化时同样重置。 */
     settingsVersion: Int = 0,
 ) {
     val todayKey = DateUtil.dayKeyOf(today)
@@ -293,9 +290,14 @@ fun HomeScreen(
         monthJump = MonthFlowJump(key = key, animated = animated, token = jumpToken)
     }
 
-    // 数据 / 设置变化 → 无动画回到「今天 + 月态」（规范 §1 规则 3）
-    LaunchedEffect(dataVersion, settingsVersion) {
-        if (dataVersion == 0 && settingsVersion == 0) return@LaunchedEffect   // 首帧不重置
+    // 设置变化 → 无动画回到「今天 + 月态」（规范 §1 规则 3）。
+    //
+    // ⚠️ 日记页关闭产生的数据变更**不能**参与复位：它唯一的写入点是 RootScreen 的
+    // `onDataChanged`，如果这里跟着复位，从周视图打开日记再返回就会在退场动画中
+    // 闪现成月视图。数据刷新由 RootScreen 的 `viewModel.refresh()` 完成，保留当前
+    // 选中日与三态；只有设置变更才需要回「今天 + 月态」。
+    LaunchedEffect(settingsVersion) {
+        if (settingsVersion == 0) return@LaunchedEffect   // 首帧不重置
         yearProgress.snapTo(0f)
         weekProgress.snapTo(0f)
         weekMorphing = false

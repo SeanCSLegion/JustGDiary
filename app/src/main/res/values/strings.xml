@@ -218,7 +218,7 @@
     <string name="editor_image_failed_msg">Couldn\'t load this image. Please try another one.</string>
     <string name="read_share_failed_title">Share failed</string>
     <string name="read_share_failed_msg">Couldn\'t generate the image. Please try again later.</string>
-    <string name="loc_precision_exact">Exact place</string>
+    <string name="loc_precision_exact">Exact location</string>
     <string name="loc_precision_street">Street</string>
     <string name="loc_precision_district">District</string>
     <string name="loc_precision_city">City</string>
@@ -274,6 +274,8 @@
     <string name="editor_tool_strike">Strikethrough</string>
     <string name="editor_tool_underline">Underline</string>
     <string name="editor_placeholder_existing">Edit this entry…</string>
+    <string name="settings_default_loc">Default precision for new entries</string>
+    <string name="settings_default_loc_sub">Display only — precise location is still saved</string>
     <string name="settings_share_loc">Location in shared image</string>
     <string name="settings_share_loc_sub">No exact place or street</string>
     <string name="settings_share_loc_limit_sub">This can only make a recorded place less precise.</string>

@@ -28,7 +28,7 @@ data class AppSettingsJson(
     @SerialName("remind_hour") val remindHour: Int = AppSettings.DEFAULT_REMIND_HOUR,
     @SerialName("remind_minute") val remindMinute: Int = AppSettings.DEFAULT_REMIND_MINUTE,
     @SerialName("share_loc_precision") val shareLocPrecision: String = LocPrecision.district,
-    @SerialName("default_loc_precision") val defaultLocPrecision: String = LocPrecision.auto,
+    @SerialName("default_loc_precision") val defaultLocPrecision: String = LocPrecision.exact,
 ) {
     /**
      * 转成内存中的设置；非法取值会被 `AppSettings.from` 的同一套校验兜住。
@@ -70,7 +70,12 @@ data class AppSettingsJson(
             current.shareLocPrecision
         },
         defaultLocPrecision = if (KEY_DEFAULT_LOC_PRECISION in presentKeys) {
-            if (defaultLocPrecision in AppSettings.DEFAULT_LOC_PRECISIONS) defaultLocPrecision else LocPrecision.auto
+            // 老备份可能写 auto / street：归一成精确位置（新的默认显示档）。
+            when (defaultLocPrecision) {
+                in AppSettings.DEFAULT_LOC_PRECISIONS -> defaultLocPrecision
+                LocPrecision.auto, LocPrecision.street -> LocPrecision.exact
+                else -> LocPrecision.exact
+            }
         } else {
             current.defaultLocPrecision
         },

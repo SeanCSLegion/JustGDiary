@@ -483,6 +483,10 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
             latitude = snapshot?.latitude ?: 0.0,
             longitude = snapshot?.longitude ?: 0.0,
             region = snapshot?.region ?: EMPTY_REGION,
+            recordedLocText = snapshot?.recordedText.orEmpty(),
+            recordedLocPrecision = snapshot?.recordedPrecision ?: LocPrecision.none,
+            placeName = snapshot?.placemark?.name.orEmpty(),
+            thoroughfare = snapshot?.placemark?.thoroughfare.orEmpty(),
         )
         // 已经点过保存、弹窗还开着时再点一次：用**新内容**刷新待写入项，不叠加弹窗。
         _state.value = current.copy(pendingSave = pending)
@@ -560,6 +564,10 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
                         locPrecision = pending.locPrecision,
                         region = pending.region,
                         contentJson = pending.contentJson,
+                        recordedLocText = pending.recordedLocText,
+                        recordedLocPrecision = pending.recordedLocPrecision,
+                        placeName = pending.placeName,
+                        thoroughfare = pending.thoroughfare,
                     )
                 } else {
                     container.repository.addBlock(
@@ -571,6 +579,10 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
                         region = pending.region,
                         contentJson = pending.contentJson,
                         dayStartHour = dayStartHour,
+                        recordedLocText = pending.recordedLocText,
+                        recordedLocPrecision = pending.recordedLocPrecision,
+                        placeName = pending.placeName,
+                        thoroughfare = pending.thoroughfare,
                     )
                 }
             }.onFailure {
@@ -781,14 +793,13 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
      */
     fun applyPrecision(precision: String) {
         val snapshot = _state.value.location ?: return
-        val remembered = container.settings.load().copy(defaultLocPrecision = precision)
-        container.settings.save(remembered)
+        // 只改这一条的显示：recordedPrecision / recordedText 保持不动，
+        // 也不把这次选择写回「新增日记的默认精度」设置。
         _state.value = _state.value.copy(
             location = snapshot.copy(
                 locPrecision = precision,
                 locText = LocationRules.textForPrecision(snapshot, precision),
             ),
-            settings = remembered,
         )
     }
 

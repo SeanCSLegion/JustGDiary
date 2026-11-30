@@ -225,6 +225,14 @@ class SettingsViewModel(
     fun setShareLocPrecision(value: String) = update(transform = { it.copy(shareLocPrecision = value) })
 
     /**
+     * 新增日记的默认显示精度（精确位置 / 区县 / 城市 / 省份）。
+     *
+     * 只影响新片段的初始显示；记录精度始终按权限保存完整数据。
+     */
+    fun setDefaultLocPrecision(value: String) =
+        update(transform = { it.copy(defaultLocPrecision = value) })
+
+    /**
      * `auto_loc`。由关变开的副作用（申请权限 + 回填历史地区）由
      * `SettingsEffects` 决定，其中"申请权限"会以 [SettingsUiEvent.RequestLocationPermission] 冒出来。
      */

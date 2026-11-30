@@ -84,7 +84,12 @@ internal class DiaryPageShareController(
         val blocks = current.blocks.map { block ->
             com.cov.justdiary.data.ShareLayout.ShareBlock(
                 time = block.startTimeUtc,
-                location = LocationResolver.shareText(block.locPrecision, regionOf(block), cap),
+                // 用**记录**精度而不是显示精度：用户把这一条显示成城市，不应削弱分享上限。
+                location = LocationResolver.shareText(
+                    block.recordedLocPrecision.ifEmpty { block.locPrecision },
+                    regionOf(block),
+                    cap,
+                ),
                 parts = current.partsByBlock[block.id]
                     ?: ContentFlatten.parseContent(block.contentJson),
             )

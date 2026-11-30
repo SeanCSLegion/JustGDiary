@@ -70,6 +70,14 @@ internal fun readBackupBlocks(
                     region3 = if (hasRegion) c.stringOrNull("region3") ?: "" else c.stringOrNull("district") ?: "",
                     createdUtc = c.longOrNull("created_utc") ?: 0L,
                     updatedUtc = c.longOrNull("updated_utc") ?: 0L,
+                    // Android v4 扩展列；iOS / 老 Android 备份没有时回落到显示值。
+                    recordedLocText = c.stringOrNull("recorded_loc_text")
+                        ?: (c.stringOrNull("loc_text") ?: ""),
+                    recordedLocPrecision = c.stringOrNull("recorded_loc_precision")
+                        ?: (c.stringOrNull("loc_precision") ?: "none"),
+                    placeName = c.stringOrNull("place_name") ?: "",
+                    thoroughfare = c.stringOrNull("thoroughfare") ?: "",
+                    regionMetaVersion = c.longOrNull("region_meta_version") ?: 0L,
                 ),
             )
         }
@@ -103,6 +111,11 @@ internal data class BackupBlockRow(
     val region3: String,
     val createdUtc: Long,
     val updatedUtc: Long,
+    val recordedLocText: String,
+    val recordedLocPrecision: String,
+    val placeName: String,
+    val thoroughfare: String,
+    val regionMetaVersion: Long,
 )
 
 /** 列不存在或值为 NULL 时返回 null（老 schema 的兼容读取需要它）。 */

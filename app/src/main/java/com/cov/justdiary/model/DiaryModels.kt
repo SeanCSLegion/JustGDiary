@@ -29,6 +29,27 @@ data class EditBlock(
     val region3: String,
     val createdUtc: Long,
     val updatedUtc: Long,
+    /**
+     * 记录时最细的一档与原文（Android v4 扩展列）。
+     *
+     * `locText` / `locPrecision` 是**当前显示**；这两个字段保存"写日记那一刻能拿到的事实"。
+     * 编辑时调整精度只改显示，绝不覆盖这里。老库回落为 `locText` / `locPrecision`。
+     */
+    val recordedLocText: String = "",
+    val recordedLocPrecision: String = "none",
+    /** 反地理编码的地点名 / 街道（用于在编辑态重建 exact/street 文案）。 */
+    val placeName: String = "",
+    val thoroughfare: String = "",
+)
+
+/** 历史地区修复需要的坐标与记录质量（`region_meta_version < 1` 的行）。 */
+data class RegionBackfillRow(
+    val id: Long,
+    val latitude: Double,
+    val longitude: Double,
+    val locQuality: String,
+    val recordedLocPrecision: String,
+    val recordedLocText: String,
 )
 
 /** 反地理编码得到的地区列集合。对应 iOS 的 `LocRegion`。 */
@@ -99,8 +120,8 @@ object LocPrecision {
     const val exact = "exact"
 
     /**
-     * 梯子上唯一一个**不是级别**的成员：它只用于「上一次手动选的精度」这个偏好，
-     * 意思是"跟随定位权限算出来的上限"（iOS `LocPrecision.auto`）。
+     * 旧版本「上一次手动选的精度」里的特殊值；现在只用于读旧设置/旧备份时的迁移，
+     * 新设置不再写入它（会归一成 `exact`）。
      */
     const val auto = "auto"
 
@@ -124,16 +145,6 @@ object LocPrecision {
     /** 两个级别里**更粗**的那个。 */
     fun coarser(a: String, b: String): String = if (rank(a) >= rank(b)) a else b
 
-    /**
-     * 梯子上**不细于** `cap` 的级别（由细到粗）。
-     *
-     * 上限只砍掉更细的那几级：`levels(cappedAt = city)` = [city, province] ——
-     * 于是"系统只给了模糊位置"时，菜单里不会出现区县、街道与精确地点。
-     */
-    fun levels(cappedAt: String): List<String> {
-        val levels = all.filter { rank(it) >= rank(cappedAt) }
-        return levels.ifEmpty { listOf(province) }
-    }
 }
 
 /** 位置质量档位。对应 iOS `LocQuality`。 */

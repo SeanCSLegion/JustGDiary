@@ -9,10 +9,11 @@ import com.cov.justdiary.service.Log
  * 库的打开与迁移。对应 iOS `Data/SQLite.swift` 的打开流程 + `DiaryRepository.migrateSchema`
  * / `migrateLocationMeta` / `ensureFtsTable`。
  *
- * 迁移链与 iOS 完全一致（`PRAGMA user_version`）：
+ * 迁移链：
  * ```
- * v0 --建三表 + 4 索引--> v1 --位置元数据(v1→v3)--> v3
+ * v0 --建三表 + 4 索引--> v1 --位置元数据(v1→v3)--> v3 --记录/显示精度拆分(v3→v4)--> v4
  * ```
+ * v1→v3 与 iOS 完全一致；v3→v4 是 Android 的纯追加列（不改 iOS 已有列）。
  * fresh install 也走同一条路径（先建 v1、再执行 v3 迁移步骤），这样这段代码
  * 在任何来源的库上都被走到，不会有"只有老库才测过"的分支。
  *
@@ -66,6 +67,10 @@ class JustDiaryOpenHelper(context: Context) : SQLiteOpenHelper(
             migrateLocationMeta(db)
             version = 3
         }
+        if (version < 4) {
+            migratePrecisionExtension(db)
+            version = 4
+        }
         ensureFtsTable(db)
         Log.db.i("schema ready at user_version=$version (fts5=${ftsSupported})")
     }
@@ -100,6 +105,23 @@ class JustDiaryOpenHelper(context: Context) : SQLiteOpenHelper(
         db.execSQL(JustDiarySchema.BACKFILL_LOC_PRECISION)
         db.execSQL(JustDiarySchema.BACKFILL_LOC_QUALITY)
         db.execSQL(JustDiarySchema.FIX_REGION1)
+    }
+
+    /**
+     * v3 → v4：记录精度与显示精度拆开。
+     *
+     * `loc_text` / `loc_precision` 继续表示**当前显示**；新增的 `recorded_*` 保存
+     * 记录时最细的一档与原文，之后编辑只改显示，不改记录事实。
+     * 老库没有更细的原文可还原，因此把现有显示值当作记录值。
+     */
+    private fun migratePrecisionExtension(db: SQLiteDatabase) {
+        val columns = tableColumns(db, JustDiarySchema.TABLE_EDIT_BLOCK)
+        if ("recorded_loc_text" !in columns) db.execSQL(JustDiarySchema.ADD_RECORDED_LOC_TEXT)
+        if ("recorded_loc_precision" !in columns) db.execSQL(JustDiarySchema.ADD_RECORDED_LOC_PRECISION)
+        if ("place_name" !in columns) db.execSQL(JustDiarySchema.ADD_PLACE_NAME)
+        if ("thoroughfare" !in columns) db.execSQL(JustDiarySchema.ADD_THOROUGHFARE)
+        if ("region_meta_version" !in columns) db.execSQL(JustDiarySchema.ADD_REGION_META_VERSION)
+        db.execSQL(JustDiarySchema.BACKFILL_RECORDED_LOC)
     }
 
     private fun tableColumns(db: SQLiteDatabase, table: String): Set<String> {

@@ -97,12 +97,17 @@ data class DiaryPageState(
 data class DiaryPagePendingBlock(
     val contentJson: String,
     val startTimeUtc: Long,
-    /** 保存那一刻的位置文案（未取到位置时为空串）。 */
+    /** 保存那一刻的**显示**位置文案（未取到位置时为空串）。 */
     val locText: String,
     val locPrecision: String,
     val latitude: Double = 0.0,
     val longitude: Double = 0.0,
     val region: LocRegion = EMPTY_REGION,
+    /** 记录时最细的一档与原文；显示精度下降不影响这里。 */
+    val recordedLocText: String = "",
+    val recordedLocPrecision: String = "none",
+    val placeName: String = "",
+    val thoroughfare: String = "",
 )
 
 /** 一次性提示（成功类；文案由界面层解析）。 */

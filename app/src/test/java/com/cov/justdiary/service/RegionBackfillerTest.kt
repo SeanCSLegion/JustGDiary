@@ -32,10 +32,10 @@ class RegionBackfillerTest {
     }
 
     @Test
-    fun `region1 falls back to subAdministrativeArea in the backfill path`() {
-        // 回填路径：administrativeArea 为空时退到 subAdministrativeArea（记录新位置时不退）
+    fun `region1 stays empty when administrativeArea is absent`() {
+        // 统一映射后，省/州只取 administrativeArea；subAdminArea 可能是区县，不能冒充省份。
         val place = RegionBackfiller.reversePlacemark(shenzhen.copy(administrativeArea = ""))
-        assertEquals("南山区", place?.region1)
+        assertEquals("", place?.region1)
     }
 
     @Test
@@ -45,10 +45,9 @@ class RegionBackfillerTest {
     }
 
     @Test
-    fun `the live path does not fall back for region1 - divergence is intentional`() {
-        // 同一条 placemark（administrativeArea 为空）：回填给「南山区」，记录新位置给「」
+    fun `record and backfill use the same region1 rule`() {
         val withoutProvince = shenzhen.copy(administrativeArea = "")
-        assertEquals("南山区", RegionBackfiller.reversePlacemark(withoutProvince)?.region1)
+        assertEquals("", RegionBackfiller.reversePlacemark(withoutProvince)?.region1)
         assertEquals(
             "",
             LocationRules.regionFromLivePlacemark(withoutProvince, LocQuality.precise).region1,
@@ -67,12 +66,22 @@ class RegionBackfillerTest {
     }
 
     @Test
-    fun `region2 falls back from subAdministrativeArea to locality`() {
-        assertEquals("南山区", RegionBackfiller.reversePlacemark(shenzhen)?.region2)
+    fun `region2 is the city (locality), never the district in subAdminArea`() {
+        // 这条 fixture 里 subAdminArea=subLocality=南山区、locality=深圳市：
+        // region2 必须是深圳市，否则分享的「城市」会显示区县。
+        assertEquals("深圳市", RegionBackfiller.reversePlacemark(shenzhen)?.region2)
         assertEquals(
             "深圳市",
             RegionBackfiller.reversePlacemark(shenzhen.copy(subAdministrativeArea = ""))?.region2,
         )
+    }
+
+    @Test
+    fun `when subLocality is empty the district comes from subAdminArea`() {
+        val districtOnlyInSubAdmin = shenzhen.copy(subLocality = "")
+        val place = RegionBackfiller.reversePlacemark(districtOnlyInSubAdmin)!!
+        assertEquals("深圳市", place.region2)
+        assertEquals("南山区", place.region3)
     }
 
     @Test

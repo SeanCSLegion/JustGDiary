@@ -4,7 +4,7 @@ import com.cov.justdiary.model.LocPrecision
 import com.cov.justdiary.model.LocQuality
 import com.cov.justdiary.model.LocRegion
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 /**
@@ -53,70 +53,6 @@ class LocationResolverTest {
         assertEquals("深圳市 · 广东省 · 中国", LocationResolver.textFromRegion(cityOnly, LocPrecision.district))
         assertEquals("中国", LocationResolver.textFromRegion(countryOnly, LocPrecision.province))
         assertEquals("中国", LocationResolver.textFromRegion(countryOnly, LocPrecision.city))
-    }
-
-    @Test
-    fun `recorded precisions keep the level they were recorded at`() {
-        // 记录在 exact：可以保留 exact，还能降级到列能表达的级别
-        assertEquals(
-            listOf(LocPrecision.exact, LocPrecision.district, LocPrecision.city, LocPrecision.province),
-            LocationResolver.availablePrecisionsForRecorded(shenzhen, LocPrecision.exact),
-        )
-        // 记录在 street：同理
-        assertTrue(
-            LocationResolver.availablePrecisionsForRecorded(shenzhen, LocPrecision.street)
-                .contains(LocPrecision.street),
-        )
-        // 记录在 city：没有 region3，所以给不出 district
-        assertEquals(
-            listOf(LocPrecision.city, LocPrecision.province),
-            LocationResolver.availablePrecisionsForRecorded(cityOnly, LocPrecision.city),
-        )
-        // 只有国家：只剩省这一档
-        assertEquals(
-            listOf(LocPrecision.province),
-            LocationResolver.availablePrecisionsForRecorded(countryOnly, LocPrecision.province),
-        )
-    }
-
-    /**
-     * 权限 × 精度 → 这次定位能支撑的**最细**级别（iOS `maxPrecision`）。
-     *
-     * 模糊授权一律城市：坐标被吸附到"所在区域"的代表点，区县不再可信。
-     * 精确授权按这次的 `horizontalAccuracy` 分档；精度未知（Android 用 0）按城市算。
-     */
-    @Test
-    fun `the permission and the fix accuracy set the finest level`() {
-        // 模糊授权：无论精度报多少，最多到城市
-        assertEquals(LocPrecision.city, LocationResolver.maxPrecision(precise = false, horizontalAccuracy = 5f))
-        assertEquals(LocPrecision.city, LocationResolver.maxPrecision(precise = false, horizontalAccuracy = 0f))
-
-        // 精确授权：按水平精度分档
-        assertEquals(LocPrecision.exact, LocationResolver.maxPrecision(precise = true, horizontalAccuracy = 8f))
-        assertEquals(LocPrecision.street, LocationResolver.maxPrecision(precise = true, horizontalAccuracy = 80f))
-        assertEquals(LocPrecision.district, LocationResolver.maxPrecision(precise = true, horizontalAccuracy = 900f))
-        assertEquals(LocPrecision.city, LocationResolver.maxPrecision(precise = true, horizontalAccuracy = 4_000f))
-        assertEquals(LocPrecision.province, LocationResolver.maxPrecision(precise = true, horizontalAccuracy = 9_000f))
-        // 精度未知（0）不冒进：按城市算
-        assertEquals(LocPrecision.city, LocationResolver.maxPrecision(precise = true, horizontalAccuracy = 0f))
-    }
-
-    @Test
-    fun `a manually picked precision can only make the record coarser`() {
-        assertEquals(LocPrecision.exact, LocationResolver.effective(LocPrecision.auto, LocPrecision.exact))
-        assertEquals(LocPrecision.city, LocationResolver.effective(LocPrecision.city, LocPrecision.exact))
-        assertEquals("记住的比上限更细时按上限", LocPrecision.district, LocationResolver.effective(LocPrecision.exact, LocPrecision.district))
-        assertEquals("不在梯子上的值按上限", LocPrecision.province, LocationResolver.effective("坏值", LocPrecision.province))
-    }
-
-    @Test
-    fun `new location offers exactly the levels the cap allows`() {
-        assertEquals(LocPrecision.all, LocationResolver.availablePrecisions(LocPrecision.exact))
-        assertEquals(listOf(LocPrecision.district, LocPrecision.city, LocPrecision.province), LocationResolver.availablePrecisions(LocPrecision.district))
-        assertEquals(listOf(LocPrecision.city, LocPrecision.province), LocationResolver.availablePrecisions(LocPrecision.city))
-        assertEquals(listOf(LocPrecision.province), LocationResolver.availablePrecisions(LocPrecision.province))
-        // 坏上限 → 只剩省份，不会凭空多出更细的级别
-        assertEquals(listOf(LocPrecision.province), LocationResolver.availablePrecisions(LocPrecision.none))
     }
 
     /**
@@ -179,6 +115,34 @@ class LocationResolverTest {
         assertEquals(
             "深南大道 · 深圳市 · 广东省 · 中国",
             LocationResolver.textFromPlacemark(noName, LocPrecision.exact),
+        )
+    }
+
+    @Test
+    fun `share city and district differ when region2 is city and region3 is district`() {
+        val region = LocRegion(
+            country = "中国",
+            countryCode = "CN",
+            region1 = "广东省",
+            region2 = "深圳市",
+            region3 = "南山区",
+            locQuality = LocQuality.precise,
+        )
+        assertEquals(
+            "深圳市 · 广东省 · 中国",
+            LocationResolver.shareText(LocPrecision.exact, region, LocPrecision.city),
+        )
+        assertEquals(
+            "南山区 · 深圳市 · 广东省 · 中国",
+            LocationResolver.shareText(LocPrecision.exact, region, LocPrecision.district),
+        )
+        assertEquals(
+            "广东省 · 中国",
+            LocationResolver.shareText(LocPrecision.exact, region, LocPrecision.province),
+        )
+        assertNotEquals(
+            LocationResolver.shareText(LocPrecision.exact, region, LocPrecision.city),
+            LocationResolver.shareText(LocPrecision.exact, region, LocPrecision.district),
         )
     }
 

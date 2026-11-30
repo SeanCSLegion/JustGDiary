@@ -181,12 +181,14 @@ class BackupModelsTest {
         assertEquals(LocPrecision.none, imported("none").shareLocPrecision)
         assertEquals(LocPrecision.province, imported("province").shareLocPrecision)
 
-        // 记忆精度是"梯子 + auto"，所以 exact 是合法值，只有不在梯子上的才收回 auto
+        // 默认显示精度只允许 exact / district / city / province；老备份的 auto、street、
+        // none、坏值都归一成精确位置（新的默认档）。
         assertEquals(LocPrecision.exact, imported("exact").defaultLocPrecision)
-        assertEquals(LocPrecision.auto, imported("坏值").defaultLocPrecision)
+        assertEquals(LocPrecision.exact, imported("auto").defaultLocPrecision)
+        assertEquals(LocPrecision.exact, imported("street").defaultLocPrecision)
+        assertEquals(LocPrecision.exact, imported("坏值").defaultLocPrecision)
         assertEquals(LocPrecision.city, imported("city").defaultLocPrecision)
-        // `none` 不是梯子上的级别（编辑器的菜单也从不提供它）→ 收回 auto
-        assertEquals(LocPrecision.auto, imported("none").defaultLocPrecision)
+        assertEquals(LocPrecision.exact, imported("none").defaultLocPrecision)
     }
 
     @Test
@@ -214,7 +216,7 @@ class BackupModelsTest {
         // 全部键都“出现”时才按备份覆盖（导出/新备份走这条）。
         val full = old.toSettings(current, AppSettingsJson.BUSINESS_KEYS)
         assertEquals(LocPrecision.district, full.shareLocPrecision)
-        assertEquals(LocPrecision.auto, full.defaultLocPrecision)
+        assertEquals(LocPrecision.exact, full.defaultLocPrecision)
     }
 
     @Test

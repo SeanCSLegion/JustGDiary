@@ -10,6 +10,8 @@ import com.cov.justdiary.model.DateUtil
 import com.cov.justdiary.model.LocPrecision
 import com.cov.justdiary.model.LocQuality
 import com.cov.justdiary.model.LocRegion
+import com.cov.justdiary.service.PlacemarkText
+import com.cov.justdiary.service.RegionBackfiller
 import com.cov.justdiary.service.SettingsStore
 import com.cov.justdiary.ui.diary.EditorModel
 import com.cov.justdiary.ui.diary.SpannableBridge
@@ -91,6 +93,68 @@ class DiaryRepositoryRobolectricTest {
         if (helper.ftsSupported) assertTrue(tables.contains("diary_fts"))
     }
 
+    @Test
+    fun `v3 database upgrades to v4 and backfills recorded display values`() {
+        val file = context.getDatabasePath(JustDiarySchema.DB_NAME)
+        file.parentFile?.mkdirs()
+        if (file.exists()) file.delete()
+        val old = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(file, null)
+        old.execSQL(
+            """
+            CREATE TABLE edit_block (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              diary_id INTEGER NOT NULL,
+              start_time_utc INTEGER NOT NULL,
+              loc_text TEXT NOT NULL DEFAULT '',
+              latitude REAL NOT NULL DEFAULT 0,
+              longitude REAL NOT NULL DEFAULT 0,
+              content_json TEXT NOT NULL DEFAULT '[]',
+              search_text TEXT NOT NULL DEFAULT '',
+              loc_precision TEXT NOT NULL DEFAULT 'none',
+              loc_quality TEXT NOT NULL DEFAULT 'none',
+              country TEXT NOT NULL DEFAULT '',
+              country_code TEXT NOT NULL DEFAULT '',
+              region1 TEXT NOT NULL DEFAULT '',
+              region2 TEXT NOT NULL DEFAULT '',
+              region3 TEXT NOT NULL DEFAULT '',
+              created_utc INTEGER NOT NULL,
+              updated_utc INTEGER NOT NULL
+            );
+            """.trimIndent(),
+        )
+        old.execSQL(
+            "INSERT INTO edit_block(diary_id, start_time_utc, loc_text, loc_precision, " +
+                "loc_quality, country, region1, region2, created_utc, updated_utc) " +
+                "VALUES (1, 1000, '深圳市 · 广东省 · 中国', 'city', 'precise', " +
+                "'中国', '广东省', '深圳市', 1000, 1000);",
+        )
+        old.version = 3
+        old.close()
+
+        val helper = JustDiaryOpenHelper(context)
+        val db = helper.writableDatabase
+        assertEquals(JustDiarySchema.VERSION, db.version)
+
+        val columns = db.rawQuery("PRAGMA table_info(edit_block);", null).use { c ->
+            buildSet { while (c.moveToNext()) add(c.getString(1)) }
+        }
+        assertTrue("recorded_loc_text", "recorded_loc_text" in columns)
+        assertTrue("recorded_loc_precision", "recorded_loc_precision" in columns)
+        assertTrue("place_name", "place_name" in columns)
+        assertTrue("thoroughfare", "thoroughfare" in columns)
+        assertTrue("region_meta_version", "region_meta_version" in columns)
+
+        db.rawQuery(
+            "SELECT recorded_loc_text, recorded_loc_precision, region_meta_version FROM edit_block;",
+            null,
+        ).use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals("深圳市 · 广东省 · 中国", c.getString(0))
+            assertEquals("city", c.getString(1))
+            assertEquals(0, c.getInt(2))
+        }
+    }
+
     // ------------------------------------------------------------------ 写入与读回
 
     @Test
@@ -128,6 +192,103 @@ class DiaryRepositoryRobolectricTest {
 
         assertEquals(1, repository.countDiaries())
         assertEquals(1, repository.countBlocks())
+    }
+
+    @Test
+    fun `display precision changes never overwrite the recorded location facts`() = runBlocking {
+        repository.prepare()
+        val startUtc = 1_700_000_000_000L
+        val json = ContentFlatten.serializeContent(
+            listOf(ContentPart(style = ContentPartStyle.body, text = "精确位置测试")),
+        )
+        repository.addBlock(
+            startTimeUtc = startUtc,
+            locText = "深圳市 · 广东省 · 中国",
+            latitude = 22.5,
+            longitude = 114.0,
+            locPrecision = LocPrecision.city,
+            region = region,
+            contentJson = json,
+            dayStartHour = 4,
+            recordedLocText = "深圳湾公园, 滨海大道 · 深圳市 · 广东省 · 中国",
+            recordedLocPrecision = LocPrecision.exact,
+            placeName = "深圳湾公园",
+            thoroughfare = "滨海大道",
+        )
+        val dayKey = DateUtil.dayKeyForUtc(startUtc, 4)
+        val blockId = repository.getBlocks(repository.getDiaryByDay(dayKey)!!.id).first().id
+
+        repository.updateBlockContent(
+            blockId = blockId,
+            contentJson = json,
+            locText = "广东省 · 中国",
+            locPrecision = LocPrecision.province,
+        )
+
+        val block = repository.getBlocks(repository.getDiaryByDay(dayKey)!!.id).first()
+        // 显示可以变粗，但记录事实原样保留。
+        assertEquals("广东省 · 中国", block.locText)
+        assertEquals(LocPrecision.province, block.locPrecision)
+        assertEquals("深圳湾公园, 滨海大道 · 深圳市 · 广东省 · 中国", block.recordedLocText)
+        assertEquals(LocPrecision.exact, block.recordedLocPrecision)
+        assertEquals("深圳湾公园", block.placeName)
+        assertEquals("滨海大道", block.thoroughfare)
+    }
+
+    @Test
+    fun `v4 region repair restores city and district and exact recording for old precise rows`() = runBlocking {
+        repository.prepare()
+        val startUtc = 1_700_000_000_000L
+        val json = ContentFlatten.serializeContent(
+            listOf(ContentPart(style = ContentPartStyle.body, text = "待修复")),
+        )
+        repository.addBlock(
+            startTimeUtc = startUtc,
+            locText = "南山区 · 广东省 · 中国",
+            latitude = 22.5,
+            longitude = 114.0,
+            locPrecision = LocPrecision.city,
+            region = region.copy(region2 = "南山区", region3 = ""),
+            contentJson = json,
+            dayStartHour = 4,
+            recordedLocText = "南山区 · 广东省 · 中国",
+            recordedLocPrecision = LocPrecision.city,
+        )
+        val dayKey = DateUtil.dayKeyForUtc(startUtc, 4)
+        val blockId = repository.getBlocks(repository.getDiaryByDay(dayKey)!!.id).first().id
+        // 模拟 v3 旧行：映射版本 0，而且 region2 已经被写成了区县。
+        JustDiaryOpenHelper(context).writableDatabase.execSQL(
+            "UPDATE edit_block SET region_meta_version=0, region1='广东省', region2='南山区', region3='' WHERE id=?",
+            arrayOf<Any?>(blockId),
+        )
+
+        val updated = RegionBackfiller.run(repository) { _, _ ->
+            PlacemarkText(
+                name = "深圳湾公园",
+                thoroughfare = "滨海大道",
+                locality = "深圳市",
+                subAdministrativeArea = "南山区",
+                subLocality = "",
+                administrativeArea = "广东省",
+                country = "中国",
+                isoCountryCode = "CN",
+            )
+        }
+
+        assertEquals(1, updated)
+        val block = repository.getBlocks(repository.getDiaryByDay(dayKey)!!.id).first()
+        assertEquals("深圳市", block.region2)
+        assertEquals("南山区", block.region3)
+        assertEquals("深圳湾公园", block.placeName)
+        assertEquals("滨海大道", block.thoroughfare)
+        assertEquals(LocPrecision.exact, block.recordedLocPrecision)
+        assertEquals(
+            "深圳湾公园, 滨海大道 · 深圳市 · 广东省 · 中国",
+            block.recordedLocText,
+        )
+        // 显示列保持用户原来的选择，不被修复改写。
+        assertEquals(LocPrecision.city, block.locPrecision)
+        assertEquals("南山区 · 广东省 · 中国", block.locText)
     }
 
     @Test

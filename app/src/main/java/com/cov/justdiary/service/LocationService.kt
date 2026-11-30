@@ -31,9 +31,9 @@ import kotlin.coroutines.resume
 /**
  * 一次定位结果。
  *
- * [accuracy] 是这次定位的水平精度（米），对应 iOS 的 `horizontalAccuracy` ——
- * "这次定位能标到多细"由它和授权档一起算（见 [LocationResolver.maxPrecision]）。
- * 未知时是 `0`（`Location.getAccuracy()` 的平台约定）。
+ * [accuracy] 是这次定位的水平精度（米），对应 iOS 的 `horizontalAccuracy`。
+ * 它只用于日志/诊断；**记录精度由权限决定**（精确授权 → exact，模糊授权 → city），
+ * 不再按 accuracy 把精确档砍掉。未知时是 `0`（`Location.getAccuracy()` 的平台约定）。
  */
 data class LocationFix(
     val latitude: Double,
@@ -356,10 +356,10 @@ class LocationService(context: Context) {
     /**
      * 由一次定位结果构造位置快照（把"权限上限 × 记忆偏好 → 档位/质量"的规则集中在这里）。
      *
-     * 规则与 iOS 一致（`docs/location-recording.md` §六 / §七）：
-     *  - 上限 [LocationResolver.maxPrecision]：模糊授权最多到城市，精确授权按这次的
-     *    `horizontalAccuracy` 分档；
-     *  - 实际档位 = `min(用户上次手动选的, 上限)` —— 手动选的只会让结果更粗；
+     * 规则：
+     *  - **记录精度只看权限**：精确授权 → `exact`，模糊授权 → `city`；`accuracy`
+     *    不再参与上限，避免"有精确权限却因为没有 10m 精度而看不到精确位置"；
+     *  - **显示精度**由设置里的「新增日记的默认精度」决定，只能比记录档更粗；
      *  - **地址为空时按没有位置处理**（`LocationRules.acceptsGeocodeResult`）。
      *
      * `preferred` 由调用方从设置里读（与 `appLanguage` 同一条约定：这个类不读设置）。
@@ -368,26 +368,26 @@ class LocationService(context: Context) {
         fix: LocationFix,
         placemark: PlacemarkText?,
         appLanguage: String,
-        preferred: String = LocPrecision.auto,
+        preferred: String = LocPrecision.exact,
     ): LocationRules.LocationSnapshot? {
         val precise = isPrecise()
-        val cap = LocationResolver.maxPrecision(precise, fix.accuracy)
-        val precision = LocationResolver.effective(preferred, cap)
         val quality = LocationRules.defaultQualityForNewLocation(precise)
-        val locText = LocationResolver.textFromPlacemark(placemark, precision)
         val region = LocationRules.regionFromLivePlacemark(placemark, quality)
-        if (!LocationRules.acceptsGeocodeResult(locText, region)) return null
-        return LocationRules.LocationSnapshot(
+        // 记录精度只看权限（exact / city），显示精度由设置里的默认档位决定；
+        // 具体规则集中在纯函数 buildSnapshot 里，JVM 测试可以逐条锁住。
+        return LocationRules.buildSnapshot(
             latitude = fix.latitude,
             longitude = fix.longitude,
-            locText = locText,
-            locPrecision = precision,
-            region = region,
-            maxPrecision = cap,
             placemark = placemark,
-            recordedPrecision = precision,
-            recordedText = locText,
-        ).also { Log.location.i("已记录位置：$locText（$precision，上限 $cap，精度 ${fix.accuracy}m）") }
+            region = region,
+            precise = precise,
+            preferredDisplay = preferred,
+        ).also { snapshot ->
+            Log.location.i(
+                "已记录位置：显示 ${snapshot?.locPrecision} / 记录 ${snapshot?.recordedPrecision}" +
+                    " / 原始精度 ${fix.accuracy}m / ${snapshot?.recordedText}",
+            )
+        }
     }
 
     private fun granted(permission: String): Boolean =

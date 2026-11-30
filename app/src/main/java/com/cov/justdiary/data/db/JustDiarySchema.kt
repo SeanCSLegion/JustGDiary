@@ -13,8 +13,13 @@ object JustDiarySchema {
 
     const val DB_NAME: String = "just_diary.db"
 
-    /** 当前 schema 版本（`PRAGMA user_version`）。iOS 侧同为 3。 */
-    const val VERSION: Int = 3
+    /**
+     * 当前 schema 版本（`PRAGMA user_version`）。
+     *
+     * v3 与 iOS 一致；v4 是 Android 的**纯追加**列（记录精度/地点名/映射版本），
+     * 旧备份缺这些列时由 [DiaryBackupReads] 回落，iOS 读 Android 备份时忽略多余列。
+     */
+    const val VERSION: Int = 4
 
     const val TABLE_DIARY: String = "diary"
     const val TABLE_EDIT_BLOCK: String = "edit_block"
@@ -52,7 +57,12 @@ object JustDiarySchema {
           region2 TEXT NOT NULL DEFAULT '',
           region3 TEXT NOT NULL DEFAULT '',
           created_utc INTEGER NOT NULL,
-          updated_utc INTEGER NOT NULL
+          updated_utc INTEGER NOT NULL,
+          recorded_loc_text TEXT NOT NULL DEFAULT '',
+          recorded_loc_precision TEXT NOT NULL DEFAULT 'none',
+          place_name TEXT NOT NULL DEFAULT '',
+          thoroughfare TEXT NOT NULL DEFAULT '',
+          region_meta_version INTEGER NOT NULL DEFAULT 0
         );
     """
 
@@ -108,7 +118,12 @@ object JustDiarySchema {
           region2 TEXT NOT NULL DEFAULT '',
           region3 TEXT NOT NULL DEFAULT '',
           created_utc INTEGER NOT NULL,
-          updated_utc INTEGER NOT NULL
+          updated_utc INTEGER NOT NULL,
+          recorded_loc_text TEXT NOT NULL DEFAULT '',
+          recorded_loc_precision TEXT NOT NULL DEFAULT 'none',
+          place_name TEXT NOT NULL DEFAULT '',
+          thoroughfare TEXT NOT NULL DEFAULT '',
+          region_meta_version INTEGER NOT NULL DEFAULT 0
         );
     """
 
@@ -161,6 +176,29 @@ object JustDiarySchema {
     /** 修 `region1` 为空但 `region2` 有值的旧数据。 */
     const val FIX_REGION1: String =
         "UPDATE edit_block SET region1 = region2 WHERE region1 = '' AND region2 <> '';"
+
+    // ------------------------------------------------------------------ 迁移：v3 → v4（Android 扩展列）
+
+    const val ADD_RECORDED_LOC_TEXT: String =
+        "ALTER TABLE edit_block ADD COLUMN recorded_loc_text TEXT NOT NULL DEFAULT '';"
+    const val ADD_RECORDED_LOC_PRECISION: String =
+        "ALTER TABLE edit_block ADD COLUMN recorded_loc_precision TEXT NOT NULL DEFAULT 'none';"
+    const val ADD_PLACE_NAME: String =
+        "ALTER TABLE edit_block ADD COLUMN place_name TEXT NOT NULL DEFAULT '';"
+    const val ADD_THOROUGHFARE: String =
+        "ALTER TABLE edit_block ADD COLUMN thoroughfare TEXT NOT NULL DEFAULT '';"
+    const val ADD_REGION_META_VERSION: String =
+        "ALTER TABLE edit_block ADD COLUMN region_meta_version INTEGER NOT NULL DEFAULT 0;"
+
+    /** 老库升级后，把现有的显示档位当作记录档位（无法还原更细的原文，但至少不丢现有数据）。 */
+    const val BACKFILL_RECORDED_LOC: String = """
+        UPDATE edit_block SET
+          recorded_loc_text = CASE WHEN recorded_loc_text = '' THEN loc_text ELSE recorded_loc_text END,
+          recorded_loc_precision = CASE
+            WHEN recorded_loc_precision = 'none' OR recorded_loc_precision = '' THEN loc_precision
+            ELSE recorded_loc_precision END
+        WHERE recorded_loc_text = '' OR recorded_loc_precision = 'none' OR recorded_loc_precision = '';
+    """
 
     // ------------------------------------------------------------------ 读
 
@@ -233,8 +271,9 @@ object JustDiarySchema {
     const val INSERT_BLOCK: String = """
         INSERT INTO edit_block(diary_id, start_time_utc, loc_text, latitude, longitude,
           content_json, search_text, loc_precision, loc_quality, country, country_code,
-          region1, region2, region3, created_utc, updated_utc)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+          region1, region2, region3, created_utc, updated_utc,
+          recorded_loc_text, recorded_loc_precision, place_name, thoroughfare, region_meta_version)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
     """
 
     const val SELECT_BLOCK_JSON_AND_DIARY: String =
@@ -307,20 +346,30 @@ object JustDiarySchema {
     // ------------------------------------------------------------------ 地区回填
 
     const val SELECT_BLOCKS_NEEDING_REGION: String = """
-        SELECT id, latitude, longitude FROM edit_block
-        WHERE (latitude <> 0 OR longitude <> 0) AND region3 = ''
+        SELECT id, latitude, longitude, loc_quality, recorded_loc_precision, recorded_loc_text
+        FROM edit_block
+        WHERE (latitude <> 0 OR longitude <> 0) AND region_meta_version < 1
         ORDER BY id ASC LIMIT ?;
     """
 
-    const val UPDATE_BLOCK_REGIONS: String = """
+    /**
+     * v4 地区修复：旧映射把区县写进了 `region2`，**必须覆盖**而不是只填空列。
+     * 只由 `RegionBackfiller` 对 `region_meta_version < 1` 的行调用。
+     */
+    const val REPAIR_BLOCK_REGIONS: String = """
         UPDATE edit_block SET
-            country = CASE WHEN country = '' THEN ? ELSE country END,
-            country_code = CASE WHEN country_code = '' THEN ? ELSE country_code END,
-            region1 = CASE WHEN region1 = '' THEN ? ELSE region1 END,
-            region2 = CASE WHEN region2 = '' THEN ? ELSE region2 END,
-            region3 = CASE WHEN region3 = '' THEN ? ELSE region3 END,
-            loc_quality = CASE WHEN loc_quality = '' THEN ? ELSE loc_quality END
-        WHERE id = ? AND region3 = '';
+            country = CASE WHEN ? <> '' THEN ? ELSE country END,
+            country_code = CASE WHEN ? <> '' THEN ? ELSE country_code END,
+            region1 = CASE WHEN ? <> '' THEN ? ELSE region1 END,
+            region2 = CASE WHEN ? <> '' THEN ? ELSE region2 END,
+            region3 = CASE WHEN ? <> '' THEN ? ELSE region3 END,
+            loc_quality = CASE WHEN ? <> '' THEN ? ELSE loc_quality END,
+            place_name = CASE WHEN ? <> '' THEN ? ELSE place_name END,
+            thoroughfare = CASE WHEN ? <> '' THEN ? ELSE thoroughfare END,
+            recorded_loc_text = CASE WHEN ? <> '' THEN ? ELSE recorded_loc_text END,
+            recorded_loc_precision = CASE WHEN ? <> '' THEN ? ELSE recorded_loc_precision END,
+            region_meta_version = 1
+        WHERE id = ?;
     """
 
     // ------------------------------------------------------------------ 备份合并

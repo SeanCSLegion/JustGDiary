@@ -31,13 +31,10 @@ object LocationRules {
         val locPrecision: String,
         val region: LocRegion,
         /**
-         * 这次定位能支撑的最细级别（[LocationResolver.maxPrecision]）。
+         * 兼容字段：现在等于 [recordedPrecision]。
          *
-         * **故意没有默认值**：iOS 那边第一次写出来时漏传了这个字段，于是"已经给了精确位置，
-         * 菜单里却只剩省份"。没有默认值 = 漏传编译不过。
-         *
-         * 只有**新片段**（[placemark] 非空）会用它：已有片段的地点早就存在库里，
-         * 菜单只决定按哪一级显示，不受当前权限影响。
+         * 新代码请用 [recordedPrecision] / [availableLevels]；保留它只是为了不破坏
+         * 已存在的快照构造点与测试。
          */
         val maxPrecision: String,
         /**
@@ -175,36 +172,113 @@ object LocationRules {
     /**
      * 编辑态可选的位置精度档。
      *
-     * - **新片段**（手里还有地理编码结果）：不粗于这次定位的上限 —— 系统给不出更细的
-     *   位置，菜单里就不该有更细的级别（iOS `availablePrecisions(maxPrecision:)`）；
-     * - **已有片段**：由它自己的地区列 + 记录时那一档决定，**不看当前权限** ——
-     *   地点是这条日记写下时的事实，阅读页本来就会显示记录时的原文。
+     * - **记录档为 exact**：始终提供精确位置（不能因为 Geocoder 没给街道/地点名就消失）；
+     * - **记录档更粗**：只提供它实际能表达的级别；
+     * - 具体由 [availableLevels] 按记录档 + 地区列 + 地点名计算。
      */
     fun precisionOptions(snapshot: LocationSnapshot): List<String> =
-        if (snapshot.placemark != null) {
-            LocationResolver.availablePrecisions(snapshot.maxPrecision, snapshot.placemark)
-        } else {
-            LocationResolver.availablePrecisionsForRecorded(snapshot.region, snapshot.recordedPrecision)
+        availableLevels(snapshot.recordedPrecision, snapshot.region, snapshot.placemark)
+
+    /**
+     * 给定记录档、地区列与地点名，实际能显示的档位。
+     *
+     * - 记录档是 exact：**必须**有精确位置（不能因为 Geocoder 没给街道/地点名就消失）；
+     * - 街道只在有真实 `thoroughfare` 时出现，避免拼出区县文案；
+     * - 区县/城市/省份按地区列是否存在给。
+     */
+    fun availableLevels(
+        recorded: String,
+        region: LocRegion,
+        placemark: PlacemarkText?,
+    ): List<String> {
+        val levels = mutableSetOf<String>()
+        if (recorded == LocPrecision.exact) {
+            levels += LocPrecision.exact
+            if (placemark?.thoroughfare?.isNotEmpty() == true) levels += LocPrecision.street
+        } else if (recorded == LocPrecision.street) {
+            levels += LocPrecision.street
         }
+        if (region.region3.isNotEmpty()) levels += LocPrecision.district
+        if (region.region2.isNotEmpty()) levels += LocPrecision.city
+        levels += LocPrecision.province
+        // 显示不能比记录档更细：粗定位/旧记录不能因为 region3 存在就凭空给区县。
+        return LocPrecision.all.filter {
+            it in levels && LocPrecision.rank(it) >= LocPrecision.rank(recorded)
+        }
+    }
 
     /**
      * 给定精度档下位置胶囊应显示的文本。
      *
-     * 回到**记录时的档位**时原样恢复原文（`recordedText`）；其余档位：新片段还有
-     * 地理编码结果，能按任意档位重新拼（`exact` / `street` 才真的拿得到地点名与街道）；
-     * 已有片段只能由地区列重建 —— 因此那边 `exact` / `street` 会退化成区县文案。
+     * 回到**记录时的档位**时原样恢复原文（`recordedText`）；其余档位优先用
+     * 反地理编码结果重新拼（新片段有完整 placemark；已有片段由 `place_name` /
+     * `thoroughfare` + 地区列重建），缺字段时才退回地区列。
      */
     fun textForPrecision(snapshot: LocationSnapshot, precision: String): String = when {
-        precision == snapshot.recordedPrecision -> snapshot.recordedText
+        precision == snapshot.recordedPrecision && snapshot.recordedText.isNotEmpty() -> snapshot.recordedText
         snapshot.placemark != null -> LocationResolver.textFromPlacemark(snapshot.placemark, precision)
         else -> LocationResolver.textFromRegion(snapshot.region, precision)
     }
 
     /**
+     * 由一次反地理编码结果构造快照（纯函数，便于 JVM 测试）。
+     *
+     * 核心规则：
+     * - **记录精度**只由权限决定：精确授权 → `exact`，模糊授权 → `city`；
+     *   它不受上一次显示选择、`accuracy`、菜单上限影响；
+     * - **显示精度** = `coarser(默认显示, 记录精度)`，只能更粗、不能凭空更细；
+     * - 记录原文与显示原文分别拼装，显示档位之后改变不会覆盖记录原文。
+     */
+    fun buildSnapshot(
+        latitude: Double,
+        longitude: Double,
+        placemark: PlacemarkText?,
+        region: LocRegion,
+        precise: Boolean,
+        preferredDisplay: String,
+    ): LocationSnapshot? {
+        val recordedPrecision = if (precise) LocPrecision.exact else LocPrecision.city
+        val recordedText = textFor(placemark, region, recordedPrecision)
+        // 默认显示档先夹到"不细于记录档"，再退到实际存在的最细一级：
+        // 例如默认「区县」但 Geocoder 没有区县 → 显示城市，而不是显示一个空区县档。
+        val cap = if (preferredDisplay in LocPrecision.all) {
+            LocPrecision.coarser(preferredDisplay, recordedPrecision)
+        } else {
+            recordedPrecision
+        }
+        val available = availableLevels(recordedPrecision, region, placemark)
+        val displayPrecision = available.firstOrNull { LocPrecision.rank(it) >= LocPrecision.rank(cap) }
+            ?: available.lastOrNull()
+            ?: recordedPrecision
+        val displayText = if (displayPrecision == recordedPrecision) {
+            recordedText
+        } else {
+            textFor(placemark, region, displayPrecision)
+        }
+        if (!acceptsGeocodeResult(displayText, region)) return null
+        return LocationSnapshot(
+            latitude = latitude,
+            longitude = longitude,
+            locText = displayText,
+            locPrecision = displayPrecision,
+            region = region,
+            maxPrecision = recordedPrecision,
+            placemark = placemark,
+            recordedPrecision = recordedPrecision,
+            recordedText = recordedText,
+        )
+    }
+
+    /** 拼某一档文案：优先用反地理编码结果，缺字段时退回地区列。 */
+    private fun textFor(placemark: PlacemarkText?, region: LocRegion, precision: String): String =
+        LocationResolver.textFromPlacemark(placemark, precision)
+            .ifEmpty { LocationResolver.textFromRegion(region, precision) }
+
+    /**
      * 新建片段时的位置质量档：精确授权 → `precise`，否则 `coarse`。
      *
-     * （档位由"权限上限 × 记忆偏好"算，见 [LocationResolver.maxPrecision] / `effective`，
-     * 不再有"精确授权就写 `exact`"这条老规则 —— 一个误差 3km 的坐标不该被标成精确地点。）
+     * 质量档仍按权限记录（精确授权 → precise，模糊授权 → coarse），
+     * 但**记录精度**不再由 accuracy 分档；精确授权一律保存 exact 的完整事实。
      */
     fun defaultQualityForNewLocation(precise: Boolean): String =
         if (precise) LocQuality.precise else LocQuality.coarse
@@ -214,22 +288,37 @@ object LocationRules {
         country.isNotEmpty() || region1.isNotEmpty() || region2.isNotEmpty() || region3.isNotEmpty()
 
     /**
-     * **记录新位置**时的地区列（`LocationService.swift:99-107`）。
+     * 反地理编码 → 地区列（记录新位置与历史修复**共用**这一份）。
      *
-     * 注意 `region1` 只取 `administrativeArea`、**不退到 `subAdministrativeArea`**；
-     * 历史片段回填也使用相同的 region3 保留规则。
-     * 这两条差异都是 iOS 的既有行为，刻意各自保留，因此两个映射都做成纯函数以便对比断言。
+     * Android 的 `subAdminArea` 既可能是市也可能是区县/郡，不能照搬 iOS 的
+     * `subAdministrativeArea ?? locality`：`region2` 优先 `locality`（市），
+     * `region3` 才从 `subLocality` / 与市不同的 `subAdminArea` 里取区县。
      */
     fun regionFromLivePlacemark(placemark: PlacemarkText?, locQuality: String): LocRegion {
-        val hasLocality = placemark != null && placemark.locality.isNotEmpty()
+        val admin = placemark?.administrativeArea.orEmpty()
+        val locality = placemark?.locality.orEmpty()
+        val subAdmin = placemark?.subAdministrativeArea.orEmpty()
+        val subLocality = placemark?.subLocality.orEmpty()
+
+        // Android Address 的字段与 iOS CLPlacemark 不是一一对应：
+        // - subAdminArea 既可能是市（深圳市），也可能是区县/郡（南山区 / Santa Clara County）；
+        // - 中国很多 Geocoder 不填 subLocality，把区县放在 subAdminArea；
+        // - 直辖市 adminArea == locality。
+        //
+        // 因此 region2 必须优先 locality（城市），region3 才从 subLocality / subAdminArea 里找区县。
+        val region1 = admin
+        val region2 = locality.ifEmpty { subAdmin }
+        val region3 = when {
+            subLocality.isNotEmpty() && subLocality != region2 -> subLocality
+            subAdmin.isNotEmpty() && subAdmin != region2 && subAdmin != region1 -> subAdmin
+            else -> ""
+        }
         return LocRegion(
             country = placemark?.country.orEmpty(),
             countryCode = placemark?.isoCountryCode.orEmpty(),
-            region1 = placemark?.administrativeArea.orEmpty(),
-            // region2 = subAdministrativeArea ?? locality
-            region2 = placemark?.subAdministrativeArea.orEmpty().ifEmpty { placemark?.locality.orEmpty() },
-            // Geocoder 在中国常不填 subAdministrativeArea；locality 存在时仍保留区县。
-            region3 = if (hasLocality) placemark.subLocality else "",
+            region1 = region1,
+            region2 = region2,
+            region3 = region3,
             locQuality = locQuality,
         )
     }

@@ -1,11 +1,11 @@
 # JustGDiary
 
-日记应用 **[JustADiary](../JustADiary)** 的 Android 版本。数据层与 iOS 版**严格互通**：同一套表名/列名/字符串取值/`content_json`/备份包格式，`.jdiary` 备份可以双向互导。
+日记应用 **[JustADiary](../JustADiary)** 的 Android 版本。数据层与 iOS 版**互通**：同一套表名/核心列/字符串取值/`content_json`/备份包格式，`.jdiary` 备份可以双向互导。Android v4 在 `edit_block` 上**追加**了记录精度/地点名等列；iOS 备份缺这些列时自动回落，Android 备份多出的列 iOS 读取时忽略。
 
 > **当前状态：M0–M9 的代码工作已完成，并已在模拟器上实测通过一轮界面返工**
 > （当前功能/交互现状见 **[`docs/app-current-state.md`](docs/app-current-state.md)**；
 > 详细的分里程碑记录见 [`docs/migration-progress.md`](docs/migration-progress.md)）。
-> `./gradlew clean assembleDebug testDebugUnitTest` 通过，**659 个 JVM 单测**全绿，
+> `./gradlew clean assembleDebug testDebugUnitTest` 通过，**668 个 JVM 单测**全绿，
 > 另有 2 个脚本做跨端与 SQL 的独立校验。首页已按 Material 3 重新设计并在
 > Pixel 10 Pro AVD 上验证（竖屏 / 横屏分栏 / 深色 / TalkBack 语义，
 > 证据见 `docs/design-spec.md` §8）。
@@ -82,7 +82,7 @@
 
 ## 关键约定
 
-当前对齐版本：Android **1.1 (2)**，与 iOS 一致，版本来源见 [`version.properties`](version.properties)。
+当前版本：Android **1.5.3 (9)**，版本来源见 [`version.properties`](version.properties)。
 
 
 | 项目 | 约定 |
@@ -113,7 +113,7 @@
 ```bash
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"   # 本机无系统 JDK
 
-./gradlew clean assembleDebug testDebugUnitTest   # 编译 + 659 个 JVM 单测（含 29 个 Robolectric 类 / 198 条运行时用例）
+./gradlew clean assembleDebug testDebugUnitTest   # 编译 + 668 个 JVM 单测（含 29 个 Robolectric 类 / 206 条运行时用例）
 ./gradlew :app:connectedDebugAndroidTest          # 7 条 instrumented（需已启动模拟器/真机）
 ./gradlew :app:assembleRelease                    # 签名配置见 docs/release.md；R8 + 资源压缩
 python3 tools/verify_release_apk.py app/build/outputs/apk/release/app-release.apk  # 验签 / 包名 / 版本
@@ -150,7 +150,7 @@ JustGDiary/
 
 1. **纯逻辑下沉，平台细节注入**。日历数学、分享长图版式、编辑模型、足迹聚合、搜索筛选、
    提醒排期、设置副作用、版面判定，全部是不依赖 Android/Compose 的纯函数或纯数据，
-   因此可以在 JVM 上逐条断言（这也是 659 个测试里绝大多数能存在的原因）。
+   因此可以在 JVM 上逐条断言（这也是 668 个测试里绝大多数能存在的原因）。
    平台相关的部分（`Geocoder`、`Spannable`、`WorkManager`、SAF、Canvas 绘制）放在 `service/` 与外层 `ui/`。
 2. **跨端契约冻结**。表名/列名/字符串取值/`content_json` 字节/zip 布局/`settingsJson` 的 12 个键
    都不允许"顺手改干净"：`.jdiary` 必须双向互通。为此专门用真实 iOS 源码编译出的产物当测试夹具
@@ -162,7 +162,7 @@ JustGDiary/
 **已验证**（都有可复现的命令）
 
 - 编译：`clean assembleDebug` 通过；
-- 单元测试：659 条全绿，覆盖日历/morph 数学、编辑模型与编辑器状态机、`content_json` 与 iOS 的字节级一致、
+- 单元测试：668 条全绿，覆盖日历/morph 数学、编辑模型与编辑器状态机、`content_json` 与 iOS 的字节级一致、
   跨端 zip 布局、搜索筛选、足迹聚合、提醒排期、设置副作用、版面判定的临界值、内联图片尺寸规则；
 - **运行时**（Robolectric）：真开一次 SQLite 跑完 v0→v1→v3 迁移链、写入/读回/编辑/删除/搜索、
   `day_key` 重算幂等、`EditorLine` ↔ `Spannable` 往返不丢图、导出→导入的 SKIP/OVERWRITE 两种模式；

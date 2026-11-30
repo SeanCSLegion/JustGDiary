@@ -75,11 +75,12 @@ fun RootScreen(modifier: Modifier = Modifier) {
     val settingsVersion by container.settings.version.collectAsState()
     val reduceMotion = LocalReduceMotion.current
 
-    // 升级后补齐已存在坐标记录的区县列。筛选只取 region3 为空的行，SQL 更新也保留
-    // 已存地区字段；成功一次后这些行自然不会再被重复处理。
+    // v3 → v4 地区修复：旧映射把区县写进 region2、region3 为空，导致分享的「城市」
+    // 显示成区县。这里按原坐标重新反地理编码，并用**覆盖**语句修正 region2/3；
+    // region_meta_version 置 1 后不会重复处理。
     LaunchedEffect(container) {
         val settings = container.settings.load()
-        if (settings.autoLoc && container.locationService.isAuthorized()) {
+        if (container.locationService.isAuthorized()) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching {
                     RegionBackfiller.run(container.repository) { latitude, longitude ->
@@ -255,8 +256,7 @@ private fun TabContent(
                     container.mediaStore.imageAsync(src, com.cov.justdiary.service.MediaStore.THUMBNAIL_MAX_PIXEL)
                         ?.asImageBitmap()
                 },
-                // 这两个版本号一变，首页就无动画回到「今天 + 月态」（规范 §1 规则 3）
-                dataVersion = dataVersion,
+                // 只有设置变化才回「今天 + 月态」；日记数据变化只 refresh，保留周/月/年态（Issue #15）
                 settingsVersion = settingsVersion,
             )
         }

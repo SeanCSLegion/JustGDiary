@@ -258,12 +258,20 @@ class DiaryRepository(
         region: LocRegion,
         contentJson: String,
         dayStartHour: Int,
+        recordedLocText: String? = null,
+        recordedLocPrecision: String? = null,
+        placeName: String = "",
+        thoroughfare: String = "",
     ): Long = write { db ->
         val dayKey = DateUtil.dayKeyForUtc(startTimeUtc, dayStartHour)
         db.execSQL(JustDiarySchema.INSERT_DIARY_IF_ABSENT, arrayOf<Any?>(dayKey, startTimeUtc, startTimeUtc))
         val diaryId = diaryIdOf(db, dayKey)
         db.execSQL(JustDiarySchema.INSERT_DIARY_FLAG_IF_ABSENT, arrayOf(dayKey))
-        val blockId = insertBlock(db, diaryId, startTimeUtc, locText, latitude, longitude, locPrecision, region, contentJson)
+        val blockId = insertBlock(
+            db, diaryId, startTimeUtc, locText, latitude, longitude, locPrecision,
+            region, contentJson, recordedLocText ?: locText, recordedLocPrecision ?: locPrecision,
+            placeName, thoroughfare,
+        )
         touchDiary(db, diaryId, startTimeUtc)
         blockId
     }
@@ -278,8 +286,16 @@ class DiaryRepository(
         locPrecision: String,
         region: LocRegion,
         contentJson: String,
+        recordedLocText: String? = null,
+        recordedLocPrecision: String? = null,
+        placeName: String = "",
+        thoroughfare: String = "",
     ): Long = write { db ->
-        val blockId = insertBlock(db, diaryId, startTimeUtc, locText, latitude, longitude, locPrecision, region, contentJson)
+        val blockId = insertBlock(
+            db, diaryId, startTimeUtc, locText, latitude, longitude, locPrecision,
+            region, contentJson, recordedLocText ?: locText, recordedLocPrecision ?: locPrecision,
+            placeName, thoroughfare,
+        )
         touchDiary(db, diaryId, startTimeUtc)
         blockId
     }
@@ -521,7 +537,7 @@ class DiaryRepository(
     // ------------------------------------------------------------------ 地区回填
 
     /** 需要补地区信息的历史片段（排除已放弃的 id）。对应 iOS `blocksNeedingRegionBackfill`。 */
-    suspend fun blocksNeedingRegionBackfill(limit: Int): List<Triple<Long, Double, Double>> =
+    suspend fun blocksNeedingRegionBackfill(limit: Int): List<com.cov.justdiary.model.RegionBackfillRow> =
         withContext(singleThread) {
             val skip = settings.regionGeocodeSkip()
             helper.writableDatabase.rawQuery(
@@ -532,14 +548,28 @@ class DiaryRepository(
                     while (c.moveToNext()) {
                         val id = c.getLong(0)
                         if (id in skip) continue
-                        add(Triple(id, c.getDouble(1), c.getDouble(2)))
+                        add(
+                            com.cov.justdiary.model.RegionBackfillRow(
+                                id = id,
+                                latitude = c.getDouble(1),
+                                longitude = c.getDouble(2),
+                                locQuality = c.getString(3) ?: LocQuality.none,
+                                recordedLocPrecision = c.getString(4) ?: "none",
+                                recordedLocText = c.getString(5) ?: "",
+                            ),
+                        )
                     }
                 }
             }
         }
 
-    /** 回填地区列；`WHERE region1 = ''` 保证幂等、不会覆盖已有值。 */
-    suspend fun updateBlockRegions(
+    /**
+     * v4 地区修复：覆盖旧映射写错的 `region2` / `region3`。
+     *
+     * 与 [updateBlockRegions] 的"只填空列"不同：旧数据的 `region2` 往往已经被写成区县，
+     * 不覆盖就永远修不好。只应对 `region_meta_version < 1` 的行调用。
+     */
+    suspend fun repairBlockRegions(
         id: Long,
         country: String,
         countryCode: String,
@@ -547,10 +577,21 @@ class DiaryRepository(
         region2: String,
         region3: String,
         locQuality: String,
+        placeName: String,
+        thoroughfare: String,
+        recordedLocText: String,
+        recordedLocPrecision: String,
     ) = write { db ->
         db.execSQL(
-            JustDiarySchema.UPDATE_BLOCK_REGIONS,
-            arrayOf<Any?>(country, countryCode, region1, region2, region3, locQuality, id),
+            JustDiarySchema.REPAIR_BLOCK_REGIONS,
+            arrayOf<Any?>(
+                country, country, countryCode, countryCode,
+                region1, region1, region2, region2, region3, region3,
+                locQuality, locQuality,
+                placeName, placeName, thoroughfare, thoroughfare,
+                recordedLocText, recordedLocText, recordedLocPrecision, recordedLocPrecision,
+                id,
+            ),
         )
     }
 
@@ -706,6 +747,8 @@ class DiaryRepository(
                                             block.locPrecision, locQuality, block.country,
                                             block.countryCode, block.region1, block.region2, block.region3,
                                             block.createdUtc, block.updatedUtc,
+                                            block.recordedLocText, block.recordedLocPrecision,
+                                            block.placeName, block.thoroughfare, block.regionMetaVersion,
                                         ),
                                     )
                                     importedBlocks += 1
@@ -776,6 +819,10 @@ class DiaryRepository(
         locPrecision: String,
         region: LocRegion,
         contentJson: String,
+        recordedLocText: String,
+        recordedLocPrecision: String,
+        placeName: String,
+        thoroughfare: String,
     ): Long {
         db.execSQL(
             JustDiarySchema.INSERT_BLOCK,
@@ -784,6 +831,7 @@ class DiaryRepository(
                 ContentFlatten.flattenContent(contentJson), locPrecision, region.locQuality,
                 region.country, region.countryCode, region.region1, region.region2, region.region3,
                 startTimeUtc, startTimeUtc,
+                recordedLocText, recordedLocPrecision, placeName, thoroughfare, 1,
             ),
         )
         return db.rawQuery("SELECT last_insert_rowid();", null).use { c ->
@@ -855,6 +903,10 @@ class DiaryRepository(
         region3 = c.getString(c.getColumnIndexOrThrow("region3")) ?: "",
         createdUtc = c.getLong(c.getColumnIndexOrThrow("created_utc")),
         updatedUtc = c.getLong(c.getColumnIndexOrThrow("updated_utc")),
+        recordedLocText = c.stringOrNull("recorded_loc_text") ?: "",
+        recordedLocPrecision = c.stringOrNull("recorded_loc_precision") ?: "none",
+        placeName = c.stringOrNull("place_name") ?: "",
+        thoroughfare = c.stringOrNull("thoroughfare") ?: "",
     )
 
     companion object {

@@ -207,7 +207,7 @@
     <string name="editor_image_failed_msg">无法读取这张图片，请换一张重试。</string>
     <string name="read_share_failed_title">分享失败</string>
     <string name="read_share_failed_msg">日记图片生成失败，请稍后重试。</string>
-    <string name="loc_precision_exact">精确地点</string>
+    <string name="loc_precision_exact">精确位置</string>
     <string name="loc_precision_street">街道</string>
     <string name="loc_precision_district">区县</string>
     <string name="loc_precision_city">城市</string>
@@ -263,6 +263,8 @@
     <string name="editor_tool_strike">删除线</string>
     <string name="editor_tool_underline">下划线</string>
     <string name="editor_placeholder_existing">修改这段内容…</string>
+    <string name="settings_default_loc">新增日记的默认精度</string>
+    <string name="settings_default_loc_sub">仅影响显示，精确位置仍会保存</string>
     <string name="settings_share_loc">分享位置精度</string>
     <string name="settings_share_loc_sub">精确地点与街道不分享</string>
     <string name="settings_share_loc_limit_sub">只能比记录时更粗，无法提高精度。</string>

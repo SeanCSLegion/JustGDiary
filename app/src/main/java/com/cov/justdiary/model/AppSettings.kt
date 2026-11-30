@@ -27,7 +27,12 @@ object SettingsKeys {
      */
     const val SHARE_LOC_PRECISION = "share_loc_precision"
 
-    /** 上一次手动选的记录精度；`auto` = 跟随定位权限算出来的上限。 */
+    /**
+     * 新增日记的默认**显示**精度（精确位置 / 区县 / 城市 / 省份）。
+     *
+     * 老版本这里存的是"上一次手动选的记录精度"（含 `auto`/`street`）；加载与导入时
+     * 会归一成精确位置。它不再影响记录精度。
+     */
     const val DEFAULT_LOC_PRECISION = "default_loc_precision"
 
     /**
@@ -70,8 +75,12 @@ data class AppSettings(
     val remindMinute: Int = DEFAULT_REMIND_MINUTE,
     /** 分享长图里的地点精度上限（`none` = 不显示地点）。 */
     val shareLocPrecision: String = LocPrecision.district,
-    /** 上一次手动选的记录精度（`auto` = 跟随权限上限）。 */
-    val defaultLocPrecision: String = LocPrecision.auto,
+    /**
+     * 新增日记的**默认显示精度**（精确位置 / 区县 / 城市 / 省份）。
+     *
+     * 只影响新片段默认显示哪一档；不会限制记录精度 —— 有精确权限时仍会保存完整位置。
+     */
+    val defaultLocPrecision: String = LocPrecision.exact,
     /** Android 专有：动态取色（Material You），默认开启（Q4 已确认）。 */
     val dynamicColor: Boolean = true,
     /** FTS 索引格式版本；与 [SEARCH_INDEX_VERSION_REQUIRED] 比较决定是否重建。 */
@@ -111,8 +120,14 @@ data class AppSettings(
         val SHARE_LOC_PRECISIONS: Set<String> =
             setOf(LocPrecision.none) + LocPrecision.shareable.toSet()
 
-        /** 记忆精度的取值域：梯子 + `auto`（未知值一律收回 `auto`）。 */
-        val DEFAULT_LOC_PRECISIONS: Set<String> = LocPrecision.all.toSet() + LocPrecision.auto
+        /**
+         * 新增日记默认显示精度的取值域：精确位置 / 区县 / 城市 / 省份。
+         *
+         * 不提供街道：街道仍可能在编辑菜单里出现（记录时有街道数据），但它不是默认档。
+         * `auto` 只作为老设置的迁移输入，不再写入。
+         */
+        val DEFAULT_LOC_PRECISIONS: Set<String> =
+            setOf(LocPrecision.exact, LocPrecision.district, LocPrecision.city, LocPrecision.province)
 
         /** 逐 key 读取并校验；非法值记录一条警告后回退默认值（与 iOS 行为一致）。 */
         fun from(raw: SettingsRaw): AppSettings {
