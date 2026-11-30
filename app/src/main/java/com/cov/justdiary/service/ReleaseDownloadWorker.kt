@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
@@ -68,7 +69,13 @@ class ReleaseDownloadWorker(context: Context, params: WorkerParameters) : Corout
             .build()
         // WorkManager posts this foreground notification. Without POST_NOTIFICATIONS it remains
         // available in system task management while in-app WorkInfo progress continues to update.
-        return ForegroundInfo(NOTIFICATION_ID, notification)
+        // targetSdk 34+ 必须显式带上前台服务类型：两参构造传的是 TYPE_NONE，
+        // Android 14+ 会抛 InvalidForegroundServiceTypeException 并杀掉进程。
+        return ForegroundInfo(
+            NOTIFICATION_ID,
+            notification,
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+        )
     }
 
     private fun formatBytes(value: Long): String = if (value < 1024) "$value B" else "%.1f MB".format(value / 1024.0 / 1024.0)
