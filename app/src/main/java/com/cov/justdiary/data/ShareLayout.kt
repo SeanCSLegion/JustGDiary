@@ -106,8 +106,8 @@ object ShareLayout {
     // ------------------------------------------------------------------ 字号（F）与行高（LH）
 
     const val BRAND_FONT: Double = 26.0
-    const val YEAR_FONT: Double = 22.0
     const val DATE_FONT: Double = 58.0
+    const val YEAR_FONT: Double = DATE_FONT
     const val WEEKDAY_FONT: Double = 28.0
     const val META_FONT: Double = 25.0
     const val TIME_FONT: Double = 27.0
@@ -143,6 +143,9 @@ object ShareLayout {
     /** 单行文本宽（时间行后面接地点时用）。 */
     fun textWidth(text: String, font: Double, metrics: FontMetrics): Double = metrics.width(text, font)
 
+    private fun baselineOffset(lineHeight: Double, fontSize: Double, metrics: FontMetrics): Double =
+        (lineHeight - (metrics.descent(fontSize) - metrics.ascent(fontSize))) / 2.0 - metrics.ascent(fontSize)
+
     // ------------------------------------------------------------------ 量算抽象
 
     /** 字体度量：宽度 / 高度 / 基线偏移。真机实现走 `Paint`。 */
@@ -152,6 +155,9 @@ object ShareLayout {
 
         /** 字体下降部（`descent`，通常是正值；用来让星期与大日期**基线对齐**）。 */
         fun descent(fontSize: Double): Double
+
+        /** 字体上升部（负值），与渲染器共用行盒基线公式。 */
+        fun ascent(fontSize: Double): Double
 
         /** 字体行盒高（`Paint.FontMetrics` 的 `descent - ascent`）。 */
         fun lineHeightOf(fontSize: Double): Double
@@ -171,6 +177,8 @@ object ShareLayout {
         }
 
         override fun descent(fontSize: Double): Double = fontSize * 0.24
+
+        override fun ascent(fontSize: Double): Double = -fontSize * 0.93
 
         /** 行盒高 ≈ 1.17×字号（Roboto 的实际值在 1.15~1.2 之间）。 */
         override fun lineHeightOf(fontSize: Double): Double = fontSize * 1.17
@@ -367,7 +375,7 @@ object ShareLayout {
         val ops = mutableListOf<Op>()
         var y = TOP
 
-        // 1) 品牌行：左边品牌点 + 名字，右边年份。
+        // 1) 品牌行：左边品牌点 + 名字。
         ops += Op.Dot(
             cx = MARGIN + 7,
             cy = y + 17,
@@ -382,34 +390,35 @@ object ShareLayout {
             color = palette.text,
             bold = true,
         )
-        ops += Op.Text(
-            text = texts.year,
-            rect = Rect(MARGIN, y + 5, CONTENT, 26.0),
-            font = YEAR_FONT,
-            lineHeight = 26.0,
-            color = palette.faint,
-            align = Align.Right,
-        )
         y += BRAND_H + AFTER_BRAND
 
-        // 2) 大日期 + 星期（两者基线对齐）。
+        // 2) 年份 + 大日期 + 星期。年份与日期使用相同字号、字重和基线。
+        val yearWidth = textWidth(texts.year, DATE_FONT, metrics)
+        val dateX = MARGIN + yearWidth + 10.0
         ops += Op.Text(
-            text = texts.date,
-            rect = Rect(MARGIN, y, CONTENT, DATE_H),
+            text = texts.year,
+            rect = Rect(MARGIN, y, yearWidth, DATE_H),
             font = DATE_FONT,
             lineHeight = DATE_H,
             color = palette.text,
             bold = true,
         )
-        val dateWidth = textWidth(texts.date, DATE_FONT, metrics)
-        // 行盒高 LH 时，第一行基线在盒顶下方 (LH + descender)；用它把星期压到同一条基线上。
+        ops += Op.Text(
+            text = texts.date,
+            rect = Rect(dateX, y, max(0.0, CONTENT - yearWidth - 10.0), DATE_H),
+            font = DATE_FONT,
+            lineHeight = DATE_H,
+            color = palette.text,
+            bold = true,
+        )
+        val dateWidth = yearWidth + 10.0 + textWidth(texts.date, DATE_FONT, metrics)
         val weekdayLh = ceil(metrics.lineHeightOf(WEEKDAY_FONT))
-        val dateBaseline = y + DATE_H + metrics.descent(DATE_FONT)
+        val dateBaseline = y + baselineOffset(DATE_H, DATE_FONT, metrics)
         ops += Op.Text(
             text = texts.weekday,
             rect = Rect(
                 x = MARGIN + dateWidth + 16,
-                y = dateBaseline - (weekdayLh + metrics.descent(WEEKDAY_FONT)),
+                y = dateBaseline - baselineOffset(weekdayLh, WEEKDAY_FONT, metrics),
                 width = max(40.0, CONTENT - dateWidth - 16),
                 height = weekdayLh,
             ),
@@ -469,15 +478,21 @@ object ShareLayout {
                     headX += textWidth(label, TIME_FONT, metrics) + 14
                 }
                 if (locText.isNotEmpty() && headX < MARGIN + CONTENT - 60) {
+                    val locWidth = MARGIN + CONTENT - headX
+                    val locHeight = textHeight(locText, LOC_FONT, locWidth, 30.0, metrics)
                     ops += Op.Text(
                         text = locText,
-                        rect = Rect(headX, y + 6, MARGIN + CONTENT - headX, 30.0),
+                        rect = Rect(headX, y + 6, locWidth, locHeight),
                         font = LOC_FONT,
                         lineHeight = 30.0,
                         color = palette.sub,
                     )
                 }
-                y += ENTRY_HEAD_H + AFTER_ENTRY_HEAD
+                val headHeight = if (locText.isNotEmpty() && headX < MARGIN + CONTENT - 60) {
+                    val locWidth = MARGIN + CONTENT - headX
+                    max(ENTRY_HEAD_H, 6.0 + textHeight(locText, LOC_FONT, locWidth, 30.0, metrics))
+                } else ENTRY_HEAD_H
+                y += headHeight + AFTER_ENTRY_HEAD
             }
 
             // 空片段（只有时间、没有内容）不画空卡片。

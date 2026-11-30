@@ -1,6 +1,11 @@
 package com.cov.justdiary.ui.home
 
 import androidx.compose.foundation.lazy.items
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -178,8 +184,23 @@ internal fun DayPanel(
                     .widthIn(max = 560.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (hasBlocks) {
-                    blocks.orEmpty().forEach { block ->
+                val panelState = when {
+                    blocks == null -> 0 // Loading
+                    hasBlocks -> 1 // Content
+                    else -> 2 // Confirmed empty
+                }
+                AnimatedContent(
+                    targetState = panelState to blocks,
+                    transitionSpec = { fadeIn(tween(170)) togetherWith fadeOut(tween(100)) },
+                    label = "selected-day-content",
+                ) { (target, targetBlocks) ->
+                if (target == 0 || target != panelState || targetBlocks != blocks) {
+                    // null 是异步加载中；只有查询确认返回空集合后才允许展示空态和写入口。
+                    Box(Modifier.fillMaxWidth().heightIn(min = 120.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                    }
+                } else if (target == 1) {
+                    targetBlocks.orEmpty().forEach { block ->
                         DayBlockCard(
                             block = block,
                             dateFormats = dateFormats,
@@ -199,6 +220,7 @@ internal fun DayPanel(
                     }
                 } else {
                     DayEmptyState(isFuture = isFuture, isToday = isToday, onWrite = onWrite)
+                }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
             }

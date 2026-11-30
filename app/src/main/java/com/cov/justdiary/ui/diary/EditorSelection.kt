@@ -44,7 +44,8 @@ data class LinePosition(val lineIndex: Int, val offsetInLine: Int)
 object EditorSelectionMap {
 
     /** 一行在可编辑文本里的长度（含标记前缀）。 */
-    fun displayLength(line: EditorLine): Int = line.displayText.length
+    fun displayLength(line: EditorLine): Int =
+        if (line.isImage) SpannableBridge.IMAGE_PLACEHOLDER.length else line.displayText.length
 
     /** 全部行拼起来的总长度（含行间的 `\n`）。 */
     fun totalLength(lines: List<EditorLine>): Int {
@@ -66,7 +67,7 @@ object EditorSelectionMap {
             val length = displayLength(line)
             if (clamped <= cursor + length) {
                 val inDisplay = clamped - cursor
-                return LinePosition(index, stripMarker(line, inDisplay))
+                return LinePosition(index, if (line.isImage) 0 else stripMarker(line, inDisplay))
             }
             // 跳过这一行与它的 '\n'
             cursor += length + 1
@@ -86,7 +87,7 @@ object EditorSelectionMap {
         var cursor = 0
         for (i in 0 until index) cursor += displayLength(lines[i]) + 1
         val line = lines[index]
-        val display = (offsetInLine + markerLength(line)).coerceIn(0, displayLength(line))
+        val display = if (line.isImage) 0 else (offsetInLine + markerLength(line)).coerceIn(0, displayLength(line))
         return cursor + display
     }
 

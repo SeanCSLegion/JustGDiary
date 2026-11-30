@@ -3,6 +3,8 @@ package com.cov.justdiary.ui.home
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import com.cov.justdiary.R
 import com.cov.justdiary.model.DateUtil
 import com.cov.justdiary.model.EditBlock
@@ -117,8 +119,16 @@ class HomeDayPanelTest {
             )
         }
 
-        rule.onNodeWithText(str(R.string.index_write)).assertDoesNotExist()
+        rule.onAllNodesWithText(str(R.string.index_write)).assertCountEquals(0)
         rule.onNodeWithText(str(R.string.index_continue_write)).assertDoesNotExist()
         assertEquals(0, opened + written)
+    }
+
+    @Test
+    fun `loading state never exposes the write entry`() {
+        var written = 0
+        panel(blocks = null, onOpenDay = {}, onWrite = { written++ })
+        rule.onNodeWithText(str(R.string.index_write)).assertDoesNotExist()
+        assertEquals(0, written)
     }
 }

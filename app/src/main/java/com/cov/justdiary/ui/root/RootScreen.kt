@@ -9,6 +9,11 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.fadeIn as visibilityFadeIn
+import androidx.compose.animation.fadeOut as visibilityFadeOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -17,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -38,6 +44,8 @@ import com.cov.justdiary.app.LaunchIntent
 import com.cov.justdiary.data.LunarVisibility
 import com.cov.justdiary.model.DateUtil
 import com.cov.justdiary.service.DateFormats
+import com.cov.justdiary.service.LocationFix
+import com.cov.justdiary.service.RegionBackfiller
 import com.cov.justdiary.ui.diary.DiaryPageScreen
 import com.cov.justdiary.ui.footprint.FootprintScreen
 import com.cov.justdiary.ui.footprint.FootprintViewModel
@@ -46,6 +54,7 @@ import com.cov.justdiary.ui.home.HomeScreen
 import com.cov.justdiary.ui.search.SearchScreen
 import com.cov.justdiary.ui.search.SearchViewModel
 import com.cov.justdiary.ui.settings.SettingsScreen
+import com.cov.justdiary.ui.theme.LocalReduceMotion
 
 /**
  * 根界面：主导航宿主。几何只在此读取一次并经 LocalAdaptiveLayout 下发；
@@ -64,6 +73,25 @@ fun RootScreen(modifier: Modifier = Modifier) {
     // 日记页也要（`DiaryPageViewModel.refreshSettings` 原先没有任何调用点）：
     // `dayStartHour` 一变，"今天"跟着变，页面里那份 `todayKey` 不能停在旧值上。
     val settingsVersion by container.settings.version.collectAsState()
+    val reduceMotion = LocalReduceMotion.current
+
+    // 升级后补齐已存在坐标记录的区县列。筛选只取 region3 为空的行，SQL 更新也保留
+    // 已存地区字段；成功一次后这些行自然不会再被重复处理。
+    LaunchedEffect(container) {
+        val settings = container.settings.load()
+        if (settings.autoLoc && container.locationService.isAuthorized()) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    RegionBackfiller.run(container.repository) { latitude, longitude ->
+                        container.locationService.reverseGeocode(
+                            LocationFix(latitude, longitude),
+                            settings.appLanguage,
+                        )
+                    }
+                }
+            }
+        }
+    }
 
     // 全屏的日记页（阅读/编辑）在标签页之上：对应 iOS 的 `.fullScreenCover`。
     //
@@ -72,6 +100,8 @@ fun RootScreen(modifier: Modifier = Modifier) {
     // 再由阅读态顶栏的铅笔 / 空态按钮进编辑。Android 之前直接 `startInWrite=true`，
     // 与 iOS 不一致；现在统一走 `openDayKey`，不再有“直接进编辑”的入口。
     var openDayKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var lastOpenDayKey by rememberSaveable { mutableStateOf<String?>(null) }
+    SideEffect { openDayKey?.let { lastOpenDayKey = it } }
     // 日记数据变过之后，让各个页面自己刷一次（对应 iOS 的 `.diaryVersionChanged`）
     var dataVersion by rememberSaveable { mutableIntStateOf(0) }
 
@@ -109,20 +139,9 @@ fun RootScreen(modifier: Modifier = Modifier) {
         LaunchIntent.clearSettings()
     }
 
-    if (openDayKey != null) {
-        AdaptiveLayoutHost(modifier = modifier) {
-            DiaryPageScreen(
-                dayKey = openDayKey,
-                onClose = { openDayKey = null },
-                onDataChanged = { dataVersion++ },
-                settingsVersion = settingsVersion,
-            )
-        }
-        return
-    }
-
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val adaptive = rememberAdaptiveLayout(maxWidth.value, maxHeight.value)
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
         Scaffold(
             bottomBar = {
                 NavigationBar {
@@ -157,6 +176,28 @@ fun RootScreen(modifier: Modifier = Modifier) {
                     )
                 }
             }
+        }
+        // 将日记页作为覆盖路由保留在主页面之上。首页持续处于组合树内，
+        // 普通返回与预测性返回都能露出真实日历，AnimatedVisibility 负责完整进退场。
+        AnimatedVisibility(
+            visible = openDayKey != null,
+            enter = if (reduceMotion) visibilityFadeIn(tween(120)) else {
+                slideInHorizontally(tween(260)) { it } + visibilityFadeIn(tween(220))
+            },
+            exit = if (reduceMotion) visibilityFadeOut(tween(120)) else {
+                slideOutHorizontally(tween(240)) { it } + visibilityFadeOut(tween(180))
+            },
+        ) {
+            val dayKey = openDayKey ?: lastOpenDayKey ?: return@AnimatedVisibility
+            AdaptiveLayoutHost(modifier = Modifier.fillMaxSize()) {
+                DiaryPageScreen(
+                    dayKey = dayKey,
+                    onClose = { openDayKey = null },
+                    onDataChanged = { dataVersion++ },
+                    settingsVersion = settingsVersion,
+                )
+            }
+        }
         }
     }
 }

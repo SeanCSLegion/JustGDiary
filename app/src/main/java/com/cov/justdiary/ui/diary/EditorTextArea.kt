@@ -719,6 +719,7 @@ class EditorTextState(
     fun insertImage(src: String, width: Double?, height: Double?) {
         if (composing) return
         val index = selection.lineIndex.coerceIn(0, (lines.size - 1).coerceAtLeast(0))
+        val inheritedFlags = pendingFlags
         val imageLine = EditorModel.imageLineIndexAfterInsert(lines, index)
         val next = EditorModel.insertImageLine(lines, index, src, width, height)
         // 光标要去图片**下面**那一行。没有就补一个空行 ——
@@ -728,11 +729,20 @@ class EditorTextState(
             next
         } else {
             next + EditorModel.EMPTY_LINE
+        }.toMutableList().also { rows ->
+            val inherited = lines.getOrNull(index) ?: EditorModel.EMPTY_LINE
+            rows[caretLine] = rows[caretLine].copy(
+                blockStyle = inherited.blockStyle,
+                align = inherited.align,
+                spans = emptyList(),
+                marker = null,
+                done = false,
+            )
         }
         lines = withCaret.ifEmpty { listOf(EditorModel.EMPTY_LINE) }
         val caret = caretLine.coerceIn(0, lines.lastIndex)
         selection = EditorSelection(caret, 0, 0)
-        pendingFlags = EditorModel.caretFlags(currentLine, selection.start)
+        pendingFlags = inheritedFlags
         revision += 1
     }
 

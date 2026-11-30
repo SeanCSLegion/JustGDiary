@@ -76,14 +76,10 @@ class RegionBackfillerTest {
     }
 
     @Test
-    fun `region3 needs both locality and subAdministrativeArea`() {
+    fun `region3 is retained whenever locality exists`() {
         assertEquals("南山区", RegionBackfiller.reversePlacemark(shenzhen)?.region3)
 
-        // 缺 subAdministrativeArea → region3 为空（哪怕 subLocality 有值）
-        assertEquals(
-            "",
-            RegionBackfiller.reversePlacemark(shenzhen.copy(subAdministrativeArea = ""))?.region3,
-        )
+        assertEquals("南山区", RegionBackfiller.reversePlacemark(shenzhen.copy(subAdministrativeArea = ""))?.region3)
         // 缺 locality → 同样为空
         assertEquals("", RegionBackfiller.reversePlacemark(shenzhen.copy(locality = ""))?.region3)
     }

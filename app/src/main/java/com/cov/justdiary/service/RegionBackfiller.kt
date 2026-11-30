@@ -21,8 +21,8 @@ data class ReversePlacemark(
  * 历史片段的地区列回填。移植自 iOS `DiaryRepository.backfillBlockRegions()` +
  * `ReverseGeocoder`（`DiaryRepository.swift:804-869`、`1011-1028`）。
  *
- * 用途：`auto_loc` 由关变开时，把历史片段里已经存了经纬度、但 `region1` 为空的记录补上
- * 国家 / 省 / 市（这样搜索的"地区筛选"与足迹的层级才能覆盖老数据）。
+ * 用途：把历史片段里已经存了经纬度、但 `region3` 为空的记录补齐。保留已有地区列，
+ * 让旧记录也能按当前分享精度显示区县。
  *
  * ## ⚠️ 一条容易漏掉的差异
  *
@@ -51,9 +51,8 @@ object RegionBackfiller {
     /**
      * 反地理编码结果 → 落库列（iOS `ReverseGeocoder.reverse` 的字段映射）。
      *
-     * `region3` 要求 `locality` 与 `subAdministrativeArea` **都存在**才取 `subLocality`；
-     * iOS 判的是 `!= nil`，Android 的 [PlacemarkText] 把 null 与空串都归一成 `""`，
-     * 因此这里判空串 —— 除"字段存在但为空串"这一种情形外结果一致。
+     * 新记录路径已统一为：有 `locality` 就保留 `subLocality`，不依赖
+     * `subAdministrativeArea` 是否存在。
      */
     fun reversePlacemark(placemark: PlacemarkText?): ReversePlacemark? {
         if (placemark == null) return null
@@ -62,7 +61,7 @@ object RegionBackfiller {
             countryCode = placemark.isoCountryCode,
             region1 = placemark.administrativeArea.ifEmpty { placemark.subAdministrativeArea },
             region2 = placemark.subAdministrativeArea.ifEmpty { placemark.locality },
-            region3 = if (placemark.locality.isNotEmpty() && placemark.subAdministrativeArea.isNotEmpty()) {
+            region3 = if (placemark.locality.isNotEmpty()) {
                 placemark.subLocality
             } else {
                 ""

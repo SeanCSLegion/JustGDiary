@@ -217,7 +217,7 @@ object LocationRules {
      * **记录新位置**时的地区列（`LocationService.swift:99-107`）。
      *
      * 注意 `region1` 只取 `administrativeArea`、**不退到 `subAdministrativeArea`**；
-     * 回填历史片段时用的却是另一套规则（[RegionBackfiller.reversePlacemark] 会退）。
+     * 历史片段回填也使用相同的 region3 保留规则。
      * 这两条差异都是 iOS 的既有行为，刻意各自保留，因此两个映射都做成纯函数以便对比断言。
      */
     fun regionFromLivePlacemark(placemark: PlacemarkText?, locQuality: String): LocRegion {

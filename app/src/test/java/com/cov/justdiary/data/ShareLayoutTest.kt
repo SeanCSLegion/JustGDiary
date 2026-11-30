@@ -68,7 +68,7 @@ class ShareLayoutTest {
     @Test
     fun `fonts and line heights match the ios renderer`() {
         assertEquals(26.0, ShareLayout.BRAND_FONT, 1e-6)
-        assertEquals(22.0, ShareLayout.YEAR_FONT, 1e-6)
+        assertEquals(ShareLayout.DATE_FONT, ShareLayout.YEAR_FONT, 1e-6)
         assertEquals(58.0, ShareLayout.DATE_FONT, 1e-6)
         assertEquals(28.0, ShareLayout.WEEKDAY_FONT, 1e-6)
         assertEquals(25.0, ShareLayout.META_FONT, 1e-6)
@@ -170,6 +170,35 @@ class ShareLayoutTest {
         // 页脚：品牌 + 当天 dayKey
         assertTrue(texts.contains("一页时光 · JustADiary"))
         assertTrue(texts.contains("2026-09-08"))
+    }
+
+    @Test
+    fun `year precedes date at matching size and weekday shares its baseline`() {
+        val page = page(blocks = emptyList())
+        val year = page.ops.filterIsInstance<ShareLayout.Op.Text>().first { it.text == "2026年" }
+        val date = page.ops.filterIsInstance<ShareLayout.Op.Text>().first { it.text == "9月8日" }
+        val weekday = page.ops.filterIsInstance<ShareLayout.Op.Text>().first { it.text == "周二" }
+        assertEquals(ShareLayout.DATE_FONT, year.font, 1e-6)
+        assertTrue(year.bold && date.bold)
+        assertTrue(year.rect.x < date.rect.x)
+        fun baseline(op: ShareLayout.Op.Text): Double = op.rect.y +
+            (op.lineHeight - (metrics.descent(op.font) - metrics.ascent(op.font))) / 2.0 - metrics.ascent(op.font)
+        assertEquals(baseline(date), baseline(weekday), 1e-6)
+        assertTrue(weekday.rect.right <= ShareLayout.MARGIN + ShareLayout.CONTENT)
+    }
+
+    @Test
+    fun `wrapped location header leaves room before the card`() {
+        val location = "Fu Tian Qu · Shen Zhen Shi · Guang Dong Sheng · China"
+        val page = page(blocks = listOf(ShareLayout.ShareBlock(
+            time = 0,
+            location = location,
+            parts = listOf(ContentPart(style = ContentPartStyle.body, text = "内容")),
+        )))
+        val locationOp = page.ops.filterIsInstance<ShareLayout.Op.Text>().first { it.text == location }
+        val card = page.ops.filterIsInstance<ShareLayout.Op.Card>().first()
+        assertTrue(ShareLayout.textHeight(location, ShareLayout.LOC_FONT, locationOp.rect.width, 30.0, metrics) > 30.0)
+        assertTrue(card.rect.y >= locationOp.rect.bottom)
     }
 
     @Test

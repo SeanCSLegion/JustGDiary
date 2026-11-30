@@ -125,6 +125,26 @@ def main() -> int:
     check("summary 取前 40 字", summary.startswith("搬来深圳第一周"), summary)
     check("search_text 用空格连接各片段", search_text == blocks[0][6] + " " + blocks[1][6], search_text)
 
+    # ---------------------------------------------------------------- 历史地区回填
+    historical = (
+        diary_id, 3000, "旧地点文本不参与分享重建", 22.54, 113.95,
+        '{"parts":[],"v":2}', "", "exact", "precise", "中国", "CN",
+        "广东省", "深圳市", "", 3000, 3000,
+    )
+    db.execute(sql["INSERT_BLOCK"], historical)
+    historical_id = db.execute("SELECT last_insert_rowid()").fetchone()[0]
+    pending = db.execute(sql["SELECT_BLOCKS_NEEDING_REGION"].replace("?", "30")).fetchall()
+    check("带已有省市、缺 region3 的历史记录会被选中", any(row[0] == historical_id for row in pending))
+    db.execute(sql["UPDATE_BLOCK_REGIONS"], ("CN-name", "CN2", "新省", "新市", "新区", "precise2", historical_id))
+    retained = db.execute(
+        "SELECT country, country_code, region1, region2, region3, loc_quality FROM edit_block WHERE id=?",
+        (historical_id,),
+    ).fetchone()
+    check("回填补上区县，同时保留已有省市", retained == ("中国", "CN", "广东省", "深圳市", "新区", "precise"), str(retained))
+    db.execute(sql["UPDATE_BLOCK_REGIONS"], ("x", "x", "x", "x", "覆盖", "x", historical_id))
+    retained_region3 = db.execute("SELECT region3 FROM edit_block WHERE id=?", (historical_id,)).fetchone()[0]
+    check("回填不会覆盖已有 region3", retained_region3 == "新区", retained_region3)
+
     # ---------------------------------------------------------------- FTS + CJK
     print("\n[FTS5 与 CJK 切分]")
     db.execute(sql["FTS_DELETE_BY_DIARY"], (diary_id,))
@@ -183,7 +203,7 @@ def main() -> int:
     # ---------------------------------------------------------------- 足迹
     print("\n[足迹明细 JOIN]")
     fp = db.execute(sql["FOOTPRINT_ROWS"]).fetchall()
-    check("足迹查询返回全部片段且带 day_key/summary", len(fp) == 2 and fp[0][1] == day_key and fp[0][13].startswith("搬来"), str(len(fp)))
+    check("足迹查询返回全部片段且带 day_key/summary", len(fp) == 3 and fp[0][1] == day_key and fp[0][13].startswith("搬来"), str(len(fp)))
 
     # ---------------------------------------------------------------- 日期重算
     print("\n[day_key 重算]")

@@ -282,10 +282,7 @@ fun DiaryPageScreen(
                 // Follow Android's predictive back gesture: reveal the calendar underneath
                 // while the diary page tracks the user's finger and gently scales down.
                 val p = backProgress.coerceIn(0f, 1f)
-                translationX = size.width * 0.22f * p
-                scaleX = 1f - 0.035f * p
-                scaleY = 1f - 0.035f * p
-                alpha = 1f - 0.08f * p
+                translationX = size.width * p
                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
             },
         color = MaterialTheme.colorScheme.background,

@@ -55,6 +55,11 @@ class ImageShareRenderer(
             return paint.fontMetrics.descent.toDouble()
         }
 
+        override fun ascent(fontSize: Double): Double {
+            paint.textSize = fontSize.toFloat()
+            return paint.fontMetrics.ascent.toDouble()
+        }
+
         override fun lineHeightOf(fontSize: Double): Double {
             paint.textSize = fontSize.toFloat()
             val fm = paint.fontMetrics

@@ -34,6 +34,14 @@ class EditorSelectionTest {
     }
 
     @Test
+    fun `image placeholder participates in flat caret mapping`() {
+        val lines = listOf(EditorLine(text = "Title"), EditorLine(imageSrc = "file"), EditorLine())
+        assertEquals(8, EditorSelectionMap.totalLength(lines))
+        assertEquals(LinePosition(2, 0), EditorSelectionMap.locate(lines, 8))
+        assertEquals(8, EditorSelectionMap.flatOffset(lines, 2, 0))
+    }
+
+    @Test
     fun `flat offsets map to line and in line offsets`() {
         assertEquals(LinePosition(0, 0), EditorSelectionMap.locate(plain, 0))
         assertEquals(LinePosition(0, 3), EditorSelectionMap.locate(plain, 3))

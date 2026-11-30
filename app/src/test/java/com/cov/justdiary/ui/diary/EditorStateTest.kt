@@ -81,6 +81,25 @@ class EditorStateTest {
     }
 
     @Test
+    fun `inserting an image keeps the following caret line style`() {
+        val styled = EditorLine(
+            text = "TitleLine",
+            blockStyle = ContentPartStyle.heading,
+            align = EditorModel.ALIGN_CENTER,
+            spans = listOf(com.cov.justdiary.model.TextRun(text = "TitleLine", bold = true)),
+        )
+        val state = state(styled)
+        state.onSelectionChanged(EditorSelection(0, styled.text.length, styled.text.length))
+        state.insertImage("file://image", 100.0, 80.0)
+        assertEquals(EditorSelection(2, 0, 0), state.selection)
+        assertTrue(state.lines[1].isImage)
+        assertEquals(styled.blockStyle, state.currentLine.blockStyle)
+        assertEquals(styled.align, state.currentLine.align)
+        assertTrue(state.pendingFlags.bold)
+        assertTrue(state.currentLine.spans.isEmpty())
+    }
+
+    @Test
     fun `a selection toggles the whole range in one direction`() {
         val state = state(EditorLine(text = "一二三四"))
         state.onSelectionChanged(EditorSelection(0, 1, 3))

@@ -308,13 +308,19 @@ object JustDiarySchema {
 
     const val SELECT_BLOCKS_NEEDING_REGION: String = """
         SELECT id, latitude, longitude FROM edit_block
-        WHERE (latitude <> 0 OR longitude <> 0) AND region1 = ''
+        WHERE (latitude <> 0 OR longitude <> 0) AND region3 = ''
         ORDER BY id ASC LIMIT ?;
     """
 
     const val UPDATE_BLOCK_REGIONS: String = """
-        UPDATE edit_block SET country = ?, country_code = ?, region1 = ?, region2 = ?, region3 = ?, loc_quality = ?
-        WHERE id = ? AND region1 = '';
+        UPDATE edit_block SET
+            country = CASE WHEN country = '' THEN ? ELSE country END,
+            country_code = CASE WHEN country_code = '' THEN ? ELSE country_code END,
+            region1 = CASE WHEN region1 = '' THEN ? ELSE region1 END,
+            region2 = CASE WHEN region2 = '' THEN ? ELSE region2 END,
+            region3 = CASE WHEN region3 = '' THEN ? ELSE region3 END,
+            loc_quality = CASE WHEN loc_quality = '' THEN ? ELSE loc_quality END
+        WHERE id = ? AND region3 = '';
     """
 
     // ------------------------------------------------------------------ 备份合并
