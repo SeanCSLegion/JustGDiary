@@ -10,10 +10,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.fadeIn as visibilityFadeIn
-import androidx.compose.animation.fadeOut as visibilityFadeOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -105,6 +105,17 @@ fun RootScreen(modifier: Modifier = Modifier) {
     SideEffect { openDayKey?.let { lastOpenDayKey = it } }
     // 日记数据变过之后，让各个页面自己刷一次（对应 iOS 的 `.diaryVersionChanged`）
     var dataVersion by rememberSaveable { mutableIntStateOf(0) }
+    var refreshAfterDiaryExit by remember { mutableStateOf(false) }
+    val diaryVisibility = remember { MutableTransitionState(false) }
+    LaunchedEffect(openDayKey) {
+        diaryVisibility.targetState = openDayKey != null
+    }
+    LaunchedEffect(diaryVisibility.currentState, diaryVisibility.targetState, diaryVisibility.isIdle, refreshAfterDiaryExit) {
+        if (diaryVisibility.isIdle && !diaryVisibility.currentState && !diaryVisibility.targetState && refreshAfterDiaryExit) {
+            dataVersion++
+            refreshAfterDiaryExit = false
+        }
+    }
 
     // 深链：justdiary://editor?dayKey=… → 打开这一天的日记页
     val launchDayKey by LaunchIntent.dayKey.collectAsState()
@@ -181,20 +192,25 @@ fun RootScreen(modifier: Modifier = Modifier) {
         // 将日记页作为覆盖路由保留在主页面之上。首页持续处于组合树内，
         // 普通返回与预测性返回都能露出真实日历，AnimatedVisibility 负责完整进退场。
         AnimatedVisibility(
-            visible = openDayKey != null,
+            visibleState = diaryVisibility,
             enter = if (reduceMotion) visibilityFadeIn(tween(120)) else {
                 slideInHorizontally(tween(260)) { it } + visibilityFadeIn(tween(220))
             },
-            exit = if (reduceMotion) visibilityFadeOut(tween(120)) else {
-                slideOutHorizontally(tween(240)) { it } + visibilityFadeOut(tween(180))
+            // Keep the diary fully opaque while it leaves. Fading it exposes the live
+            // calendar underneath before the two pages have separated, producing ghosted text.
+            exit = if (reduceMotion) slideOutHorizontally(tween(120)) else {
+                slideOutHorizontally(tween(240)) { it }
             },
         ) {
             val dayKey = openDayKey ?: lastOpenDayKey ?: return@AnimatedVisibility
             AdaptiveLayoutHost(modifier = Modifier.fillMaxSize()) {
                 DiaryPageScreen(
                     dayKey = dayKey,
-                    onClose = { openDayKey = null },
-                    onDataChanged = { dataVersion++ },
+                    onClose = {
+                        openDayKey = null
+                        diaryVisibility.targetState = false
+                    },
+                    onDataChanged = { refreshAfterDiaryExit = true },
                     settingsVersion = settingsVersion,
                 )
             }

@@ -1,5 +1,7 @@
 # 发布构建（P2-7）
 
+当前准备发布版本：**1.5.4 (10)**。版本号只在 `version.properties` 维护；每次公开发布都必须更新 Android/iOS 变更记录并递增 `VERSION_CODE`。
+
 ## 版本号
 
 只改根目录 `version.properties`：

@@ -1,5 +1,13 @@
 # JustGDiary
 
+## 项目入口
+
+- 维护与协作约定：[`AGENTS.md`](AGENTS.md)
+- Android 架构与模块职责：[`docs/architecture.md`](docs/architecture.md)
+- 页面设计和交互说明：[`docs/screens/`](docs/screens/)
+- 发布、签名与 APK 校验：[`docs/release.md`](docs/release.md)
+- 文档索引：[`docs/README.md`](docs/README.md)
+
 日记应用 **[JustADiary](../JustADiary)** 的 Android 版本。数据层与 iOS 版**互通**：同一套表名/核心列/字符串取值/`content_json`/备份包格式，`.jdiary` 备份可以双向互导。Android v4 在 `edit_block` 上**追加**了记录精度/地点名等列；iOS 备份缺这些列时自动回落，Android 备份多出的列 iOS 读取时忽略。
 
 > **当前状态：M0–M9 的代码工作已完成，并已在模拟器上实测通过一轮界面返工**
@@ -82,7 +90,7 @@
 
 ## 关键约定
 
-当前版本：Android **1.5.3 (9)**，版本来源见 [`version.properties`](version.properties)。
+当前版本：Android **1.5.4 (10)**，版本来源见 [`version.properties`](version.properties)。
 
 
 | 项目 | 约定 |

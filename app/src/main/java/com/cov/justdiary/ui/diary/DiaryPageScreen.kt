@@ -221,11 +221,15 @@ fun DiaryPageScreen(
     }
 
     PredictiveBackHandler { progress ->
+        var committed = false
         try {
             progress.collect { event -> backProgress = event.progress }
+            committed = true
             viewModel.handleBack(editorHasContent = editorDirty)
         } finally {
-            backProgress = 0f
+            // A committed close hands the current gesture position to the route's slide-out.
+            // Cancelled gestures and back actions that stay on this page return to rest.
+            if (!committed || !viewModel.state.value.requestDismiss) backProgress = 0f
         }
     }
 

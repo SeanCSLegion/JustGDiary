@@ -48,6 +48,7 @@
             android:label="@string/app_name"
             android:theme="@style/Theme.JustDiary"
             android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
