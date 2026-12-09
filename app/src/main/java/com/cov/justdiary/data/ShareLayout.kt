@@ -21,7 +21,7 @@ import kotlin.math.max
  * - **每条记录一张卡片**（与应用内"每条记录一张卡"的语言一致，文字永远压在浅底上）；
  * - **克制的背景**：两段竖向渐变 + 两枚极淡的品牌晕染，不抢内容；
  * - **清楚的头部**：品牌行 → 大日期 + 星期 → 起始时间 → 品牌色短线；
- * - **正经的页脚**：细线 +「一页时光 · JustADiary」+ 当天 `day_key`。
+ * - **正经的页脚**：细线 +「一页时光 · JustDiary」+ 当天 `day_key`。
  *
  * ## 与 iOS 的实现差异（都是平台事实，不影响版面）
  *
@@ -348,7 +348,7 @@ object ShareLayout {
          * `auto_time` 关闭时为 `null`，那一行整块不画（图明显变矮）。
          */
         val startLine: String?,
-        /** 页脚里的 `一页时光 · JustADiary`。 */
+        /** 页脚里的 `一页时光 · JustDiary`。 */
         val footerBrand: String,
         /** 页脚右侧的 `day_key`（2026-09-08）。 */
         val dayKey: String,
@@ -784,11 +784,11 @@ object ShareLayout {
         for (token in tokens) {
             if (token == "\n" || token == "\r\n") { flush(); continue }
             val width = metrics.width(token, fontSize)
-            if (currentWidth + width > maxWidth && current.isNotEmpty()) flush()
+            if (currentWidth + width > maxWidth && current.isNotEmpty() && !isLineStartProhibited(token.first())) flush()
             if (width > maxWidth && token.none { it.isWhitespace() }) {
                 for (ch in token) {
                     val charWidth = metrics.width(ch.toString(), fontSize)
-                    if (currentWidth + charWidth > maxWidth && current.isNotEmpty()) flush()
+                    if (currentWidth + charWidth > maxWidth && current.isNotEmpty() && !isLineStartProhibited(ch)) flush()
                     current.append(ch)
                     currentWidth += charWidth
                 }
@@ -812,6 +812,10 @@ object ShareLayout {
         val cp = ch.code
         return cp in 0x4E00..0x9FFF || cp in 0x3400..0x4DBF || cp in 0x3000..0x303F
     }
+
+    /** 中文行首禁则：闭合标点宁可略超出行宽，也不单独落到下一行开头。 */
+    private fun isLineStartProhibited(ch: Char): Boolean =
+        ch in "，。、；：？！｡､﹐﹑﹒﹔﹕﹖﹗％‰℃℉…—～）〕〉》」』】〗〙〛’”›»,.!?;:%)]}'\""
 
     /** 页面高度的一个保守下限：只有页眉与页脚时的高度（iOS 测试要求 200~420）。 */
     fun headerFooterOnlyHeight(): Double = TOP + BRAND_H + AFTER_BRAND + DATE_H + AFTER_DATE +

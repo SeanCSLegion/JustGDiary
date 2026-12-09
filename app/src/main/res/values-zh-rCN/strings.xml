@@ -33,24 +33,26 @@
     <string name="settings_dynamic_color">动态取色</string>
     <string name="settings_dynamic_color_sub">跟随壁纸取色</string>
 
-    <string name="settings_section_rules">日记规则</string>
+    <string name="settings_section_time">时间</string>
+    <string name="settings_section_location">地点</string>
+    <string name="settings_section_diary">日记</string>
     <string name="settings_day_start">新一天的开始时间</string>
-    <string name="settings_day_start_sub">此时间前写的内容归入前一天</string>
+    <string name="settings_day_start_sub">此时间前记入前一天</string>
     <string name="settings_day_start_confirm_title">改变归属日？</string>
     <string name="settings_day_start_confirm_msg">有 %1$d 篇日记会因为规则变化改变归属日，是否继续？</string>
     <string name="settings_day_start_confirm_ok">继续</string>
     <string name="settings_day_recalc_title">日期重算</string>
     <string name="settings_day_recalc_msg">有 %1$d 篇日记因规则变化保留了原归属日。</string>
     <string name="settings_week_start">一周从哪一天开始</string>
-    <string name="settings_week_start_sub">日历一周的起始日</string>
+    <string name="settings_week_start_sub">日历周起始于</string>
     <string name="settings_week_monday">周一</string>
     <string name="settings_week_sunday">周日</string>
     <string name="settings_auto_time">自动记录时间</string>
-    <string name="settings_auto_time_sub">记录并显示片段开始时间</string>
+    <string name="settings_auto_time_sub">显示片段时间</string>
     <string name="settings_auto_loc">自动插入地点</string>
     <string name="settings_auto_loc_sub">需要位置信息权限</string>
     <string name="settings_loc_permission">位置权限</string>
-    <string name="settings_loc_permission_sub">地点仅保存在本机，不会上传</string>
+    <string name="settings_loc_permission_sub">仅保存在本机</string>
     <string name="settings_loc_none">未授权</string>
     <string name="settings_loc_exact">精确</string>
     <string name="settings_loc_fuzzy">模糊</string>
@@ -61,7 +63,7 @@
     <string name="settings_remind_enabled">写日记提醒</string>
     <string name="settings_remind_enabled_sub">当天没写日记时提醒我</string>
     <string name="settings_remind_time">提醒时间</string>
-    <string name="settings_remind_time_sub">每天提醒一次</string>
+    <string name="settings_remind_time_sub">每天提醒</string>
     <string name="settings_notif_permission">通知权限</string>
     <string name="settings_notif_permission_sub">关闭后无法收到提醒</string>
     <string name="settings_notif_off">未开启</string>
@@ -264,10 +266,9 @@
     <string name="editor_tool_underline">下划线</string>
     <string name="editor_placeholder_existing">修改这段内容…</string>
     <string name="settings_default_loc">新增日记的默认精度</string>
-    <string name="settings_default_loc_sub">仅影响显示，精确位置仍会保存</string>
+    <string name="settings_default_loc_sub">只影响显示，完整位置仍会保存</string>
     <string name="settings_share_loc">分享位置精度</string>
-    <string name="settings_share_loc_sub">精确地点与街道不分享</string>
-    <string name="settings_share_loc_limit_sub">只能比记录时更粗，无法提高精度。</string>
+    <string name="settings_share_loc_sub">只能降低已记录的位置精度</string>
     <string name="settings_share_loc_hidden">隐藏</string>
 
     <!-- 2026-11-13：P1 平台项新增文案 -->

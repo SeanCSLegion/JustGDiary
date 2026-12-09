@@ -265,7 +265,7 @@ fun DiaryPageScreen(
             } else {
                 null
             },
-            footerBrand = "$appLabel · JustADiary",
+            footerBrand = "$appLabel · JustDiary",
             dayKey = dayKey,
         )
     }

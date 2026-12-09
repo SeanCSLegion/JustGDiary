@@ -42,24 +42,26 @@
     <string name="settings_dynamic_color">Dynamic color</string>
     <string name="settings_dynamic_color_sub">Match your wallpaper</string>
 
-    <string name="settings_section_rules">Diary rules</string>
+    <string name="settings_section_time">Time</string>
+    <string name="settings_section_location">Location</string>
+    <string name="settings_section_diary">Diary</string>
     <string name="settings_day_start">Start of a new day</string>
-    <string name="settings_day_start_sub">Earlier entries count as the day before</string>
+    <string name="settings_day_start_sub">Earlier entries count as yesterday</string>
     <string name="settings_day_start_confirm_title">Change the day boundary?</string>
     <string name="settings_day_start_confirm_msg">%1$d entries will change the day they belong to. Continue?</string>
     <string name="settings_day_start_confirm_ok">Continue</string>
     <string name="settings_day_recalc_title">Recompute dates</string>
     <string name="settings_day_recalc_msg">%1$d entries kept their original date due to the rule change.</string>
     <string name="settings_week_start">Start of the week</string>
-    <string name="settings_week_start_sub">First day of the week</string>
+    <string name="settings_week_start_sub">Calendar week starts on</string>
     <string name="settings_week_monday">Monday</string>
     <string name="settings_week_sunday">Sunday</string>
     <string name="settings_auto_time">Auto-record time</string>
-    <string name="settings_auto_time_sub">Record and show each entry time</string>
+    <string name="settings_auto_time_sub">Show each entry time</string>
     <string name="settings_auto_loc">Auto-insert location</string>
     <string name="settings_auto_loc_sub">Requires location permission</string>
     <string name="settings_loc_permission">Location permission</string>
-    <string name="settings_loc_permission_sub">Location stays on this device only</string>
+    <string name="settings_loc_permission_sub">Stored on this device</string>
     <string name="settings_loc_none">Not granted</string>
     <string name="settings_loc_exact">Precise</string>
     <string name="settings_loc_fuzzy">Approximate</string>
@@ -70,7 +72,7 @@
     <string name="settings_remind_enabled">Journal reminder</string>
     <string name="settings_remind_enabled_sub">Remind me when a day is blank</string>
     <string name="settings_remind_time">Reminder time</string>
-    <string name="settings_remind_time_sub">Once a day</string>
+    <string name="settings_remind_time_sub">Daily</string>
     <string name="settings_notif_permission">Notification permission</string>
     <string name="settings_notif_permission_sub">Reminders won\'t arrive when off</string>
     <string name="settings_notif_off">Off</string>
@@ -275,10 +277,9 @@
     <string name="editor_tool_underline">Underline</string>
     <string name="editor_placeholder_existing">Edit this entry…</string>
     <string name="settings_default_loc">Default precision for new entries</string>
-    <string name="settings_default_loc_sub">Display only — precise location is still saved</string>
+    <string name="settings_default_loc_sub">Display precision; full location is saved</string>
     <string name="settings_share_loc">Location in shared image</string>
-    <string name="settings_share_loc_sub">No exact place or street</string>
-    <string name="settings_share_loc_limit_sub">This can only make a recorded place less precise.</string>
+    <string name="settings_share_loc_sub">Can only reduce recorded precision</string>
     <string name="settings_share_loc_hidden">Hide</string>
 
     <!-- 2026-11-13：P1 平台项新增文案 -->

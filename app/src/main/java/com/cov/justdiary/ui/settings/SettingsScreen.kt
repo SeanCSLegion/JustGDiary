@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -65,15 +64,15 @@ private sealed interface UpdaterUiState {
 /**
  * 设置页。对应 iOS `Views/Settings/SettingsView.swift`。
  *
- * 结构逐卡对齐 iOS：**通用 / 日记规则 / 提醒 / 数据 / 关于** 五张卡片，
- * 行与行的条件显示规则也照搬（`autoLoc` 关掉就不显示"位置权限"行；提醒关掉就不显示时间行；
- * 通知权限只在"开着提醒且未授权"时出现）。
+ * 设置按**通用 / 时间 / 地点 / 日记 / 提醒 / 数据 / 关于**分组，
+ * 地点依赖项随 `autoLoc` 显示；提醒关掉就不显示时间行；
+ * 通知权限只在"开着提醒且未授权"时出现。
  *
  * ## 与 iOS 的差异（都是平台事实，不是取舍）
  *
  * | iOS | Android |
  * | --- | --- |
- * | `Menu` 弹菜单选值 | [DropdownMenu]（同样带勾选标记） |
+ * | `Menu` 弹菜单选值 | 带勾选标记的单选底部面板 |
  * | 滚轮 `Picker` 选小时 | 滚动列表对话框（文案仍走 `DateFormats.dayStartLabel`） |
  * | 滚轮 `DatePicker` 选提醒时刻 | Material 3 [TimePicker]（跟随设备 12/24 小时制） |
  * | `UIDocumentPicker` + `ShareLink` | SAF：`CreateDocument` 导出 / `OpenDocument` 导入 |
@@ -444,11 +443,11 @@ private fun SettingsBody(
             }
         }
 
-        // ---------------------------------------------------------- 日记规则
+        // ---------------------------------------------------------- 时间
         item {
             SettingsCard {
                 SectionTitle(
-                    text = stringResource(R.string.settings_section_rules),
+                    text = stringResource(R.string.settings_section_time),
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
                 ValueRow(
@@ -481,7 +480,16 @@ private fun SettingsBody(
                     checked = settings.autoTime,
                     onCheckedChange = viewModel::setAutoTime,
                 )
-                RowDivider()
+            }
+        }
+
+        // ---------------------------------------------------------- 地点
+        item {
+            SettingsCard {
+                SectionTitle(
+                    text = stringResource(R.string.settings_section_location),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
                 SwitchRow(
                     icon = SettingsIcons.autoLoc,
                     title = stringResource(R.string.settings_auto_loc),
@@ -498,27 +506,25 @@ private fun SettingsBody(
                         value = locationPermissionLabel(state.locationPermission),
                         onClick = viewModel::onLocationPermissionRowClick,
                     )
+                    RowDivider()
+                    MenuRow(
+                        icon = SettingsIcons.autoLoc,
+                        title = stringResource(R.string.settings_default_loc),
+                        sub = stringResource(R.string.settings_default_loc_sub),
+                        value = locPrecisionLabel(settings.defaultLocPrecision),
+                        options = listOf(
+                            LocPrecision.exact,
+                            LocPrecision.district,
+                            LocPrecision.city,
+                            LocPrecision.province,
+                        ).map { level ->
+                            MenuOption(
+                                label = locPrecisionLabel(level),
+                                selected = settings.defaultLocPrecision == level,
+                            ) { viewModel.setDefaultLocPrecision(level) }
+                        },
+                    )
                 }
-                RowDivider()
-                // 新增日记的默认**显示**精度。记录精度不受它限制：精确权限下仍保存完整位置，
-                // 这里只决定新片段默认把哪一档文字显示给用户。
-                MenuRow(
-                    icon = SettingsIcons.autoLoc,
-                    title = stringResource(R.string.settings_default_loc),
-                    sub = stringResource(R.string.settings_default_loc_sub),
-                    value = locPrecisionLabel(settings.defaultLocPrecision),
-                    options = listOf(
-                        LocPrecision.exact,
-                        LocPrecision.district,
-                        LocPrecision.city,
-                        LocPrecision.province,
-                    ).map { level ->
-                        MenuOption(
-                            label = locPrecisionLabel(level),
-                            selected = settings.defaultLocPrecision == level,
-                        ) { viewModel.setDefaultLocPrecision(level) }
-                    },
-                )
                 RowDivider()
                 // 分享长图里的地点上限。选项**只有**隐藏 / 区县 / 城市 / 省份：
                 // 精确地点与街道不在 `LocPrecision.shareable` 里，用户选不到（iOS 同此）。
@@ -526,7 +532,7 @@ private fun SettingsBody(
                 MenuRow(
                     icon = SettingsIcons.shareLoc,
                     title = stringResource(R.string.settings_share_loc),
-                    sub = stringResource(R.string.settings_share_loc_sub) + " " + stringResource(R.string.settings_share_loc_limit_sub),
+                    sub = stringResource(R.string.settings_share_loc_sub),
                     value = locPrecisionLabel(settings.shareLocPrecision),
                     options = buildList {
                         add(
@@ -545,7 +551,16 @@ private fun SettingsBody(
                         }
                     },
                 )
-                RowDivider()
+            }
+        }
+
+        // ---------------------------------------------------------- 日记
+        item {
+            SettingsCard {
+                SectionTitle(
+                    text = stringResource(R.string.settings_section_diary),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
                 SwitchRow(
                     icon = SettingsIcons.historyEdit,
                     title = stringResource(R.string.settings_history_edit),

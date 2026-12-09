@@ -28,7 +28,7 @@ class ShareLayoutTest {
         date = "9月8日",
         weekday = "周二",
         startLine = startLine,
-        footerBrand = "一页时光 · JustADiary",
+        footerBrand = "一页时光 · JustDiary",
         dayKey = "2026-09-08",
     )
 
@@ -168,7 +168,7 @@ class ShareLayoutTest {
         assertEquals(2.5, rule.radius, 1e-6)
         assertEquals(palette.accent, rule.color)
         // 页脚：品牌 + 当天 dayKey
-        assertTrue(texts.contains("一页时光 · JustADiary"))
+        assertTrue(texts.contains("一页时光 · JustDiary"))
         assertTrue(texts.contains("2026-09-08"))
     }
 
