@@ -78,7 +78,7 @@
 | `ui/search/SearchScreen.kt` | 699 | 搜索页：页头计数、搜索框、关键词芯片、时间/地点筛选、条件摘要、结果列表、地点选择器 | `SearchScreen:92`、`LocationPickerDialog:328`、`TimeFilterRow:463`、`LocationFilterRow:486`、`SearchResultRow:537`、`highlightSnippet:631` |
 | `ui/search/SearchViewModel.kt` | 268 | 搜索状态：250ms 防抖、关键词提交、分页、索引状态、地点候选 | `State:37`、`onKeywordChange:65`、`commitKeyword:75`、`clearFilter:128`、`loadLocationOptions:150`、`runSearch:210` |
 | `data/SearchFilters.kt` | 193 | 搜索纯逻辑：时间范围、条件摘要、分页合并 | `TimeRangeKind:10`、`SearchUiState:25`、`indexNotReady:46`、`dayKeyRange:80`、`activeFilterItems:120` |
-| `ui/settings/SettingsScreen.kt` | 865 | 设置页：五张卡片 + 行组件 + 四个对话框 + 忙碌遮罩 | `SettingsScreen:107`、`SettingsBody:195`、`MenuRow:487`、`ValueRow:544`、`SwitchRow:582`、`HourPickerDialog:627`、`ReminderTimeDialog:676`、`ImportModeDialog:705`、`BusyOverlay:726`、`SettingsAlertDialog:765`、`SettingsIcons:839` |
+| `ui/settings/SettingsScreen.kt` | — | 设置页：七个分组 + 行组件 + 圆角对话框 + 忙碌遮罩 | `SettingsScreen`、`SettingsBody`、`MenuRow`、`ValueRow`、`SwitchRow` |
 | `ui/settings/SettingsViewModel.kt` | 360 | 设置状态：全部 setter → `AppSettingsApplier.commit`；权限事件通道；SAF 导出/导入 | `SettingsUiState:31`、`SettingsUiEvent:67`、`setTheme:149`…`applyDayStartHour:171`、`exportTo:250`、`stageImport:272`、`runImport:297` |
 
 ### 1.7 设计系统与共享组件
@@ -248,13 +248,15 @@
 
 ### 2.8 设置（`ui/settings/SettingsScreen.kt`）
 
-- 结构：`LazyVerticalGrid`，列数 `LocalAdaptiveLayout.current.settingsColumns` = 1 / 2 / 3（`<680` / `≥680` / `≥1000`，`:206-209`）；页头跨全列（`:221-223`）；五张卡：**通用 / 日记规则 / 提醒 / 数据 / 关于**。
+- 结构：`LazyVerticalGrid`，列数 `LocalAdaptiveLayout.current.settingsColumns` = 1 / 2 / 3；七张卡：**通用 / 时间 / 地点 / 日记 / 提醒 / 数据 / 关于**。
 - 通用：语言（跟随系统 / 中文 / English，取值显示母语原文 `:818-823`）、主题（跟随系统 / 浅色 / 深色）、动态取色 `Switch`。
-- 日记规则：新一天的开始时间（`AlertDialog` + 24 小时列表，文案走 `DateFormats.dayStartLabel`）、一周从哪一天开始（菜单）、自动插入时间 `Switch`、自动插入地点 `Switch`、位置权限行（**仅 `autoLoc` 开时出现**，`:311-320`）、允许修改/删除历史日记 `Switch`。
+- 时间：新一天开始时间（28dp 圆角 `AlertDialog` + 24 个整点列表，显示设备时间格式）、周起始日单选对话框、自动记录时间开关。
+- 地点：自动插入地点开关；位置权限与默认地点精度仅在 `autoLoc` 开启时显示；分享位置精度单选对话框常驻。
+- 日记：历史片段编辑开关只允许修改/删除已有片段；历史日期仍不能新建片段。
 - 提醒：提醒开关；开时出现提醒时间行（M3 `TimePicker` 对话框，跟随设备 12/24 制 `:686`）；开着且未授权时出现通知权限行（`:356-365`）。
-- 数据：导出（菜单：仅数据 / 含设置 → SAF `CreateDocument`，MIME `application/octet-stream`，文件名 `JustDiary_yyyyMMdd_HHmmss.jdiary`）、导入（SAF `OpenDocument` → 先拷进缓存再弹「跳过 / 覆盖」确认框）。
+- 数据：导出始终包含日记与设置 → SAF `CreateDocument`，MIME `application/octet-stream`；导入使用 SAF `OpenDocument` → 缓存 → 「跳过 / 覆盖」确认框。
 - 关于：只有一行版本号（`state.appVersion`，`:404-410`）。
-- 行组件：`MenuRow`（行 + `DropdownMenu` + 勾选）、`ValueRow`（行 + 动作）、`SwitchRow`（行 + `Switch`）；行高 `minHeight 56dp`，`IconBadge` 38dp，分隔线从 62dp 起（`:456-461`）；尾部取值固定 `width(96.dp)` + `maxLines = 1` + 省略号（`:465-483`）。
+- 行组件：`MenuRow` 打开 Material 3 圆角单选对话框，`ValueRow` 执行动作，`SwitchRow` 整行切换；提醒时间使用圆角 `AlertDialog` + Material `TimePicker`。
 - 忙碌遮罩 `BusyOverlay:726`：全屏 `Box` + `clickable(indication = null)` 吞点击 + `surfaceContainerHigh` 卡片 + 进度条 + 文案。
 - 权限：`SettingsUiEvent` 通道 → `rememberLauncherForActivityResult`（定位多权限 / 通知单权限 / 跳系统设置），`SettingsScreen.kt:116-159`。
 
@@ -518,7 +520,7 @@ object ContentWidth { val reading = 660.dp; val editing = 620.dp; val cardColumn
 | 破坏性确认用 `AlertDialog` | **done** | `ImportModeDialog:705`、`SettingsAlertDialog:765` |
 | 开关：`Switch`、**整行 `toggleable`**、`contentDescription = 标题` | **missing**（只有 `Switch` 可点，无 `toggleable`、无 `contentDescription`） | `:582-615` |
 | 尾部取值 `maxLines = 1` + 自动缩小 | **partial**（固定 96dp + 省略号） | `:465-483` |
-| 时间选择：小时轮盘用应用自己的时间文案；提醒时间用 `TimePicker` | **done** | `:627-701`、`Formats.dayStartLabel` |
+| 时间选择：起始时刻显示纯时间；提醒使用 `TimePicker` 圆角对话框 | **done** | `HourPickerDialog`、`ReminderTimeDialog` |
 | 忙碌遮罩半透明 + 进度 + 说明，遮罩之上不可点 | **done** | `:726-761` |
 | 「关于」分组 | **partial**（只有版本号一行） | `:398-412` |
 

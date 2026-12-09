@@ -1,10 +1,5 @@
 package com.cov.justdiary.ui.settings
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import android.text.format.DateFormat as AndroidDateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,8 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.getValue
@@ -44,130 +38,104 @@ import com.cov.justdiary.R
 import com.cov.justdiary.service.DateFormats
 
 /**
- * 设置页的对话框与底部弹层：起始时刻、提醒时刻、导入模式、忙碌遮罩与错误提示。
+ * 设置页的对话框：选项、时刻、导入模式、忙碌遮罩与错误提示。
  *
  * 从 [SettingsScreen] 拆出；全部是受控组件，状态由主文件持有。
  */
 
 /**
- * "新一天的开始时间"：24 个整点的滚动列表，文案走 `DateFormats.dayStartLabel`。
- *
- * ⚠️ 容器是 **`ModalBottomSheet`** 而不是 `AlertDialog`：本项目的硬约束是
- * "参数编辑一律用底部面板"（`README` 硬约束 3 / 06 §2.3）。选值不是确认破坏性动作，
- * 用对话框会把"选择"与"确认"混成同一层级。
+ * 新一天起始时刻：小时仍按 24 档选择；只显示设备时间格式，不显示时段描述。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun HourPickerSheet(
+internal fun HourPickerDialog(
     formats: DateFormats,
     initialHour: Int,
     onDismiss: () -> Unit,
     onConfirm: (Int) -> Unit,
 ) {
     var selected by remember { mutableStateOf(initialHour) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-            Text(
-                text = stringResource(R.string.settings_day_start),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
-            )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = { Text(stringResource(R.string.settings_day_start)) },
+        text = {
             LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
                 items(count = 24) { hour ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .selectable(selected == hour, onClick = { selected = hour })
-                            .heightIn(min = 48.dp)
-                            .padding(horizontal = 24.dp),
+                            .selectable(selected == hour, role = Role.RadioButton, onClick = { selected = hour })
+                            .heightIn(min = 48.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = formats.dayStartLabel(hour),
+                            text = formats.timeOf(hour, 0),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f),
                         )
-                        if (selected == hour) {
-                            Icon(
-                                imageVector = Icons.Filled.Check,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        }
+                        RadioButton(selected = selected == hour, onClick = null)
                     }
                 }
             }
-            // 底部动作区：取消在左、保存在右（与 06 §2.3 的动作顺序一致）
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(onClick = { onConfirm(selected) }) { Text(stringResource(R.string.save)) }
-            }
-        }
-    }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(selected) }) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }
 
-/** 统一的设置单选面板：整行选择、清晰选中态，并适配较长选项。 */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Material 3 单选对话框：整行可选，选择后即时生效并关闭。 */
 @Composable
-internal fun SettingsOptionSheet(
+internal fun SettingsOptionDialog(
     title: String,
     options: List<MenuOption>,
     onDismiss: () -> Unit,
     onSelect: (MenuOption) -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 12.dp),
-            )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = { Text(title) },
+        text = {
             LazyColumn(modifier = Modifier.heightIn(max = 480.dp)) {
                 items(options) { option ->
-                    ListItem(
-                        headlineContent = { Text(option.label) },
-                        trailingContent = if (option.selected) {
-                            { Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
-                        } else null,
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 56.dp)
+                            .heightIn(min = 48.dp)
                             .selectable(option.selected, role = Role.RadioButton, onClick = { onSelect(option) }),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = option.label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        RadioButton(selected = option.selected, onClick = null)
+                    }
                 }
             }
-            HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-            }
-        }
-    }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }
 
 /**
- * 提醒时刻：Material 3 [TimePicker]（对应 iOS 的滚轮 `DatePicker`）。
- *
- * 容器同样是 `ModalBottomSheet`（硬约束 3）—— Material 的 `TimePicker` 本身
- * 就是按"面板里的一个控件"设计的（宽 328dp、无自己的确认键）。
+ * 提醒时刻：使用 Material 3 [TimePicker] 的标准 AlertDialog 形态。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ReminderTimeSheet(
+internal fun ReminderTimeDialog(
     initialHour: Int,
     initialMinute: Int,
     onDismiss: () -> Unit,
@@ -179,36 +147,21 @@ internal fun ReminderTimeSheet(
         initialMinute = initialMinute,
         is24Hour = AndroidDateFormat.is24HourFormat(context),
     )
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = stringResource(R.string.settings_remind_time),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
-            )
-            TimePicker(state = pickerState)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(onClick = { onConfirm(pickerState.hour, pickerState.minute) }) {
-                    Text(stringResource(R.string.save))
-                }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = { Text(stringResource(R.string.settings_remind_time)) },
+        text = { TimePicker(state = pickerState) },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(pickerState.hour, pickerState.minute) }) {
+                Text(stringResource(R.string.save))
             }
-        }
-    }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }
 
 /** 导入方式确认（对应 iOS 的 `confirmationDialog`：这是确认破坏性动作，不是选值）。 */

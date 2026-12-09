@@ -65,8 +65,8 @@
     <string name="settings_loc_none">Not granted</string>
     <string name="settings_loc_exact">Precise</string>
     <string name="settings_loc_fuzzy">Approximate</string>
-    <string name="settings_history_edit">Edit past entries</string>
-    <string name="settings_history_edit_sub">Edit past days, but no new entries</string>
+    <string name="settings_history_edit">Edit or delete past entries</string>
+    <string name="settings_history_edit_sub">Existing entries only; no new ones</string>
 
     <string name="settings_section_remind">Reminders</string>
     <string name="settings_remind_enabled">Journal reminder</string>
@@ -82,9 +82,7 @@
     <string name="settings_storage_total">Total %1$s</string>
     <string name="settings_section_data">Data</string>
     <string name="settings_export">Export all entries</string>
-    <string name="settings_export_sub">Generate a .jdiary backup</string>
-    <string name="settings_export_data_only">Entries only</string>
-    <string name="settings_export_data_settings">Entries + Settings</string>
+    <string name="settings_export_sub">Entries and settings in a .jdiary backup</string>
     <string name="settings_export_busy">Generating backup…</string>
     <string name="settings_export_failed_title">Export failed</string>
     <string name="settings_export_failed_msg">Something went wrong while generating or saving the backup. Please try again.</string>
@@ -207,7 +205,7 @@
     <string name="editor_history_no_add_title">Cannot add blocks</string>
     <string name="editor_history_no_add_msg">Past entries can only be edited in place. Adding new blocks is disabled to keep timestamps consistent.</string>
     <string name="editor_readonly_title">Read-only content</string>
-    <string name="editor_readonly_msg">Enable “Edit past entries” to modify existing content.</string>
+    <string name="editor_readonly_msg">Enable “Edit or delete past entries” to change existing entries.</string>
     <string name="editor_exit_title">Leave editor</string>
     <string name="editor_exit_content_msg">You have unsaved content.</string>
     <string name="editor_cross_day_title">Crossing day boundary</string>

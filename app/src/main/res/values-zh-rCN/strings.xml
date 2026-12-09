@@ -56,8 +56,8 @@
     <string name="settings_loc_none">未授权</string>
     <string name="settings_loc_exact">精确</string>
     <string name="settings_loc_fuzzy">模糊</string>
-    <string name="settings_history_edit">允许修改 / 删除历史日记</string>
-    <string name="settings_history_edit_sub">可改历史日记，但不可新增</string>
+    <string name="settings_history_edit">允许编辑或删除历史片段</string>
+    <string name="settings_history_edit_sub">只能处理已有片段，不能新增</string>
 
     <string name="settings_section_remind">提醒</string>
     <string name="settings_remind_enabled">写日记提醒</string>
@@ -73,9 +73,7 @@
     <string name="settings_storage_total">共 %1$s</string>
     <string name="settings_section_data">数据</string>
     <string name="settings_export">导出全部日记</string>
-    <string name="settings_export_sub">生成 .jdiary 备份包</string>
-    <string name="settings_export_data_only">仅日记数据</string>
-    <string name="settings_export_data_settings">日记 + 设置</string>
+    <string name="settings_export_sub">备份包含日记与设置</string>
     <string name="settings_export_busy">正在生成备份…</string>
     <string name="settings_export_failed_title">导出失败</string>
     <string name="settings_export_failed_msg">生成或保存备份时出错，请重试。</string>
@@ -196,7 +194,7 @@
     <string name="editor_history_no_add_title">无法新增编辑块</string>
     <string name="editor_history_no_add_msg">历史日记只能修改原有编辑块，不能新增内容，以免时间线错乱。</string>
     <string name="editor_readonly_title">只读内容</string>
-    <string name="editor_readonly_msg">开启「允许补写 / 修改历史日记」后，可修改已有内容。</string>
+    <string name="editor_readonly_msg">开启「允许修改或删除历史片段」后，可修改或删除已有内容。</string>
     <string name="editor_exit_title">退出编辑</string>
     <string name="editor_exit_content_msg">内容尚未保存，退出前需要处理。</string>
     <string name="editor_cross_day_title">跨日编辑提示</string>

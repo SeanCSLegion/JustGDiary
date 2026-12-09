@@ -151,7 +151,7 @@ internal fun MenuRow(
         ValueTrailing(value)
     }
     if (expanded) {
-        SettingsOptionSheet(
+        SettingsOptionDialog(
             title = title,
             options = options,
             onDismiss = { expanded = false },

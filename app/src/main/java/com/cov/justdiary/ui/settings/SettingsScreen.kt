@@ -72,8 +72,8 @@ private sealed interface UpdaterUiState {
  *
  * | iOS | Android |
  * | --- | --- |
- * | `Menu` 弹菜单选值 | 带勾选标记的单选底部面板 |
- * | 滚轮 `Picker` 选小时 | 滚动列表对话框（文案仍走 `DateFormats.dayStartLabel`） |
+ * | `Menu` 弹菜单选值 | 带单选标记的圆角对话框 |
+ * | 滚轮 `Picker` 选小时 | 24 小时列表对话框（显示设备时间格式） |
  * | 滚轮 `DatePicker` 选提醒时刻 | Material 3 [TimePicker]（跟随设备 12/24 小时制） |
  * | `UIDocumentPicker` + `ShareLink` | SAF：`CreateDocument` 导出 / `OpenDocument` 导入 |
  * | 权限随时可申请 | 权限申请必须回到 Activity，故经 [SettingsViewModel.events] 转一手 |
@@ -131,11 +131,10 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     ) { granted ->
         viewModel.onNotificationPermissionResult(granted)
     }
-    var pendingExportWithSettings by remember { mutableStateOf(false) }
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(MIME_BACKUP),
     ) { uri ->
-        if (uri != null) viewModel.exportTo(context, uri, pendingExportWithSettings)
+        if (uri != null) viewModel.exportTo(context, uri, includeSettings = true)
     }
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -237,8 +236,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         )
                 }
             },
-            onExport = { includeSettings ->
-                pendingExportWithSettings = includeSettings
+            onExport = {
                 exportLauncher.launch(defaultBackupFileName())
             },
             onImport = { importLauncher.launch(arrayOf("*/*")) },
@@ -374,7 +372,7 @@ private fun SettingsBody(
     updateEnabled: Boolean,
     updateStatus: String,
     onCheckUpdate: () -> Unit,
-    onExport: (includeSettings: Boolean) -> Unit,
+    onExport: () -> Unit,
     onImport: () -> Unit,
 ) {
     var dayStartPickerVisible by remember { mutableStateOf(false) }
@@ -454,7 +452,7 @@ private fun SettingsBody(
                     icon = SettingsIcons.dayStart,
                     title = stringResource(R.string.settings_day_start),
                     sub = stringResource(R.string.settings_day_start_sub),
-                    value = formats.dayStartLabel(settings.dayStartHour),
+                    value = formats.timeOf(settings.dayStartHour, 0),
                     onClick = { dayStartPickerVisible = true },
                 )
                 RowDivider()
@@ -630,15 +628,12 @@ private fun SettingsBody(
                     enabled = false,
                 )
                 RowDivider()
-                MenuRow(
+                ValueRow(
                     icon = SettingsIcons.export,
                     title = stringResource(R.string.settings_export),
                     sub = stringResource(R.string.settings_export_sub),
                     value = "",
-                    options = listOf(
-                        MenuOption(stringResource(R.string.settings_export_data_only), selected = false) { onExport(false) },
-                        MenuOption(stringResource(R.string.settings_export_data_settings), selected = false) { onExport(true) },
-                    ),
+                    onClick = onExport,
                 )
                 RowDivider()
                 ValueRow(
@@ -674,7 +669,7 @@ private fun SettingsBody(
     }
 
     if (dayStartPickerVisible) {
-        HourPickerSheet(
+        HourPickerDialog(
             formats = formats,
             initialHour = settings.dayStartHour,
             onDismiss = { dayStartPickerVisible = false },
@@ -686,7 +681,7 @@ private fun SettingsBody(
         )
     }
     if (remindPickerVisible) {
-        ReminderTimeSheet(
+        ReminderTimeDialog(
             initialHour = settings.remindHour,
             initialMinute = settings.remindMinute,
             onDismiss = { remindPickerVisible = false },
