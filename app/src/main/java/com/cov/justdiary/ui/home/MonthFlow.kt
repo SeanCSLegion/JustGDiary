@@ -242,18 +242,11 @@ fun MonthFlow(
     // 再跳到 9 月"（用户报的"启动先跳出来一个默认日历"）。
     //
     // 所以这里不能拿"数字偏移"当跨布局的锚（它在两个坐标系里不是同一个位置），
-    // 要拿**月份**当锚：[intendedMonth] = "用户期望待着的那个月"（初始 = 进月态时那个月）。
-    // 布局变 = 坐标系变了 ⇒ 用锚月份在新布局里重算偏移；锚月份本身跟着可见月份滚动更新
-    //（复位之后用户看到的就是锚月份，于是下一次变化的锚永远是他当前在看的月）。
-    var intendedMonth by remember { mutableStateOf(resetMonthKey) }
+    // 布局变 = 坐标系变了 ⇒ 用父层持续同步的当前月份重算偏移。
+    // 不能用旧 dp 偏移在新行高中反推月份：行高缩小时它会落到完全不同的月份。
     LaunchedEffect(resetKey, layout) {
         scroll.animJob?.cancel()
-        val target = layout.restOffset(intendedMonth) ?: return@LaunchedEffect
-        val block = layout.blocks.getOrNull(layout.blockIndexAt(scroll.offsetDp))
-        // 用户已经滑到锚月份之外的块里（正常滚动）⇒ 把锚挪到他实际在看的月，别把他拽回去
-        if (block != null && block.key != intendedMonth && scroll.offsetDp - block.top <= layout.rowH) {
-            intendedMonth = block.key
-        }
+        val target = layout.restOffset(resetMonthKey) ?: return@LaunchedEffect
         if (abs(scroll.offsetDp - target) > 0.5f) scroll.offsetDp = target
     }
 
@@ -290,7 +283,11 @@ fun MonthFlow(
         (first - prefetch).coerceAtLeast(0)..(last + prefetch).coerceAtMost(lastBlockIndex)
 
     var range by remember(layout, viewportH) {
-        val need = layout.visibleBlockRange(scroll.offsetDp, viewportH, margin = 0f)
+        // 方向切换时，新 layout 与旧 scroll.offsetDp 属于不同坐标系。若按旧偏移初始化
+        // 挂载窗口，可能预挂载到错误月份；随后窗口每 16ms 最多追两个月，短时间内当前月
+        // 没有任何 BlockCanvas，表现为月历数字整片消失。用稳定的月份锚点直接初始化。
+        val anchorOffset = layout.restOffset(resetMonthKey) ?: scroll.offsetDp
+        val need = layout.visibleBlockRange(anchorOffset, viewportH, margin = 0f)
         mutableStateOf(windowAround(need.first, need.last))
     }
 

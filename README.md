@@ -90,7 +90,7 @@
 
 ## 关键约定
 
-当前版本：Android **1.5.4 (10)**，版本来源见 [`version.properties`](version.properties)。
+当前版本：Android **1.5.7 (13)**，版本来源见 [`version.properties`](version.properties)。
 
 
 | 项目 | 约定 |
