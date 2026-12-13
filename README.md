@@ -7,6 +7,7 @@
 - 页面设计和交互说明：[`docs/screens/`](docs/screens/)
 - 发布、签名与 APK 校验：[`docs/release.md`](docs/release.md)
 - 文档索引：[`docs/README.md`](docs/README.md)
+- 2.0 更新规划：[`TODO-2.0.md`](TODO-2.0.md) · [`docs/plans/2.0/`](docs/plans/2.0/README.md)
 
 日记应用 **[JustADiary](../JustADiary)** 的 Android 版本。数据层与 iOS 版**互通**：同一套表名/核心列/字符串取值/`content_json`/备份包格式，`.jdiary` 备份可以双向互导。Android v4 在 `edit_block` 上**追加**了记录精度/地点名等列；iOS 备份缺这些列时自动回落，Android 备份多出的列 iOS 读取时忽略。
 

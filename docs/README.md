@@ -18,6 +18,11 @@
 - [UI inventory](android-ui-inventory.md)
 - [Android design system and implementation notes](android-design/README.md)
 
+## Planning
+
+- [2.0 update plan](plans/2.0/README.md) — location cards, privacy settings, time-based footprint dashboard and search refresh
+- [2.0 task list](../TODO-2.0.md)
+
 ## Cross-platform and migration references
 
 - [iOS reference pages](ios-reference/)
