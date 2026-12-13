@@ -52,7 +52,6 @@ internal object SettingsIcons {
     val language: ImageVector = AppIcons.Language
     val theme: ImageVector = AppIcons.DarkMode
     val dynamicColor: ImageVector = AppIcons.Palette
-    val dayStart: ImageVector = AppIcons.Schedule
     val weekStart: ImageVector = AppIcons.CalendarMonth
     val autoTime: ImageVector = AppIcons.Schedule
     val autoLoc: ImageVector = AppIcons.Place

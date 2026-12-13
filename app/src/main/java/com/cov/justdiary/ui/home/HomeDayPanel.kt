@@ -1,11 +1,6 @@
 package com.cov.justdiary.ui.home
 
 import androidx.compose.foundation.lazy.items
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -190,12 +185,7 @@ internal fun DayPanel(
                     blocks.isEmpty() -> 2 // Confirmed empty
                     else -> 1 // Content
                 }
-                AnimatedContent(
-                    targetState = panelState,
-                    transitionSpec = { fadeIn(tween(170)) togetherWith fadeOut(tween(100)) },
-                    label = "selected-day-content",
-                ) { target ->
-                    when (target) {
+                when (panelState) {
                         0 -> Box(
                             Modifier.fillMaxWidth().heightIn(min = 120.dp),
                             contentAlignment = Alignment.Center,
@@ -230,7 +220,6 @@ internal fun DayPanel(
                             isToday = isToday,
                             onWrite = onWrite,
                         )
-                    }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
             }

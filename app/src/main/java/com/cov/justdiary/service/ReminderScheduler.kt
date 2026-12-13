@@ -171,7 +171,7 @@ class DailyReminderWorker(
  * P1-7：构建提醒通知（独立出来便于 Robolectric 断言小图标 / 动作 / 深链）。
  *
  * 点通知 / 动作「写日记」都直达**当天**阅读页；不写死 dayKey，打开时按当时的
- * `dayStartHour` 重算，跨午夜也正确。
+ * 本地零点分界计算，跨午夜也正确。
  */
 internal fun buildReminderNotification(context: Context): android.app.Notification {
     val appContext = context.applicationContext

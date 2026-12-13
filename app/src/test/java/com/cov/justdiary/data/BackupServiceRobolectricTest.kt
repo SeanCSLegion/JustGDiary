@@ -218,14 +218,14 @@ class BackupServiceRobolectricTest {
 
         // 恢复到默认设置，再导入
         settings.save(AppSettings())
-        assertEquals(4, settings.load().dayStartHour)
+        assertEquals(0, settings.load().dayStartHour)
 
         val stats = backupService.importBackup(packageFile, ImportMode.OVERWRITE)
         assertTrue("备份里带了设置，应当一并恢复", stats.settingsRestored)
-        assertEquals("服务层把解析后的设置交回给 UI", 6, stats.restoredSettings?.dayStartHour)
+        assertEquals("旧备份日界忽略，服务层返回零点规则", 0, stats.restoredSettings?.dayStartHour)
         assertEquals(AppSettings.THEME_DARK, stats.restoredSettings?.themeMode)
         // P0-3：服务层不直接写设置 —— 换日时刻需要先问用户，外观副作用由 ViewModel/Applier 执行。
-        assertEquals("服务层不应直接改本机设置", 4, settings.load().dayStartHour)
+        assertEquals("服务层不应直接改本机设置", 0, settings.load().dayStartHour)
         packageFile.delete()
     }
 
@@ -240,7 +240,7 @@ class BackupServiceRobolectricTest {
 
         val stats = backupService.importBackup(packageFile, ImportMode.OVERWRITE)
         assertFalse(stats.settingsRestored)
-        assertEquals("没有带设置就不该改本地设置", 4, settings.load().dayStartHour)
+        assertEquals("没有带设置就不该改本地设置", 0, settings.load().dayStartHour)
         packageFile.delete()
     }
 

@@ -61,8 +61,8 @@ interface SettingsRaw {
  * 这里把校验放在纯函数 [from]，`SettingsStore` 只负责读写。
  */
 data class AppSettings(
-    /** 新一天的开始时间（本地小时）。小于它的小时归前一天。 */
-    val dayStartHour: Int = DEFAULT_DAY_START_HOUR,
+    /** 仅为读取旧备份和既有调用点保留；日记日固定在本地零点。 */
+    val dayStartHour: Int = 0,
     /** 自动插入时间。⚠️ iOS 侧这个开关**没有任何读取点**（是 bug，见方案 Q5）；Android 让它真实生效。 */
     val autoTime: Boolean = true,
     val autoLoc: Boolean = true,
@@ -89,7 +89,7 @@ data class AppSettings(
     val contentFormatVersion: Int = 0,
 ) {
     companion object {
-        const val DEFAULT_DAY_START_HOUR = 4
+        const val DEFAULT_DAY_START_HOUR = 0
         const val DEFAULT_REMIND_HOUR = 21
         const val DEFAULT_REMIND_MINUTE = 0
 
@@ -133,8 +133,7 @@ data class AppSettings(
         fun from(raw: SettingsRaw): AppSettings {
             val defaults = AppSettings()
             return AppSettings(
-                dayStartHour = raw.int(SettingsKeys.DAY_START_HOUR, defaults.dayStartHour)
-                    .coerceIn(0, 23),
+                dayStartHour = 0,
                 autoTime = raw.bool(SettingsKeys.AUTO_TIME, defaults.autoTime),
                 autoLoc = raw.bool(SettingsKeys.AUTO_LOC, defaults.autoLoc),
                 allowHistoryEdit = raw.bool(SettingsKeys.ALLOW_HISTORY_EDIT, defaults.allowHistoryEdit),

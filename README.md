@@ -13,7 +13,7 @@
 > **当前状态：M0–M9 的代码工作已完成，并已在模拟器上实测通过一轮界面返工**
 > （当前功能/交互现状见 **[`docs/app-current-state.md`](docs/app-current-state.md)**；
 > 详细的分里程碑记录见 [`docs/migration-progress.md`](docs/migration-progress.md)）。
-> `./gradlew clean assembleDebug testDebugUnitTest` 通过，**668 个 JVM 单测**全绿，
+> `./gradlew clean assembleDebug testDebugUnitTest` 通过，**659 个 JVM 单测**全绿，
 > 另有 2 个脚本做跨端与 SQL 的独立校验。首页已按 Material 3 重新设计并在
 > Pixel 10 Pro AVD 上验证（竖屏 / 横屏分栏 / 深色 / TalkBack 语义，
 > 证据见 `docs/design-spec.md` §8）。
@@ -90,7 +90,7 @@
 
 ## 关键约定
 
-当前版本：Android **1.5.7 (13)**，版本来源见 [`version.properties`](version.properties)。
+当前版本：Android **1.5.8 (14)**，版本来源见 [`version.properties`](version.properties)。
 
 
 | 项目 | 约定 |
@@ -121,7 +121,7 @@
 ```bash
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"   # 本机无系统 JDK
 
-./gradlew clean assembleDebug testDebugUnitTest   # 编译 + 668 个 JVM 单测（含 29 个 Robolectric 类 / 206 条运行时用例）
+./gradlew clean assembleDebug testDebugUnitTest   # 编译 + 659 个 JVM 单测（含 29 个 Robolectric 类 / 206 条运行时用例）
 ./gradlew :app:connectedDebugAndroidTest          # 7 条 instrumented（需已启动模拟器/真机）
 ./gradlew :app:assembleRelease                    # 签名配置见 docs/release.md；R8 + 资源压缩
 python3 tools/verify_release_apk.py app/build/outputs/apk/release/app-release.apk  # 验签 / 包名 / 版本

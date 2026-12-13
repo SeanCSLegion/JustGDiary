@@ -99,7 +99,7 @@ class HomeDayPanelTest {
             .getUnclippedBoundsInRoot()
 
         assertTrue(
-            "「继续写日记」不能压在卡片正文上：AnimatedContent 的内容作用域必须再套一层 Column",
+            "「继续写日记」不能压在卡片正文上：按钮必须排在卡片之后",
             button.top >= cardText.bottom,
         )
     }

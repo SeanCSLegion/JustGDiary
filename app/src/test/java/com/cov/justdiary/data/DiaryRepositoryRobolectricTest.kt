@@ -292,9 +292,9 @@ class DiaryRepositoryRobolectricTest {
     }
 
     @Test
-    fun `day key follows the configured day start hour`() = runBlocking {
+    fun `day key follows local midnight even when a legacy hour is passed`() = runBlocking {
         repository.prepare()
-        // 凌晨 02:00（本地）→ 归属前一天；这里只用"写入 + 查询"验证两条路径一致
+        // 凌晨 02:00（本地）→ 归属当天；这里只用"写入 + 查询"验证两条路径一致
         val explicit = DateUtil.dayKeyForUtc(1_700_000_000_000L, 4)
         repository.addBlock(
             startTimeUtc = 1_700_000_000_000L,
@@ -473,29 +473,6 @@ class DiaryRepositoryRobolectricTest {
         )
 
         assertTrue("事务提交后旧图应被删除", !oldImage.exists())
-    }
-
-    @Test
-    fun `recomputing day keys with a different start hour keeps the data`() = runBlocking {
-        repository.prepare()
-        val startUtc = 1_700_000_000_000L
-        repository.addBlock(
-            startTimeUtc = startUtc,
-            locText = "",
-            latitude = 0.0,
-            longitude = 0.0,
-            locPrecision = LocPrecision.none,
-            region = LocRegion("", "", "", "", "", LocQuality.none),
-            contentJson = ContentFlatten.serializeContent(listOf(ContentPart(text = "跨日"))),
-            dayStartHour = 4,
-        )
-        val before = DateUtil.dayKeyForUtc(startUtc, 4)
-
-        val conflicts = repository.recomputeDayKeys(dayStartHour = 4)
-
-        assertEquals("同一个 dayStartHour 重算不应产生冲突", 0, conflicts)
-        assertNotNull(repository.getDiaryByDay(before))
-        assertEquals(1, repository.countBlocks())
     }
 
     // ------------------------------------------------------------------ 编辑器 ↔ Spannable

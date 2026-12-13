@@ -33,10 +33,10 @@ class DateUtilTest {
     }
 
     @Test
-    fun `hours before the day start hour belong to the previous day`() {
-        // 本地 02:00（dayStartHour = 4）→ 前一天
+    fun `hours before the legacy day start hour belong to the current day`() {
+        // 本地 02:00 即使旧备份带有 dayStartHour = 4，也归当天
         val beforeStart = Instant.parse("2026-09-15T18:00:00Z") // 上海 2026-09-16 02:00
-        assertEquals("2026-09-15", DateUtil.dayKeyForUtc(beforeStart.toEpochMilli(), 4, shanghai))
+        assertEquals("2026-09-16", DateUtil.dayKeyForUtc(beforeStart.toEpochMilli(), 4, shanghai))
 
         // 本地 05:00 → 当天
         val afterStart = Instant.parse("2026-09-15T21:00:00Z") // 上海 2026-09-16 05:00
@@ -56,10 +56,10 @@ class DateUtilTest {
     }
 
     @Test
-    fun `month boundary shifts into the previous month`() {
-        // 上海 2026-10-01 01:00，dayStartHour = 4 → 2026-09-30
+    fun `month boundary follows local midnight`() {
+        // 上海 2026-10-01 01:00 → 2026-10-01
         val instant = Instant.parse("2026-09-30T17:00:00Z")
-        assertEquals("2026-09-30", DateUtil.dayKeyForUtc(instant.toEpochMilli(), 4, shanghai))
+        assertEquals("2026-10-01", DateUtil.dayKeyForUtc(instant.toEpochMilli(), 4, shanghai))
     }
 
     @Test

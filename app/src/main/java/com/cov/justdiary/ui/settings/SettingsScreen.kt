@@ -298,60 +298,6 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         else -> Unit
     }
 
-    // 「新一天的开始时间」的二次确认（规范 §3.4）：非空 = 有待确认的改动。
-    // Android **先问再改** —— iOS 是先改完、有冲突才提示，用户没有反悔的机会。
-    state.pendingDayStartHour?.let { hour ->
-        AlertDialog(
-            onDismissRequest = viewModel::cancelDayStartHour,
-            title = { Text(stringResource(R.string.settings_day_start_confirm_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.settings_day_start_confirm_msg,
-                        state.pendingDayStartMovedBlocks,
-                    ),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = viewModel::confirmDayStartHour) {
-                    Text(stringResource(R.string.settings_day_start_confirm_ok))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::cancelDayStartHour) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-        )
-    }
-
-    // P0-3：导入的换日时刻与当前不同 → 先问是否重算现有日记。
-    state.pendingImportDayStartHour?.let { hour ->
-        AlertDialog(
-            onDismissRequest = viewModel::cancelImportDayStart,
-            title = { Text(stringResource(R.string.settings_import_day_start_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.settings_import_day_start_msg,
-                        hour,
-                        state.settings.dayStartHour,
-                        state.pendingImportDayStartMovedBlocks,
-                    ),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = viewModel::confirmImportDayStart) {
-                    Text(stringResource(R.string.settings_import_day_start_apply))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::cancelImportDayStart) {
-                    Text(stringResource(R.string.settings_import_day_start_keep))
-                }
-            },
-        )
-    }
 
     if (state.importModePromptVisible) {
         ImportModeDialog(
@@ -375,7 +321,6 @@ private fun SettingsBody(
     onExport: () -> Unit,
     onImport: () -> Unit,
 ) {
-    var dayStartPickerVisible by remember { mutableStateOf(false) }
     var remindPickerVisible by remember { mutableStateOf(false) }
     val settings = state.settings
     // 手机设置维持单列顺序，横屏仍可滚动浏览。
@@ -448,14 +393,6 @@ private fun SettingsBody(
                     text = stringResource(R.string.settings_section_time),
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
-                ValueRow(
-                    icon = SettingsIcons.dayStart,
-                    title = stringResource(R.string.settings_day_start),
-                    sub = stringResource(R.string.settings_day_start_sub),
-                    value = formats.timeOf(settings.dayStartHour, 0),
-                    onClick = { dayStartPickerVisible = true },
-                )
-                RowDivider()
                 MenuRow(
                     icon = SettingsIcons.weekStart,
                     title = stringResource(R.string.settings_week_start),
@@ -668,18 +605,6 @@ private fun SettingsBody(
     }
     }
 
-    if (dayStartPickerVisible) {
-        HourPickerDialog(
-            formats = formats,
-            initialHour = settings.dayStartHour,
-            onDismiss = { dayStartPickerVisible = false },
-            onConfirm = { hour ->
-                dayStartPickerVisible = false
-                // 真正写库之前先算一遍影响面（规范 §3.4），有影响会弹确认框
-                viewModel.requestDayStartHour(hour)
-            },
-        )
-    }
     if (remindPickerVisible) {
         ReminderTimeDialog(
             initialHour = settings.remindHour,

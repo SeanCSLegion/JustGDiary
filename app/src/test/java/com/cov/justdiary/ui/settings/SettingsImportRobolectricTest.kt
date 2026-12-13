@@ -92,7 +92,7 @@ class SettingsImportRobolectricTest {
     }
 
     @Test
-    fun `import applies settings but asks before recomputing a different day start`() = runBlocking {
+    fun `import ignores the legacy custom day start setting`() = runBlocking {
         // 1. 备份：换日 6 点 + 深色 + 周日为一周开始。
         val backupTime = at(hour = 12)
         container.settings.save(
@@ -116,19 +116,10 @@ class SettingsImportRobolectricTest {
         assertNotNull("文件应当被复制进缓存", staged.pendingImport)
         viewModel.runImport(ImportMode.SKIP)
 
-        val pending = await {
-            it.pendingImportDayStartHour != null || it.alert is SettingsAlert.ImportSucceeded
-        }
-        assertEquals("备份的换日时刻应当先问用户", 6, pending.pendingImportDayStartHour)
-        assertEquals("当前换日时刻尚未改变", 4, container.settings.load().dayStartHour)
+        val done = await { it.alert is SettingsAlert.ImportSucceeded }
+        assertEquals(0, container.settings.load().dayStartHour)
         assertEquals("其它设置已经生效", AppSettings.THEME_DARK, container.settings.load().themeMode)
         assertEquals(AppSettings.WEEK_START_SUNDAY, container.settings.load().weekStart)
-
-        // 4. 重算 → 换日时刻才真正落库。
-        viewModel.confirmImportDayStart()
-        val done = await { it.pendingImportDayStartHour == null && it.alert is SettingsAlert.ImportSucceeded }
-        assertEquals(6, container.settings.load().dayStartHour)
-        assertNull(done.pendingImportDayStartHour)
     }
 
     private suspend fun await(predicate: (SettingsUiState) -> Boolean): SettingsUiState =

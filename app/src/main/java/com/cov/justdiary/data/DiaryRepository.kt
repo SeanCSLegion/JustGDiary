@@ -53,6 +53,8 @@ class DiaryRepository(
     private val settings: SettingsStore,
 ) {
 
+    private data class DiaryDayRow(val id: Long, val oldKey: String, val firstUtc: Long)
+
     private val appContext: Context = context.applicationContext
     private val helper = JustDiaryOpenHelper(appContext)
     private val singleThread: CoroutineContext = Dispatchers.IO.limitedParallelism(1)
@@ -72,6 +74,7 @@ class DiaryRepository(
                 val db = helper.writableDatabase
                 imagesDir.mkdirs()
                 migrateContentFormatIfNeeded(db)
+                normalizeDiaryDays(db)
                 rebuildIndexIfNeeded(db)
             }
         }
@@ -84,6 +87,52 @@ class DiaryRepository(
         if (searchIndexReady()) {
             if (ftsSupported && helper.isFtsTablePresent(db)) return
             if (!ftsSupported) return
+        }
+        rebuildSearchIndex(db)
+    }
+
+    /** 旧版可配置日界升级：按每篇日记最早片段的本地日期重新归档，并合并重叠日期。 */
+    private fun normalizeDiaryDays(db: SQLiteDatabase) {
+        val groups = linkedMapOf<String, MutableList<DiaryDayRow>>()
+        readDayKeyRows(db).filter { it.firstUtc > 0 }.forEach { row ->
+            val key = DateUtil.dayKeyForUtc(row.firstUtc, 0)
+            groups.getOrPut(key) { mutableListOf() }.add(row)
+        }
+        if (groups.values.all { group -> group.size == 1 && group[0].oldKey == DateUtil.dayKeyForUtc(group[0].firstUtc, 0) }) {
+            return
+        }
+        db.beginTransactionNonExclusive()
+        try {
+            val survivors = mutableListOf<Pair<Long, String>>()
+            for ((targetKey, group) in groups) {
+                val survivor = group.firstOrNull { it.oldKey == targetKey } ?: group.minBy { it.id }
+                for (row in group) {
+                    if (row.id != survivor.id) {
+                        db.execSQL("UPDATE edit_block SET diary_id = ? WHERE diary_id = ?", arrayOf(survivor.id, row.id))
+                        db.execSQL("DELETE FROM diary WHERE id = ?", arrayOf(row.id))
+                    }
+                }
+                survivors += survivor.id to targetKey
+            }
+            // 先腾空唯一键，再写入最终日期，避免迁移顺序造成碰撞。
+            survivors.forEach { (id, _) -> db.execSQL("UPDATE diary SET day_key = ? WHERE id = ?", arrayOf<Any?>("tmp#$id", id)) }
+            survivors.forEach { (id, key) ->
+                val texts = db.rawQuery("SELECT search_text FROM edit_block WHERE diary_id = ? ORDER BY start_time_utc", arrayOf(id.toString())).use { c ->
+                    buildList {
+                        while (c.moveToNext()) {
+                            val value = c.getString(0).orEmpty()
+                            if (value.isNotBlank()) add(value)
+                        }
+                    }
+                }
+                val text = texts.joinToString(" ")
+                db.execSQL("UPDATE diary SET day_key = ?, summary = ?, search_text = ? WHERE id = ?", arrayOf<Any?>(key, text.take(40), text, id))
+            }
+            db.execSQL(JustDiarySchema.CLEAR_DIARY_FLAGS)
+            db.execSQL(JustDiarySchema.REBUILD_DIARY_FLAGS)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
         }
         rebuildSearchIndex(db)
     }
@@ -484,53 +533,12 @@ class DiaryRepository(
         SearchPageResult(items, hasMore, total)
     }
 
-    // ------------------------------------------------------------------ 日期重算
-
-    /**
-     * 改「新一天的开始时间」会改动归属日的日记篇数（**只算不写**）。
-     *
-     * 设计规范 `05-search-footprint-settings.md` §3.4：Android **先问再改** ——
-     * 先算出会改变归属日的篇数，非零时先弹确认，用户点了"继续"才真正写库。
-     * iOS 是先改后提示，用户没有反悔的机会。
-     */
-    internal suspend fun previewDayKeyChanges(dayStartHour: Int): DayKeyPlan = withContext(singleThread) {
-        planDayKeys(readDetachedDayKeyRows(), dayStartHour)
-    }
-
-    /**
-     * 改了"新一天的开始时间"之后重算全部 `day_key`，返回无法迁移的冲突天数。
-     *
-     * 用 `tmp#<id>` 两阶段写绕开 `day_key UNIQUE`；目标键被另一条**也在移动**的记录占用时
-     * 计为冲突并跳过（与 iOS `recomputeDayKeys` 一致，返回值供设置页提示）。
-     */
-    suspend fun recomputeDayKeys(dayStartHour: Int): Int = write { db ->
-        val plan = planDayKeys(readDayKeyRows(db), dayStartHour)
-        for (id in plan.movers) {
-            db.execSQL(JustDiarySchema.UPDATE_DIARY_DAY_KEY, arrayOf<Any?>(JustDiarySchema.temporaryDayKey(id), id))
-        }
-        for ((id, key) in plan.finalKeys) {
-            db.execSQL(JustDiarySchema.UPDATE_DIARY_DAY_KEY, arrayOf<Any?>(key, id))
-        }
-        if (plan.movers.isNotEmpty()) {
-            db.execSQL(JustDiarySchema.CLEAR_DIARY_FLAGS)
-            db.execSQL(JustDiarySchema.REBUILD_DIARY_FLAGS)
-        }
-        plan.conflicts
-    }
-
-    private fun readDayKeyRows(db: android.database.sqlite.SQLiteDatabase): List<DayKeyRow> =
+    private fun readDayKeyRows(db: android.database.sqlite.SQLiteDatabase): List<DiaryDayRow> =
         db.rawQuery(JustDiarySchema.DIARY_DAY_KEYS_WITH_FIRST_BLOCK, null).use { it.toDayKeyRows() }
 
-    /** 走只读连接读一次（预览用；与写事务里的那份是同一张表）。 */
-    private suspend fun readDetachedDayKeyRows(): List<DayKeyRow> = withContext(singleThread) {
-        helper.readableDatabase
-            .rawQuery(JustDiarySchema.DIARY_DAY_KEYS_WITH_FIRST_BLOCK, null)
-            .use { it.toDayKeyRows() }
-    }
-
-    private fun android.database.Cursor.toDayKeyRows(): List<DayKeyRow> = buildList {
+    private fun android.database.Cursor.toDayKeyRows(): List<DiaryDayRow> = buildList {
         while (moveToNext()) {
-            add(DayKeyRow(getLong(0), getString(1) ?: "", getLong(3)))
+            add(DiaryDayRow(getLong(0), getString(1) ?: "", getLong(3)))
         }
     }
 
@@ -780,6 +788,8 @@ class DiaryRepository(
                     } finally {
                         mainDb.endTransaction()
                     }
+                    // Legacy backups may still carry custom-boundary day keys.
+                    normalizeDiaryDays(mainDb)
 
                     // 事务已提交：被覆盖片段留下的旧图终于可以删了。删除放在事务**之后**，
                     // 避免"事务回滚了、文件却已经被删"（P2-6b 的同类问题）。

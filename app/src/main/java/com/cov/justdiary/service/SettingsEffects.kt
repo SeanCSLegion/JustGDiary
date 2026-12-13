@@ -13,7 +13,6 @@ import com.cov.justdiary.model.AppSettings
  *
  * | 设置项 | 副作用 |
  * | --- | --- |
- * | `day_start_hour` | 重算全部 `day_key`（可能冲突，需要提示）+ 刷新界面 |
  * | `theme_mode` | 应用深浅色 + 清空日历绘制缓存 + 刷新界面 |
  * | `app_language` | 切应用内语言（Activity 重建）+ 重排提醒（通知文案要跟着语言）+ 刷新界面 |
  * | `week_start` | 刷新界面（周起始影响日历与搜索的"本周"） |
@@ -22,8 +21,6 @@ import com.cov.justdiary.model.AppSettings
  * | `dynamic_color` | 刷新界面（颜色方案变了） |
  */
 enum class SettingsEffect {
-    /** 重算全部 `day_key`（`DiaryRepository.recomputeDayKeys`）。 */
-    RecomputeDayKeys,
 
     /** 申请定位权限（`LocationService.requestPermission`）。 */
     RequestLocationPermission,
@@ -55,9 +52,6 @@ object SettingsEffects {
     fun effectsOf(old: AppSettings, new: AppSettings): List<SettingsEffect> {
         val effects = mutableListOf<SettingsEffect>()
 
-        if (old.dayStartHour != new.dayStartHour) {
-            effects.add(SettingsEffect.RecomputeDayKeys)
-        }
         if (old.themeMode != new.themeMode) {
             effects.add(SettingsEffect.ApplyNightMode)
         }
@@ -91,7 +85,6 @@ object SettingsEffects {
             old.dynamicColor != new.dynamicColor ||
             old.weekStart != new.weekStart ||
             old.appLanguage != new.appLanguage ||
-            old.dayStartHour != new.dayStartHour ||
             old.allowHistoryEdit != new.allowHistoryEdit
 
     /** 语言 → 系统 locale 标签（`system` 返回 null 表示跟随系统）。 */

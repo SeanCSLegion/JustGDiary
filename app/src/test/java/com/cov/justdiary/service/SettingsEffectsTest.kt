@@ -23,9 +23,9 @@ class SettingsEffectsTest {
     }
 
     @Test
-    fun `changing the day start hour recomputes day keys and refreshes`() {
+    fun `legacy day start values do not change app behavior`() {
         val effects = SettingsEffects.effectsOf(base, base.copy(dayStartHour = 3))
-        assertEquals(listOf(SettingsEffect.RecomputeDayKeys, SettingsEffect.RefreshUi), effects)
+        assertTrue(effects.isEmpty())
     }
 
     @Test
@@ -92,7 +92,6 @@ class SettingsEffectsTest {
     @Test
     fun `several changes at once produce the union in a stable order`() {
         val changed = base.copy(
-            dayStartHour = 6,
             themeMode = AppSettings.THEME_LIGHT,
             appLanguage = AppSettings.LANGUAGE_ZH,
             autoLoc = false,

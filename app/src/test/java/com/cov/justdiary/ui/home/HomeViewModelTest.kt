@@ -29,7 +29,7 @@ import java.time.ZoneId
 /**
  * P0-4 / P0-5：首页拆出的两个纯状态问题。
  *
- * - 今天的 day_key 必须走 `day_start_hour`（凌晨 0–4 点不能与日记页差一天）；
+ * - “今天”使用本地自然日，凌晨仍属于当前自然日；
  * - 快速连点两天时，旧查询晚回来不能覆盖新选择。
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -59,11 +59,11 @@ class HomeViewModelTest {
         LocalDateTime.of(2026, 11, 13, hour, minute).atZone(zone).toInstant().toEpochMilli()
 
     @Test
-    fun `today follows the configured day start hour`() = runBlocking {
+    fun `today follows local midnight regardless of the legacy hour`() = runBlocking {
         var now = at(hour = 1)
         val viewModel = HomeViewModel(container, now = { now })
 
-        assertEquals("01:00 + 4 点换日 → 仍是前一天", "2026-11-12", viewModel.state.value.selectedKey)
+        assertEquals("01:00 已进入自然日 11-13", "2026-11-13", viewModel.state.value.selectedKey)
 
         now = at(hour = 12)
         viewModel.refreshToday()

@@ -71,7 +71,7 @@ fun RootScreen(modifier: Modifier = Modifier) {
 
     // 设置版本号：设置页改完（含"新一天的开始时间"）后，**已经活着**的页面要跟着刷新。
     // 日记页也要（`DiaryPageViewModel.refreshSettings` 原先没有任何调用点）：
-    // `dayStartHour` 一变，"今天"跟着变，页面里那份 `todayKey` 不能停在旧值上。
+    // 回前台时重新计算本地自然日，避免跨午夜后页面仍显示旧日期。
     val settingsVersion by container.settings.version.collectAsState()
     val reduceMotion = LocalReduceMotion.current
 

@@ -41,7 +41,7 @@ data class AppSettingsJson(
         current: AppSettings,
         presentKeys: Set<String> = BUSINESS_KEYS,
     ): AppSettings = current.copy(
-        dayStartHour = if (KEY_DAY_START_HOUR in presentKeys) dayStartHour.coerceIn(0, 23) else current.dayStartHour,
+        dayStartHour = 0,
         autoTime = if (KEY_AUTO_TIME in presentKeys) autoTime else current.autoTime,
         autoLoc = if (KEY_AUTO_LOC in presentKeys) autoLoc else current.autoLoc,
         allowHistoryEdit = if (KEY_ALLOW_HISTORY_EDIT in presentKeys) allowHistoryEdit else current.allowHistoryEdit,
@@ -113,7 +113,7 @@ data class AppSettingsJson(
         )
 
         fun from(settings: AppSettings): AppSettingsJson = AppSettingsJson(
-            dayStartHour = settings.dayStartHour,
+            dayStartHour = 0,
             autoTime = settings.autoTime,
             autoLoc = settings.autoLoc,
             allowHistoryEdit = settings.allowHistoryEdit,

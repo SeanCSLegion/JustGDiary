@@ -26,8 +26,6 @@ import kotlinx.coroutines.withContext
  * 的那个弹窗。因此不在这里吞掉，而是显式回报给调用方。
  */
 data class SettingsApplyOutcome(
-    /** `day_key` 因规则变化而**保留原归属日**的日记数（对应 iOS 的重算冲突提示）。 */
-    val dayKeyConflicts: Int = 0,
     /** 需要界面层去申请定位权限（`auto_loc` 由关变开）。 */
     val needsLocationPermissionRequest: Boolean = false,
 )
@@ -43,7 +41,6 @@ data class SettingsApplyOutcome(
  * | --- | --- |
  * | [SettingsEffect.ApplyNightMode] | `AppCompatDelegate.setDefaultNightMode` |
  * | [SettingsEffect.SwitchLanguage] | `AppCompatDelegate.setApplicationLocales`（系统会重建 Activity） |
- * | [SettingsEffect.RecomputeDayKeys] | `DiaryRepository.recomputeDayKeys`，冲突数回报给界面 |
  * | [SettingsEffect.BackfillRegions] | [RegionBackfiller]（授权后才有意义） |
  * | [SettingsEffect.RearmReminder] | [ReminderScheduler.rearm] |
  * | [SettingsEffect.RequestLocationPermission] | **不在这里做**，置位 [SettingsApplyOutcome.needsLocationPermissionRequest] |
@@ -119,7 +116,6 @@ class AppSettingsApplier(
      */
     suspend fun commit(old: AppSettings, new: AppSettings): SettingsApplyOutcome {
         settings.save(new)
-        var conflicts = 0
         var needsLocationPermission = false
 
         for (effect in SettingsEffects.effectsOf(old, new)) {
@@ -134,11 +130,6 @@ class AppSettingsApplier(
                     applyNightMode(new.themeMode)
                     applyLanguage(new.appLanguage)
                 }
-                SettingsEffect.RecomputeDayKeys ->
-                    conflicts = runCatching { repository.recomputeDayKeys(new.dayStartHour) }
-                        .onFailure { Log.app.e("重算 day_key 失败：${it.message}") }
-                        .getOrDefault(0)
-
                 SettingsEffect.RequestLocationPermission -> needsLocationPermission = true
                 SettingsEffect.BackfillRegions -> backfillRegions(new.appLanguage)
                 SettingsEffect.RearmReminder -> runCatching { reminderScheduler.rearm() }
@@ -149,7 +140,6 @@ class AppSettingsApplier(
         }
         settings.invalidate()
         return SettingsApplyOutcome(
-            dayKeyConflicts = conflicts,
             needsLocationPermissionRequest = needsLocationPermission,
         )
     }

@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * 三种入口共用一个对象：
  *  - `justdiary://editor?dayKey=…` → 打开指定日；
- *  - `justdiary://editor`（通知 / 快捷方式"写今天"）→ 打开**今天**（按 `dayStartHour` 现算，
+ *  - `justdiary://editor`（通知 / 快捷方式"写今天"）→ 打开**今天**（按本地自然日现算，
  *    跨午夜也正确）；
  *  - `justdiary://search`（快捷方式"搜索日记"）→ 切到搜索标签。
  *

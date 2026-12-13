@@ -15,8 +15,8 @@ import java.time.temporal.ChronoUnit
  *
  * - 所有 `*_utc` 字段是 **epoch 毫秒**；
  * - `day_key` 是**本地时区**下的 `YYYY-MM-DD`（零填充，字符串比较即时间序）；
- * - **"日记日"规则**：本地小时 `< dayStartHour`（默认 4）时，归属**前一天**；
- * - 库里**不存时区**，因此换时区后 `day_key` 需要按当前时区重算（见 `DiaryRepository.recomputeDayKeys`）。
+ * - **"日记日"规则**：使用本地自然日，零点切换；
+ * - 库里**不存时区**，因此每次启动会用当前本地时区重新规范化日记日。
  *
  * ## 与 iOS 的一处有意差异
  *
@@ -62,22 +62,17 @@ object DateUtil {
     }
 
     /**
-     * 按"日记日"规则把 UTC 毫秒换算成 `day_key`：本地小时 < [dayStartHour] 时算前一天。
+     * 把 UTC 毫秒按本地自然日换算成 `day_key`。`dayStartHour` 仅为兼容旧调用点保留并忽略。
      *
      * 与 iOS `dayKeyForUtc` 一致（iOS 用 `calendar.date(byAdding: .day, value: -1)`，
      * 这里用 `minusDays(1)`，两者在夏令时切换日都保持"本地墙上时钟减一天"的语义）。
      */
     fun dayKeyForUtc(
         utcMillis: Long,
-        dayStartHour: Int,
+        dayStartHour: Int = 0,
         zone: ZoneId = ZoneId.systemDefault(),
     ): String {
-        val dateTime = Instant.ofEpochMilli(utcMillis).atZone(zone)
-        return if (dateTime.hour < dayStartHour) {
-            dayKeyOf(dateTime.minusDays(1).toLocalDate())
-        } else {
-            dayKeyOf(dateTime.toLocalDate())
-        }
+        return dayKeyOf(Instant.ofEpochMilli(utcMillis), zone)
     }
 
     /**

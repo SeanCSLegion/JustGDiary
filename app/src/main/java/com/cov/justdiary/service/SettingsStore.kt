@@ -46,7 +46,7 @@ class SettingsStore(context: Context) : SettingsRaw {
     /** 写回 12 个业务设置项（不影响三个内部状态 key）。 */
     fun save(settings: AppSettings) {
         prefs.edit()
-            .putInt(SettingsKeys.DAY_START_HOUR, settings.dayStartHour)
+            .putInt(SettingsKeys.DAY_START_HOUR, 0)
             .putBoolean(SettingsKeys.AUTO_TIME, settings.autoTime)
             .putBoolean(SettingsKeys.AUTO_LOC, settings.autoLoc)
             .putBoolean(SettingsKeys.ALLOW_HISTORY_EDIT, settings.allowHistoryEdit)
@@ -61,7 +61,7 @@ class SettingsStore(context: Context) : SettingsRaw {
             // Android 专有：动态取色
             .putBoolean(SettingsKeys.DYNAMIC_COLOR, settings.dynamicColor)
             .apply()
-        cache = settings
+        cache = settings.copy(dayStartHour = 0)
         _version.value++
     }
 

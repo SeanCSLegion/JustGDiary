@@ -136,7 +136,7 @@ class BackupModelsTest {
         )
 
         val restored = fromBackup.toSettings(current)
-        assertEquals(7, restored.dayStartHour)
+        assertEquals(0, restored.dayStartHour)
         assertFalse(restored.autoTime)
         assertTrue(restored.allowHistoryEdit)
         assertEquals(AppSettings.THEME_DARK, restored.themeMode)
@@ -160,7 +160,7 @@ class BackupModelsTest {
         assertEquals(AppSettings.THEME_SYSTEM, fallback.themeMode)
         assertEquals(AppSettings.LANGUAGE_SYSTEM, fallback.appLanguage)
         assertEquals(AppSettings.WEEK_START_MONDAY, fallback.weekStart)
-        assertEquals(23, fallback.dayStartHour)
+        assertEquals(0, fallback.dayStartHour)
     }
 
     /**
@@ -207,7 +207,7 @@ class BackupModelsTest {
 
         // 只把备份里真实出现的 show 出来；其余保留当前值，不能用 DTO 的默认值覆盖。
         val restored = old.toSettings(current, setOf("day_start_hour"))
-        assertEquals(6, restored.dayStartHour)
+        assertEquals(0, restored.dayStartHour)
         assertEquals(AppSettings.THEME_DARK, restored.themeMode)
         assertEquals(AppSettings.LANGUAGE_ZH, restored.appLanguage)
         assertEquals(LocPrecision.province, restored.shareLocPrecision)

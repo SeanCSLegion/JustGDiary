@@ -43,52 +43,6 @@ import com.cov.justdiary.service.DateFormats
  * 从 [SettingsScreen] 拆出；全部是受控组件，状态由主文件持有。
  */
 
-/**
- * 新一天起始时刻：小时仍按 24 档选择；只显示设备时间格式，不显示时段描述。
- */
-@Composable
-internal fun HourPickerDialog(
-    formats: DateFormats,
-    initialHour: Int,
-    onDismiss: () -> Unit,
-    onConfirm: (Int) -> Unit,
-) {
-    var selected by remember { mutableStateOf(initialHour) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = MaterialTheme.shapes.extraLarge,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        title = { Text(stringResource(R.string.settings_day_start)) },
-        text = {
-            LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
-                items(count = 24) { hour ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .selectable(selected == hour, role = Role.RadioButton, onClick = { selected = hour })
-                            .heightIn(min = 48.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = formats.timeOf(hour, 0),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f),
-                        )
-                        RadioButton(selected = selected == hour, onClick = null)
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(selected) }) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        },
-    )
-}
-
 /** Material 3 单选对话框：整行可选，选择后即时生效并关闭。 */
 @Composable
 internal fun SettingsOptionDialog(
@@ -232,9 +186,6 @@ internal fun BusyOverlay(kind: BusyKind) {
 @Composable
 internal fun SettingsAlertDialog(alert: SettingsAlert, onDismiss: () -> Unit) {
     val message = when (alert) {
-        is SettingsAlert.DayKeysRecomputed ->
-            stringResource(R.string.settings_day_recalc_msg, alert.conflicts)
-
         SettingsAlert.ExportFailed -> stringResource(R.string.settings_export_failed_msg)
         SettingsAlert.ImportFailed -> stringResource(R.string.settings_import_failed_msg)
         is SettingsAlert.ImportSucceeded -> {
@@ -258,7 +209,6 @@ internal fun SettingsAlertDialog(alert: SettingsAlert, onDismiss: () -> Unit) {
         }
     }
     val title = when (alert) {
-        is SettingsAlert.DayKeysRecomputed -> stringResource(R.string.settings_day_recalc_title)
         SettingsAlert.ExportFailed -> stringResource(R.string.settings_export_failed_title)
         SettingsAlert.ImportFailed -> stringResource(R.string.settings_import_failed_title)
         is SettingsAlert.ImportSucceeded -> stringResource(R.string.settings_import_success_title)
