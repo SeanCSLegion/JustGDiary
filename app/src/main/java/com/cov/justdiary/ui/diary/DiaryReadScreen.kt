@@ -149,6 +149,8 @@ fun DiaryReadScreen(
     selectedIds: Set<Long> = emptySet(),
     onToggleSelect: (Int) -> Unit = {},
     imageLoader: (ContentPart) -> ImageBitmap? = { null },
+    /** 全屏预览用的**原始分辨率**加载器；缺省时回退到 [imageLoader]。 */
+    previewImageLoader: suspend (String) -> ImageBitmap? = { null },
     scrollTargetBlockId: Long? = null,
     onScrollTargetConsumed: () -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(),
@@ -227,6 +229,7 @@ fun DiaryReadScreen(
                         onToggleTodo(index, partIndex, itemIndex)
                     },
                     imageLoader = imageLoader,
+                    previewImageLoader = previewImageLoader,
                     // 只有"当前命中所在的那张卡"才把某一处画成当前命中
                     currentHit = currentHit.takeIf { block.id == currentHitBlockId },
                 )
@@ -370,6 +373,7 @@ private fun DiaryBlockCard(
     onDelete: () -> Unit,
     onToggleTodo: (Int, Int) -> Unit,
     imageLoader: (ContentPart) -> ImageBitmap?,
+    previewImageLoader: suspend (String) -> ImageBitmap?,
     currentHit: DiarySearch.Match?,
 ) {
     val fontScale = LocalDensity.current.fontScale
@@ -422,6 +426,7 @@ private fun DiaryBlockCard(
                         currentHit = currentHit,
                         onToggleTodo = onToggleTodo,
                         imageLoader = imageLoader,
+                        previewImageLoader = previewImageLoader,
                     )
                 }
             }
@@ -462,6 +467,7 @@ private fun ReadPart(
     currentHit: DiarySearch.Match?,
     onToggleTodo: (Int, Int) -> Unit,
     imageLoader: (ContentPart) -> ImageBitmap?,
+    previewImageLoader: suspend (String) -> ImageBitmap?,
 ) {
     val partIndex = rendered.index
     when (val render = rendered.render) {
@@ -494,16 +500,16 @@ private fun ReadPart(
             }
         }
 
-        is ReadLayout.PartRender.Image -> InlineImage(
-            src = render.src,
-            width = render.width,
-            height = render.height,
+        is ReadLayout.PartRender.Image -> ReadImagePart(
+            images = listOf(CardImage(render.src, render.width, render.height)),
             imageLoader = imageLoader,
+            previewImageLoader = previewImageLoader,
         )
 
-        is ReadLayout.PartRender.Gallery -> InlineImageGallery(
+        is ReadLayout.PartRender.Gallery -> ReadImagePart(
             images = render.images,
             imageLoader = imageLoader,
+            previewImageLoader = previewImageLoader,
         )
 
         is ReadLayout.PartRender.Location -> LocationCard(location = render.location)
@@ -636,201 +642,39 @@ private fun TodoRow(
 // ---------------------------------------------------------------------------- 图片
 
 /**
- * 内联图片（规范 §2.6）：宽 = 正文列宽、圆角 12dp、上下各 10dp、**没有最大高度**。
+ * 阅读态图片卡：单图用原始比例，多图用与首页/编辑态一致的正方形横滑框。
  *
- * 文件缺失 / 还没解码完时按库里的 `w/h` 比例占位 —— 图到位后版面不跳。
- * 位图在 IO 线程解码（`MediaStore` 内有 LRU 缓存），避免首帧在主线程解码大图。
+ * 预览按需加载**原分辨率**位图（[previewImageLoader]）；加载失败时回退到列表用的
+ * 1600px 位图，至少保证能看。
  */
 @Composable
-private fun InlineImage(
-    src: String,
-    width: Double?,
-    height: Double?,
-    imageLoader: (ContentPart) -> ImageBitmap?,
-) {
-    val part = remember(src, width, height) {
-        ContentPart(
-            style = ContentPartStyle.image,
-            src = src,
-            w = width,
-            h = height,
-        )
-    }
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, src) {
-        value = withContext(Dispatchers.IO) { imageLoader(part) }
-    }
-    // `w`/`h` 只表达宽高比（跨端契约）：宽度由列宽决定。
-    val ratio = remember(width, height) {
-        val w = width ?: 0.0
-        val h = height ?: 0.0
-        if (w > 0 && h > 0) (w / h).toFloat() else (1.0 / ReadLayout.IMAGE_FALLBACK_RATIO).toFloat()
-    }
-    val label = stringResource(
-        R.string.read_image_label,
-        (width ?: 0.0).toInt(),
-        (height ?: 0.0).toInt(),
-    )
-    val openLabel = stringResource(R.string.read_image_open)
-    var preview by remember(src) { mutableStateOf(false) }
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = ReadLayout.IMAGE_SPACING.dp),
-    ) {
-        val box = Modifier
-            .fillMaxWidth()
-            .heightIn(min = ReadLayout.IMAGE_MIN_HEIGHT.dp)
-            .aspectRatio(ratio)
-            .clip(RoundedCornerShape(Radius.image))
-        val shown = bitmap
-        if (shown != null) {
-            Image(
-                bitmap = shown,
-                contentDescription = label,
-                modifier = box.clickable(onClickLabel = openLabel) { preview = true },
-                contentScale = ContentScale.Fit,
-            )
-        } else {
-            // 缺失 / 加载中：保留槽位不重排（iOS 用 `Color.clear` 占位）
-            Box(
-                modifier = box.background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = AppIcons.Image,
-                    contentDescription = label,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(28.dp),
-                )
-            }
-        }
-    }
-
-    val shown = bitmap
-    if (preview && shown != null) {
-        DiaryImagePreview(
-            bitmap = shown,
-            contentDescription = label,
-            onDismiss = { preview = false },
-        )
-    }
-}
-
-/**
- * 多图卡（阅读态）：一条横向滑动的图片带，点任意一张全屏预览。
- *
- * 与编辑态的 `ImageGallerySpan` 用同一套语言：固定高、右侧露出下一张。
- * 页宽 = 列宽 × [ReadLayout.GALLERY_ITEM_RATIO]，所以第二张始终露一角。
- */
-@Composable
-private fun InlineImageGallery(
+private fun ReadImagePart(
     images: List<CardImage>,
     imageLoader: (ContentPart) -> ImageBitmap?,
+    previewImageLoader: suspend (String) -> ImageBitmap?,
 ) {
     if (images.isEmpty()) return
     var previewIndex by remember(images) { mutableStateOf<Int?>(null) }
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val itemWidth = maxWidth * ReadLayout.GALLERY_ITEM_RATIO.toFloat()
-        val pagerState = rememberPagerState(pageCount = { images.size })
-        Column(modifier = Modifier.fillMaxWidth()) {
-            HorizontalPager(
-                state = pagerState,
-                pageSize = PageSize.Fixed(itemWidth),
-                pageSpacing = ReadLayout.GALLERY_PAGE_SPACING.dp,
-                beyondViewportPageCount = 1,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(ReadLayout.GALLERY_HEIGHT.dp),
-            ) { page ->
-                val image = images[page]
-                GalleryImage(
-                    image = image,
-                    imageLoader = imageLoader,
-                    onClick = { previewIndex = page },
-                )
-            }
-            if (images.size > 1) {
-                Text(
-                    text = "${pagerState.currentPage + 1} / ${images.size}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .align(Alignment.End)
-                        .padding(top = 4.dp),
-                )
-            }
+    val displayLoader: suspend (String) -> ImageBitmap? = { src ->
+        withContext(Dispatchers.IO) {
+            imageLoader(
+                ContentPart(style = ContentPartStyle.image, src = src),
+            )
         }
     }
-
+    DiaryImageCard(
+        images = images,
+        imageLoader = displayLoader,
+        onImageClick = { index -> previewIndex = index },
+    )
     val index = previewIndex
     if (index != null) {
-        val partForImage: (String) -> ContentPart = { src ->
-            ContentPart(style = ContentPartStyle.image, src = src)
-        }
         DiaryImageGalleryPreview(
             sources = images.map { it.src },
             initialIndex = index,
-            load = { src -> withContext(Dispatchers.IO) { imageLoader(partForImage(src)) } },
+            load = { src -> previewImageLoader(src) ?: displayLoader(src) },
             onDismiss = { previewIndex = null },
         )
-    }
-}
-
-@Composable
-private fun GalleryImage(
-    image: CardImage,
-    imageLoader: (ContentPart) -> ImageBitmap?,
-    onClick: () -> Unit,
-) {
-    val part = remember(image) {
-        ContentPart(
-            style = ContentPartStyle.image,
-            src = image.src,
-            w = image.width,
-            h = image.height,
-        )
-    }
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, image.src) {
-        value = withContext(Dispatchers.IO) { imageLoader(part) }
-    }
-    val label = stringResource(
-        R.string.read_image_label,
-        (image.width ?: 0.0).toInt(),
-        (image.height ?: 0.0).toInt(),
-    )
-    val openLabel = stringResource(R.string.read_image_open)
-    val shown = bitmap
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .clip(RoundedCornerShape(Radius.image)),
-    ) {
-        if (shown != null) {
-            Image(
-                bitmap = shown,
-                contentDescription = label,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable(onClickLabel = openLabel) { onClick() },
-                contentScale = ContentScale.Crop,
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                    .clickable(onClickLabel = openLabel) { onClick() },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = AppIcons.Image,
-                    contentDescription = label,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(28.dp),
-                )
-            }
-        }
     }
 }
 

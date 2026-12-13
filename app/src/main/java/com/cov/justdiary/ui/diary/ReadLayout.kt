@@ -34,8 +34,8 @@ object ReadLayout {
     /** 图片上下各留 10dp（iOS `EditorDesignSize.imageSpacing = 17 × 0.6`）。 */
     const val IMAGE_SPACING = 10.0
 
-    /** 多图卡在阅读态的图片高度、图间距与单页宽度比例（与编辑态同一套语言）。 */
-    const val GALLERY_HEIGHT = 220.0
+    /** 多图卡单页最大正方形边长、图间距与单页宽度比例（编辑/阅读/首页共用）。 */
+    const val GALLERY_MAX_ITEM = 280.0
     const val GALLERY_PAGE_SPACING = 8.0
     const val GALLERY_ITEM_RATIO = 0.86
 

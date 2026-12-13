@@ -63,6 +63,30 @@ class MediaStore(context: Context) {
     suspend fun imageAsync(src: String, maxPixel: Int = PREVIEW_MAX_PIXEL): Bitmap? =
         withContext(Dispatchers.IO) { image(src, maxPixel) }
 
+    /**
+     * 全屏预览专用：**按原始分辨率**解码（不设 `maxPixel`），并自动应用 EXIF 方向。
+     *
+     * 只给"点开一张图"用，不进入 LRU 缓存（大图会挤掉列表缩略图）；关闭预览后由 GC 回收。
+     * 真遇到 OOM 才退回 [OOM_FALLBACK_MAX_PIXEL]，避免直接崩溃 —— 这是内存兜底，
+     * 不是常规降采样路径。
+     */
+    suspend fun imageOriginalAsync(src: String): Bitmap? =
+        withContext(Dispatchers.IO) { imageOriginal(src) }
+
+    fun imageOriginal(src: String): Bitmap? {
+        val file = resolve(src)
+        if (!file.exists()) return null
+        return try {
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(file))
+        } catch (oom: OutOfMemoryError) {
+            Log.editor.w("原图预览内存不足，回退 ${OOM_FALLBACK_MAX_PIXEL}px：${oom.message}")
+            decodeFile(file, OOM_FALLBACK_MAX_PIXEL)
+        } catch (error: Throwable) {
+            Log.editor.w("原图预览解码失败：${file.name}（${error.message}）")
+            null
+        }
+    }
+
     /** 取一张已降采样的图；命中内存缓存则直接返回。 */
     fun image(src: String, maxPixel: Int = PREVIEW_MAX_PIXEL): Bitmap? {
         val file = resolve(src)

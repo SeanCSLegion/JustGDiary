@@ -669,6 +669,8 @@ data class GalleryStyle(
     val verticalPaddingPx: Int,
     /** 单张图宽度占卡片宽度的比例（<1 时下一张会露出一点）。 */
     val itemWidthRatio: Float,
+    /** 单张图最大宽度（px）；与阅读态的 280dp 上限对齐，保证两边框一样大。 */
+    val maxItemWidthPx: Int = Int.MAX_VALUE,
     /** 图与图之间的间距（px）。 */
     val gapPx: Int,
     val cornerRadiusPx: Float,
@@ -701,7 +703,9 @@ class ImageGallerySpan(
     private val indicatorRect = RectF()
 
     private val itemWidthPx: Float =
-        (style.widthPx * style.itemWidthRatio).coerceAtLeast(1f)
+        (style.widthPx * style.itemWidthRatio)
+            .coerceAtMost(style.maxItemWidthPx.toFloat())
+            .coerceAtLeast(1f)
     private val stepPx: Float = itemWidthPx + style.gapPx
     private val contentHeightPx: Int =
         (style.heightPx - style.verticalPaddingPx * 2).coerceAtLeast(1)

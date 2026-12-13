@@ -153,8 +153,17 @@ fun EditorTextArea(
         val imageWidthPx = with(density) { maxWidth.toPx().toInt() }
         // 地点卡的宽度 = 编辑器内容区宽度（卡片在 DiaryCard 的内边距里）。
         val effectiveLocationStyle = locationStyle?.copy(widthPx = imageWidthPx)
-        // 多图卡的宽度同理：由这里按实际可用宽度补上。
-        val effectiveGalleryStyle = galleryStyle?.copy(widthPx = imageWidthPx)
+        // 多图卡：宽度由这里补上；单页框是**正方形**（内容区高度 = 单页宽度），
+        // 与阅读态/首页的 `DiaryImageCard` 同一个 280dp 上限。
+        val effectiveGalleryStyle = galleryStyle?.let { style ->
+            val itemWidth = (imageWidthPx * style.itemWidthRatio).toInt()
+                .coerceAtMost(style.maxItemWidthPx)
+                .coerceAtLeast(1)
+            style.copy(
+                widthPx = imageWidthPx,
+                heightPx = itemWidth + style.verticalPaddingPx * 2,
+            )
+        }
 
         AndroidView(
             modifier = Modifier
@@ -296,8 +305,11 @@ fun EditorTextArea(
                     stamp.revision != state.revision ||
                     stamp.imageRevision != imageRevision
                 if (needsRewrite) {
+                    val sameState = stamp?.state === state
                     view.tag = EditorViewStamp(state, state.revision, imageRevision)
-                    val previousScroll = view.scrollY
+                    // 换片段/放弃修改：旧 scrollY 属于上一个内容，必须归零；
+                    // 同一状态内回写（工具栏/回车）：保留滚动位置，避免跳回顶部。
+                    val previousScroll = if (sameState) view.scrollY else 0
                     val caret = EditorSelectionMap.flatOffset(
                         state.lines,
                         state.selection.lineIndex,
@@ -731,13 +743,37 @@ internal class DiaryEditText(context: android.content.Context) : AppCompatEditTe
      */
     internal fun keepCaretVisible() {
         post {
-            val maxScroll = maxScrollY()
-            if (scrollY > maxScroll) scrollTo(scrollX, maxScroll)
-            if (scrollY < 0) scrollTo(scrollX, 0)
-            if (selectionEnd in 0..(text?.length ?: 0)) {
+            clampScrollNow()
+            // 光标已经可见时不要再调 bringPointIntoView：平台会为了"留一点边距"
+            // 轻微滚动一下，连续打字/滚动后看起来就是莫名其妙的回弹。
+            if (!isCaretVisible() && selectionEnd in 0..(text?.length ?: 0)) {
                 bringPointIntoView(selectionEnd)
             }
+            clampScrollNow()
         }
+    }
+
+    /** 光标所在行是否完整落在视口内（含上下 padding）。 */
+    private fun isCaretVisible(): Boolean {
+        val l = layout ?: return false
+        val length = text?.length ?: return false
+        if (selectionEnd !in 0..length) return false
+        val line = l.getLineForOffset(selectionEnd)
+        val top = l.getLineTop(line) - scrollY + extendedPaddingTop
+        val bottom = l.getLineBottom(line) - scrollY + extendedPaddingTop
+        val viewportTop = extendedPaddingTop
+        val viewportBottom = height - extendedPaddingBottom
+        return top >= viewportTop && bottom <= viewportBottom
+    }
+
+    /** 只回收越界滚动，不动光标；视口尺寸变化时用，避免把用户刚滚到的位置拉回光标。 */
+    internal fun clampScroll() {
+        post { clampScrollNow() }
+    }
+
+    private fun clampScrollNow() {
+        val target = scrollY.coerceIn(0, maxScrollY())
+        if (target != scrollY) scrollTo(scrollX, target)
     }
 
     /** EditText 内部滚动的合法最大值（受保护 API 的公开包装）。 */
@@ -746,8 +782,9 @@ internal class DiaryEditText(context: android.content.Context) : AppCompatEditTe
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         super.onLayout(changed, left, top, right, bottom)
-        // 键盘/转屏/分屏改变视口高度后，旧 scrollY 可能已经越界。
-        if (changed) keepCaretVisible()
+        // 键盘/转屏/分屏改变视口高度后只回收越界滚动；不要顺手 bringPointIntoView，
+        // 否则用户刚滚到别处看内容时会被"弹"回光标。
+        if (changed) clampScroll()
     }
 
     /**

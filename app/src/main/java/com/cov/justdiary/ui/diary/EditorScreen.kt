@@ -164,6 +164,8 @@ fun EditorScreen(
     onImportImage: suspend (Uri) -> ImportedImage? = { null },
     /** 图片行的异步位图加载器（由调用方接 `MediaStore.imageAsync`）。 */
     loadImage: suspend (String, Int) -> Bitmap? = { _, _ -> null },
+    /** 全屏预览的原图加载器；未注入时回退到已预载的显示图。 */
+    loadOriginalImage: suspend (String) -> Bitmap? = { null },
     /** 是否有未保存内容（宿主用它决定返回键是否要二次确认）。 */
     onDirtyChange: (Boolean) -> Unit = {},
 ) {
@@ -628,25 +630,17 @@ fun EditorScreen(
         // 图片卡全屏预览：滑动翻页，缺图时按需从 MediaStore 解码。
         val preview = imagePreview
         if (preview != null) {
-            val single = preview.sources.singleOrNull()?.let { images[it] }
-            if (single != null) {
-                // 单图沿用 2.0 的预览：双击缩放 / 下拉关闭。
-                DiaryImagePreview(
-                    bitmap = single.asImageBitmap(),
-                    contentDescription = stringResource(R.string.read_image_label, single.width, single.height),
-                    onDismiss = { imagePreview = null },
-                )
-            } else {
-                DiaryImageGalleryPreview(
-                    sources = preview.sources,
-                    initialIndex = preview.index,
-                    load = { src ->
-                        images[src]?.asImageBitmap()
-                            ?: loadImage(src, MediaStore.PREVIEW_MAX_PIXEL)?.asImageBitmap()
-                    },
-                    onDismiss = { imagePreview = null },
-                )
-            }
+            DiaryImageGalleryPreview(
+                sources = preview.sources,
+                initialIndex = preview.index,
+                // 先按原始分辨率解码；失败/未注入时回退到已预载的 1600px 显示图。
+                load = { src ->
+                    loadOriginalImage(src)?.asImageBitmap()
+                        ?: images[src]?.asImageBitmap()
+                        ?: loadImage(src, MediaStore.PREVIEW_MAX_PIXEL)?.asImageBitmap()
+                },
+                onDismiss = { imagePreview = null },
+            )
         }
     }
 }
@@ -870,8 +864,8 @@ private fun rememberImageStyle(): ImageStyle {
 /**
  * 多图卡的外观：固定 220dp 高、12dp 圆角、8dp 图间距，右侧露出下一张。
  *
- * 与阅读态的 `InlineImageGallery` 同参数（[ReadLayout.GALLERY_HEIGHT] 等）；
- * 宽度由 [EditorTextArea] 按实际可用宽度补上。
+ * 与阅读态/首页的 `DiaryImageCard` 同参数：单页是正方形，最大 280dp；
+ * 宽度与高度由 [EditorTextArea] 按实际可用宽度算成 px。
  */
 @Composable
 private fun rememberGalleryStyle(): GalleryStyle {
@@ -882,9 +876,10 @@ private fun rememberGalleryStyle(): GalleryStyle {
     return remember(density, placeholder, indicatorBackground, indicatorText) {
         GalleryStyle(
             widthPx = 0,
-            heightPx = with(density) { ReadLayout.GALLERY_HEIGHT.dp.toPx() }.toInt(),
+            heightPx = 0,
             verticalPaddingPx = with(density) { ReadLayout.IMAGE_SPACING.dp.toPx() }.toInt(),
             itemWidthRatio = ReadLayout.GALLERY_ITEM_RATIO.toFloat(),
+            maxItemWidthPx = with(density) { ReadLayout.GALLERY_MAX_ITEM.dp.toPx() }.toInt(),
             gapPx = with(density) { ReadLayout.GALLERY_PAGE_SPACING.dp.toPx() }.toInt(),
             cornerRadiusPx = with(density) { Radius.image.toPx() },
             placeholderColor = placeholder.toArgb(),

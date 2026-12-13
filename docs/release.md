@@ -1,14 +1,14 @@
-# 发布构建（2.0.3）
+# 发布构建（2.0.4）
 
-当前准备发布版本：**2.0.3 (17)**。2.0.1 是一次 **clean break**：schema v5、`.jdiary` formatVersion 2，不兼容 1.x 数据库/备份/设置。2.0.2 / 2.0.3 是 **2.0.x 功能更新**：schema、`content_json`、备份 formatVersion 均不变，可直接覆盖安装 2.0.1 / 2.0.2，数据与 2.0.x 备份兼容。
+当前准备发布版本：**2.0.4 (18)**。2.0.1 是一次 **clean break**：schema v5、`.jdiary` formatVersion 2，不兼容 1.x 数据库/备份/设置。2.0.2 / 2.0.3 / 2.0.4 是 **2.0.x 功能更新**：schema、`content_json`、备份 formatVersion 均不变，可直接覆盖安装 2.0.x，数据与 2.0.x 备份兼容。
 
 ## 版本号
 
 只改根目录 `version.properties`：
 
 ```properties
-VERSION_CODE=17
-VERSION_NAME=2.0.3
+VERSION_CODE=18
+VERSION_NAME=2.0.4
 ```
 
 `versionCode` 必须单调递增；`versionName` 用语义化版本。`app/build.gradle.kts` 读取这两个值，不写死。
@@ -35,19 +35,19 @@ VERSION_NAME=2.0.3
 
 发布前：
 
-1. 将 `version.properties` 的 `VERSION_CODE` 单调加一，并把 `VERSION_NAME` 改成新版本（2.0.3 为 17）。
+1. 将 `version.properties` 的 `VERSION_CODE` 单调加一，并把 `VERSION_NAME` 改成新版本（2.0.4 为 18）。
 2. 用正式签名密钥执行 `./gradlew :app:assembleRelease`。**必须使用与已发布版本相同的签名证书**；否则已安装用户无法覆盖升级。
 3. 运行 `python3 tools/verify_release_apk.py app/build/outputs/apk/release/app-release.apk`。检查会验证 APK 容器、包名、版本与签名。
 4. 在 GitHub 创建正式 Release，标签为 `v${VERSION_NAME}`，上传验证过的 APK 并命名为 `JustGDiary-${VERSION_NAME}.apk`。发布后通过应用内检查下载并校验 APK，再在 Android 安装器中确认升级。
 
 应用在下载完成后检查资产大小、GitHub 提供的 SHA-256（若有）、APK ZIP/Manifest、applicationId、versionName、递增的 versionCode 和当前安装证书。未知来源安装授权由 Android 系统按应用单独管理；授权后仍须在系统安装器确认。APK 只写入应用私有缓存，并由 `FileProvider` 授权系统安装器读取。
 
-2.0.3 发布说明要点：
+2.0.4 发布说明要点：
 
-- 首页周视图地点预览改用与阅读页相同的 `LocationCard`；
-- 编辑态地点卡去掉右箭头与精度标签；精确/街道档补上区县级；
-- 编辑输入区固定高度、文本内部滚动，修复滚动不回弹与末尾加行卡顿；
-- 图片全屏预览隐藏系统栏、铺满刘海/挖孔区域；
+- 首页周视图与阅读页共用 `DiaryImageCard`：多图正方形框横滑，单图原始宽高比；首页也可左右滑动；
+- 全屏预览支持双指缩放、拖动平移、双击切换「原始大小 / 全屏」；单图预览按原始分辨率解码（OOM 才回退）；
+- 地点捕获：单次反地理编码 2s / 整条 5s / 捕获总链路 14s 超时，取不到地点一定结束转圈并提示；
+- 编辑区滚动只在越界时回收；光标已可见时不再调用 `bringPointIntoView`，避免连续输入/滚动后回弹；
 - 660 条 JVM/Robolectric 单测；schema / backup / docs 校验通过。
 
 本机完整检查（连接 Android 设备/模拟器时）：

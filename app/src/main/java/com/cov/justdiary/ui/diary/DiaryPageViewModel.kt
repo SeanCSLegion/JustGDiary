@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * 日记页状态。对应 iOS `ViewModels/DiaryViewModel.swift`（534 行，本页是全 app 最重的一块）。
@@ -643,23 +644,29 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
      * 手动插入地点的捕获链路：权限与系统定位开关由宿主编排，这里只负责取点、反地理编码、
      * 构造卡片。任何一步失败都返回结构化结果，不插入半张卡。
      */
-    suspend fun captureLocationCard(): LocationCaptureResult {
-        if (!container.locationService.isAuthorized()) return LocationCaptureResult.PermissionDenied
-        if (!container.locationService.isLocationEnabled()) return LocationCaptureResult.ServicesOff
-        val settings = container.settings.load()
-        val fix = container.locationService.currentLocation() ?: return LocationCaptureResult.Failed
-        val placemark = container.locationService.reverseGeocode(
-            LocationFix(fix.latitude, fix.longitude),
-            settings.appLanguage,
-        ) ?: return LocationCaptureResult.Failed
-        val card = LocationCardRules.build(
-            fix = fix,
-            placemark = placemark,
-            precise = container.locationService.isPrecise(),
-            preferred = settings.defaultLocPrecision,
-        ) ?: return LocationCaptureResult.Failed
-        return LocationCaptureResult.Success(card)
-    }
+    suspend fun captureLocationCard(): LocationCaptureResult =
+        withTimeoutOrNull(CAPTURE_TOTAL_TIMEOUT_MS) {
+            if (!container.locationService.isAuthorized()) {
+                return@withTimeoutOrNull LocationCaptureResult.PermissionDenied
+            }
+            if (!container.locationService.isLocationEnabled()) {
+                return@withTimeoutOrNull LocationCaptureResult.ServicesOff
+            }
+            val settings = container.settings.load()
+            val fix = container.locationService.currentLocation()
+                ?: return@withTimeoutOrNull LocationCaptureResult.Failed
+            val placemark = container.locationService.reverseGeocode(
+                LocationFix(fix.latitude, fix.longitude),
+                settings.appLanguage,
+            ) ?: return@withTimeoutOrNull LocationCaptureResult.Failed
+            val card = LocationCardRules.build(
+                fix = fix,
+                placemark = placemark,
+                precise = container.locationService.isPrecise(),
+                preferred = settings.defaultLocPrecision,
+            ) ?: return@withTimeoutOrNull LocationCaptureResult.Failed
+            LocationCaptureResult.Success(card)
+        } ?: LocationCaptureResult.Failed
 
     /** 用户在卡片菜单里选了某一档：只写 `default_loc_precision`，不动任何已记录事实。 */
     fun setDefaultLocationPrecision(precision: String) {
@@ -696,6 +703,9 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
     fun consumeMessage() = shareController.consumeMessage()
 
     companion object {
+        /** 定位 8s + 反地理编码 5s + 余量；超时一定回到 Failed，按钮不会无限转圈。 */
+        const val CAPTURE_TOTAL_TIMEOUT_MS: Long = 14_000
+
         /** 页内搜索的防抖（iOS 为 150ms）。 */
         const val SEARCH_DEBOUNCE_MS = 150L
 

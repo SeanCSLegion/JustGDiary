@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Image
 import com.cov.justdiary.R
+import com.cov.justdiary.model.CardImage
 import com.cov.justdiary.model.ContentFlatten
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
@@ -59,6 +60,7 @@ import com.cov.justdiary.ui.components.AppIcons
 import com.cov.justdiary.ui.components.AssistPill
 import com.cov.justdiary.ui.components.PillVariant
 import com.cov.justdiary.ui.diary.BlockGeometry
+import com.cov.justdiary.ui.diary.DiaryImageCard
 import com.cov.justdiary.ui.diary.LocationCard
 import com.cov.justdiary.ui.diary.MarkerRow
 import com.cov.justdiary.ui.diary.ReadLayout
@@ -311,54 +313,13 @@ internal fun DayBlockCard(
             groups.forEach { group ->
                 val render = group.render
                 if (render is ReadLayout.PartRender.Gallery) {
-                    DayPanelGallery(images = render.images, imageLoader = imageLoader)
+                    DiaryImageCard(images = render.images, imageLoader = imageLoader)
                 } else {
                     parts.getOrNull(group.index)?.let { part ->
                         DayPanelPart(part = part, imageLoader = imageLoader)
                     }
                 }
             }
-        }
-    }
-}
-
-/** 日面板里的多图卡：第一张 + 右下角「1/N」。 */
-@Composable
-private fun DayPanelGallery(
-    images: List<com.cov.justdiary.model.CardImage>,
-    imageLoader: suspend (String) -> ImageBitmap?,
-) {
-    val first = images.firstOrNull() ?: return
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, first.src) {
-        value = imageLoader(first.src)
-    }
-    val shown = bitmap
-    if (shown == null) return
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp)),
-    ) {
-        Image(
-            bitmap = shown,
-            contentDescription = null,
-            modifier = Modifier.fillMaxWidth(),
-            contentScale = ContentScale.FillWidth,
-        )
-        if (images.size > 1) {
-            Text(
-                text = "1 / ${images.size}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(6.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-                        shape = RoundedCornerShape(50),
-                    )
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-            )
         }
     }
 }
@@ -374,21 +335,10 @@ internal fun DayPanelPart(part: ContentPart, imageLoader: suspend (String) -> Im
         }
 
         part.src != null -> {
-            // P2-1：组合期不解码；图到位前这条图片段不占位（与旧行为一致）。
-            val bitmap by produceState<ImageBitmap?>(initialValue = null, part.src) {
-                value = imageLoader(part.src)
-            }
-            val shown = bitmap
-            if (shown != null) {
-                Image(
-                    bitmap = shown,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp)),
-                    contentScale = ContentScale.FillWidth,
-                )
-            }
+            DiaryImageCard(
+                images = listOf(CardImage(part.src, part.w, part.h)),
+                imageLoader = imageLoader,
+            )
         }
 
         // 列表 / 待办：与阅读态共用 `MarkerRow`（同一套缩进、同一个 M3 勾选框），

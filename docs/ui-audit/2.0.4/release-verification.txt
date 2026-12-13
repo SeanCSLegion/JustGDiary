@@ -1,0 +1,26 @@
+2.0.4 release verification — 2026-12-13
+APK: app/build/outputs/apk/release/app-release.apk
+versionName: 2.0.4
+versionCode: 18
+size: 4402466 bytes
+sha256: d00a13e5791ecda70f8ff3ce378c8941e55d539a198e90650d4e9dd9d67e1c47
+signing: same certificate as 2.0.1 / 2.0.2 / 2.0.3 (Signer #1 SHA-256 885ef7ddaba8f4c17680ca92263a63bd8440b3de96667b75e91c9ab8d3b9dcb9)
+verify: JAVA_HOME=... python3 tools/verify_release_apk.py -> APK verified: com.cov.justdiary 2.0.4 (versionCode 18), signed
+
+Unit/Robolectric: 660 tests, 0 failures/errors
+Tools:
+  verify_sqlite_schema.py -> PASS
+  verify_backup_interop.sh -> PASS
+  verify_docs.py -> PASS
+Clean install: uninstall 2.0.3 + install release -> first frame OK, notification permission dialog, no AndroidRuntime errors.
+Upgrade path: same signing cert as 2.0.1..2.0.3; schema / content_json / backup format unchanged, so it can be installed over 2.0.3 without clearing data.
+Manual pass (Pixel 10 Pro AVD, Android 16):
+  - Read gallery and Home week preview use the same square frames for multi-image cards; Home can swipe pages; single images keep their aspect ratio.
+  - Editor multi-image card uses the same square frame; location card has no chevron/precision label.
+  - Fullscreen preview hides system bars, draws into the cutout area, pinches/double-taps between fit and original size; a 4000x3000 image opens at full resolution.
+  - Adding 35 lines keeps the editor viewport height fixed; scrolling does not resize the editor.
+  - Location capture with a fresh permission still inserts a card; the capture chain is bounded by 2s/5s/14s timeouts.
+Notes: physical-device TalkBack/permissions and true two-finger pinch remain for the user's manual pass.
+
+GitHub release: pending upload
+Asset: JustGDiary-2.0.4.apk (4,402,466 bytes, sha256 digest matches local build)

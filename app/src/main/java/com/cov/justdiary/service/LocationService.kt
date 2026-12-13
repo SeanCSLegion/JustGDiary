@@ -321,17 +321,31 @@ class LocationService(context: Context) {
         appLanguage: String,
         systemLocale: Locale = Locale.getDefault(),
     ): PlacemarkText? = withContext(Dispatchers.IO) {
-        val locale = DateFormats.localeFor(appLanguage, systemLocale)
-        var placemark: PlacemarkText? = null
-        repeat(GEOCODE_ATTEMPTS) { attempt ->
-            placemark = runCatching { geocodeOnce(fix, locale) }
-                .onFailure { Log.location.w("反地理编码异常（第 ${attempt + 1} 次）：${it.message}") }
-                .getOrNull()
-            if (placemark != null) return@withContext placemark
-            GEOCODE_RETRY_DELAYS_MS.getOrNull(attempt)?.let { delay(it) }
+        // 某些厂商的 Geocoder 回调可能永远不回来（服务重启/无网络后端），
+        // 没有超时就会让"插入地点"的按钮一直转圈。这里给单次尝试和整条重试链
+        // 都加上界；超时按"没有地址"处理，绝不无限等待。
+        withTimeoutOrNull(GEOCODE_TOTAL_TIMEOUT_MS) {
+            val locale = DateFormats.localeFor(appLanguage, systemLocale)
+            var placemark: PlacemarkText? = null
+            repeat(GEOCODE_ATTEMPTS) { attempt ->
+                placemark = try {
+                    withTimeoutOrNull(GEOCODE_ATTEMPT_TIMEOUT_MS) {
+                        geocodeOnce(fix, locale)
+                    }
+                } catch (error: Throwable) {
+                    Log.location.w("反地理编码异常（第 ${attempt + 1} 次）：${error.message}")
+                    null
+                }
+                if (placemark != null) return@withTimeoutOrNull placemark
+                GEOCODE_RETRY_DELAYS_MS.getOrNull(attempt)?.let { delay(it) }
+            }
+            Log.location.w("反地理编码 $GEOCODE_ATTEMPTS 次都没拿到地址（坐标保留，但按规则视为没有位置）")
+            placemark
+        }.also {
+            if (it == null) {
+                Log.location.w("反地理编码超时（${GEOCODE_TOTAL_TIMEOUT_MS}ms）或没有地址，放弃插入地点卡")
+            }
         }
-        Log.location.w("反地理编码 $GEOCODE_ATTEMPTS 次都没拿到地址（坐标保留，但按规则视为没有位置）")
-        placemark
     }
 
     /** 一次反地理编码（瞬时故障由 [reverseGeocode] 重试）。 */
@@ -390,6 +404,12 @@ class LocationService(context: Context) {
          * 全部走完约 3.1s，相比 8s 的定位预算可以接受（这期间用户在打字）。
          */
         val GEOCODE_RETRY_DELAYS_MS: List<Long> = listOf(400L, 900L, 1_800L)
+
+        /** 单次反地理编码的上限：厂商 Geocoder 不回调时不能把按钮挂死。 */
+        const val GEOCODE_ATTEMPT_TIMEOUT_MS: Long = 2_000
+
+        /** 整条反地理编码链路的上限（含重试与退避）。 */
+        const val GEOCODE_TOTAL_TIMEOUT_MS: Long = 5_000
     }
 }
 
