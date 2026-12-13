@@ -10,7 +10,7 @@ import org.junit.Test
  * 设置项副作用测试。
  *
  * 这层把"改一个设置会连带发生什么"从散落的 setter 里收成一个纯函数，
- * 于是可以逐条断言 —— 尤其是"开启自动定位才申请权限与回填、关闭不申请"这类不对称行为。
+ * 2.0 起不再有自动地点/回填副作用；这里守主题、语言、提醒与分享时间的组合。
  */
 class SettingsEffectsTest {
 
@@ -42,23 +42,6 @@ class SettingsEffectsTest {
             listOf(SettingsEffect.SwitchLanguage, SettingsEffect.RearmReminder, SettingsEffect.RefreshUi),
             effects,
         )
-    }
-
-    @Test
-    fun `turning auto location on requests permission and backfills`() {
-        val off = base.copy(autoLoc = false)
-        val effects = SettingsEffects.effectsOf(off, off.copy(autoLoc = true))
-        assertEquals(
-            listOf(SettingsEffect.RequestLocationPermission, SettingsEffect.BackfillRegions),
-            effects,
-        )
-    }
-
-    @Test
-    fun `turning auto location off does not touch permissions or data`() {
-        val effects = SettingsEffects.effectsOf(base, base.copy(autoLoc = false))
-        assertTrue("关闭自动定位不需要申请权限", SettingsEffect.RequestLocationPermission !in effects)
-        assertTrue("关闭自动定位不需要回填", SettingsEffect.BackfillRegions !in effects)
     }
 
     @Test
@@ -94,17 +77,21 @@ class SettingsEffectsTest {
         val changed = base.copy(
             themeMode = AppSettings.THEME_LIGHT,
             appLanguage = AppSettings.LANGUAGE_ZH,
-            autoLoc = false,
         )
-        val enabled = changed.copy(autoLoc = true)
-        val effects = SettingsEffects.effectsOf(changed, enabled)
-        assertEquals(listOf(SettingsEffect.RequestLocationPermission, SettingsEffect.BackfillRegions), effects)
-
-        val withTheme = enabled.copy(themeMode = AppSettings.THEME_DARK)
+        val effects = SettingsEffects.effectsOf(base, changed)
         assertEquals(
-            listOf(SettingsEffect.ApplyNightMode, SettingsEffect.RefreshUi),
-            SettingsEffects.effectsOf(enabled, withTheme),
+            listOf(SettingsEffect.ApplyNightMode, SettingsEffect.SwitchLanguage, SettingsEffect.RearmReminder, SettingsEffect.RefreshUi),
+            effects,
         )
+    }
+
+    @Test
+    fun `sharing time is independent from auto time and refreshes the ui`() {
+        assertEquals(
+            listOf(SettingsEffect.RefreshUi),
+            SettingsEffects.effectsOf(base, base.copy(shareShowTime = false)),
+        )
+        assertTrue(SettingsEffects.effectsOf(base, base.copy(autoTime = false)).isEmpty())
     }
 
     @Test

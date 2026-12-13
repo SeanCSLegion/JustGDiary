@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import com.cov.justdiary.model.ContentLocation
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
 import org.junit.Assert.assertEquals
@@ -56,11 +57,10 @@ class DiaryReadScreenTest {
     private fun block(
         id: Long = 1L,
         time: String = "9:41",
-        loc: String = "浦东新区 · 上海市 · 中国",
         parts: List<ContentPart> = listOf(
             ContentPart(style = ContentPartStyle.body, text = "这一段是正文"),
         ),
-    ) = ReadBlock(id = id, startTimeUtc = 0L, timeLabel = time, locText = loc, parts = parts)
+    ) = ReadBlock(id = id, startTimeUtc = 0L, timeLabel = time, parts = parts)
 
     @Test
     fun `tapping a block card enters editing and long press enters select mode`() {
@@ -161,14 +161,47 @@ class DiaryReadScreenTest {
             DiaryReadScreen(dayTitle = "9月15日 周二", blocks = listOf(block(), block(id = 2L, time = "13:05")))
         }
 
-        // Hero 卡本身是一条合并语义：首条时间 + 「N 个片段」+ 地点都在同一节点上
+        // Hero 卡本身是一条合并语义：首条时间 + 「N 个片段」。2.0 起地点不再做片段抬头。
         rule.onNode(
-            hasText("9:41") and
-                hasText(str(R.string.read_hero_segments, 2)) and
-                hasText("浦东新区 · 上海市 · 中国"),
+            hasText("9:41") and hasText(str(R.string.read_hero_segments, 2)),
         ).assertIsDisplayed()
         // 条目卡各自也是合并节点，所以 "9:41" 一共出现在两处（Hero + 那张卡）
         rule.onAllNodesWithText("9:41").assertCountEquals(2)
+    }
+
+    @Test
+    fun `a location card renders in body order with a merged semantic description`() {
+        val location = ContentLocation(
+            country = "中国",
+            displayPrecision = "city",
+            recordedPrecision = "exact",
+            recordedText = "深圳湾公园 · 滨海大道 · 深圳市 · 广东省 · 中国",
+            region1 = "广东省",
+            region2 = "深圳市",
+            placeName = "深圳湾公园",
+        )
+        rule.setContent {
+            DiaryReadScreen(
+                dayTitle = "9月15日 周二",
+                blocks = listOf(
+                    block(
+                        parts = listOf(
+                            ContentPart(style = ContentPartStyle.body, text = "前一段"),
+                            ContentPart(style = ContentPartStyle.location, location = location),
+                            ContentPart(style = ContentPartStyle.body, text = "后一段"),
+                        ),
+                    ),
+                ),
+            )
+        }
+        val description = context.getString(
+            R.string.location_card_a11y,
+            "深圳市 · 广东省 · 中国",
+            context.getString(R.string.loc_precision_city),
+        )
+        rule.onNodeWithContentDescription(description).assertIsDisplayed()
+        rule.onNodeWithText("前一段").assertIsDisplayed()
+        rule.onNodeWithText("后一段").assertIsDisplayed()
     }
 
     @Test

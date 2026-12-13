@@ -1,5 +1,6 @@
 package com.cov.justdiary.data
 
+import com.cov.justdiary.model.ContentLocation
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
 import org.junit.Assert.assertEquals
@@ -129,7 +130,6 @@ class ShareLayoutTest {
             blocks = listOf(
                 ShareLayout.ShareBlock(
                     time = 1_788_700_000_000,
-                    location = "南山区 · 深圳市 · 广东省 · 中国",
                     parts = listOf(ContentPart(style = ContentPartStyle.body, text = "正文一段")),
                 ),
             ),
@@ -152,7 +152,7 @@ class ShareLayoutTest {
     fun `the header carries brand, date, weekday, meta and the accent rule`() {
         val page = page(
             blocks = listOf(
-                ShareLayout.ShareBlock(time = 1_788_700_000_000, location = "", parts = emptyList()),
+                ShareLayout.ShareBlock(time = 1_788_700_000_000, parts = emptyList()),
             ),
         )
         val texts = page.ops.filterIsInstance<ShareLayout.Op.Text>().map { it.text }
@@ -188,24 +188,75 @@ class ShareLayoutTest {
     }
 
     @Test
-    fun `wrapped location header leaves room before the card`() {
-        val location = "Fu Tian Qu · Shen Zhen Shi · Guang Dong Sheng · China"
-        val page = page(blocks = listOf(ShareLayout.ShareBlock(
-            time = 0,
-            location = location,
-            parts = listOf(ContentPart(style = ContentPartStyle.body, text = "内容")),
-        )))
-        val locationOp = page.ops.filterIsInstance<ShareLayout.Op.Text>().first { it.text == location }
-        val card = page.ops.filterIsInstance<ShareLayout.Op.Card>().first()
-        assertTrue(ShareLayout.textHeight(location, ShareLayout.LOC_FONT, locationOp.rect.width, 30.0, metrics) > 30.0)
-        assertTrue(card.rect.y >= locationOp.rect.bottom)
+    fun `location card uses the card display precision and sits inside the entry card`() {
+        val location = ContentLocation(
+            country = "中国",
+            displayPrecision = "city",
+            recordedPrecision = "exact",
+            recordedText = "深圳湾公园 · 滨海大道 · 深圳市 · 广东省 · 中国",
+            region1 = "广东省",
+            region2 = "深圳市",
+            placeName = "深圳湾公园",
+            thoroughfare = "滨海大道",
+        )
+        val page = page(
+            blocks = listOf(
+                ShareLayout.ShareBlock(
+                    time = 1_788_700_000_000,
+                    parts = listOf(
+                        ContentPart(style = ContentPartStyle.location, location = location),
+                        ContentPart(style = ContentPartStyle.body, text = "正文"),
+                    ),
+                ),
+            ),
+        )
+        val text = page.ops.filterIsInstance<ShareLayout.Op.Text>()
+            .first { it.text == "深圳市 · 广东省 · 中国" }
+        assertTrue("显示精度 = 城市", text.rect.width < ShareLayout.CONTENT)
+        assertTrue("地点卡会画图钉", page.ops.any { it is ShareLayout.Op.Pin })
+    }
+
+    @Test
+    fun `every display precision maps to the same address vocabulary as the card`() {
+        val base = ContentLocation(
+            country = "中国",
+            displayPrecision = "exact",
+            recordedPrecision = "exact",
+            recordedText = "深圳湾公园, 滨海大道 · 深圳市 · 广东省 · 中国",
+            region1 = "广东省",
+            region2 = "深圳市",
+            region3 = "南山区",
+            placeName = "深圳湾公园",
+            thoroughfare = "滨海大道",
+        )
+        val expected = mapOf(
+            "exact" to base.recordedText,
+            "street" to "滨海大道 · 深圳市 · 广东省 · 中国",
+            "district" to "南山区 · 深圳市 · 广东省 · 中国",
+            "city" to "深圳市 · 广东省 · 中国",
+            "province" to "广东省 · 中国",
+        )
+        expected.forEach { (precision, text) ->
+            val card = base.copy(displayPrecision = precision)
+            val page = page(
+                blocks = listOf(
+                    ShareLayout.ShareBlock(
+                        time = 1_788_700_000_000,
+                        parts = listOf(ContentPart(style = ContentPartStyle.location, location = card)),
+                    ),
+                ),
+            )
+            assertTrue(
+                "分享图应出现 $precision 档文案：$text",
+                page.ops.filterIsInstance<ShareLayout.Op.Text>().any { it.text == text },
+            )
+        }
     }
 
     @Test
     fun `hiding time removes the meta line and entry times`() {
         val block = ShareLayout.ShareBlock(
             time = 1_788_700_000_000,
-            location = "南山区 · 深圳市",
             parts = listOf(ContentPart(style = ContentPartStyle.body, text = "正文")),
         )
         val shown = page(blocks = listOf(block), showTime = true)
@@ -215,15 +266,14 @@ class ShareLayoutTest {
         val hiddenTexts = hidden.ops.filterIsInstance<ShareLayout.Op.Text>().map { it.text }
         assertTrue("头部起始行不画", hiddenTexts.none { it.contains("开始写") })
         assertTrue("每条记录的时间行不画", hiddenTexts.none { it == "8:40" })
-        assertTrue("地点还在", hiddenTexts.any { it == "南山区 · 深圳市" })
+        assertTrue("正文还在", hiddenTexts.any { it == "正文" })
     }
 
     @Test
-    fun `a block with neither content nor time nor location is skipped entirely`() {
-        val empty = ShareLayout.ShareBlock(time = 0, location = "  ", parts = emptyList())
+    fun `a block with neither content nor time is skipped entirely`() {
+        val empty = ShareLayout.ShareBlock(time = 0, parts = emptyList())
         val real = ShareLayout.ShareBlock(
             time = 1_788_700_000_000,
-            location = "",
             parts = listOf(ContentPart(style = ContentPartStyle.body, text = "有内容")),
         )
         val onlyReal = page(blocks = listOf(real))
@@ -393,7 +443,6 @@ class ShareLayoutTest {
     fun `a second entry adds head, card padding and one body line`() {
         fun block(minute: Int) = ShareLayout.ShareBlock(
             time = 1_788_700_000_000 + minute * 60_000L,
-            location = "",
             parts = listOf(ContentPart(style = ContentPartStyle.body, text = "一句")),
         )
         val one = page(blocks = listOf(block(0)))

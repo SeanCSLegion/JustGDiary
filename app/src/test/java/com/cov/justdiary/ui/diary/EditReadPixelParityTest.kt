@@ -114,7 +114,6 @@ class EditReadPixelParityTest {
                                     id = 1L,
                                     startTimeUtc = 0L,
                                     timeLabel = "",
-                                    locText = "",
                                     parts = listOf(ContentPart(style = ContentPartStyle.body, text = paragraph)),
                                 ),
                             ),

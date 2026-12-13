@@ -8,9 +8,6 @@ import com.cov.justdiary.data.db.JustDiarySchema
 import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.model.ContentFlatten
 import com.cov.justdiary.model.ContentPart
-import com.cov.justdiary.model.LocPrecision
-import com.cov.justdiary.model.LocQuality
-import com.cov.justdiary.model.LocRegion
 import com.cov.justdiary.service.BackupService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -134,11 +131,6 @@ class SettingsImportRobolectricTest {
     private suspend fun addBlock(startUtc: Long, dayStartHour: Int, text: String) {
         container.repository.addBlock(
             startTimeUtc = startUtc,
-            locText = "",
-            latitude = 0.0,
-            longitude = 0.0,
-            locPrecision = LocPrecision.none,
-            region = LocRegion("", "", "", "", "", LocQuality.none),
             contentJson = ContentFlatten.serializeContent(listOf(ContentPart(text = text))),
             dayStartHour = dayStartHour,
         )

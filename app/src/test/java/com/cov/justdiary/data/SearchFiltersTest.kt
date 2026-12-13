@@ -1,7 +1,6 @@
 package com.cov.justdiary.data
 
 import com.cov.justdiary.model.DateUtil
-import com.cov.justdiary.model.LocFilter
 import com.cov.justdiary.model.SearchPageResult
 import com.cov.justdiary.model.SearchResultItem
 import org.junit.Assert.assertEquals
@@ -128,7 +127,6 @@ class SearchFiltersTest {
             keyword = "在输入",
             keywords = listOf("深圳"),
             timeKind = TimeRangeKind.ThisMonth,
-            locFilter = LocFilter(country = "中国", region1 = "广东省"),
         )
         assertEquals(SearchUiState(), SearchFilters.clearAll(state))
     }
@@ -136,39 +134,17 @@ class SearchFiltersTest {
     // ------------------------------------------------------------------ 生效条件摘要
 
     @Test
-    fun `active filter items cover keyword time and location`() {
+    fun `active filter items cover keyword and time only`() {
         val state = SearchUiState(
             keywords = listOf("深圳"),
             timeKind = TimeRangeKind.ThisMonth,
-            locFilter = LocFilter(country = "中国", region1 = "广东省"),
         )
         val items = SearchFilters.activeFilterItems(state, today, DateUtil.WEEK_START_MONDAY, rangeLabel = { "9月" })
         assertEquals(
             listOf(
                 SearchFilterItem(SearchFilterItem.Kind.Keyword, "深圳"),
                 SearchFilterItem(SearchFilterItem.Kind.Time, "9月"),
-                SearchFilterItem(SearchFilterItem.Kind.Location, "中国 · 广东省"),
             ),
-            items,
-        )
-    }
-
-    @Test
-    fun `location filter shows only the country when no region is picked`() {
-        val state = SearchUiState(locFilter = LocFilter(country = "日本"))
-        val items = SearchFilters.activeFilterItems(state, today, DateUtil.WEEK_START_MONDAY, rangeLabel = { "9月" })
-        assertEquals(
-            listOf(SearchFilterItem(SearchFilterItem.Kind.Location, "日本")),
-            items,
-        )
-    }
-
-    @Test
-    fun `no location filter shows its own label`() {
-        val state = SearchUiState(locFilter = LocFilter(noLoc = true))
-        val items = SearchFilters.activeFilterItems(state, today, DateUtil.WEEK_START_MONDAY, rangeLabel = { "9月" })
-        assertEquals(
-            listOf(SearchFilterItem(SearchFilterItem.Kind.Location, SearchFilters.NO_LOCATION_LABEL)),
             items,
         )
     }

@@ -6,9 +6,6 @@ import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.model.ContentFlatten
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.DateUtil
-import com.cov.justdiary.model.LocPrecision
-import com.cov.justdiary.model.LocQuality
-import com.cov.justdiary.model.LocRegion
 import com.cov.justdiary.service.BackupService
 import com.cov.justdiary.service.SettingsStore
 import com.cov.justdiary.service.ZipArchive
@@ -82,7 +79,6 @@ class BackupServiceRobolectricTest {
         )
         // 数据版本 key 不应出现在 settingsJson 里
         settings.searchIndexVersion = 7
-        settings.contentFormatVersion = 99
 
         val file = backupService.exportBackup(includeSettings = true)
         assertTrue("导出的包应当存在", file.exists() && file.length() > 0)
@@ -102,9 +98,10 @@ class BackupServiceRobolectricTest {
 
             val settingsJson = json.parseToJsonElement(manifest.settingsJson)
             val keys = (settingsJson as kotlinx.serialization.json.JsonObject).keys
-            assertEquals("settingsJson 只含 12 个业务设置项", 12, keys.size)
+            assertEquals("settingsJson 只含 11 个业务设置项", 11, keys.size)
             assertFalse("search_index_version 不是偏好", keys.contains("search_index_version"))
-            assertFalse("content_format_version 不是偏好", keys.contains("content_format_version"))
+            assertFalse("auto_loc 已移除", keys.contains("auto_loc"))
+            assertFalse("share_loc_precision 已移除", keys.contains("share_loc_precision"))
             assertTrue(keys.contains("day_start_hour"))
         }
         file.delete()
@@ -120,11 +117,6 @@ class BackupServiceRobolectricTest {
         val startUtc = 1_700_000_000_000L
         repository.addBlock(
             startTimeUtc = startUtc,
-            locText = "",
-            latitude = 0.0,
-            longitude = 0.0,
-            locPrecision = LocPrecision.none,
-            region = LocRegion("", "", "", "", "", LocQuality.none),
             contentJson = ContentFlatten.serializeContent(
                 listOf(
                     ContentPart(text = "配图"),
@@ -275,11 +267,13 @@ class BackupServiceRobolectricTest {
         var imageRefs = 0
         var todoWithDone = 0
 
-        // 足迹行 = 已定位的片段（顺带确认有地点的数据确实进来了）
-        val footprintDays = repository.allFootprintRows().map { it.dayKey }.toSet()
-        assertTrue("应当有带地点的天", footprintDays.isNotEmpty())
+        // 有地点卡的天（顺带确认内容里的 location 段确实进来了）
+        val locationDays = repository.statsRows().filter { row ->
+            ContentFlatten.parseContent(row.contentJson).any { it.style == com.cov.justdiary.model.ContentPartStyle.location }
+        }.map { it.dayKey }.toSet()
+        assertTrue("应当有带地点卡的天", locationDays.isNotEmpty())
 
-        footprintDays.forEach { dayKey ->
+        locationDays.forEach { dayKey ->
             val diary = repository.getDiaryByDay(dayKey) ?: return@forEach
             repository.getBlocks(diary.id).forEach { block ->
                 ContentFlatten.parseContent(block.contentJson).forEach { part ->
@@ -306,7 +300,7 @@ class BackupServiceRobolectricTest {
 
         assertEquals(
             "七种段落样式都要在",
-            setOf("title", "heading", "body", "quote", "list", "todo", "image"),
+            setOf("title", "heading", "body", "quote", "list", "todo", "image", "location"),
             styles,
         )
         assertEquals("四种行内样式都要在", setOf("bold", "italic", "strike", "underline"), runFlags)
@@ -331,7 +325,7 @@ class BackupServiceRobolectricTest {
         backupService.importBackup(pkg, ImportMode.SKIP)
 
         // 包里每天都有一句"今天走了很久…"之类的正文；用一个稳定出现的词去查
-        val hits = repository.search("咖啡", "", "9999-12-31", com.cov.justdiary.model.LocFilter(), 0)
+        val hits = repository.search("咖啡", "", "9999-12-31", 0)
         assertTrue("导入的内容应当能被搜到", hits.items.isNotEmpty())
     }
 
@@ -374,11 +368,6 @@ class BackupServiceRobolectricTest {
             .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
         repository.addBlock(
             startTimeUtc = startUtc,
-            locText = "",
-            latitude = 0.0,
-            longitude = 0.0,
-            locPrecision = LocPrecision.none,
-            region = LocRegion("", "", "", "", "", LocQuality.none),
             contentJson = ContentFlatten.serializeContent(
                 listOf(
                     ContentPart(text = text),
@@ -445,11 +434,6 @@ class BackupServiceRobolectricTest {
             .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
         repository.addBlock(
             startTimeUtc = startUtc,
-            locText = "",
-            latitude = 0.0,
-            longitude = 0.0,
-            locPrecision = LocPrecision.none,
-            region = LocRegion("", "", "", "", "", LocQuality.none),
             contentJson = ContentFlatten.serializeContent(listOf(ContentPart(text = text))),
             dayStartHour = 4,
         )

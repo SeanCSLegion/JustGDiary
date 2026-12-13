@@ -1,5 +1,6 @@
 package com.cov.justdiary.ui.diary
 
+import com.cov.justdiary.model.ContentLocation
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
 import com.cov.justdiary.model.EditBlock
@@ -12,18 +13,8 @@ class DiaryTextTest {
         id = id,
         diaryId = 1L,
         startTimeUtc = 0L,
-        locText = "",
-        latitude = 0.0,
-        longitude = 0.0,
         contentJson = json,
         searchText = "",
-        locPrecision = "",
-        locQuality = "",
-        country = "",
-        countryCode = "",
-        region1 = "",
-        region2 = "",
-        region3 = "",
         createdUtc = 0L,
         updatedUtc = 0L,
     )
@@ -70,5 +61,29 @@ class DiaryTextTest {
         )
         val text = DiaryText.format("T", listOf(block(1, "")), parts)
         assertEquals("T\n\n[图片]\n\nafter", text)
+    }
+
+    @Test
+    fun `location card becomes a bracket line in plain text`() {
+        val parts = mapOf(
+            1L to listOf(
+                ContentPart(
+                    style = ContentPartStyle.location,
+                    location = ContentLocation(
+                        country = "中国",
+                        displayPrecision = "city",
+                        recordedPrecision = "exact",
+                        recordedText = "深圳湾公园 · 滨海大道 · 深圳市 · 广东省 · 中国",
+                        region1 = "广东省",
+                        region2 = "深圳市",
+                        placeName = "深圳湾公园",
+                        thoroughfare = "滨海大道",
+                    ),
+                ),
+                ContentPart(style = ContentPartStyle.body, text = "after"),
+            ),
+        )
+        val text = DiaryText.format("T", listOf(block(1, "")), parts)
+        assertEquals("T\n\n[地点] 深圳市 · 广东省 · 中国\n\nafter", text)
     }
 }

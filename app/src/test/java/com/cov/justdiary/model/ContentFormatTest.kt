@@ -85,8 +85,8 @@ class ContentFormatTest {
     @Test
     fun `envelope key order and integral doubles match iOS`() {
         val json = ContentFlatten.serializeContent(storedFixture())
-        assertTrue("信封必须是 {\"parts\":…,\"v\":2}（字母序）", json.startsWith("{\"parts\":["))
-        assertTrue("版本号必须存在", json.endsWith("],\"v\":2}"))
+        assertTrue("信封必须是 {\"parts\":…,\"v\":3}（字母序）", json.startsWith("{\"parts\":["))
+        assertTrue("版本号必须存在", json.endsWith("],\"v\":3}"))
         assertTrue("整数值的 w/h 不能写成 300.0", json.contains("\"w\":300"))
         assertTrue("整数值的 h 不能写成 200.0", json.contains("\"h\":200"))
         assertFalse("非 ASCII 不应被转义", json.contains("\\u"))
@@ -131,7 +131,7 @@ class ContentFormatTest {
     // ---------------------------------------------------------------- 解码
 
     @Test
-    fun `v2 document round trips fixture exactly`() {
+    fun `v3 document round trips fixture exactly`() {
         val parts = storedFixture()
         assertEquals(parts, ContentFlatten.parseContent(ContentFlatten.serializeContent(parts)))
     }
@@ -156,7 +156,7 @@ class ContentFormatTest {
     }
 
     @Test
-    fun `v1 content is upgraded to v2 with the same bytes as iOS`() {
+    fun `v1 content is upgraded to v3 with the same bytes`() {
         assertEquals(golden("v1_upgraded"), ImagePathUtil.normalizeContent(v1Content))
     }
 
@@ -223,6 +223,51 @@ class ContentFormatTest {
     }
 
     @Test
+    fun `location card serializes deterministically and round trips`() {
+        val card = ContentLocation(
+            accuracyMeters = 12.5,
+            capturedAtUtc = 1_760_000_000_000L,
+            country = "中国",
+            countryCode = "CN",
+            displayPrecision = "exact",
+            latitude = 22.5,
+            longitude = 113.9,
+            placeName = "深圳湾公园",
+            recordedPrecision = "exact",
+            recordedText = "深圳湾公园 · 深圳市 · 广东省 · 中国",
+            region1 = "广东省",
+            region2 = "深圳市",
+            region3 = "南山区",
+            thoroughfare = "滨海大道",
+        )
+        val parts = listOf(ContentPart(style = ContentPartStyle.location, location = card))
+        assertEquals(golden("location"), ContentFlatten.serializeContent(parts))
+        assertEquals(parts, ContentFlatten.parseContent(ContentFlatten.serializeContent(parts)))
+    }
+
+    @Test
+    fun `location card with missing fields decodes without crashing`() {
+        val part = ContentFlatten.parseContent(
+            """{"parts":[{"style":"location","location":{"latitude":1.5}}],"v":3}""",
+        ).single()
+        assertEquals(1.5, part.location?.latitude ?: 0.0, 1e-9)
+        assertEquals("none", part.location?.recordedPrecision)
+        assertTrue(part.location?.recordedText.isNullOrEmpty())
+    }
+
+    @Test
+    fun `a location part without a card is dropped on write`() {
+        val json = ContentFlatten.serializeContent(
+            listOf(
+                ContentPart(style = ContentPartStyle.location),
+                ContentPart(style = ContentPartStyle.body, text = "保留"),
+            ),
+        )
+        assertFalse("坏卡片不能写回", json.contains("\"style\":\"location\""))
+        assertTrue(json.contains("保留"))
+    }
+
+    @Test
     fun `image src keys are normalized to the images prefix`() {
         assertEquals("images/a.jpg", ImagePathUtil.normalizeSrcKey("a.jpg"))
         assertEquals("images/a.jpg", ImagePathUtil.normalizeSrcKey("images/a.jpg"))
@@ -231,12 +276,12 @@ class ContentFormatTest {
         // 归一发生在写出路径（normalizeContent）里。
         assertEquals(
             listOf("a.jpg"),
-            ImagePathUtil.collectImageSrcs("""{"parts":[{"style":"image","src":"a.jpg"}],"v":2}"""),
+            ImagePathUtil.collectImageSrcs("""{"parts":[{"style":"image","src":"a.jpg"}],"v":3}"""),
         )
         // 重写时才归一
         assertEquals(
-            """{"parts":[{"src":"images/a.jpg","style":"image"}],"v":2}""",
-            ImagePathUtil.normalizeContent("""{"parts":[{"style":"image","src":"a.jpg"}],"v":2}"""),
+            """{"parts":[{"src":"images/a.jpg","style":"image"}],"v":3}""",
+            ImagePathUtil.normalizeContent("""{"parts":[{"style":"image","src":"a.jpg"}],"v":3}"""),
         )
     }
 }

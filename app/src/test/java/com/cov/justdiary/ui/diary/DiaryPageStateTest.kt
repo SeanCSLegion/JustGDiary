@@ -4,14 +4,10 @@ import android.content.Context
 import com.cov.justdiary.app.AppContainer
 import com.cov.justdiary.data.DiaryTopBarState
 import com.cov.justdiary.data.db.JustDiarySchema
-import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.model.ContentFlatten
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
 import com.cov.justdiary.model.DateUtil
-import com.cov.justdiary.model.LocPrecision
-import com.cov.justdiary.model.LocQuality
-import com.cov.justdiary.model.LocRegion
 import com.cov.justdiary.service.EditorDraft
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -55,15 +51,6 @@ class DiaryPageStateTest {
     private lateinit var container: AppContainer
     private lateinit var viewModel: DiaryPageViewModel
     private val scheduler = TestCoroutineScheduler()
-
-    private val region = LocRegion(
-        country = "中国",
-        countryCode = "CN",
-        region1 = "上海市",
-        region2 = "上海市",
-        region3 = "浦东新区",
-        locQuality = LocQuality.precise,
-    )
 
     @Before
     fun setUp() {
@@ -111,11 +98,6 @@ class DiaryPageStateTest {
         listOf(
             container.repository.addBlock(
                 startTimeUtc = now - 3_600_000,
-                locText = "浦东新区 · 上海市 · 中国",
-                latitude = 31.2,
-                longitude = 121.5,
-                locPrecision = LocPrecision.district,
-                region = region,
                 contentJson = ContentFlatten.serializeContent(
                     listOf(ContentPart(style = ContentPartStyle.body, text = "第一条：深圳的天气")),
                 ),
@@ -124,11 +106,6 @@ class DiaryPageStateTest {
             container.repository.addBlockToDiary(
                 diaryId = container.repository.getDiaryByDay(todayKey())!!.id,
                 startTimeUtc = now - 60_000,
-                locText = "",
-                latitude = 0.0,
-                longitude = 0.0,
-                locPrecision = LocPrecision.none,
-                region = LocRegion("", "", "", "", "", LocQuality.none),
                 contentJson = ContentFlatten.serializeContent(
                     listOf(
                         ContentPart(style = ContentPartStyle.heading, text = "小标题"),
@@ -163,8 +140,6 @@ class DiaryPageStateTest {
         assertFalse("点片段必须离开阅读态", state.isRead)
         assertEquals(1, state.editingIndex)
         assertTrue("载入的必须是第 2 条的内容", state.loadParts.any { it.style == ContentPartStyle.heading })
-        assertEquals("新片段才有「重新获取位置」，已有片段没有", false, state.canRelocate)
-
         // 编辑态顶栏：插图 / 放弃 / 保存（这里只断言形态，动作由 EditorScreen 承载）
         val bar = DiaryTopBarState.of(
             isRead = state.isRead,
@@ -309,11 +284,6 @@ class DiaryPageStateTest {
             container.repository.addBlockToDiary(
                 diaryId = container.repository.getDiaryByDay(todayKey())!!.id,
                 startTimeUtc = System.currentTimeMillis(),
-                locText = "",
-                latitude = 0.0,
-                longitude = 0.0,
-                locPrecision = LocPrecision.none,
-                region = LocRegion("", "", "", "", "", LocQuality.none),
                 contentJson = ContentFlatten.serializeContent(
                     listOf(ContentPart(style = ContentPartStyle.body, text = "别处写的第三条")),
                 ),
@@ -439,51 +409,40 @@ class DiaryPageStateTest {
     /** 点「写日记」进编辑态（首页当日面板走的就是这条），并等定位流程收尾。 */
     private fun openTodayInWrite() {
         viewModel.open(todayKey(), startInWrite = true)
-        awaitState { !it.isRead && !it.locating && it.loadToken > 0 }
+        awaitState { !it.isRead && it.loadToken > 0 }
     }
 
     @Test
-    fun `saving a new block without a location asks first`() {
+    fun `saving a new block writes it and returns to reading`() {
         openTodayInWrite()
 
-        // 夹具环境没有定位权限 → 位置始终是 null（"未获取到位置"那一档）
-        assertEquals("定位拿不到就停在未记录地点", null, viewModel.state.value.location)
-
         viewModel.save(EditorSavePayload(parts = parts("第一条"), startTimeUtc = System.currentTimeMillis()))
-
-        val state = viewModel.state.value
-        assertEquals(DiaryPageAlert.LocationMissing, state.alert)
-        assertTrue("点过保存 = 有待写入项", state.pendingSave != null)
-        assertTrue("确认之前一个字都不入库", state.blocks.isEmpty())
-
-        // 「仍然保存」—— 这条分支以前从来没走通过：iOS 的 D3 在 Android 侧整个是缺的
-        viewModel.confirmSaveAnyway()
-        scheduler.advanceTimeBy(DiaryPageViewModel.CROSS_DAY_PROMPT_DELAY_MS + 50)
-        scheduler.runCurrent()
 
         val saved = awaitState { it.blocks.size == 1 }
         assertTrue("保存后回到阅读态（不关页）", saved.isRead)
         assertNull(saved.alert)
         assertNull("待写入项用完就清掉", saved.pendingSave)
-        assertEquals("无位置保存：地址列为空", "", saved.blocks[0].locText)
-        assertEquals(LocPrecision.none, saved.blocks[0].locPrecision)
+        assertEquals(
+            "正文写进 content_json",
+            "第一条",
+            ContentFlatten.parseContent(saved.blocks[0].contentJson).single().text,
+        )
     }
 
     @Test
-    fun `cancelling the location confirmation writes nothing`() {
+    fun `cancelling the cross day confirmation writes nothing`() {
         openTodayInWrite()
-        viewModel.save(EditorSavePayload(parts = parts("先不写"), startTimeUtc = System.currentTimeMillis()))
-        assertEquals(DiaryPageAlert.LocationMissing, viewModel.state.value.alert)
+        val yesterdayKey = yesterdayKey()
+        val yesterday = yesterdayNoonMillis()
+
+        viewModel.save(EditorSavePayload(parts = parts("还是别存了"), startTimeUtc = yesterday))
+        assertTrue(viewModel.state.value.alert is DiaryPageAlert.CrossDay)
 
         viewModel.cancelPendingSave()
-        scheduler.advanceTimeBy(DiaryPageViewModel.CROSS_DAY_PROMPT_DELAY_MS + 50)
-        scheduler.runCurrent()
-
         val state = viewModel.state.value
         assertNull(state.alert)
-        assertNull("取消 = 这次保存作废", state.pendingSave)
-        assertTrue("取消之后不落库", state.blocks.isEmpty())
-        assertFalse("取消不离开编辑态", state.isRead)
+        assertNull(state.pendingSave)
+        runBlocking { assertNull("取消跨日 = 那一天也没多出东西", container.repository.getDiaryByDay(yesterdayKey)) }
     }
 
     @Test
@@ -495,11 +454,6 @@ class DiaryPageStateTest {
         assertEquals("前置条件：起始时刻属于另一天", yesterdayKey, DateUtil.dayKeyForUtc(yesterday, container.settings.load().dayStartHour))
 
         viewModel.save(EditorSavePayload(parts = parts("熬到后半夜才写完"), startTimeUtc = yesterday))
-        // 先过 D3（无位置），再落到 D4（跨日）
-        assertEquals(DiaryPageAlert.LocationMissing, viewModel.state.value.alert)
-        viewModel.confirmSaveAnyway()
-        scheduler.advanceTimeBy(DiaryPageViewModel.CROSS_DAY_PROMPT_DELAY_MS + 50)
-        scheduler.runCurrent()
 
         val prompting = viewModel.state.value
         assertEquals(DiaryPageAlert.CrossDay(yesterdayKey), prompting.alert)
@@ -518,27 +472,6 @@ class DiaryPageStateTest {
             // 今天这一天仍然是空的，不能被顺手建出来
             assertNull(container.repository.getDiaryByDay(todayKey()))
         }
-    }
-
-    @Test
-    fun `cancelling the cross day confirmation writes nothing`() {
-        openTodayInWrite()
-        val yesterdayKey = yesterdayKey()
-        // 昨天的正午：离两边的换日线都足够远，时区/夏令时都不影响归属
-        val yesterday = yesterdayNoonMillis()
-
-        viewModel.save(EditorSavePayload(parts = parts("还是别存了"), startTimeUtc = yesterday))
-        assertEquals(DiaryPageAlert.LocationMissing, viewModel.state.value.alert)
-        viewModel.confirmSaveAnyway()
-        scheduler.advanceTimeBy(DiaryPageViewModel.CROSS_DAY_PROMPT_DELAY_MS + 50)
-        scheduler.runCurrent()
-        assertTrue(viewModel.state.value.alert is DiaryPageAlert.CrossDay)
-
-        viewModel.cancelPendingSave()
-        val state = viewModel.state.value
-        assertNull(state.alert)
-        assertNull(state.pendingSave)
-        runBlocking { assertNull("取消跨日 = 那一天也没多出东西", container.repository.getDiaryByDay(yesterdayKey)) }
     }
 
     @Test
@@ -629,7 +562,6 @@ class DiaryPageStateTest {
 
     @Test
     fun `saving a new block clears its draft`() {
-        container.settings.save(AppSettings(autoLoc = false))
         openTodayInWrite()
         val key = "${todayKey()}#new"
         container.editorDrafts.save(

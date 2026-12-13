@@ -7,9 +7,6 @@ import com.cov.justdiary.model.ContentFlatten
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
 import com.cov.justdiary.model.DateUtil
-import com.cov.justdiary.model.LocPrecision
-import com.cov.justdiary.model.LocQuality
-import com.cov.justdiary.model.LocRegion
 import com.cov.justdiary.service.BackupService
 import com.cov.justdiary.service.SettingsStore
 import com.cov.justdiary.service.ZipArchive
@@ -175,11 +172,6 @@ class BackupSecurityRobolectricTest {
             .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
         repository.addBlock(
             startTimeUtc = startUtc,
-            locText = "",
-            latitude = 0.0,
-            longitude = 0.0,
-            locPrecision = LocPrecision.none,
-            region = LocRegion("", "", "", "", "", LocQuality.none),
             contentJson = ContentFlatten.serializeContent(listOf(ContentPart(text = text))),
             dayStartHour = 4,
         )
