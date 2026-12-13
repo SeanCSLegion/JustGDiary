@@ -12,6 +12,7 @@
 日记应用 **[JustADiary](../JustADiary)** 的 Android 版本。**2.0 是 clean break**：数据库 schema v5、`.jdiary` formatVersion 2，不兼容 1.x 数据库/备份/设置，也不承诺与 iOS 旧格式互导。安装 2.0 前请卸载 1.x 或清除应用数据；旧 `.jdiary` 会被明确拒绝。
 
 > **当前状态（2026-12-13，2.0.2 / versionCode 16）**
+> 下载：[JustGDiary 2.0.2](https://github.com/SeanCSLegion/JustGDiary/releases/tag/v2.0.2) · APK 资产 `JustGDiary-2.0.2.apk`
 > 当前功能与交互见 **[`docs/app-current-state.md`](docs/app-current-state.md)**，架构见 [`docs/architecture.md`](docs/architecture.md)，逐屏说明见 [`docs/screens/`](docs/screens/)。
 > 本地 `./gradlew clean assembleDebug testDebugUnitTest` 通过，**659 条 JVM 单测（含 Robolectric）**全绿；
 > 另有 `verify_sqlite_schema.py`、`verify_backup_interop.sh`、`verify_docs.py` 三个独立校验脚本。
