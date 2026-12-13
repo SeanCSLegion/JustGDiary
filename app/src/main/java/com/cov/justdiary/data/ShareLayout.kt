@@ -3,6 +3,7 @@ package com.cov.justdiary.data
 import com.cov.justdiary.model.ContentFlatten
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
+import com.cov.justdiary.service.LocationCardRules
 import java.time.LocalDate
 import kotlin.math.ceil
 import kotlin.math.max
@@ -70,6 +71,10 @@ object ShareLayout {
 
     /** 列表项圆点半径、待办复选框边长与圆角。 */
     const val ITEM_DOT_RADIUS: Double = 5.5
+
+    /** 地点卡的图钉列宽与图钉尺寸。 */
+    const val LOC_MARKER_W: Double = 34.0
+    const val LOC_PIN_SIZE: Double = 18.0
     const val CHECKBOX_SIZE: Double = 30.0
     const val CHECKBOX_RADIUS: Double = 8.0
 
@@ -227,6 +232,9 @@ object ShareLayout {
 
         data class Dot(val cx: Double, val cy: Double, val radius: Double, val color: Long) : Op
 
+        /** 地点卡图钉。 */
+        data class Pin(val cx: Double, val cy: Double, val size: Double, val color: Long) : Op
+
         data class Image(
             val src: String,
             val rect: Rect,
@@ -323,8 +331,8 @@ object ShareLayout {
 
     // ------------------------------------------------------------------ 输入
 
-    /** 一个片段的输入（分享只需要时间、地点与内容）。 */
-    data class ShareBlock(val time: Long, val location: String, val parts: List<ContentPart>)
+    /** 一个片段的输入（分享只需要时间与内容；地点在 `parts` 里）。 */
+    data class ShareBlock(val time: Long, val parts: List<ContentPart>)
 
     /**
      * 头部与页脚要用的、**已经本地化**的文案。
@@ -357,7 +365,7 @@ object ShareLayout {
     /**
      * 计算整页的绘制指令。
      *
-     * @param showTime `auto_time` 关闭时隐藏头部起始行与每条记录的时间 —— **只影响显示**，
+     * @param showTime `share_show_time` 关闭时隐藏头部起始行与每条记录的时间 —— **只影响显示**，
      *   `ShareBlock.time` 仍照常传入（iOS `render(showTime:)` 同一语义）。
      * @param imageSize 图片段落的真实像素尺寸（`src` → 宽高）；拿不到时返回 null，
      *   那时按缺省比例 0.75 算。
@@ -452,47 +460,27 @@ object ShareLayout {
         )
         y += RULE_HEIGHT + AFTER_RULE
 
-        // 5) 每条记录：时间 / 地点行 + 卡片。
+        // 5) 每条记录：时间行 + 卡片（地点在卡片里的 location 段）。
         var wroteEntry = false
         for (block in blocks) {
             val timeText = if (showTime && block.time > 0) block.time else null
-            val locText = block.location.trim()
             val hasContent = block.parts.isNotEmpty()
-            if (!hasContent && timeText == null && locText.isEmpty()) continue
+            if (!hasContent && timeText == null) continue
 
             if (wroteEntry) y += BETWEEN_ENTRIES
             wroteEntry = true
 
-            if (timeText != null || locText.isNotEmpty()) {
-                var headX = MARGIN
-                if (timeText != null) {
-                    val label = timeLabel(timeText)
-                    ops += Op.Text(
-                        text = label,
-                        rect = Rect(headX, y, 160.0, ENTRY_HEAD_H),
-                        font = TIME_FONT,
-                        lineHeight = ENTRY_HEAD_H,
-                        color = palette.accent,
-                        bold = true,
-                    )
-                    headX += textWidth(label, TIME_FONT, metrics) + 14
-                }
-                if (locText.isNotEmpty() && headX < MARGIN + CONTENT - 60) {
-                    val locWidth = MARGIN + CONTENT - headX
-                    val locHeight = textHeight(locText, LOC_FONT, locWidth, 30.0, metrics)
-                    ops += Op.Text(
-                        text = locText,
-                        rect = Rect(headX, y + 6, locWidth, locHeight),
-                        font = LOC_FONT,
-                        lineHeight = 30.0,
-                        color = palette.sub,
-                    )
-                }
-                val headHeight = if (locText.isNotEmpty() && headX < MARGIN + CONTENT - 60) {
-                    val locWidth = MARGIN + CONTENT - headX
-                    max(ENTRY_HEAD_H, 6.0 + textHeight(locText, LOC_FONT, locWidth, 30.0, metrics))
-                } else ENTRY_HEAD_H
-                y += headHeight + AFTER_ENTRY_HEAD
+            if (timeText != null) {
+                val label = timeLabel(timeText)
+                ops += Op.Text(
+                    text = label,
+                    rect = Rect(MARGIN, y, 160.0, ENTRY_HEAD_H),
+                    font = TIME_FONT,
+                    lineHeight = ENTRY_HEAD_H,
+                    color = palette.accent,
+                    bold = true,
+                )
+                y += ENTRY_HEAD_H + AFTER_ENTRY_HEAD
             }
 
             // 空片段（只有时间、没有内容）不画空卡片。
@@ -661,6 +649,31 @@ object ShareLayout {
                     palette = palette,
                     metrics = metrics,
                 )
+            }
+
+            ContentPartStyle.location -> {
+                val card = part.location
+                val text = card?.let(LocationCardRules::shareText).orEmpty()
+                if (text.isEmpty()) {
+                    0.0
+                } else {
+                    val textW = width - LOC_MARKER_W
+                    val h = textHeight(text, LOC_FONT, textW, 30.0, metrics)
+                    ops += Op.Pin(
+                        cx = x + LOC_MARKER_W / 2,
+                        cy = y + 12,
+                        size = LOC_PIN_SIZE,
+                        color = palette.accent,
+                    )
+                    ops += Op.Text(
+                        text = text,
+                        rect = Rect(x + LOC_MARKER_W, y, textW, h),
+                        font = LOC_FONT,
+                        lineHeight = 30.0,
+                        color = palette.sub,
+                    )
+                    h
+                }
             }
 
             ContentPartStyle.image -> {

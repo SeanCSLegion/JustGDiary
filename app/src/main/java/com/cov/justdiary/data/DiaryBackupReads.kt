@@ -6,9 +6,10 @@ import com.cov.justdiary.data.db.JustDiarySchema
 import com.cov.justdiary.model.ImagePathUtil
 
 /**
- * 备份合并的**读取侧**：老 schema 回落、图片路径校验、列探测。
+ * 备份合并的读取侧：**严格按 2.0 schema 读取**。
  *
- * 从 [DiaryRepository] 拆出；写入侧仍留在仓库里（它依赖事务与 FTS 写入）。
+ * 1.x 备份（缺地点列 / 有 `diary_flag`）在 manifest 版本检查处就已经被拒绝；
+ * 这里再校验一次数据库结构与 `user_version`，避免一个改过 manifest 的旧包被半导入。
  */
 
 /** 某一天全部片段的 `content_json` 里引用到的图片键（OVERWRITE 前用来清理旧图）。 */
@@ -41,48 +42,49 @@ internal fun validateBackupImageSources(backupDb: SQLiteDatabase) {
     }
 }
 
-/** 读备份库里某一天的片段；老 schema 缺列时回落到 `province/city/district`。 */
-internal fun readBackupBlocks(
-    backupDb: SQLiteDatabase,
-    diaryId: Long,
-    hasRegion: Boolean,
-    hasQuality: Boolean,
-    hasCountryCode: Boolean,
-): List<BackupBlockRow> = backupDb.rawQuery(
-    JustDiarySchema.SELECT_BACKUP_BLOCKS_OF_DIARY,
-    arrayOf(diaryId.toString()),
-).use { c ->
-    buildList {
-        while (c.moveToNext()) {
-            add(
-                BackupBlockRow(
-                    startTimeUtc = c.longOrNull("start_time_utc") ?: 0L,
-                    locText = c.stringOrNull("loc_text") ?: "",
-                    latitude = c.doubleOrNull("latitude") ?: 0.0,
-                    longitude = c.doubleOrNull("longitude") ?: 0.0,
-                    contentJson = c.stringOrNull("content_json") ?: "[]",
-                    locPrecision = c.stringOrNull("loc_precision") ?: "none",
-                    locQuality = if (hasQuality) c.stringOrNull("loc_quality") ?: "" else "",
-                    country = c.stringOrNull("country") ?: "",
-                    countryCode = if (hasCountryCode) c.stringOrNull("country_code") ?: "" else "",
-                    region1 = if (hasRegion) c.stringOrNull("region1") ?: "" else c.stringOrNull("province") ?: "",
-                    region2 = if (hasRegion) c.stringOrNull("region2") ?: "" else c.stringOrNull("city") ?: "",
-                    region3 = if (hasRegion) c.stringOrNull("region3") ?: "" else c.stringOrNull("district") ?: "",
-                    createdUtc = c.longOrNull("created_utc") ?: 0L,
-                    updatedUtc = c.longOrNull("updated_utc") ?: 0L,
-                    // Android v4 扩展列；iOS / 老 Android 备份没有时回落到显示值。
-                    recordedLocText = c.stringOrNull("recorded_loc_text")
-                        ?: (c.stringOrNull("loc_text") ?: ""),
-                    recordedLocPrecision = c.stringOrNull("recorded_loc_precision")
-                        ?: (c.stringOrNull("loc_precision") ?: "none"),
-                    placeName = c.stringOrNull("place_name") ?: "",
-                    thoroughfare = c.stringOrNull("thoroughfare") ?: "",
-                    regionMetaVersion = c.longOrNull("region_meta_version") ?: 0L,
-                ),
-            )
-        }
+/** 2.0 备份库必须具备的表与列；不满足时整包拒绝。 */
+internal fun requireBackupSchema(backupDb: SQLiteDatabase) {
+    val version = backupDb.rawQuery("PRAGMA user_version;", null).use {
+        if (it.moveToFirst()) it.getInt(0) else 0
+    }
+    if (version != JustDiarySchema.VERSION) {
+        throw BackupException.InvalidVersion(version)
+    }
+    val tables = backupDb.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table';",
+        null,
+    ).use { c -> buildSet { while (c.moveToNext()) add(c.getString(0)) } }
+    if (JustDiarySchema.TABLE_DIARY !in tables || JustDiarySchema.TABLE_EDIT_BLOCK !in tables) {
+        throw BackupException.InvalidManifest("备份缺少 2.0 数据表")
+    }
+    val blockColumns = tableColumnsOf(backupDb, JustDiarySchema.TABLE_EDIT_BLOCK)
+    val required = setOf(
+        "id", "diary_id", "start_time_utc", "content_json", "search_text", "created_utc", "updated_utc",
+    )
+    if (!blockColumns.containsAll(required) || blockColumns.size != required.size) {
+        throw BackupException.InvalidManifest("备份的 edit_block 不是 2.0 schema")
     }
 }
+
+/** 读备份库里某一天的片段；只读 2.0 的 7 列。 */
+internal fun readBackupBlocks(backupDb: SQLiteDatabase, diaryId: Long): List<BackupBlockRow> =
+    backupDb.rawQuery(
+        JustDiarySchema.SELECT_BACKUP_BLOCKS_OF_DIARY,
+        arrayOf(diaryId.toString()),
+    ).use { c ->
+        buildList {
+            while (c.moveToNext()) {
+                add(
+                    BackupBlockRow(
+                        startTimeUtc = c.longOrNull("start_time_utc") ?: 0L,
+                        contentJson = c.stringOrNull("content_json") ?: "[]",
+                        createdUtc = c.longOrNull("created_utc") ?: 0L,
+                        updatedUtc = c.longOrNull("updated_utc") ?: 0L,
+                    ),
+                )
+            }
+        }
+    }
 
 internal fun tableColumnsOf(db: SQLiteDatabase, table: String): Set<String> =
     db.rawQuery("PRAGMA table_info($table);", null).use { c ->
@@ -90,35 +92,14 @@ internal fun tableColumnsOf(db: SQLiteDatabase, table: String): Set<String> =
         buildSet { while (c.moveToNext()) if (index >= 0) add(c.getString(index)) }
     }
 
-/**
- * 备份库里一条片段的中间表示。
- *
- * 备份库可能是**老 schema**：缺 `region1/2/3` 时回落读 `province/city/district`，
- * 缺 `loc_quality` 时由坐标推导 —— 这些回落必须在读取阶段做完。
- */
+/** 备份库里一条片段的中间表示。 */
 internal data class BackupBlockRow(
     val startTimeUtc: Long,
-    val locText: String,
-    val latitude: Double,
-    val longitude: Double,
     val contentJson: String,
-    val locPrecision: String,
-    val locQuality: String,
-    val country: String,
-    val countryCode: String,
-    val region1: String,
-    val region2: String,
-    val region3: String,
     val createdUtc: Long,
     val updatedUtc: Long,
-    val recordedLocText: String,
-    val recordedLocPrecision: String,
-    val placeName: String,
-    val thoroughfare: String,
-    val regionMetaVersion: Long,
 )
 
-/** 列不存在或值为 NULL 时返回 null（老 schema 的兼容读取需要它）。 */
 internal fun Cursor.stringOrNull(name: String): String? {
     val index = getColumnIndex(name)
     return if (index < 0 || isNull(index)) null else getString(index)
@@ -127,9 +108,4 @@ internal fun Cursor.stringOrNull(name: String): String? {
 internal fun Cursor.longOrNull(name: String): Long? {
     val index = getColumnIndex(name)
     return if (index < 0 || isNull(index)) null else getLong(index)
-}
-
-internal fun Cursor.doubleOrNull(name: String): Double? {
-    val index = getColumnIndex(name)
-    return if (index < 0 || isNull(index)) null else getDouble(index)
 }

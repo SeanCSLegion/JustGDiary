@@ -3,10 +3,7 @@ package com.cov.justdiary.ui.diary
 import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.EditBlock
-import com.cov.justdiary.model.LocQuality
-import com.cov.justdiary.model.LocRegion
 import com.cov.justdiary.service.EditorDraft
-import com.cov.justdiary.service.LocationRules
 import java.io.File
 
 /**
@@ -34,8 +31,6 @@ data class DiaryPageState(
      * 多选删除也走这里，两种入口共用同一个确认框与执行路径。
      */
     val pendingDeleteIds: List<Long> = emptyList(),
-    val location: LocationRules.LocationSnapshot? = null,
-    val locating: Boolean = false,
     val startTimeUtc: Long = System.currentTimeMillis(),
     val settings: AppSettings = AppSettings(),
     /** 载入到编辑器里的段落（`loadToken` 变化时重新载入）。 */
@@ -75,17 +70,6 @@ data class DiaryPageState(
     val canEditToday: Boolean get() = actualDayKey.isNotEmpty() && actualDayKey == todayKey
 
     val isEditingExistingBlock: Boolean get() = editingIndex != null
-
-    /** 新建片段可以重新取位置，已有片段不行。 */
-    val canRelocate: Boolean get() = editingIndex == null
-
-    val locationText: String get() = location?.locText.orEmpty()
-
-    val precisionOptions: List<String>
-        get() {
-            val snapshot = location ?: return emptyList()
-            return LocationRules.precisionOptions(snapshot)
-        }
 }
 
 /**
@@ -97,17 +81,6 @@ data class DiaryPageState(
 data class DiaryPagePendingBlock(
     val contentJson: String,
     val startTimeUtc: Long,
-    /** 保存那一刻的**显示**位置文案（未取到位置时为空串）。 */
-    val locText: String,
-    val locPrecision: String,
-    val latitude: Double = 0.0,
-    val longitude: Double = 0.0,
-    val region: LocRegion = EMPTY_REGION,
-    /** 记录时最细的一档与原文；显示精度下降不影响这里。 */
-    val recordedLocText: String = "",
-    val recordedLocPrecision: String = "none",
-    val placeName: String = "",
-    val thoroughfare: String = "",
 )
 
 /** 一次性提示（成功类；文案由界面层解析）。 */
@@ -136,20 +109,8 @@ sealed interface DiaryPageAlert {
     /** 退出且有未保存内容（`editor_exit_*`）→ 确认后丢弃并关闭。 */
     data object ExitConfirm : DiaryPageAlert
 
-    /** 主动"放弃修改"（`editor_discard_*`）。 */
-    data object DiscardConfirm : DiaryPageAlert
-
     /** 跨日保存（`editor_cross_day_*`）。 */
     data class CrossDay(val dayKey: String) : DiaryPageAlert
-
-    /**
-     * 新建片段、`auto_loc` 开着却还没拿到位置（`editor_location_retry`：
-     * 标题「未获取到位置」· 确认「仍然保存」）。
-     *
-     * 保存之后这个片段**再也补不上位置**（`LocationRules.canAddLocationAfterSave`），
-     * 所以要先问一句 —— 与 iOS D3 同一处、同一组文案。
-     */
-    data object LocationMissing : DiaryPageAlert
 
     data object SaveFailed : DiaryPageAlert
 
@@ -172,14 +133,4 @@ data class DiaryPageSearchHit(
     val itemIndex: Int,
     val start: Int,
     val end: Int,
-)
-
-/** 没有位置时写库的空地区（与 `LocQuality.none` 一起表达"无位置"）。 */
-internal val EMPTY_REGION = LocRegion(
-    country = "",
-    countryCode = "",
-    region1 = "",
-    region2 = "",
-    region3 = "",
-    locQuality = LocQuality.none,
 )

@@ -23,6 +23,11 @@ internal object EditorPartsCodec {
     fun linesToParts(lines: List<EditorLine>): List<ContentPart> {
         val parts = mutableListOf<ContentPart>()
         for (line in lines) {
+            // 地点卡是独立附件行，不参与列表/待办分组。
+            line.location?.let { location ->
+                parts.add(ContentPart(style = ContentPartStyle.location, location = location))
+                continue
+            }
             if (line.imageSrc != null) {
                 parts.add(
                     ContentPart(
@@ -86,6 +91,10 @@ internal object EditorPartsCodec {
                         imageWidth = part.w,
                         imageHeight = part.h,
                     ),
+                )
+
+                ContentPartStyle.location -> lines.add(
+                    part.location?.let { EditorLine(location = it) } ?: EditorModel.EMPTY_LINE,
                 )
 
                 else -> {

@@ -46,6 +46,42 @@ data class TextRun(
 )
 
 /**
+ * 正文里的地点卡（2.0 起地点是**内容**，不再是片段元数据）。
+ *
+ * `recordedPrecision` / `recordedText` 是写日记那一刻拿到的事实；`displayPrecision`
+ * 只决定渲染到哪一档，改它不会覆盖记录事实。所有字段都有默认值，坏备份缺字段时
+ * 不会让整篇日记打不开。
+ *
+ * 属性按字母序声明 —— 与 [ContentPart] 一样，序列化键顺序由声明顺序决定。
+ */
+@Serializable
+data class ContentLocation(
+    val accuracyMeters: Double? = null,
+    val capturedAtUtc: Long? = null,
+    val country: String = "",
+    val countryCode: String = "",
+    val displayPrecision: String = LocPrecision.none,
+    val latitude: Double = 0.0,
+    val longitude: Double = 0.0,
+    val placeName: String = "",
+    val recordedPrecision: String = LocPrecision.none,
+    val recordedText: String = "",
+    val region1: String = "",
+    val region2: String = "",
+    val region3: String = "",
+    val thoroughfare: String = "",
+) {
+    /** 有没有任何可读地址（用于避免"空地址地点卡"）。 */
+    val hasAnyText: Boolean
+        get() = recordedText.isNotBlank() || placeName.isNotBlank() || thoroughfare.isNotBlank() ||
+            country.isNotBlank() || region1.isNotBlank() || region2.isNotBlank() || region3.isNotBlank()
+
+    /** 有没有坐标；用于统计去重的兜底。 */
+    val hasCoordinates: Boolean
+        get() = latitude != 0.0 || longitude != 0.0
+}
+
+/**
  * 一个段落级内容块：带样式的行、列表、待办或图片。
  *
  * 注意 `done` 是**列表元素**，`false` 必须原样保留（与标志位不同）。
@@ -57,6 +93,7 @@ data class ContentPart(
     val done: List<Boolean>? = null,
     @Serializable(with = SwiftDoubleSerializer::class) val h: Double? = null,
     val items: List<String>? = null,
+    val location: ContentLocation? = null,
     val runs: List<TextRun>? = null,
     val src: String? = null,
     @JsonNames("type") val style: String = ContentPartStyle.body,
@@ -65,7 +102,7 @@ data class ContentPart(
 )
 
 /**
- * `content_json` 的顶层信封：`{"parts":[…],"v":2}`。
+ * `content_json` 的顶层信封：`{"parts":[…],"v":3}`。
  *
  * v1 是裸数组，因此解码时要先试信封、再试数组（见 [ContentFlatten.parseContent]）。
  */
@@ -76,7 +113,7 @@ data class ContentDocument(
 ) {
     companion object {
         /** 每当 `parts` 的含义变化时递增。 */
-        const val CURRENT_VERSION: Int = 2
+        const val CURRENT_VERSION: Int = 3
     }
 }
 
@@ -92,6 +129,7 @@ object ContentPartStyle {
     const val todo = "todo"
     const val quote = "quote"
     const val image = "image"
+    const val location = "location"
 
     /** v1 用 HTML 名拼写样式；保留映射以便旧备份导入后语义不变。 */
     private val legacyNames = mapOf(
@@ -164,7 +202,7 @@ object ImagePathUtil {
     /**
      * 把存储内容重写成当前格式，并把图片路径归一（`"x.jpg"` → `"images/x.jpg"`）。
      *
-     * 总是重新编码，因此它同时充当 v1 → v2 的升级入口 —— 与 iOS 的三条调用路径
+     * 总是重新编码，因此它同时充当 v1/v2 → v3 的升级入口 —— 与 iOS 的三条调用路径
      * （保存编辑、导入备份、启动时一次性迁移）语义一致。
      *
      * 注意：路径归一**只在写出时**做（`parseContent` 不动 `src`），这与 iOS 一致 ——
@@ -206,6 +244,8 @@ object ContentFlatten {
 
     /** 段落的纯文本；`runs` 优先，其次 `text`，再次 `items`。 */
     fun flattenPart(part: ContentPart): String {
+        // 地点卡与图片都不产生可搜索/可复制的纯文本（地点由 DiaryText 单独渲染）。
+        if (part.style == ContentPartStyle.location || part.style == ContentPartStyle.image) return ""
         val runs = part.runs
         if (!runs.isNullOrEmpty()) return runs.joinToString(separator = "") { it.text }
         part.text?.let { return it }
@@ -216,7 +256,7 @@ object ContentFlatten {
     fun flattenContent(raw: String): String =
         parseContent(raw).joinToString(separator = "") { flattenPart(it) }
 
-    /** 解码 `content_json`，同时接受 v2 信封与 v1 裸数组。 */
+    /** 解码 `content_json`，同时接受 v2/v3 信封与 v1 裸数组。 */
     fun parseContent(raw: String): List<ContentPart> {
         if (raw.isEmpty()) return emptyList()
 
@@ -233,12 +273,12 @@ object ContentFlatten {
         return fromArray.map(::normalizeOnRead)
     }
 
-    /** 用当前格式编码；任何经过这里的路径（编辑、导入、一次性迁移）都会被升级到 v2。 */
+    /** 用当前格式编码；任何经过这里的路径（编辑、导入）都会被升级到 v3。 */
     fun serializeContent(parts: List<ContentPart>): String =
         runCatching {
             json.encodeToString(
                 ContentDocument.serializer(),
-                ContentDocument(parts.map(::normalizeOnWrite)),
+                ContentDocument(parts.mapNotNull(::normalizeOnWrite)),
             )
         }.getOrElse { "{}" }
 
@@ -259,17 +299,23 @@ object ContentFlatten {
     )
 
     /** 写出侧归一：只写开启的行内样式，`false` 绝不落库。 */
-    private fun normalizeOnWrite(part: ContentPart): ContentPart = part.copy(
-        style = ContentPartStyle.normalized(part.style),
-        runs = part.runs?.map { run ->
-            run.copy(
-                bold = run.bold.onlyTrue(),
-                italic = run.italic.onlyTrue(),
-                strike = run.strike.onlyTrue(),
-                underline = run.underline.onlyTrue(),
-            )
-        },
-    )
+    private fun normalizeOnWrite(part: ContentPart): ContentPart? {
+        // 地点段必须带卡片；缺卡片是坏数据，读入时已降级成空行，绝不能写回一个空地点段。
+        if (ContentPartStyle.normalized(part.style) == ContentPartStyle.location && part.location == null) {
+            return null
+        }
+        return part.copy(
+            style = ContentPartStyle.normalized(part.style),
+            runs = part.runs?.map { run ->
+                run.copy(
+                    bold = run.bold.onlyTrue(),
+                    italic = run.italic.onlyTrue(),
+                    strike = run.strike.onlyTrue(),
+                    underline = run.underline.onlyTrue(),
+                )
+            },
+        )
+    }
 
     private fun Boolean?.onlyTrue(): Boolean? = if (this == true) true else null
 }

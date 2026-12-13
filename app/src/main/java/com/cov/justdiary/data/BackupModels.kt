@@ -24,8 +24,8 @@ data class BackupManifest(
     val settingsJson: String,
 ) {
     companion object {
-        /** 当前支持的备份格式版本；导入时要求严格相等（与 iOS 一致）。 */
-        const val FORMAT_VERSION: Int = 1
+        /** 2.0 备份格式版本；导入时要求严格相等，1.x 备份明确拒绝。 */
+        const val FORMAT_VERSION: Int = 2
     }
 }
 
@@ -77,7 +77,13 @@ enum class ImportMode {
 sealed class BackupException(message: String) : Exception(message) {
     class InvalidManifest(message: String = "备份包缺少 manifest.json") : BackupException(message)
     class InvalidVersion(version: Int) :
-        BackupException("不支持的备份格式版本：$version（需要 ${BackupManifest.FORMAT_VERSION}）")
+        BackupException(
+            if (version == 1) {
+                "此备份由 1.x 创建，2.0 不支持；请在新版本中重新开始"
+            } else {
+                "不支持的备份格式版本：$version（需要 ${BackupManifest.FORMAT_VERSION}）"
+            },
+        )
 
     class Database(message: String) : BackupException(message)
 }

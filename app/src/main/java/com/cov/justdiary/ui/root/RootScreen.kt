@@ -44,8 +44,6 @@ import com.cov.justdiary.app.LaunchIntent
 import com.cov.justdiary.data.LunarVisibility
 import com.cov.justdiary.model.DateUtil
 import com.cov.justdiary.service.DateFormats
-import com.cov.justdiary.service.LocationFix
-import com.cov.justdiary.service.RegionBackfiller
 import com.cov.justdiary.ui.diary.DiaryPageScreen
 import com.cov.justdiary.ui.footprint.FootprintScreen
 import com.cov.justdiary.ui.footprint.FootprintViewModel
@@ -74,25 +72,6 @@ fun RootScreen(modifier: Modifier = Modifier) {
     // 回前台时重新计算本地自然日，避免跨午夜后页面仍显示旧日期。
     val settingsVersion by container.settings.version.collectAsState()
     val reduceMotion = LocalReduceMotion.current
-
-    // v3 → v4 地区修复：旧映射把区县写进 region2、region3 为空，导致分享的「城市」
-    // 显示成区县。这里按原坐标重新反地理编码，并用**覆盖**语句修正 region2/3；
-    // region_meta_version 置 1 后不会重复处理。
-    LaunchedEffect(container) {
-        val settings = container.settings.load()
-        if (container.locationService.isAuthorized()) {
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching {
-                    RegionBackfiller.run(container.repository) { latitude, longitude ->
-                        container.locationService.reverseGeocode(
-                            LocationFix(latitude, longitude),
-                            settings.appLanguage,
-                        )
-                    }
-                }
-            }
-        }
-    }
 
     // 全屏的日记页（阅读/编辑）在标签页之上：对应 iOS 的 `.fullScreenCover`。
     //
@@ -281,23 +260,22 @@ private fun TabContent(
             val viewModel: FootprintViewModel =
                 viewModel(factory = FootprintViewModel.factory(container))
             val state by viewModel.state.collectAsState()
-            LaunchedEffect(dataVersion) { viewModel.reload() }
+            LaunchedEffect(dataVersion, settingsVersion) { viewModel.reload() }
             FootprintScreen(
-                state = state.viewState,
-                yearFilter = state.yearFilter,
+                stats = state.stats,
+                layout = state.layout,
                 rebuilding = state.rebuilding,
-                // 并排由 AdaptiveLayout 统一判定（内容宽 ≥548.5dp 且 宽 > 高）
-                landscape = LocalAdaptiveLayout.current.splitsMasterDetail,
-                expanded = state.expanded,
-                onYearFilterChange = viewModel::setYearFilter,
-                timeKind = state.timeKind,
-                customFrom = state.customFrom,
-                customTo = state.customTo,
-                onTimeKindChange = viewModel::setTimeKind,
-                onApplyCustomRange = viewModel::applyCustomRange,
-                onClearTimeFilter = viewModel::clearTimeFilter,
-                onToggleExpand = viewModel::toggleExpandNode,
-                onDayClick = onOpenDay,
+                customizing = state.customizing,
+                resetPrompt = state.resetPrompt,
+                appLanguage = container.settings.load().appLanguage,
+                weekStart = container.settings.load().weekStart,
+                onCustomize = viewModel::setCustomizing,
+                onToggleCard = viewModel::toggleCard,
+                onSetCardSize = viewModel::setCardSize,
+                onMoveCard = viewModel::moveCard,
+                onResetLayout = viewModel::resetLayout,
+                onRequestReset = viewModel::requestReset,
+                onDismissReset = viewModel::dismissReset,
                 modifier = modifier,
             )
         }
@@ -321,19 +299,10 @@ private fun TabContent(
                 onRemoveKeyword = viewModel::removeKeyword,
                 onClearAll = viewModel::clearAll,
                 onTimeKindChange = viewModel::setTimeKind,
-                onNoLocationChange = viewModel::setNoLocation,
                 onApplyCustomRange = viewModel::applyCustomRange,
                 onLoadMore = viewModel::loadMore,
                 onRetry = viewModel::retry,
                 onOpenDiary = onOpenDay,
-                locOptions = state.locOptions,
-                noLocCount = state.noLocCount,
-                locLoading = state.locLoading,
-                locSearch = state.locSearch,
-                onLocSearchChange = viewModel::setLocSearch,
-                onOpenLocPicker = { viewModel.loadLocationOptions() },
-                onSelectLocation = viewModel::selectLocation,
-                onResetLocation = viewModel::resetLocationFilter,
                 appLanguage = container.settings.load().appLanguage,
             )
         }

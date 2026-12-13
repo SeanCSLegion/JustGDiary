@@ -187,7 +187,8 @@ internal fun BusyOverlay(kind: BusyKind) {
 internal fun SettingsAlertDialog(alert: SettingsAlert, onDismiss: () -> Unit) {
     val message = when (alert) {
         SettingsAlert.ExportFailed -> stringResource(R.string.settings_export_failed_msg)
-        SettingsAlert.ImportFailed -> stringResource(R.string.settings_import_failed_msg)
+        is SettingsAlert.ImportFailed ->
+            alert.message?.takeIf { it.isNotBlank() } ?: stringResource(R.string.settings_import_failed_msg)
         is SettingsAlert.ImportSucceeded -> {
             val stats = alert.stats
             buildString {
@@ -210,7 +211,7 @@ internal fun SettingsAlertDialog(alert: SettingsAlert, onDismiss: () -> Unit) {
     }
     val title = when (alert) {
         SettingsAlert.ExportFailed -> stringResource(R.string.settings_export_failed_title)
-        SettingsAlert.ImportFailed -> stringResource(R.string.settings_import_failed_title)
+        is SettingsAlert.ImportFailed -> stringResource(R.string.settings_import_failed_title)
         is SettingsAlert.ImportSucceeded -> stringResource(R.string.settings_import_success_title)
     }
     AlertDialog(

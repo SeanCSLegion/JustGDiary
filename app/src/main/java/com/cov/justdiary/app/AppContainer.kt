@@ -4,6 +4,7 @@ import android.content.Context
 import com.cov.justdiary.data.DiaryRepository
 import com.cov.justdiary.service.BackupService
 import com.cov.justdiary.service.EditorDraftStore
+import com.cov.justdiary.service.FootprintLayoutStore
 import com.cov.justdiary.service.ImageShareRenderer
 import com.cov.justdiary.service.LocationService
 import com.cov.justdiary.service.MediaStore
@@ -61,13 +62,15 @@ class AppContainer(context: Context) {
     /** 编辑器未保存草稿（P0-1）；按 `dayKey#blockId` 落盘。 */
     val editorDrafts: EditorDraftStore by lazy { EditorDraftStore(appContext) }
 
+    /** 足迹卡片的显隐/尺寸/顺序（设备布局，不进备份）。 */
+    val footprintLayout: FootprintLayoutStore by lazy { FootprintLayoutStore(appContext) }
+
     /** 设置变更的平台侧执行器（外观 / 语言 / day_key 重算 / 回填 / 提醒重排）。 */
     val appSettingsApplier: AppSettingsApplier by lazy {
         AppSettingsApplier(
             appContext,
             settings,
             repository,
-            locationService,
             reminderScheduler,
             editorDrafts,
         )

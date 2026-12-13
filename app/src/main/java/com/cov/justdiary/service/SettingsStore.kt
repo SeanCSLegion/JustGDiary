@@ -15,8 +15,8 @@ import kotlinx.coroutines.flow.asStateFlow
  * Android 没有 App Group，同包名同进程直接用一个私有 `SharedPreferences` 即可
  * （见方案 §4.7「App Group 无 Android 对应」）。**key 名与 iOS 完全一致**。
  *
- * 业务设置（10 个）走 [load]/[save]；三个内部状态（索引版本、内容格式版本、反地理编码跳过名单）
- * 有各自的读写入口，不参与 [save] 的整体覆盖 —— 与 iOS 一致。
+ * 2.0 的业务设置（11 个）走 [load]/[save]；索引版本是内部状态，有独立读写入口，
+ * 不参与 [save] 的整体覆盖。1.x 的 `auto_loc` / `share_loc_precision` 等键在启动时清理。
  */
 class SettingsStore(context: Context) : SettingsRaw {
 
@@ -43,12 +43,11 @@ class SettingsStore(context: Context) : SettingsRaw {
         return loaded
     }
 
-    /** 写回 12 个业务设置项（不影响三个内部状态 key）。 */
+    /** 写回 11 个业务设置项（不影响内部状态 key）。 */
     fun save(settings: AppSettings) {
         prefs.edit()
             .putInt(SettingsKeys.DAY_START_HOUR, 0)
             .putBoolean(SettingsKeys.AUTO_TIME, settings.autoTime)
-            .putBoolean(SettingsKeys.AUTO_LOC, settings.autoLoc)
             .putBoolean(SettingsKeys.ALLOW_HISTORY_EDIT, settings.allowHistoryEdit)
             .putString(SettingsKeys.THEME_MODE, settings.themeMode)
             .putString(SettingsKeys.APP_LANGUAGE, settings.appLanguage)
@@ -56,8 +55,8 @@ class SettingsStore(context: Context) : SettingsRaw {
             .putBoolean(SettingsKeys.REMIND_ENABLED, settings.remindEnabled)
             .putInt(SettingsKeys.REMIND_HOUR, settings.remindHour)
             .putInt(SettingsKeys.REMIND_MINUTE, settings.remindMinute)
-            .putString(SettingsKeys.SHARE_LOC_PRECISION, settings.shareLocPrecision)
             .putString(SettingsKeys.DEFAULT_LOC_PRECISION, settings.defaultLocPrecision)
+            .putBoolean(SettingsKeys.SHARE_SHOW_TIME, settings.shareShowTime)
             // Android 专有：动态取色
             .putBoolean(SettingsKeys.DYNAMIC_COLOR, settings.dynamicColor)
             .apply()
@@ -70,6 +69,19 @@ class SettingsStore(context: Context) : SettingsRaw {
         _version.value++
     }
 
+    /**
+     * 清掉 1.x 留下的设置键。2.0 不兼容旧设置；这些键已没有读取点，
+     * 留在文件里只会让"为什么改了不生效"难以排查。
+     */
+    fun cleanupLegacyKeys() {
+        prefs.edit()
+            .remove("auto_loc")
+            .remove("share_loc_precision")
+            .remove("content_format_version")
+            .remove("region_geocode_skip_v2")
+            .apply()
+    }
+
     /** FTS 索引格式版本；与 [AppSettings.SEARCH_INDEX_VERSION_REQUIRED] 比较。 */
     var searchIndexVersion: Int
         get() = prefs.getInt(SettingsKeys.SEARCH_INDEX_VERSION, 0)
@@ -78,30 +90,12 @@ class SettingsStore(context: Context) : SettingsRaw {
             invalidate()
         }
 
-    /** `content_json` 存储格式版本；一次性迁移的标记。 */
-    var contentFormatVersion: Int
-        get() = prefs.getInt(SettingsKeys.CONTENT_FORMAT_VERSION, 0)
+    /** 是否拒绝过定位权限；设置页据此区分「未申请」与「已拒绝」。 */
+    var locationPermissionDenied: Boolean
+        get() = prefs.getBoolean(SettingsKeys.LOCATION_PERMISSION_DENIED, false)
         set(value) {
-            prefs.edit().putInt(SettingsKeys.CONTENT_FORMAT_VERSION, value).apply()
-            invalidate()
+            prefs.edit().putBoolean(SettingsKeys.LOCATION_PERMISSION_DENIED, value).apply()
         }
-
-    /** 反地理编码失败、不再重试的 block id。 */
-    fun regionGeocodeSkip(): Set<Long> =
-        prefs.getStringSet(SettingsKeys.REGION_GEOCODE_SKIP_V2, emptySet())
-            .orEmpty()
-            .mapNotNull { it.toLongOrNull() }
-            .toSet()
-
-    /** 追加失败 id；上限 2000（与 iOS 一致，是**任意**截断而不是 LRU）。 */
-    fun markRegionGeocodeSkipped(ids: Collection<Long>) {
-        if (ids.isEmpty()) return
-        val merged = regionGeocodeSkip() + ids
-        val capped = merged.take(MAX_GEOCODE_SKIP)
-        prefs.edit()
-            .putStringSet(SettingsKeys.REGION_GEOCODE_SKIP_V2, capped.map { it.toString() }.toSet())
-            .apply()
-    }
 
     // ------------------------------------------------------------------ SettingsRaw
 
@@ -114,6 +108,5 @@ class SettingsStore(context: Context) : SettingsRaw {
 
     companion object {
         const val PREFS_NAME: String = "just_diary_settings"
-        const val MAX_GEOCODE_SKIP: Int = 2000
     }
 }

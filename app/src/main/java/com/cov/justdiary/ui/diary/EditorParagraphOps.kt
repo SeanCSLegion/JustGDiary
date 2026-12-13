@@ -42,7 +42,7 @@ internal object EditorParagraphOps {
         val range = normalize(indices, lines.size) ?: return lines
         val cancelCenter = format.cancelsCenter
         val middle = lines.subList(range.first, range.last + 1).map { line ->
-            if (line.isImage) return@map line
+            if (line.isImage || line.isLocation) return@map line
             // ① 先取消：把本行的六选一格式清干净（正文 + 无标记 + 不勾选；引用/列表/待办还要清居中）
             // ② 再应用：写上目标格式
             line.copy(
@@ -129,7 +129,7 @@ internal object EditorParagraphOps {
      * iOS `centerIsAllowed` 同样把 `image` 附件与 bullet / todo 一起排除（B24）。
      */
     fun centerAllowed(line: EditorLine): Boolean =
-        line.marker == null && !line.isImage && line.blockStyle != ContentPartStyle.quote
+        line.marker == null && !line.isImage && !line.isLocation && line.blockStyle != ContentPartStyle.quote
 
     /** 整段区间是否**每一行**都允许居中（格式栏据此置灰居中按钮）。 */
     fun centerAllowed(lines: List<EditorLine>, indices: IntRange): Boolean =
@@ -276,7 +276,7 @@ internal object EditorParagraphOps {
         for (index in 0 until lines.size - 1) {
             val above = lines[index]
             val pushed = lines[index + 1]
-            if (pushed.text.isEmpty() || pushed.marker != null || pushed.isImage) continue
+            if (pushed.text.isEmpty() || pushed.marker != null || pushed.isImage || pushed.isLocation) continue
             // 上一版里**同一个下标**是"带着这一段样式的那一行"，且文字正好被顶到了下一行
             val before = previous.getOrNull(index) ?: continue
             if (before.text != pushed.text) continue
@@ -349,7 +349,7 @@ internal object EditorParagraphOps {
         previous: List<EditorLine>,
     ): List<EditorLine> = lines.mapIndexed { index, line ->
         val before = previous.getOrNull(index) ?: return@mapIndexed line
-        if (line.isImage || line.marker != null || line.text.isNotEmpty()) return@mapIndexed line
+        if (line.isImage || line.isLocation || line.marker != null || line.text.isNotEmpty()) return@mapIndexed line
         if (line.blockStyle == ContentPartStyle.body && line.align == null) {
             line.copy(blockStyle = before.blockStyle, align = before.align)
         } else {
@@ -366,7 +366,7 @@ internal object EditorParagraphOps {
      * 回车在那里的含义是"结束列表"（[repairAfterEnter]，iOS 同）。
      */
     fun isBlankLine(line: EditorLine?): Boolean =
-        line != null && line.text.isEmpty() && line.marker == null && line.imageSrc == null
+        line != null && line.text.isEmpty() && line.marker == null && line.imageSrc == null && line.location == null
 
     /**
      * 这一次回车要不要**吃掉**（用户 2026-09-28 定稿，与 iOS 逐条对齐）。

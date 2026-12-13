@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -123,12 +124,14 @@ internal fun MenuRow(
     options: List<MenuOption>,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    // 大字号下同一行放不下"标题 + 取值"：把取值收到标题下方，避免省略号把值截断。
+    val stacked = LocalDensity.current.fontScale >= 1.5f
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { expanded = true }
             .heightIn(min = rowMinHeight(sub))
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 12.dp, vertical = if (stacked) 10.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -147,8 +150,23 @@ internal fun MenuRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (stacked && value.isNotEmpty()) {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        ValueTrailing(value)
+        if (stacked) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            ValueTrailing(value)
+        }
     }
     if (expanded) {
         SettingsOptionDialog(
@@ -176,12 +194,13 @@ internal fun ValueRow(
     actionLabel: String? = null,
     status: String = "",
 ) {
+    val stacked = LocalDensity.current.fontScale >= 1.5f
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled, onClick = onClick)
             .heightIn(min = rowMinHeight(sub))
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 12.dp, vertical = if (stacked) 10.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -207,8 +226,25 @@ internal fun ValueRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (stacked && value.isNotEmpty()) {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        ValueTrailing(value, showChevron = enabled)
+        if (stacked) {
+            if (enabled) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            ValueTrailing(value, showChevron = enabled)
+        }
     }
 }
 
@@ -221,6 +257,7 @@ internal fun SwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    val stacked = LocalDensity.current.fontScale >= 1.5f
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -233,7 +270,7 @@ internal fun SwitchRow(
                 onValueChange = onCheckedChange,
             )
             .heightIn(min = rowMinHeight(sub))
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 12.dp, vertical = if (stacked) 10.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

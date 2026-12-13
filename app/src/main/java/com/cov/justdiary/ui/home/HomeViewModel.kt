@@ -36,7 +36,7 @@ class HomeViewModel(
         val monthKey: Int = 0,
         val selectedKey: String = "",
         val year: Int = 0,
-        /** 有日记的日期（`diary_flag`），范围是这个月所在年 ±1 年。 */
+        /** 有日记的日期（直接查 `diary.day_key`），范围是这个月所在年 ±1 年。 */
         val flags: Set<String> = emptySet(),
         /** 选中日的片段；`null` = 正在读取，空列表 = 确认这一天没有日记。 */
         val dayBlocks: List<EditBlock>? = null,

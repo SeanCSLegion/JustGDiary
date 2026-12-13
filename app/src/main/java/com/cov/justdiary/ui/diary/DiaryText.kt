@@ -4,6 +4,7 @@ import com.cov.justdiary.model.ContentFlatten
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
 import com.cov.justdiary.model.EditBlock
+import com.cov.justdiary.service.LocationCardRules
 
 /**
  * 阅读页「复制正文 / 分享文字」的纯文本渲染。
@@ -38,6 +39,10 @@ object DiaryText {
 
     private fun paragraphsOf(part: ContentPart): List<String> = when (part.style) {
         ContentPartStyle.image -> listOf(IMAGE_PLACEHOLDER)
+        ContentPartStyle.location -> {
+            val text = part.location?.let(LocationCardRules::displayText).orEmpty()
+            if (text.isEmpty()) emptyList() else listOf("[地点] $text")
+        }
         ContentPartStyle.list -> part.items
             ?.map { "• ${it.trim()}" }
             ?.filter { it != "• " }

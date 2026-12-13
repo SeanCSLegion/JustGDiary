@@ -9,7 +9,6 @@ import com.cov.justdiary.data.DiaryRepository
 import com.cov.justdiary.data.ImportMode
 import com.cov.justdiary.model.AppSettingsJson
 import com.cov.justdiary.model.ImagePathUtil
-import kotlinx.serialization.json.JsonObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -39,8 +38,8 @@ import java.util.Locale
  *
  * ## 注意
  *
- * `settingsJson` 只含 12 个业务设置项；`search_index_version` / `content_format_version`
- * **刻意不在其中**（它们是数据版本而非偏好，恢复备份不能重置它们）。
+ * 2.0 的 `settingsJson` 只含 11 个业务设置项；`search_index_version` 不是偏好，
+ * 刻意不在其中（恢复备份不能重置它）。备份只接受 `formatVersion = 2`。
  */
 class BackupService(
     context: Context,
@@ -231,20 +230,14 @@ class BackupService(
 
                 if (manifest.settingsJson.isNotEmpty()) {
                     val current = settings.load()
-                    val element = runCatching {
-                        json.parseToJsonElement(manifest.settingsJson)
-                    }.getOrNull() as? JsonObject
-                    val presentKeys = element?.keys ?: emptySet()
                     val parsed = runCatching {
                         json.decodeFromString(AppSettingsJson.serializer(), manifest.settingsJson)
                     }.getOrNull()
                     if (parsed != null) {
-                        // 服务层**不写**设置：换日时刻要先问用户，语言/主题也要走
-                        // `SettingsViewModel` + `AppSettingsApplier` 的副作用。
-                        // 这里只把解析结果交回调用方。
-                        val restored = parsed.toSettings(current, presentKeys)
+                        // 服务层不写设置：语言/主题要由 SettingsViewModel 执行副作用。
+                        val restored = parsed.toSettings(current)
                         stats = stats.copy(
-                            settingsRestored = presentKeys.any { it in AppSettingsJson.BUSINESS_KEYS },
+                            settingsRestored = true,
                             restoredSettings = restored,
                         )
                     }

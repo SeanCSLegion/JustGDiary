@@ -8,10 +8,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.cov.justdiary.app.AppContainer
 import com.cov.justdiary.model.ContentFlatten
 import com.cov.justdiary.model.DateUtil
-import com.cov.justdiary.model.LocPrecision
 import com.cov.justdiary.service.EditorDraft
+import com.cov.justdiary.service.LocationCaptureResult
+import com.cov.justdiary.service.LocationCardRules
 import com.cov.justdiary.service.LocationFix
-import com.cov.justdiary.service.LocationRules
 import com.cov.justdiary.service.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -32,11 +32,10 @@ import kotlinx.coroutines.withContext
  * [DiaryPageState.isRead] 为真时渲染 [DiaryReadScreen]，为假时渲染 [EditorScreen]，
  * 因此"从阅读态点某个片段进编辑"仍然只有一条路径，不会出现两个栈。
  *
- * ## 位置的规则（数据正确性的核心，见 `LocationRules`）
+ * ## 地点卡
  *
- * - **只有新建片段**才获取位置；编辑已有片段永不重新获取，连"重新获取"入口都不给；
- * - 编辑时只允许改**显示精度**，坐标与地区列保持写入那一刻的值；
- * - 坐标拿到了但地址为空 → 按没有位置处理。
+ * 2.0 起地点是正文内容：编辑器手动插入、以 `ContentLocation` 存在 `content_json` 里；
+ * 本 ViewModel 只负责"取点 + 反地理编码 + 构造卡片"的捕获链路，插入与改精度由编辑器完成。
  *
  * ## 与 iOS 的差异
  *
@@ -58,7 +57,6 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
     private var pendingDraftKey: String? = null
 
     private var searchJob: Job? = null
-    private var locateJob: Job? = null
 
     private val shareController by lazy {
         DiaryPageShareController(
@@ -260,13 +258,10 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
             loadToken = _state.value.loadToken + 1,
             isRead = false,
             editingIndex = null,
-            location = null,
-            locating = false,
             startTimeUtc = System.currentTimeMillis(),
             selectedIds = emptySet(),
             selectMode = false,
         )
-        beginLocateIfNeeded()
     }
 
     /** 点某个片段进编辑。历史日期要 `allow_history_edit`。 */
@@ -287,9 +282,6 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
             loadToken = current.loadToken + 1,
             isRead = false,
             startTimeUtc = block.startTimeUtc,
-            // 位置按这个片段**记录时**的样子重建，绝不重新获取
-            location = locationSnapshotOf(block),
-            locating = false,
             selectMode = false,
             selectedIds = emptySet(),
         )
@@ -387,32 +379,38 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /**
-     * 回到本页的阅读态（**不关页**）。对应 iOS 的 `showRead()`
-     * （`DiaryViewModel.swift:216-227`）：退出编辑 / 放弃修改后先看到刚写的内容。
+     * 回到本页的阅读态（**不关页**），并清掉当前草稿。
+     *
+     * 保存后、空内容退出时走这里；有未保存内容时由 [exitKeepDraft] /
+     * [exitDiscardDraft] 二选一。
      */
     fun showRead() {
         clearEditorDraft()
+        leaveEditor()
+    }
+
+    /** 返回二选一：保留草稿，回到阅读态。再次进入编辑器时草稿会被恢复。 */
+    fun exitKeepDraft() {
+        draftSaveJob?.cancel()
+        pendingDraft?.let { draft ->
+            pendingDraftKey?.let { key -> drafts.save(key, draft) }
+        }
+        leaveEditor()
+    }
+
+    /** 返回二选一：舍弃草稿，回到阅读态。 */
+    fun exitDiscardDraft() {
+        clearEditorDraft()
+        leaveEditor()
+    }
+
+    private fun leaveEditor() {
         _state.value = _state.value.copy(
             isRead = true,
             editingIndex = null,
             selectMode = false,
             selectedIds = emptySet(),
             alert = null,
-        )
-    }
-
-    /** 顶栏"放弃修改"。 */
-    fun confirmDiscard(editorHasContent: Boolean) {
-        if (!editorHasContent) return
-        _state.value = _state.value.copy(alert = DiaryPageAlert.DiscardConfirm)
-    }
-
-    fun performDiscardEditing() {
-        // 回到"进入编辑时"的内容：把原文重新推给编辑器
-        clearEditorDraft()
-        _state.value = _state.value.copy(
-            alert = null,
-            loadToken = _state.value.loadToken + 1,
         )
     }
 
@@ -453,13 +451,7 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
             val block = current.blocks[index]
             viewModelScope.launch {
                 runCatching {
-                    container.repository.updateBlockContent(
-                        blockId = block.id,
-                        contentJson = contentJson,
-                        // 位置只可能改精度与由此派生的文案；坐标列不动
-                        locText = current.location?.locText ?: block.locText,
-                        locPrecision = current.location?.locPrecision ?: block.locPrecision,
-                    )
+                    container.repository.updateBlockContent(blockId = block.id, contentJson = contentJson)
                 }.onFailure {
                     Log.editor.e("保存片段失败：${it.message}")
                     _state.value = _state.value.copy(alert = DiaryPageAlert.SaveFailed)
@@ -471,45 +463,14 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
             return
         }
 
-        // ---- 新建片段：D3「未获取到位置」→ D4「跨日」→ 落库（iOS `saveEditor` 同一顺序）----
-        // 位置整组在**这一刻**冻结（文案 / 档位 / 坐标 / 地区）：两个弹窗期间用户还能
-        // 回去点「显示精度」，那不该改动这一次的写入内容。
-        val snapshot = current.location
+        // ---- 新建片段：跨日确认 → 落库 ----
         val pending = DiaryPagePendingBlock(
             contentJson = contentJson,
             startTimeUtc = payload.startTimeUtc,
-            locText = snapshot?.locText.orEmpty(),
-            locPrecision = snapshot?.locPrecision ?: LocPrecision.none,
-            latitude = snapshot?.latitude ?: 0.0,
-            longitude = snapshot?.longitude ?: 0.0,
-            region = snapshot?.region ?: EMPTY_REGION,
-            recordedLocText = snapshot?.recordedText.orEmpty(),
-            recordedLocPrecision = snapshot?.recordedPrecision ?: LocPrecision.none,
-            placeName = snapshot?.placemark?.name.orEmpty(),
-            thoroughfare = snapshot?.placemark?.thoroughfare.orEmpty(),
         )
         // 已经点过保存、弹窗还开着时再点一次：用**新内容**刷新待写入项，不叠加弹窗。
         _state.value = current.copy(pendingSave = pending)
-        if (current.location == null && current.settings.autoLoc) {
-            _state.value = _state.value.copy(alert = DiaryPageAlert.LocationMissing)
-            return
-        }
         promptCrossDayOrInsert()
-    }
-
-    /**
-     * 「未获取到位置」的确认（D3）：**仍然保存**。
-     *
-     * 之后**延迟 0.3 秒**再走跨日判定 —— iOS `DiaryViewModel.swift:251-264` 就是
-     * `Task.sleep(0.3)`：两个弹窗会前后脚弹出，不留这点时间前一个还没收干净。
-     */
-    fun confirmSaveAnyway() {
-        if (_state.value.alert !is DiaryPageAlert.LocationMissing) return
-        _state.value = _state.value.copy(alert = null)
-        viewModelScope.launch {
-            delay(CROSS_DAY_PROMPT_DELAY_MS)
-            promptCrossDayOrInsert()
-        }
     }
 
     /** 取消这次保存（两个确认弹窗共用的"取消"）。 */
@@ -542,9 +503,8 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
     /**
      * 真正写库。
      *
-     * 已有日记 → `addBlockToDiary`；没有则 `addBlock`（它会顺带建"这一天"、写
-     * `diary_flag` 并重算检索文本）。位置取的是**点保存那一刻**冻结的快照，
-     * 与 iOS 的 `saveByDayKey` 一致。
+     * 已有日记 → `addBlockToDiary`；没有则 `addBlock`（它会顺带建"这一天"并重算检索文本）。
+     * 内容（包括地点卡）全部来自点保存那一刻的编辑器载荷。
      */
     private fun insertBlock(dayKey: String, pending: DiaryPagePendingBlock) {
         val current = _state.value
@@ -558,31 +518,13 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
                     container.repository.addBlockToDiary(
                         diaryId = existing.id,
                         startTimeUtc = pending.startTimeUtc,
-                        locText = pending.locText,
-                        latitude = pending.latitude,
-                        longitude = pending.longitude,
-                        locPrecision = pending.locPrecision,
-                        region = pending.region,
                         contentJson = pending.contentJson,
-                        recordedLocText = pending.recordedLocText,
-                        recordedLocPrecision = pending.recordedLocPrecision,
-                        placeName = pending.placeName,
-                        thoroughfare = pending.thoroughfare,
                     )
                 } else {
                     container.repository.addBlock(
                         startTimeUtc = pending.startTimeUtc,
-                        locText = pending.locText,
-                        latitude = pending.latitude,
-                        longitude = pending.longitude,
-                        locPrecision = pending.locPrecision,
-                        region = pending.region,
                         contentJson = pending.contentJson,
                         dayStartHour = dayStartHour,
-                        recordedLocText = pending.recordedLocText,
-                        recordedLocPrecision = pending.recordedLocPrecision,
-                        placeName = pending.placeName,
-                        thoroughfare = pending.thoroughfare,
                     )
                 }
             }.onFailure {
@@ -695,116 +637,36 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
         _state.value = _state.value.copy(hits = found, hitIndex = index)
     }
 
-    // ------------------------------------------------------------------ 位置
-
-    private fun beginLocateIfNeeded() {
-        val current = _state.value
-        if (!current.settings.autoLoc || current.location != null) return
-        beginLocate()
-    }
+    // ------------------------------------------------------------------ 地点卡
 
     /**
-     * 取一次当前位置。**只有新建片段**能走到这里。
-     *
-     * 未授权时**不在这里申请权限**（Android 的申请必须从一个 Activity 结果通道发起，
-     * 见 `DiaryPageScreen` 的 `requestLocation`）：只把 `locating` 落回 false，
-     * 于是地点胶囊停在「重新获取位置」，用户点它就走申请 + 复取的链路。
-     * 这与 iOS `beginLocate()` 的"申请 → 600ms 后复查"是同一件事的两种平台写法。
+     * 手动插入地点的捕获链路：权限与系统定位开关由宿主编排，这里只负责取点、反地理编码、
+     * 构造卡片。任何一步失败都返回结构化结果，不插入半张卡。
      */
-    fun beginLocate() {
-        val current = _state.value
-        if (current.isEditingExistingBlock) return
-        if (locateJob?.isActive == true || current.locating) return
-        if (!container.locationService.isAuthorized()) {
-            _state.value = current.copy(locating = false)
-            return
-        }
-        _state.value = current.copy(locating = true)
-        locateJob = viewModelScope.launch {
-            try {
-                val settings = _state.value.settings
-                var fix = container.locationService.currentLocation(timeoutMillis = 2_500L)
-                if (fix == null) {
-                    delay(350)
-                    fix = container.locationService.currentLocation(timeoutMillis = 2_500L)
-                }
-                if (fix != null) {
-                    val placemark = container.locationService.reverseGeocode(
-                        LocationFix(fix.latitude, fix.longitude), settings.appLanguage,
-                    )
-                    val snapshot = container.locationService.snapshotFor(
-                        fix = fix,
-                        placemark = placemark,
-                        appLanguage = settings.appLanguage,
-                        preferred = settings.defaultLocPrecision,
-                    )
-                    _state.value = _state.value.copy(location = snapshot, locating = false)
-                } else {
-                    _state.value = _state.value.copy(locating = false)
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Log.location.w("编辑页定位失败：${error.message}")
-                _state.value = _state.value.copy(locating = false)
-            } finally {
-                locateJob = null
-            }
-        }
+    suspend fun captureLocationCard(): LocationCaptureResult {
+        if (!container.locationService.isAuthorized()) return LocationCaptureResult.PermissionDenied
+        if (!container.locationService.isLocationEnabled()) return LocationCaptureResult.ServicesOff
+        val settings = container.settings.load()
+        val fix = container.locationService.currentLocation() ?: return LocationCaptureResult.Failed
+        val placemark = container.locationService.reverseGeocode(
+            LocationFix(fix.latitude, fix.longitude),
+            settings.appLanguage,
+        ) ?: return LocationCaptureResult.Failed
+        val card = LocationCardRules.build(
+            fix = fix,
+            placemark = placemark,
+            precise = container.locationService.isPrecise(),
+            preferred = settings.defaultLocPrecision,
+        ) ?: return LocationCaptureResult.Failed
+        return LocationCaptureResult.Success(card)
     }
 
-    /**
-     * 「重新获取位置」（地点菜单里的那一项，iOS `refreshLocation()`）：
-     * 丢掉当前这份快照再取一次 —— 例如刚才是靠缓存点落下的，用户想拿一个更准的。
-     */
-    fun refreshLocation() {
-        if (_state.value.isEditingExistingBlock) return
-        _state.value = _state.value.copy(location = null)
-        beginLocate()
+    /** 用户在卡片菜单里选了某一档：只写 `default_loc_precision`，不动任何已记录事实。 */
+    fun setDefaultLocationPrecision(precision: String) {
+        val current = container.settings.load()
+        if (current.defaultLocPrecision == precision) return
+        container.settings.save(current.copy(defaultLocPrecision = precision))
     }
-
-    /**
-     * 回到前台时补一次定位。
-     *
-     * 只在**新建片段 + `auto_loc` 开着 + 还没有位置 + 当前没有正在取的请求**时才补
-     * （判据是纯函数 [LocationRules.shouldRetryOnForeground]）：用户可能在第一次取点失败
-     * （刚下地铁 / 刚开定位开关）之后把应用切出去又切回来，这时界面上的「重新获取位置」
-     * 还在，但没有人会替他再点一次 —— 这正是"明明开了权限却经常拿不到位置"的来源之一。
-     */
-    fun retryLocateOnForeground() {
-        val current = _state.value
-        val shouldRetry = LocationRules.shouldRetryOnForeground(
-            isRead = current.isRead,
-            isEditingExistingBlock = current.isEditingExistingBlock,
-            autoLoc = current.settings.autoLoc,
-            hasLocation = current.location != null,
-            locating = current.locating,
-        )
-        if (!shouldRetry) return
-        beginLocate()
-    }
-
-    /**
-     * 调整显示精度：只改文案与档位，坐标与地区列不动。
-     *
-     * 顺手把这次的选择记进 `default_loc_precision`（iOS §七）：下一条新日记按
-     * `min(记住的, 权限上限)` 记录，用户不必每次重选。与 iOS 一样**只改这一个字段**
-     * 再落盘 —— 整份写回会把别处刚改过的设置项一起顶掉。
-     */
-    fun applyPrecision(precision: String) {
-        val snapshot = _state.value.location ?: return
-        // 只改这一条的显示：recordedPrecision / recordedText 保持不动，
-        // 也不把这次选择写回「新增日记的默认精度」设置。
-        _state.value = _state.value.copy(
-            location = snapshot.copy(
-                locPrecision = precision,
-                locText = LocationRules.textForPrecision(snapshot, precision),
-            ),
-        )
-    }
-
-
-    private fun context(): android.content.Context = container.appContext
 
     // ------------------------------------------------------------------ 图片
 
@@ -839,9 +701,6 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
 
         /** 分享面板关闭后延迟删除临时文件，避免接收方还在读。 */
         const val SHARE_CLEANUP_DELAY_MS = 30_000L
-
-        /** 「仍然保存」→ 跨日弹窗之间的停顿（iOS 是 `Task.sleep(0.3)`）。 */
-        const val CROSS_DAY_PROMPT_DELAY_MS = 300L
 
         /** 草稿落盘防抖；编辑页每 250ms 最多写一次文件。 */
         const val DRAFT_SAVE_DEBOUNCE_MS = 250L

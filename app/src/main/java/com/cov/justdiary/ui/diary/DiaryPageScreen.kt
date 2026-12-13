@@ -1,5 +1,15 @@
 package com.cov.justdiary.ui.diary
 
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.ActivityCompat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
@@ -42,12 +52,15 @@ import com.cov.justdiary.data.DiaryProgress
 import com.cov.justdiary.data.ShareLayout
 import com.cov.justdiary.data.DiaryTopBarState
 import com.cov.justdiary.service.DateFormats
-import com.cov.justdiary.service.LocationRules
+import com.cov.justdiary.service.LocationCaptureResult
 import com.cov.justdiary.service.ShareIntents
 import androidx.compose.ui.graphics.asImageBitmap
 import com.cov.justdiary.ui.theme.isDarkTheme
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.runtime.mutableFloatStateOf
+import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 
 /**
  * 日记页宿主：**一个页面、两种形态**。对应 iOS `Views/Diary/DiaryPageView.swift`。
@@ -106,34 +119,60 @@ fun DiaryPageScreen(
     // 编辑器有没有未保存内容 —— 由编辑器上报，返回键据此决定是否二次确认
     var editorDirty by remember { mutableStateOf(false) }
     var backProgress by remember { mutableFloatStateOf(0f) }
+    // 编辑器的把手：顶栏动作与返回键都要用它，因此放在页面级（随 loadToken 重建）。
+    val editorActions = remember(state.loadToken) { EditorActions() }
 
-    // 定位权限：编辑器里的「重新获取位置」在未授权时**先申请权限再取点**
-    // （iOS `beginLocate()` 未授权时会 `requestPermission()` 并在 600ms 后复查；
-    //  Android 的申请必须走 Activity 的结果通道，于是落在这一层）。
-    // 少了这条链路，真机上"权限还没给"时点那颗胶囊什么都不会发生。
+    // 插入地点时的权限申请：Android 必须从 Activity 的结果通道发起，因此放在宿主。
+    // 编辑器调用 suspend 的 captureLocation 时，如果未授权就在这里挂起，等用户选择后继续。
     val locationPermissions = remember(container) { container.locationService.requiredPermissions() }
-    // 授权通过之后要接着做的那件事：false = 取一次位置；true = 丢掉旧的再取（菜单项）
-    var pendingRefresh by remember { mutableStateOf(false) }
-    val locationPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
+    var permissionContinuation by remember { mutableStateOf<CancellableContinuation<Boolean>?>(null) }
+    var permissionDeniedPermanently by remember { mutableStateOf(false) }
+    val activity = remember(context) { context.findActivity() }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
     ) { result ->
         val granted = result.values.any { it }
-        val refresh = pendingRefresh
-        pendingRefresh = false
-        if (granted) {
-            if (refresh) viewModel.refreshLocation() else viewModel.beginLocate()
-        }
+        permissionDeniedPermanently = !granted && activity != null &&
+            !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.ACCESS_FINE_LOCATION) &&
+            !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.ACCESS_COARSE_LOCATION)
+        val continuation = permissionContinuation
+        permissionContinuation = null
+        if (continuation?.isActive == true) continuation.resume(granted)
     }
-    val askForLocation: (Boolean) -> Unit = { refresh ->
-        if (container.locationService.isAuthorized()) {
-            if (refresh) viewModel.refreshLocation() else viewModel.beginLocate()
-        } else {
-            pendingRefresh = refresh
+    suspend fun ensureLocationPermission(): Boolean {
+        if (container.locationService.isAuthorized()) return true
+        return suspendCancellableCoroutine { continuation ->
+            permissionContinuation = continuation
+            continuation.invokeOnCancellation {
+                if (permissionContinuation === continuation) permissionContinuation = null
+            }
             locationPermissionLauncher.launch(locationPermissions)
         }
     }
-    val requestLocation: () -> Unit = { askForLocation(false) }
-    val refreshLocation: () -> Unit = { askForLocation(true) }
+    val captureLocation: suspend () -> LocationCaptureResult = {
+        if (!ensureLocationPermission()) {
+            if (permissionDeniedPermanently) {
+                LocationCaptureResult.PermissionPermanentlyDenied
+            } else {
+                LocationCaptureResult.PermissionDenied
+            }
+        } else if (!container.locationService.isLocationEnabled()) {
+            LocationCaptureResult.ServicesOff
+        } else {
+            viewModel.captureLocationCard()
+        }
+    }
+    val openAppSettings: () -> Unit = {
+        context.startActivity(
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", context.packageName, null),
+            ),
+        )
+    }
+    val openLocationSettings: () -> Unit = {
+        context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+    }
 
     LaunchedEffect(dayKey) {
         // P0-1：配置变更（深色/字号/分屏）后 Compose 会重跑这个 effect，但同一个
@@ -169,16 +208,6 @@ fun DiaryPageScreen(
         if (foregroundTick == lastForegroundTick.intValue) return@LaunchedEffect
         lastForegroundTick.intValue = foregroundTick
         viewModel.refreshSettings()
-        // 顺手补一次定位：上一次可能是在地铁里 / 刚开定位开关时失败的
-        viewModel.retryLocateOnForeground()
-    }
-    // 新建片段 + 自动定位开着，但权限还没给：进编辑器就把权限要出来
-    // （iOS `beginLocate()` 未授权时的 `requestPermission()` 同义）。
-    LaunchedEffect(state.isRead, state.loadToken, state.settings.autoLoc) {
-        if (state.isRead || state.isEditingExistingBlock || !state.settings.autoLoc) return@LaunchedEffect
-        if (!container.locationService.isAuthorized()) {
-            locationPermissionLauncher.launch(locationPermissions)
-        }
     }
     LaunchedEffect(state.requestDismiss) {
         if (state.requestDismiss) {
@@ -225,6 +254,8 @@ fun DiaryPageScreen(
         try {
             progress.collect { event -> backProgress = event.progress }
             committed = true
+            // 先把最新草稿同步落盘，再决定保留/舍弃 —— 否则 250ms 防抖窗口内的输入会丢。
+            editorActions.flushDraft()
             viewModel.handleBack(editorHasContent = editorDirty)
         } finally {
             // A committed close hands the current gesture position to the route's slide-out.
@@ -248,7 +279,7 @@ fun DiaryPageScreen(
     // 「分享」：**一步**弹面板（规范 §4.1）。面板先画进度圈，渲染完成换成预览
     // （iOS `DiaryViewModel.shareDiary()` 同一条链：先拉起面板 → 后台渲染 → 预览替换进度）。
     //
-    // 分享图里的文案全部在这里用 `DateFormats` 备好（跟随语言 / 12-24 小时制 / `auto_time`）：
+    // 分享图里的文案全部在这里用 `DateFormats` 备好（跟随语言 / 12-24 小时制 / `auto_time` 与分享时间开关）：
     // 品牌行与页脚的「一页时光」是应用名，与 iOS 的 `EntryAbility_label` 同一个来源。
     val appLabel = stringResource(R.string.app_name)
     val shareTextsFor: (String) -> ShareLayout.ShareTexts = { dayKey ->
@@ -273,7 +304,8 @@ fun DiaryPageScreen(
         viewModel.openSharePanel()
         viewModel.shareDiary(
             isDark = darkTheme,
-            showTime = current.settings.autoTime,
+            // 分享时间由独立的 `share_show_time` 控制，不影响阅读/首页/编辑器。
+            showTime = current.settings.shareShowTime,
             textsFor = shareTextsFor,
             timeLabel = { epoch -> formats.timeOf(java.time.Instant.ofEpochMilli(epoch)) },
         )
@@ -304,8 +336,6 @@ fun DiaryPageScreen(
                 canEditToday = state.canEditToday,
                 showSearch = state.showSearch,
             )
-            // 编辑器的把手：顶栏的插图/放弃/保存通过它转到编辑器内部（不必提升编辑器状态）
-            val editorActions = remember(state.loadToken) { EditorActions() }
             // P0-1：进后台前把最新草稿同步落盘；进程此时随时可能被回收。
             // 用 Activity（LocalContext）而不是已废弃的 LocalLifecycleOwner；预览环境下为 null 时跳过。
             val lifecycleOwner = LocalContext.current as? LifecycleOwner
@@ -323,14 +353,18 @@ fun DiaryPageScreen(
                 topBar = {
                     DiaryTopBar(
                         state = topBarState,
-                        onBack = { viewModel.handleBack(editorHasContent = editorActions.dirty) },
+                        onBack = {
+                            editorActions.flushDraft()
+                            viewModel.handleBack(editorHasContent = editorActions.dirty)
+                        },
                         onToggleSearch = { viewModel.setSearchVisible(!state.showSearch) },
                         onWrite = viewModel::enterWrite,
                         onShare = { shareNow(state) },
                         onExitSelect = { viewModel.handleBack(editorHasContent = false) },
                         onDeleteSelected = viewModel::confirmDeleteSelected,
                         onInsertImage = editorActions::insertImage,
-                        onDiscard = { viewModel.confirmDiscard(editorHasContent = editorActions.dirty) },
+                        onInsertLocation = editorActions::insertLocation,
+                        insertingLocation = editorActions.locatingLocation,
                         onSave = editorActions::save,
                         onTapBlank = editorActions::dismissKeyboard,
                     )
@@ -355,7 +389,6 @@ fun DiaryPageScreen(
                                 } else {
                                     ""
                                 },
-                                locText = block.locText,
                                 parts = state.partsByBlock[block.id].orEmpty(),
                             )
                         },
@@ -414,8 +447,6 @@ fun DiaryPageScreen(
                     initialParts = state.loadParts,
                     loadToken = state.loadToken,
                     isNewBlock = !state.isEditingExistingBlock,
-                    locationState = editorLocationState(state),
-                    canRelocate = state.canRelocate,
                     startTimeUtc = state.startTimeUtc,
                     actions = editorActions,
                     initialDraft = state.editorDraft,
@@ -423,9 +454,10 @@ fun DiaryPageScreen(
                     contentPadding = innerPadding,
                     autoTime = state.settings.autoTime,
                     startTimeLabel = formats.timeOf(java.time.Instant.ofEpochMilli(state.startTimeUtc)),
-                    onRequestLocation = requestLocation,
-                    onRefreshLocation = refreshLocation,
-                    onPrecisionChange = viewModel::applyPrecision,
+                    onCaptureLocation = captureLocation,
+                    onLocationPrecisionChange = viewModel::setDefaultLocationPrecision,
+                    onOpenAppSettings = openAppSettings,
+                    onOpenLocationSettings = openLocationSettings,
                     onSave = viewModel::save,
                     onImportImage = { uri ->
                         viewModel.importImage(uri)?.let { src ->
@@ -524,23 +556,6 @@ fun DiaryPageScreen(
 private fun currentHit(state: DiaryPageState): DiaryPageSearchHit? =
     if (state.showSearch) state.hits.getOrNull(state.hitIndex) else null
 
-/**
- * 编辑器里"位置行"的状态。
- *
- * 规则与 iOS 一致（`LocationRules`）：编辑已有片段只读、**不提供重新获取入口**；
- * 新建片段才可能处于"获取中 / 获取失败"。
- */
-private fun editorLocationState(state: DiaryPageState): LocationRules.EditorLocationState {
-    val snapshot = state.location
-    return when {
-        snapshot != null && snapshot.hasLocation -> LocationRules.EditorLocationState.Recorded(snapshot)
-        state.isEditingExistingBlock -> LocationRules.EditorLocationState.NotRecorded
-        !state.settings.autoLoc -> LocationRules.EditorLocationState.Hidden
-        state.locating -> LocationRules.EditorLocationState.Locating
-        else -> LocationRules.EditorLocationState.LocateFailed
-    }
-}
-
 @Composable
 private fun DiaryAlertDialog(
     alert: DiaryPageAlert,
@@ -550,6 +565,23 @@ private fun DiaryAlertDialog(
 ) {
     val title: String
     val message: String
+    if (alert == DiaryPageAlert.ExitConfirm) {
+        AlertDialog(
+            onDismissRequest = viewModel::consumeAlert,
+            title = { Text(EXIT_TITLE) },
+            text = { Text(EXIT_MESSAGE) },
+            confirmButton = {
+                TextButton(onClick = viewModel::exitKeepDraft) { Text(KEEP_DRAFT_LABEL) }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::exitDiscardDraft) {
+                    Text(DISCARD_LABEL, color = MaterialTheme.colorScheme.error)
+                }
+            },
+        )
+        return
+    }
+
     var confirmLabel: String? = null
     var onConfirm: (() -> Unit)? = null
 
@@ -565,18 +597,8 @@ private fun DiaryAlertDialog(
         }
 
         DiaryPageAlert.ExitConfirm -> {
-            title = EXIT_TITLE
-            message = EXIT_MESSAGE
-            confirmLabel = DISCARD_LABEL
-            // 「放弃」= 回到本页的阅读态，**不关页**（iOS E1：discardEditing() + showRead()）
-            onConfirm = viewModel::showRead
-        }
-
-        DiaryPageAlert.DiscardConfirm -> {
-            title = DISCARD_TITLE
-            message = DISCARD_MESSAGE
-            confirmLabel = DISCARD_LABEL
-            onConfirm = viewModel::performDiscardEditing
+            // 已在上方单独渲染（两个显式动作）。
+            error("ExitConfirm should be handled before this dialog")
         }
 
         is DiaryPageAlert.CrossDay -> {
@@ -584,13 +606,6 @@ private fun DiaryAlertDialog(
             message = stringResource(R.string.editor_cross_day_msg, alert.dayKey)
             confirmLabel = SAVE_EXIT_LABEL
             onConfirm = viewModel::confirmCrossDay
-        }
-
-        DiaryPageAlert.LocationMissing -> {
-            title = LOCATION_MISSING_TITLE
-            message = LOCATION_MISSING_MESSAGE
-            confirmLabel = SAVE_ANYWAY_LABEL
-            onConfirm = viewModel::confirmSaveAnyway
         }
 
         DiaryPageAlert.SaveFailed -> {
@@ -616,10 +631,8 @@ private fun DiaryAlertDialog(
         }
     }
 
-    // 「取消」对两个确认弹窗（未获取到位置 / 跨日）意味着**放弃这次保存**：
-    // 只清 alert 不够，待写入项也得一起丢掉，否则下次点保存会拿旧内容重来。
-    val alertIsSaveConfirm = alert is DiaryPageAlert.CrossDay ||
-        alert is DiaryPageAlert.LocationMissing
+    // 跨日确认的「取消」意味着放弃这次保存：待写入项也要一起丢掉。
+    val alertIsSaveConfirm = alert is DiaryPageAlert.CrossDay
     val cancel: () -> Unit = if (alertIsSaveConfirm) viewModel::cancelPendingSave else viewModel::consumeAlert
 
     AlertDialog(
@@ -642,6 +655,16 @@ private fun DiaryAlertDialog(
 }
 
 
+/** 从 Context 链里找 Activity（权限 rationale 需要它）。 */
+private fun Context.findActivity(): Activity? {
+    var current: Context? = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return current as? Activity
+}
+
 /** 顶栏高度（一次性提示要落在它下面）。与 `DiaryTopBar` 的 64dp 一致。 */
 private val DiaryTopBarHeight = 64.dp
 
@@ -649,18 +672,10 @@ private val OK_LABEL: String
     @Composable get() = stringResource(R.string.ok)
 private val CANCEL_LABEL: String
     @Composable get() = stringResource(R.string.cancel)
-private val DISCARD_LABEL: String
-    @Composable get() = stringResource(R.string.discard)
 private val DELETE_LABEL: String
     @Composable get() = stringResource(R.string.delete)
 private val SAVE_EXIT_LABEL: String
     @Composable get() = stringResource(R.string.editor_save_exit)
-private val LOCATION_MISSING_TITLE: String
-    @Composable get() = stringResource(R.string.editor_location_retry)
-private val LOCATION_MISSING_MESSAGE: String
-    @Composable get() = stringResource(R.string.editor_location_missing_msg)
-private val SAVE_ANYWAY_LABEL: String
-    @Composable get() = stringResource(R.string.editor_save_anyway)
 
 private val HISTORY_NO_ADD_TITLE: String
     @Composable get() = stringResource(R.string.editor_history_no_add_title)
@@ -674,10 +689,10 @@ private val EXIT_TITLE: String
     @Composable get() = stringResource(R.string.editor_exit_title)
 private val EXIT_MESSAGE: String
     @Composable get() = stringResource(R.string.editor_exit_content_msg)
-private val DISCARD_TITLE: String
-    @Composable get() = stringResource(R.string.editor_discard_title)
-private val DISCARD_MESSAGE: String
-    @Composable get() = stringResource(R.string.editor_discard_msg)
+private val KEEP_DRAFT_LABEL: String
+    @Composable get() = stringResource(R.string.editor_exit_keep)
+private val DISCARD_LABEL: String
+    @Composable get() = stringResource(R.string.editor_exit_discard)
 private val CROSS_DAY_TITLE: String
     @Composable get() = stringResource(R.string.editor_cross_day_title)
 private val SAVE_FAILED_TITLE: String

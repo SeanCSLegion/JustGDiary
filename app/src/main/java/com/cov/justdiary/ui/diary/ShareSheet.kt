@@ -131,6 +131,13 @@ fun ShareSheetContent(
             text = stringResource(R.string.share_sheet_title),
             style = MaterialTheme.typography.titleMedium,
         )
+        // 2.0 的隐私口径：分享不再自动降低地点精度，必须让用户知道会带上卡片上的精度。
+        Text(
+            text = stringResource(R.string.share_location_precision_hint),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
 
         // 渲染中（或图还没解出来）：进度圈 + 文案，区块最小高 220dp（规范 §4.2）。
         // 预览就位、两个动作才可用 —— 渲染失败时面板会被关掉，所以这里不会停在"既没图也不在渲染"。

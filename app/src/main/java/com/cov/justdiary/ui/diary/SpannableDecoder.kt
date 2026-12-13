@@ -40,6 +40,28 @@ fun fromSpannable(text: Spanned): List<EditorLine> {
         if (lineStart == lineEnd && lineStart == text.length && isPhantomLine(text)) {
             break
         }
+        // 卡片被并进了文字行（用户在地点卡行首按退格）：拆成"卡片行 + 文本行"，
+        // 既不让文字被吞掉，也不让地点卡悄悄消失。
+        val hasLocation = text.getSpans(
+            lineStart,
+            lineEnd.coerceAtLeast(lineStart),
+            LocationCardSpan::class.java,
+        ).isNotEmpty() || text.getSpans(
+            lineStart,
+            lineEnd.coerceAtLeast(lineStart),
+            LocationPayloadSpan::class.java,
+        ).isNotEmpty()
+        if (hasLocation && lineEnd - lineStart > SpannableBridge.IMAGE_PLACEHOLDER.length) {
+            val location = text.getSpans(lineStart, lineEnd, LocationCardSpan::class.java).firstOrNull()?.location
+                ?: text.getSpans(lineStart, lineEnd, LocationPayloadSpan::class.java).firstOrNull()?.location
+            if (location != null) lines.add(EditorLine(location = location))
+            val plain = text.subSequence(lineStart, lineEnd).toString()
+                .replace(SpannableBridge.IMAGE_PLACEHOLDER, "")
+            if (plain.isNotEmpty()) lines.add(EditorLine(text = plain))
+            lineStart = lineEnd + 1
+            if (lineEnd >= text.length) break
+            continue
+        }
         // **空行必须保留**：它是"光标所在的那一段"。
         // 以前这里丢掉空行，于是按回车后新行在模型里根本不存在 —— 工具栏会把操作
         // 落到**上一行**（真机缺陷）。落库时空白行由 `linesToParts` 丢弃，两者不冲突。
@@ -111,6 +133,13 @@ fun hasLeakedParagraphSpan(text: Spanned): Boolean {
 
 private fun parseLine(text: Spanned, start: Int, end: Int): EditorLine {
     val raw = text.subSequence(start, end).toString()
+    // 地点卡：卡片数据挂在 LocationCardSpan（编辑态）或 LocationPayloadSpan（纯文本）上。
+    text.getSpans(start, end, LocationCardSpan::class.java).firstOrNull()?.let { span ->
+        return EditorLine(text = "", location = span.location)
+    }
+    text.getSpans(start, end, LocationPayloadSpan::class.java).firstOrNull()?.let { span ->
+        return EditorLine(text = "", location = span.location)
+    }
     // 图片行：src 挂在 ImagePayloadSpan 上
     text.getSpans(start, end, ImagePayloadSpan::class.java).firstOrNull()?.let { span ->
         return EditorLine(

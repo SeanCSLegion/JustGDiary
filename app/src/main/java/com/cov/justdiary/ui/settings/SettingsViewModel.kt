@@ -55,8 +55,15 @@ data class SettingsUiState(
     val startupError: String? = null,
 )
 
-/** 定位授权档位（文案：`settings_loc_none` / `_fuzzy` / `_exact`）。 */
-enum class LocationPermissionState { NONE, FUZZY, EXACT }
+/**
+ * 定位权限在设置页的五种状态。
+ *
+ * - [NONE]：还没申请过（或刚被拒绝、系统仍允许再问）；
+ * - [EXACT] / [FUZZY]：已授权；
+ * - [DENIED]：永久拒绝，只能去应用设置；
+ * - [SERVICES_OFF]：有权限但系统定位服务关闭。
+ */
+enum class LocationPermissionState { NONE, EXACT, FUZZY, DENIED, SERVICES_OFF }
 
 /** 耗时操作类型（文案：`settings_export_busy` / `settings_import_busy`）。 */
 enum class BusyKind { EXPORT, IMPORT }
@@ -65,7 +72,7 @@ enum class BusyKind { EXPORT, IMPORT }
 sealed interface SettingsAlert {
     data object ExportFailed : SettingsAlert
 
-    data object ImportFailed : SettingsAlert
+    data class ImportFailed(val message: String? = null) : SettingsAlert
 
     /** `settings_import_success_title` + `settings_import_success_msg`（+ 恢复设置那一行）。 */
     data class ImportSucceeded(val stats: BackupStats) : SettingsAlert
@@ -79,6 +86,9 @@ sealed interface SettingsUiEvent {
     data object RequestNotificationPermission : SettingsUiEvent
 
     data object OpenAppSettings : SettingsUiEvent
+
+    /** 打开系统的定位服务开关。 */
+    data object OpenLocationSettings : SettingsUiEvent
 }
 
 /**
@@ -160,14 +170,27 @@ class SettingsViewModel(
         _state.value = _state.value.copy(settings = settings.load())
     }
 
-    /** 重新探测定位/通知权限状态（对应 iOS `refreshStatus()`）。 */
+    /** 用户是否已经拒绝过一次定位权限（用于区分"未申请"与"永久拒绝"）。 */
+    private var locationDeniedOnce: Boolean = settings.locationPermissionDenied
+
+    /**
+     * 重新探测定位/通知权限状态。
+     *
+     * 用户拒绝过一次后显示「已拒绝」并引导去系统设置：Android 无法可靠区分"普通拒绝"
+     * 与"永久拒绝"，而插入地点的 Snackbar 会用 Activity 的 rationale 做更细的判断。
+     */
     suspend fun refreshStatus() {
-        val permission = if (!locationService.isAuthorized()) {
-            LocationPermissionState.NONE
-        } else if (locationService.isPrecise()) {
-            LocationPermissionState.EXACT
-        } else {
-            LocationPermissionState.FUZZY
+        val permission = when {
+            !locationService.isAuthorized() ->
+                if (locationDeniedOnce) LocationPermissionState.DENIED else LocationPermissionState.NONE
+
+            !locationService.isLocationEnabled() -> LocationPermissionState.SERVICES_OFF
+            locationService.isPrecise() -> LocationPermissionState.EXACT
+            else -> LocationPermissionState.FUZZY
+        }
+        if (locationService.isAuthorized()) {
+            locationDeniedOnce = false
+            settings.locationPermissionDenied = false
         }
         val granted = container.reminderScheduler.canPostNotifications()
         val storage = runCatching {
@@ -196,27 +219,8 @@ class SettingsViewModel(
 
     fun setAllowHistoryEdit(value: Boolean) = update(transform = { it.copy(allowHistoryEdit = value) })
 
-    /**
-     * 分享长图里的地点上限（`share_loc_precision`）。
-     *
-     * **不需要**新的 [com.cov.justdiary.service.SettingsEffect]：这个值只在生成分享图时读一次，
-     * 不改变任何常驻界面的外观，因此不值得广播一次刷新。
-     */
-    fun setShareLocPrecision(value: String) = update(transform = { it.copy(shareLocPrecision = value) })
-
-    /**
-     * 新增日记的默认显示精度（精确位置 / 区县 / 城市 / 省份）。
-     *
-     * 只影响新片段的初始显示；记录精度始终按权限保存完整数据。
-     */
-    fun setDefaultLocPrecision(value: String) =
-        update(transform = { it.copy(defaultLocPrecision = value) })
-
-    /**
-     * `auto_loc`。由关变开的副作用（申请权限 + 回填历史地区）由
-     * `SettingsEffects` 决定，其中"申请权限"会以 [SettingsUiEvent.RequestLocationPermission] 冒出来。
-     */
-    fun setAutoLoc(value: Boolean) = update(transform = { it.copy(autoLoc = value) })
+    /** 分享长图是否显示时间（只影响分享图）。 */
+    fun setShareShowTime(value: Boolean) = update(transform = { it.copy(shareShowTime = value) })
 
     fun setRemindEnabled(value: Boolean) {
         val wasEnabled = _state.value.settings.remindEnabled
@@ -236,12 +240,12 @@ class SettingsViewModel(
         },
     )
 
-    /** 点"位置权限"行：没授权就申请，否则跳系统设置（对应 iOS `handleLocPermission()`）。 */
+    /** 点"定位权限"行：未申请就申请；永久拒绝/已授权去应用设置；定位服务关闭去系统定位设置。 */
     fun onLocationPermissionRowClick() {
-        if (_state.value.locationPermission == LocationPermissionState.NONE) {
-            eventChannel.trySend(SettingsUiEvent.RequestLocationPermission)
-        } else {
-            eventChannel.trySend(SettingsUiEvent.OpenAppSettings)
+        when (_state.value.locationPermission) {
+            LocationPermissionState.NONE -> eventChannel.trySend(SettingsUiEvent.RequestLocationPermission)
+            LocationPermissionState.SERVICES_OFF -> eventChannel.trySend(SettingsUiEvent.OpenLocationSettings)
+            else -> eventChannel.trySend(SettingsUiEvent.OpenAppSettings)
         }
     }
 
@@ -251,21 +255,12 @@ class SettingsViewModel(
     }
 
     fun onLocationPermissionResult(granted: Boolean) {
+        locationDeniedOnce = !granted
+        settings.locationPermissionDenied = !granted
         viewModelScope.launch {
+            // 界面会在下一次 onResume 时用实时 rationale 再刷新一次；这里先按"还能再问"处理。
             refreshStatus()
-            if (!granted) {
-                Log.location.w("用户未授予定位权限")
-            } else if (_state.value.settings.autoLoc) {
-                // 授权到手后补跑一次回填（`commit` 里那条因为当时没授权被跳过了）
-                runCatching {
-                    com.cov.justdiary.service.RegionBackfiller.run(repository) { latitude, longitude ->
-                        locationService.reverseGeocode(
-                            com.cov.justdiary.service.LocationFix(latitude, longitude),
-                            settings.load().appLanguage,
-                        )
-                    }
-                }.onFailure { Log.location.e("回填地区失败：${it.message}") }
-            }
+            if (!granted) Log.location.w("用户未授予定位权限")
         }
     }
 
@@ -321,7 +316,7 @@ class SettingsViewModel(
                 }.getOrNull()
             }
             if (file == null) {
-                _state.value = _state.value.copy(alert = SettingsAlert.ImportFailed)
+                _state.value = _state.value.copy(alert = SettingsAlert.ImportFailed())
                 return@launch
             }
             _state.value = _state.value.copy(pendingImport = file, importModePromptVisible = true)
@@ -358,12 +353,8 @@ class SettingsViewModel(
                     return@onSuccess
                 }
 
-                val outcome = runCatching { applier.applyImported(old, restored) }
+                runCatching { applier.applyImported(old, restored) }
                     .onFailure { Log.app.e("导入后应用设置失败：${it.message}") }
-                    .getOrNull()
-                if (outcome?.needsLocationPermissionRequest == true) {
-                    eventChannel.trySend(SettingsUiEvent.RequestLocationPermission)
-                }
                 _state.value = _state.value.copy(settings = settings.load())
 
                 _state.value = _state.value.copy(
@@ -376,7 +367,7 @@ class SettingsViewModel(
                 Log.backup.e("导入失败：${error.message}")
                 _state.value = _state.value.copy(
                     busy = null,
-                    alert = SettingsAlert.ImportFailed,
+                    alert = SettingsAlert.ImportFailed(error.message),
                 )
             }
         }
@@ -394,7 +385,7 @@ class SettingsViewModel(
      */
     private fun update(
         transform: (AppSettings) -> AppSettings,
-        onOutcome: (com.cov.justdiary.app.SettingsApplyOutcome) -> Unit = {},
+        onOutcome: () -> Unit = {},
     ) {
         viewModelScope.launch {
             writeMutex.withLock {
@@ -405,14 +396,10 @@ class SettingsViewModel(
                     return@withLock
                 }
                 _state.value = _state.value.copy(settings = new)
-                val outcome = runCatching { applier.commit(old, new) }
+                runCatching { applier.commit(old, new) }
                     .onFailure { Log.app.e("应用设置失败：${it.message}") }
-                    .getOrDefault(com.cov.justdiary.app.SettingsApplyOutcome())
                 _state.value = _state.value.copy(settings = settings.load())
-                if (outcome.needsLocationPermissionRequest) {
-                    eventChannel.trySend(SettingsUiEvent.RequestLocationPermission)
-                }
-                onOutcome(outcome)
+                onOutcome()
             }
         }
     }

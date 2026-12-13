@@ -39,14 +39,12 @@ import com.cov.justdiary.JustDiaryApplication
 import com.cov.justdiary.R
 import com.cov.justdiary.data.ImportMode
 import com.cov.justdiary.model.AppSettings
-import com.cov.justdiary.model.LocPrecision
 import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.service.GitHubReleaseUpdater
 import com.cov.justdiary.service.ReleaseDownloadWorker
 import com.cov.justdiary.ui.adaptive.LocalAdaptiveLayout
 import com.cov.justdiary.ui.components.PageHeader
 import com.cov.justdiary.ui.components.SectionTitle
-import com.cov.justdiary.ui.components.locPrecisionLabel
 import com.cov.justdiary.ui.theme.Spacing
 import kotlinx.coroutines.launch
 import java.io.File
@@ -64,9 +62,8 @@ private sealed interface UpdaterUiState {
 /**
  * 设置页。对应 iOS `Views/Settings/SettingsView.swift`。
  *
- * 设置按**通用 / 时间 / 地点 / 日记 / 提醒 / 数据 / 关于**分组，
- * 地点依赖项随 `autoLoc` 显示；提醒关掉就不显示时间行；
- * 通知权限只在"开着提醒且未授权"时出现。
+ * 设置按**通用 / 时间 / 隐私 / 日记 / 提醒 / 数据 / 关于**分组；
+ * 隐私卡常驻定位权限与分享时间，提醒关掉就不显示时间行。
  *
  * ## 与 iOS 的差异（都是平台事实，不是取舍）
  *
@@ -161,6 +158,9 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             Uri.fromParts("package", context.packageName, null),
                         ),
                     )
+
+                SettingsUiEvent.OpenLocationSettings ->
+                    context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
             }
         }
     }
@@ -418,73 +418,27 @@ private fun SettingsBody(
             }
         }
 
-        // ---------------------------------------------------------- 地点
+        // ---------------------------------------------------------- 隐私
         item {
             SettingsCard {
                 SectionTitle(
-                    text = stringResource(R.string.settings_section_location),
+                    text = stringResource(R.string.settings_section_privacy),
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
-                SwitchRow(
-                    icon = SettingsIcons.autoLoc,
-                    title = stringResource(R.string.settings_auto_loc),
-                    sub = stringResource(R.string.settings_auto_loc_sub),
-                    checked = settings.autoLoc,
-                    onCheckedChange = viewModel::setAutoLoc,
+                ValueRow(
+                    icon = SettingsIcons.locationPermission,
+                    title = stringResource(R.string.settings_loc_permission),
+                    sub = stringResource(R.string.settings_loc_permission_sub),
+                    value = locationPermissionLabel(state.locationPermission),
+                    onClick = viewModel::onLocationPermissionRowClick,
                 )
-                if (settings.autoLoc) {
-                    RowDivider()
-                    ValueRow(
-                        icon = SettingsIcons.locationPermission,
-                        title = stringResource(R.string.settings_loc_permission),
-                        sub = stringResource(R.string.settings_loc_permission_sub),
-                        value = locationPermissionLabel(state.locationPermission),
-                        onClick = viewModel::onLocationPermissionRowClick,
-                    )
-                    RowDivider()
-                    MenuRow(
-                        icon = SettingsIcons.autoLoc,
-                        title = stringResource(R.string.settings_default_loc),
-                        sub = stringResource(R.string.settings_default_loc_sub),
-                        value = locPrecisionLabel(settings.defaultLocPrecision),
-                        options = listOf(
-                            LocPrecision.exact,
-                            LocPrecision.district,
-                            LocPrecision.city,
-                            LocPrecision.province,
-                        ).map { level ->
-                            MenuOption(
-                                label = locPrecisionLabel(level),
-                                selected = settings.defaultLocPrecision == level,
-                            ) { viewModel.setDefaultLocPrecision(level) }
-                        },
-                    )
-                }
                 RowDivider()
-                // 分享长图里的地点上限。选项**只有**隐藏 / 区县 / 城市 / 省份：
-                // 精确地点与街道不在 `LocPrecision.shareable` 里，用户选不到（iOS 同此）。
-                // 选项由 `shareable` 派生，加一级就自动出现，不必手写四遍。
-                MenuRow(
-                    icon = SettingsIcons.shareLoc,
-                    title = stringResource(R.string.settings_share_loc),
-                    sub = stringResource(R.string.settings_share_loc_sub),
-                    value = locPrecisionLabel(settings.shareLocPrecision),
-                    options = buildList {
-                        add(
-                            MenuOption(
-                                label = stringResource(R.string.settings_share_loc_hidden),
-                                selected = settings.shareLocPrecision == LocPrecision.none,
-                            ) { viewModel.setShareLocPrecision(LocPrecision.none) },
-                        )
-                        LocPrecision.shareable.forEach { level ->
-                            add(
-                                MenuOption(
-                                    label = locPrecisionLabel(level),
-                                    selected = settings.shareLocPrecision == level,
-                                ) { viewModel.setShareLocPrecision(level) },
-                            )
-                        }
-                    },
+                SwitchRow(
+                    icon = SettingsIcons.autoTime,
+                    title = stringResource(R.string.settings_share_time),
+                    sub = stringResource(R.string.settings_share_time_sub),
+                    checked = settings.shareShowTime,
+                    onCheckedChange = viewModel::setShareShowTime,
                 )
             }
         }

@@ -464,14 +464,21 @@ fun EmptyState(
  * 隐藏（`none`）不在梯子上，单独一条文案（设置页那一档叫「隐藏」而不是「未设置」）。
  */
 @Composable
-fun locPrecisionLabel(precision: String): String = when (precision) {
-    LocPrecision.exact -> stringResource(R.string.loc_precision_exact)
-    LocPrecision.street -> stringResource(R.string.loc_precision_street)
-    LocPrecision.district -> stringResource(R.string.loc_precision_district)
-    LocPrecision.city -> stringResource(R.string.loc_precision_city)
-    LocPrecision.province -> stringResource(R.string.loc_precision_province)
-    LocPrecision.none -> stringResource(R.string.settings_share_loc_hidden)
-    else -> stringResource(R.string.loc_precision_none)
+fun locPrecisionLabel(precision: String): String =
+    stringResource(locPrecisionLabelRes(precision))
+
+/** 同一套映射的非 Composable 入口（`Spannable` 的无障碍节点等场景要用）。 */
+fun locPrecisionLabelFor(context: android.content.Context, precision: String): String =
+    context.getString(locPrecisionLabelRes(precision))
+
+internal fun locPrecisionLabelRes(precision: String): Int = when (precision) {
+    LocPrecision.exact -> R.string.loc_precision_exact
+    LocPrecision.street -> R.string.loc_precision_street
+    LocPrecision.district -> R.string.loc_precision_district
+    LocPrecision.city -> R.string.loc_precision_city
+    LocPrecision.province -> R.string.loc_precision_province
+    LocPrecision.none -> R.string.settings_share_loc_hidden
+    else -> R.string.loc_precision_none
 }
 
 /**

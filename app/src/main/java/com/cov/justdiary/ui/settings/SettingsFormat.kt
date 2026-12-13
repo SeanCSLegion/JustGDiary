@@ -40,6 +40,8 @@ internal fun locationPermissionLabel(permission: LocationPermissionState): Strin
     LocationPermissionState.NONE -> stringResource(R.string.settings_loc_none)
     LocationPermissionState.FUZZY -> stringResource(R.string.settings_loc_fuzzy)
     LocationPermissionState.EXACT -> stringResource(R.string.settings_loc_exact)
+    LocationPermissionState.DENIED -> stringResource(R.string.settings_loc_denied)
+    LocationPermissionState.SERVICES_OFF -> stringResource(R.string.settings_loc_services_off)
 }
 
 /**
@@ -54,9 +56,7 @@ internal object SettingsIcons {
     val dynamicColor: ImageVector = AppIcons.Palette
     val weekStart: ImageVector = AppIcons.CalendarMonth
     val autoTime: ImageVector = AppIcons.Schedule
-    val autoLoc: ImageVector = AppIcons.Place
     val locationPermission: ImageVector = AppIcons.MyLocation
-    val shareLoc: ImageVector = AppIcons.ShareLocation
     val historyEdit: ImageVector = AppIcons.Edit
     val reminder: ImageVector = AppIcons.Notifications
     val remindTime: ImageVector = AppIcons.Schedule

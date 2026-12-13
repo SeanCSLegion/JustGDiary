@@ -11,7 +11,7 @@
 ```
 JustDiary_test.jdiary        （标准 zip）
 ├── manifest.json            BackupManifest
-├── db/just_diary.db         diary / edit_block / diary_flag
+├── db/just_diary.db         diary / edit_block（2.0，无地点列）
 └── images/<name>.jpg        被 content_json 里 src 引用的图片
 ```
 
@@ -57,8 +57,8 @@ except ImportError:  # pragma: no cover
 
 # --------------------------------------------------------------------------- 常量
 
-FORMAT_VERSION = 1
-APP_VERSION = "1.0"
+FORMAT_VERSION = 2
+APP_VERSION = "2.0.1"
 UTC = timezone.utc
 
 # 与 JustDiarySchema.kt 完全一致（导入只读 diary / edit_block，
@@ -79,41 +79,33 @@ DDL = [
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       diary_id INTEGER NOT NULL,
       start_time_utc INTEGER NOT NULL,
-      loc_text TEXT NOT NULL DEFAULT '',
-      latitude REAL NOT NULL DEFAULT 0,
-      longitude REAL NOT NULL DEFAULT 0,
-      content_json TEXT NOT NULL DEFAULT '[]',
+      content_json TEXT NOT NULL DEFAULT '{"parts":[],"v":3}',
       search_text TEXT NOT NULL DEFAULT '',
-      loc_precision TEXT NOT NULL DEFAULT 'none',
-      loc_quality TEXT NOT NULL DEFAULT 'none',
-      country TEXT NOT NULL DEFAULT '',
-      country_code TEXT NOT NULL DEFAULT '',
-      region1 TEXT NOT NULL DEFAULT '',
-      region2 TEXT NOT NULL DEFAULT '',
-      region3 TEXT NOT NULL DEFAULT '',
       created_utc INTEGER NOT NULL,
       updated_utc INTEGER NOT NULL
     );
     """,
-    "CREATE TABLE IF NOT EXISTS diary_flag (day_key TEXT PRIMARY KEY);",
     "CREATE INDEX IF NOT EXISTS idx_block_diary ON edit_block(diary_id);",
     "CREATE INDEX IF NOT EXISTS idx_block_start ON edit_block(start_time_utc);",
 ]
 
-# 地点库：覆盖三级树的不同深度（国家 / 国家·省 / 国家·省·区）
+# 地点库：country, countryCode, region1, region2, region3, placeName, thoroughfare, lat, lon
+# 2.0 起地点是正文里的 location 卡；这张表只用来生成卡片内容。
 PLACES = [
-    ("中国", "CN", "上海市", "浦东新区", "浦东新区 · 上海市 · 中国", 31.2304, 121.4737),
-    ("中国", "CN", "上海市", "黄浦区", "黄浦区 · 上海市 · 中国", 31.2314, 121.4844),
-    ("中国", "CN", "北京市", "朝阳区", "朝阳区 · 北京市 · 中国", 39.9219, 116.4433),
-    ("中国", "CN", "广东省", "深圳市", "深圳市 · 广东省 · 中国", 22.5431, 114.0579),
-    ("中国", "CN", "浙江省", "杭州市", "杭州市 · 浙江省 · 中国", 30.2741, 120.1551),
-    ("日本", "JP", "东京都", "涩谷区", "涩谷区 · 东京都 · 日本", 35.6640, 139.6982),
-    ("日本", "JP", "京都府", "东山区", "东山区 · 京都府 · 日本", 35.0037, 135.7788),
-    ("法国", "FR", "法兰西岛", "巴黎", "巴黎 · 法兰西岛 · 法国", 48.8566, 2.3522),
-    ("美国", "US", "加利福尼亚州", "旧金山", "旧金山 · 加利福尼亚州 · 美国", 37.7749, -122.4194),
-    ("澳大利亚", "AU", "新南威尔士州", "悉尼", "悉尼 · 新南威尔士州 · 澳大利亚", -33.8688, 151.2093),
-    ("冰岛", "IS", "", "", "冰岛", 64.1466, -21.9426),
+    ("中国", "CN", "上海市", "上海市", "浦东新区", "世纪公园", "锦绣路", 31.2304, 121.4737),
+    ("中国", "CN", "上海市", "上海市", "黄浦区", "外滩", "中山东一路", 31.2314, 121.4844),
+    ("中国", "CN", "北京市", "北京市", "朝阳区", "朝阳公园", "朝阳公园南路", 39.9219, 116.4433),
+    ("中国", "CN", "广东省", "深圳市", "南山区", "深圳湾公园", "滨海大道", 22.5431, 114.0579),
+    ("中国", "CN", "浙江省", "杭州市", "西湖区", "西湖", "北山街", 30.2741, 120.1551),
+    ("日本", "JP", "东京都", "东京都", "涩谷区", "代代木公园", "代代木公园通", 35.6640, 139.6982),
+    ("日本", "JP", "京都府", "京都市", "东山区", "清水寺", "清水一丁目", 35.0037, 135.7788),
+    ("法国", "FR", "法兰西岛", "巴黎", "第一区", "卢浮宫", "里沃利街", 48.8566, 2.3522),
+    ("美国", "US", "加利福尼亚州", "旧金山", "", "金门公园", "肯尼迪大道", 37.7749, -122.4194),
+    ("澳大利亚", "AU", "新南威尔士州", "悉尼", "", "悉尼歌剧院", "本尼朗角", -33.8688, 151.2093),
+    ("冰岛", "IS", "", "", "", "雷克雅未克", "", 64.1466, -21.9426),
 ]
+
+DISPLAY_PRECISIONS = ["exact", "street", "district", "city", "province"]
 
 TITLES = [
     "出发", "雨天", "深夜食堂", "路上", "第一次", "旧地重游", "换季", "周末",
@@ -255,6 +247,32 @@ def search_text_of(parts):
     return "".join(out)
 
 
+def location_part(place, display_precision):
+    """构造 2.0 的 location 卡；文案与 App 的派生规则一致。"""
+    country, code, r1, r2, r3, place_name, street, lat, lon = place
+    fields = [place_name, street, r2, r1, country]
+    recorded = " · ".join([x for x in fields if x])
+    return {
+        "style": "location",
+        "location": {
+            "accuracyMeters": 12.0,
+            "capturedAtUtc": 1760000000000,
+            "country": country,
+            "countryCode": code,
+            "displayPrecision": display_precision,
+            "latitude": lat,
+            "longitude": lon,
+            "placeName": place_name,
+            "recordedPrecision": "exact",
+            "recordedText": recorded,
+            "region1": r1,
+            "region2": r2,
+            "region3": r3,
+            "thoroughfare": street,
+        },
+    }
+
+
 # --------------------------------------------------------------------------- 主流程
 
 
@@ -283,6 +301,8 @@ def build(out_path):
     con = sqlite3.connect(db_path)
     for stmt in DDL:
         con.execute(stmt)
+    # 2.0 的 user_version；导入侧会严格校验，防止旧包被半导入。
+    con.execute("PRAGMA user_version = 5")
 
     # ---- 日期：跨三年，且**刻意留下一些没有地点的日子**
     today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
@@ -310,7 +330,11 @@ def build(out_path):
         blocks = []
         if showcase:
             blocks.append((local_base + timedelta(hours=9), style_showcase(srcs[i % len(srcs)])))
-        blocks.append((local_base + timedelta(hours=8, minutes=40), simple_day(i, srcs)))
+        first = simple_day(i, srcs)
+        if has_place:
+            place = PLACES[i % len(PLACES)]
+            first.insert(1, location_part(place, DISPLAY_PRECISIONS[i % len(DISPLAY_PRECISIONS)]))
+        blocks.append((local_base + timedelta(hours=8, minutes=40), first))
         if i % 3 == 1:
             blocks.append((local_base + timedelta(hours=13, minutes=5), [
                 {"style": "heading", "text": "下午"},
@@ -344,45 +368,27 @@ def build(out_path):
             (day_key, summary, all_text, created, created),
         )
         diary_id = cur.lastrowid
-        con.execute("INSERT OR REPLACE INTO diary_flag(day_key) VALUES(?)", (day_key,))
         diag["days"] += 1
 
-        for k, (when, parts) in enumerate(blocks):
-            if has_place:
-                place = PLACES[(i + k) % len(PLACES)]
-                country, code, r1, r2, loc_text, lat, lon = place
-                precision, quality = "exact", "exact"
-            else:
-                country = code = r1 = r2 = loc_text = ""
-                lat = lon = 0.0
-                precision = quality = "none"
+        for when, parts in blocks:
             text = search_text_of(parts)
             con.execute(
-                "INSERT INTO edit_block(diary_id, start_time_utc, loc_text, latitude, longitude,"
-                " content_json, search_text, loc_precision, loc_quality, country, country_code,"
-                " region1, region2, region3, created_utc, updated_utc)"
-                " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "INSERT INTO edit_block(diary_id, start_time_utc, content_json, search_text,"
+                " created_utc, updated_utc) VALUES(?,?,?,?,?,?)",
                 (
                     diary_id,
                     int(when.timestamp() * 1000),
-                    loc_text,
-                    lat,
-                    lon,
-                    json.dumps({"parts": parts, "v": 2}, ensure_ascii=False),
+                    json.dumps({"parts": parts, "v": 3}, ensure_ascii=False),
                     text,
-                    precision,
-                    quality,
-                    country,
-                    code,
-                    r1,
-                    r2,
-                    "",
                     int(when.timestamp() * 1000),
                     int(when.timestamp() * 1000),
                 ),
             )
             diag["blocks"] += 1
-            diag["located" if has_place else "unlocated"] += 1
+            if has_place and any(p.get("style") == "location" for p in parts):
+                diag["located"] += 1
+            else:
+                diag["unlocated"] += 1
 
     con.commit()
     con.close()
@@ -411,7 +417,7 @@ def build(out_path):
     print(f"✅ {out_path}  ({size / 1024:.0f} KB)")
     print(
         f"   {diag['days']} 天 · {diag['blocks']} 片段"
-        f"（有地点 {diag['located']} / 无地点 {diag['unlocated']}）· {len(images)} 张图"
+        f"（带地点卡 {diag['located']} / 无地点卡 {diag['unlocated']}）· {len(images)} 张图"
     )
     print("   导入：设置 → 导入备份 → 选择该文件")
     return out_path

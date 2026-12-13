@@ -3,6 +3,7 @@ package com.cov.justdiary.ui.diary
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -13,6 +14,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -21,8 +23,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.data.DiaryTopBarState
 import com.cov.justdiary.ui.components.AppIcons
@@ -54,9 +58,11 @@ fun DiaryTopBar(
     onExitSelect: () -> Unit,
     onDeleteSelected: () -> Unit,
     modifier: Modifier = Modifier,
-    /** 编辑态：插入图片 / 放弃修改 / 保存。 */
+    /** 编辑态：插入图片 / 插入地点 / 保存。 */
     onInsertImage: () -> Unit = {},
-    onDiscard: () -> Unit = {},
+    onInsertLocation: () -> Unit = {},
+    /** 正在获取位置：按钮显示 18dp 进度并禁用重复点击。 */
+    insertingLocation: Boolean = false,
     onSave: () -> Unit = {},
     /** 点顶栏空白处（标题区）：收键盘（规范 §2.2）。 */
     onTapBlank: () -> Unit = {},
@@ -120,7 +126,8 @@ fun DiaryTopBar(
 
                 DiaryTopBarState.Mode.Edit -> EditActions(
                     onInsertImage = onInsertImage,
-                    onDiscard = onDiscard,
+                    onInsertLocation = onInsertLocation,
+                    insertingLocation = insertingLocation,
                     onSave = onSave,
                 )
             }
@@ -170,12 +177,15 @@ private fun RowScope.ReadActions(
 }
 
 /**
- * 编辑态的右侧三动作（规范 §2.2）：插入图片 · 放弃修改 · 保存（**active：`primary` 前景**）。
+ * 编辑态的右侧三动作：插入图片 · 插入地点 · 保存（保存为 `primary` 前景）。
+ *
+ * 「插入地点」替换了 1.x 顶栏的「放弃修改」：退出时仍可在「保留草稿 / 舍弃」里选择。
  */
 @Composable
 private fun RowScope.EditActions(
     onInsertImage: () -> Unit,
-    onDiscard: () -> Unit,
+    onInsertLocation: () -> Unit,
+    insertingLocation: Boolean,
     onSave: () -> Unit,
 ) {
     IconButton(onClick = onInsertImage) {
@@ -185,18 +195,28 @@ private fun RowScope.EditActions(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    IconButton(onClick = onDiscard) {
-        Icon(
-            AppIcons.History,
-            contentDescription = DISCARD_LABEL,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    val locatingLabel = stringResource(R.string.editor_location_locating)
+    IconButton(onClick = onInsertLocation, enabled = !insertingLocation) {
+        if (insertingLocation) {
+            CircularProgressIndicator(
+                modifier = Modifier
+                    .size(18.dp)
+                    .semantics { contentDescription = locatingLabel },
+                strokeWidth = 2.dp,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        } else {
+            Icon(
+                AppIcons.AddLocation,
+                contentDescription = INSERT_LOCATION_LABEL,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
     IconButton(onClick = onSave) {
         Icon(
             Icons.Filled.Check,
             contentDescription = SAVE_LABEL,
-            // 保存是"主行动"：用 primary 前景把 active 态表达出来（规范 §2.2）
             tint = MaterialTheme.colorScheme.primary,
         )
     }
@@ -216,7 +236,7 @@ private val DELETE_SELECTED_LABEL: String
     @Composable get() = stringResource(R.string.delete)
 private val INSERT_IMAGE_LABEL: String
     @Composable get() = stringResource(R.string.a11y_insert_image)
-private val DISCARD_LABEL: String
-    @Composable get() = stringResource(R.string.editor_discard)
+private val INSERT_LOCATION_LABEL: String
+    @Composable get() = stringResource(R.string.editor_insert_location)
 private val SAVE_LABEL: String
     @Composable get() = stringResource(R.string.save)

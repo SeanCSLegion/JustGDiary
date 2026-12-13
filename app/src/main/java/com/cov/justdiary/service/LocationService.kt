@@ -15,7 +15,6 @@ import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
-import com.cov.justdiary.model.LocPrecision
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -98,6 +97,12 @@ class LocationService(context: Context) {
      */
     fun isPrecise(): Boolean = granted(Manifest.permission.ACCESS_FINE_LOCATION)
 
+    /** 系统定位服务是否开启（有权限但关闭定位服务是独立的一种状态）。 */
+    fun isLocationEnabled(): Boolean {
+        val manager = appContext.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return false
+        return runCatching { manager.isLocationEnabled }.getOrDefault(false)
+    }
+
     /** 需要向系统申请的权限列表（模糊 + 精确一起要，让用户能在弹窗里选"大致位置"）。 */
     fun requiredPermissions(): Array<String> = arrayOf(
         Manifest.permission.ACCESS_FINE_LOCATION,
@@ -108,9 +113,9 @@ class LocationService(context: Context) {
      * 取当前位置，超时 [timeoutMillis]（默认 8 秒，与 iOS 一致）返回 null。
      *
      * 顺序（每一步都是"能拿到就立刻返回"）：
-     *  1. **新鲜缓存点**：`LocationRules.isFreshFix` 判定的年龄内直接用（千分之一秒级）；
+     *  1. **新鲜缓存点**：`LocationFreshness.isFreshFix` 判定的年龄内直接用（千分之一秒级）；
      *  2. **两条来源赛跑**：GMS 融合定位 ∥ 平台 `LocationManager`（每个可用 provider 一个请求）；
-     *  3. 全都没回来 → **过期缓存兜底**（`LocationRules.isUsableStaleFix`，避免把几天前的
+     *  3. 全都没回来 → **过期缓存兜底**（`LocationFreshness.isUsableStaleFix`，避免把几天前的
      *     坐标当成"此刻的位置"写进日记）。
      */
     suspend fun currentLocation(timeoutMillis: Long = DEFAULT_TIMEOUT_MS): LocationFix? {
@@ -119,7 +124,7 @@ class LocationService(context: Context) {
             return null
         }
         // ① 新鲜缓存：室内没有卫星信号时，这是唯一能在 1 秒内拿到的点
-        withTimeoutOrNull(CACHE_LOOKUP_TIMEOUT_MS) { cachedLocation(LocationRules::isFreshFix) }?.let {
+        withTimeoutOrNull(CACHE_LOOKUP_TIMEOUT_MS) { cachedLocation(LocationFreshness::isFreshFix) }?.let {
             Log.location.i("用新鲜缓存点（${it.ageMillis}ms 前）")
             return it.fix
         }
@@ -127,7 +132,7 @@ class LocationService(context: Context) {
         val fix = withTimeoutOrNull(timeoutMillis) { firstFix() }
         if (fix != null) return fix
         // ③ 兜底：稍旧但仍在可用窗口内的缓存点
-        val stale = withTimeoutOrNull(CACHE_LOOKUP_TIMEOUT_MS) { cachedLocation(LocationRules::isUsableStaleFix) }
+        val stale = withTimeoutOrNull(CACHE_LOOKUP_TIMEOUT_MS) { cachedLocation(LocationFreshness::isUsableStaleFix) }
         if (stale == null) {
             Log.location.w("定位超时（${timeoutMillis}ms）或失败")
         } else {
@@ -307,7 +312,7 @@ class LocationService(context: Context) {
      * `android.os.DeadObjectException`）。服务重启大约需要 500ms，那时再问一次就好了。
      *
      * 原先的实现把这一次失败当成"没有地址"，而"没有地址"按规则等于"没有位置"
-     * （[LocationRules.acceptsGeocodeResult]），于是坐标明明拿到了，界面上却是「重新获取位置」。
+     * （地址为空按失败处理），于是坐标明明拿到了，界面上却是「重新获取位置」。
      *
      * @param appLanguage 地址语言跟随**应用内语言**（对应 iOS 设 `request.preferredLocale`）
      */
@@ -353,43 +358,6 @@ class LocationService(context: Context) {
                 ?.toPlacemarkText()
         }
 
-    /**
-     * 由一次定位结果构造位置快照（把"权限上限 × 记忆偏好 → 档位/质量"的规则集中在这里）。
-     *
-     * 规则：
-     *  - **记录精度只看权限**：精确授权 → `exact`，模糊授权 → `city`；`accuracy`
-     *    不再参与上限，避免"有精确权限却因为没有 10m 精度而看不到精确位置"；
-     *  - **显示精度**由设置里的「新增日记的默认精度」决定，只能比记录档更粗；
-     *  - **地址为空时按没有位置处理**（`LocationRules.acceptsGeocodeResult`）。
-     *
-     * `preferred` 由调用方从设置里读（与 `appLanguage` 同一条约定：这个类不读设置）。
-     */
-    fun snapshotFor(
-        fix: LocationFix,
-        placemark: PlacemarkText?,
-        appLanguage: String,
-        preferred: String = LocPrecision.exact,
-    ): LocationRules.LocationSnapshot? {
-        val precise = isPrecise()
-        val quality = LocationRules.defaultQualityForNewLocation(precise)
-        val region = LocationRules.regionFromLivePlacemark(placemark, quality)
-        // 记录精度只看权限（exact / city），显示精度由设置里的默认档位决定；
-        // 具体规则集中在纯函数 buildSnapshot 里，JVM 测试可以逐条锁住。
-        return LocationRules.buildSnapshot(
-            latitude = fix.latitude,
-            longitude = fix.longitude,
-            placemark = placemark,
-            region = region,
-            precise = precise,
-            preferredDisplay = preferred,
-        ).also { snapshot ->
-            Log.location.i(
-                "已记录位置：显示 ${snapshot?.locPrecision} / 记录 ${snapshot?.recordedPrecision}" +
-                    " / 原始精度 ${fix.accuracy}m / ${snapshot?.recordedText}",
-            )
-        }
-    }
-
     private fun granted(permission: String): Boolean =
         ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
 
@@ -398,7 +366,7 @@ class LocationService(context: Context) {
     /** 平台给的 `Location` 自带时间戳（`elapsedRealtimeNanos`），年龄由它算。 */
     private fun Location.toAgedFix(): AgedLocationFix = AgedLocationFix(
         fix = toFix(),
-        ageMillis = LocationRules.ageMillisOf(
+        ageMillis = LocationFreshness.ageMillisOf(
             elapsedRealtimeNanos = elapsedRealtimeNanos,
             nowNanos = android.os.SystemClock.elapsedRealtimeNanos(),
         ),

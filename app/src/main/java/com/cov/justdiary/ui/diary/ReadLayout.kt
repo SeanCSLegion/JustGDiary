@@ -1,6 +1,7 @@
 package com.cov.justdiary.ui.diary
 
 import com.cov.justdiary.model.ContentFlatten
+import com.cov.justdiary.model.ContentLocation
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
 import com.cov.justdiary.service.SearchUtil
@@ -100,6 +101,9 @@ object ReadLayout {
             val width: Double?,
             val height: Double?,
         ) : PartRender
+
+        /** 地点卡（2.0 起地点是正文内容）。 */
+        data class Location(val location: ContentLocation) : PartRender
     }
 
     /** 一段同格式的文本（粗体/斜体/删除线/下划线）。 */
@@ -121,6 +125,8 @@ object ReadLayout {
             ContentPartStyle.image -> part.src?.takeIf { it.isNotEmpty() }?.let {
                 PartRender.Image(src = it, width = part.w, height = part.h)
             }
+
+            ContentPartStyle.location -> part.location?.let { PartRender.Location(it) }
 
             ContentPartStyle.list, ContentPartStyle.todo -> {
                 val items = part.items.orEmpty()
@@ -203,6 +209,8 @@ object DiarySearch {
 
     /** 一个段落里参与搜索的文本单元：`itemIndex` → 文本。普通段落只有 `-1 → 整段`。 */
     fun units(part: ContentPart): List<Pair<Int, String>> {
+        // 地点卡不参与全文搜索（D10）；显式返回空，避免未来 flattenPart 变化后误入索引。
+        if (part.style == ContentPartStyle.location) return emptyList()
         val items = part.items
         if (!items.isNullOrEmpty() &&
             (part.style == ContentPartStyle.list || part.style == ContentPartStyle.todo)

@@ -1,5 +1,6 @@
 package com.cov.justdiary.ui.diary
 
+import com.cov.justdiary.model.ContentLocation
 import com.cov.justdiary.model.ContentPartStyle
 
 /**
@@ -54,6 +55,11 @@ internal object EditorLineOps {
         if (index <= 0 || index >= lines.size) return lines
         val previous = lines[index - 1]
         val current = lines[index]
+        // 附件行（图片/地点卡）不能被并入上一行：那会让卡片 span 与文字挤在同一个段落里，
+        // 解码时要么丢字、要么丢卡。退格时直接把附件删掉。
+        if (previous.isImage || previous.isLocation) {
+            return lines.toMutableList().also { it.removeAt(index - 1) }
+        }
         val merged = if (current.text.isEmpty() && current.marker == null) {
             previous
         } else {
@@ -91,21 +97,45 @@ internal object EditorLineOps {
         src: String,
         width: Double? = null,
         height: Double? = null,
+    ): List<EditorLine> = insertAttachmentLine(lines, index, EditorLine(imageSrc = src, imageWidth = width, imageHeight = height))
+
+    /**
+     * 插入地点卡：规则与插图**完全一致** —— 空行原地替换，其它情况插到光标行下方。
+     */
+    fun insertLocationLine(lines: List<EditorLine>, index: Int, location: ContentLocation): List<EditorLine> =
+        insertAttachmentLine(lines, index, EditorLine(location = location))
+
+    /** 更新某一行地点卡的显示精度（不改行位置）。 */
+    fun updateLocation(lines: List<EditorLine>, index: Int, location: ContentLocation): List<EditorLine> {
+        if (index !in lines.indices) return lines
+        return lines.toMutableList().also { it[index] = lines[index].copy(location = location) }
+    }
+
+    private fun insertAttachmentLine(
+        lines: List<EditorLine>,
+        index: Int,
+        attachment: EditorLine,
     ): List<EditorLine> {
-        val image = EditorLine(imageSrc = src, imageWidth = width, imageHeight = height)
         val target = index.coerceIn(0, (lines.size - 1).coerceAtLeast(0))
         val current = lines.getOrNull(target)
         return lines.toMutableList().also { result ->
             if (current != null && isBlankEditableLine(current)) {
-                result[target] = image
+                result[target] = attachment
             } else {
-                result.add((target + 1).coerceIn(0, lines.size), image)
+                result.add((target + 1).coerceIn(0, lines.size), attachment)
             }
         }
     }
 
     /** 插图之后，图片行落在第几行（光标要去它下面那一行）。 */
-    fun imageLineIndexAfterInsert(lines: List<EditorLine>, caretIndex: Int): Int {
+    fun imageLineIndexAfterInsert(lines: List<EditorLine>, caretIndex: Int): Int =
+        attachmentLineIndexAfterInsert(lines, caretIndex)
+
+    /** 插入地点卡之后，卡片行落在第几行。 */
+    fun locationLineIndexAfterInsert(lines: List<EditorLine>, caretIndex: Int): Int =
+        attachmentLineIndexAfterInsert(lines, caretIndex)
+
+    private fun attachmentLineIndexAfterInsert(lines: List<EditorLine>, caretIndex: Int): Int {
         if (lines.isEmpty()) return 0
         val target = caretIndex.coerceIn(0, lines.size - 1)
         val current = lines.getOrNull(target)
@@ -118,5 +148,5 @@ internal object EditorLineOps {
      * 图片行不算（不能在图片行上再压一张图）、带标记的空条目不替换（用户可能正要输入条目）。
      */
     private fun isBlankEditableLine(line: EditorLine): Boolean =
-        line.imageSrc == null && line.marker == null && line.text.isEmpty()
+        line.imageSrc == null && line.location == null && line.marker == null && line.text.isEmpty()
 }

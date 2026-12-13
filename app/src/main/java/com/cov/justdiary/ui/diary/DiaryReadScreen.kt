@@ -255,8 +255,6 @@ data class ReadBlock(
     val startTimeUtc: Long,
     /** 时间文案；`auto_time` 关闭时为空串（**只是不显示**，`start_time_utc` 照常入库）。 */
     val timeLabel: String,
-    /** 地点文案（空 = 没记录地点）。 */
-    val locText: String,
     val parts: List<ContentPart>,
 )
 
@@ -325,26 +323,6 @@ private fun DiaryHeroCard(dayTitle: String, isToday: Boolean, blocks: List<ReadB
                         fontSize = meta,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-                if (first.locText.isNotEmpty()) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Icon(
-                            imageVector = AppIcons.Place,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = first.locText,
-                            fontSize = meta,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                 }
             }
         }
@@ -425,26 +403,6 @@ private fun DiaryBlockCard(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
                     )
-                }
-                if (block.locText.isNotEmpty()) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Icon(
-                            imageVector = AppIcons.Place,
-                            contentDescription = null,
-                            modifier = Modifier.size(13.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = block.locText,
-                            fontSize = DynamicTypeMetrics.effectiveSp(TypeSize.caption, fontScale),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                 }
                 // 正文：逐段落渲染
                 block.parts.forEachIndexed { partIndex, part ->
@@ -530,6 +488,8 @@ private fun ReadPart(
         }
 
         is ReadLayout.PartRender.Image -> InlineImage(part = part, imageLoader = imageLoader)
+
+        is ReadLayout.PartRender.Location -> LocationCard(location = render.location)
 
         null -> Unit
     }

@@ -1,5 +1,6 @@
 package com.cov.justdiary.ui.diary
 
+import com.cov.justdiary.model.ContentLocation
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
 import com.cov.justdiary.model.TextRun
@@ -34,8 +35,11 @@ data class EditorLine(
     val text: String = "", val blockStyle: String = ContentPartStyle.body, val align: String? = null, val spans: List<TextRun> = emptyList(), val marker: MarkerKind? = null, val done: Boolean = false, val imageSrc: String? = null,
     val imageWidth: Double? = null,
     val imageHeight: Double? = null,
+    /** 地点卡附件（独立一行，与图片同级）；非空时 [text] 恒为空。 */
+    val location: ContentLocation? = null,
 ) {
     val isImage: Boolean get() = imageSrc != null
+    val isLocation: Boolean get() = location != null
     val isListItem: Boolean get() = marker == MarkerKind.Bullet
     val isTodoItem: Boolean get() = marker == MarkerKind.Todo
 
@@ -294,6 +298,15 @@ object EditorModel {
 
     /** 实现在 [EditorLineOps.imageLineIndexAfterInsert]。 */
     fun imageLineIndexAfterInsert(lines: List<EditorLine>, caretIndex: Int): Int = EditorLineOps.imageLineIndexAfterInsert(lines, caretIndex)
+
+    /** 实现在 [EditorLineOps.insertLocationLine]。 */
+    fun insertLocationLine(lines: List<EditorLine>, index: Int, location: ContentLocation): List<EditorLine> = EditorLineOps.insertLocationLine(lines, index, location)
+
+    /** 实现在 [EditorLineOps.locationLineIndexAfterInsert]。 */
+    fun locationLineIndexAfterInsert(lines: List<EditorLine>, caretIndex: Int): Int = EditorLineOps.locationLineIndexAfterInsert(lines, caretIndex)
+
+    /** 实现在 [EditorLineOps.updateLocation]。 */
+    fun updateLocation(lines: List<EditorLine>, index: Int, location: ContentLocation): List<EditorLine> = EditorLineOps.updateLocation(lines, index, location)
 }
 
 /**

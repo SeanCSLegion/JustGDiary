@@ -59,6 +59,7 @@ import com.cov.justdiary.ui.components.AppIcons
 import com.cov.justdiary.ui.components.AssistPill
 import com.cov.justdiary.ui.components.PillVariant
 import com.cov.justdiary.ui.diary.BlockGeometry
+import com.cov.justdiary.ui.diary.CompactLocationRow
 import com.cov.justdiary.ui.diary.MarkerRow
 import com.cov.justdiary.ui.theme.EditorTypography
 import com.cov.justdiary.ui.theme.Spacing
@@ -274,14 +275,10 @@ internal fun DayBlockCard(
     imageLoader: suspend (String) -> ImageBitmap?,
     onOpenDay: () -> Unit,
 ) {
-    // `auto_time` 关闭时不显示开始时间，只保留地点（与 iOS 的 `showsTime` 一致）
+    // `auto_time` 关闭时不显示开始时间。地点是正文里的内容卡，不再做片段抬头。
     val startLine = buildString {
         if (showTime && block.startTimeUtc > 0) {
             append(dateFormats?.timeOf(Instant.ofEpochMilli(block.startTimeUtc)).orEmpty())
-        }
-        if (block.locText.isNotEmpty()) {
-            if (isNotEmpty()) append(" · ")
-            append(block.locText)
         }
     }
     Card(
@@ -318,6 +315,10 @@ internal fun DayBlockCard(
 @Composable
 internal fun DayPanelPart(part: ContentPart, imageLoader: suspend (String) -> ImageBitmap?) {
     when {
+        part.style == ContentPartStyle.location && part.location != null -> {
+            CompactLocationRow(location = part.location)
+        }
+
         part.src != null -> {
             // P2-1：组合期不解码；图到位前这条图片段不占位（与旧行为一致）。
             val bitmap by produceState<ImageBitmap?>(initialValue = null, part.src) {

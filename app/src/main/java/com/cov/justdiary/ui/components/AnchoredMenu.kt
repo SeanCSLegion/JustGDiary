@@ -117,6 +117,8 @@ fun AnchoredMenuItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     trailingIcon: ImageVector? = null,
+    /** 破坏性动作（删除）用 `error` 色。 */
+    destructive: Boolean = false,
 ) {
     Row(
         modifier = modifier
@@ -131,10 +133,10 @@ fun AnchoredMenuItem(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
-            color = if (selected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurface
+            color = when {
+                destructive -> MaterialTheme.colorScheme.error
+                selected -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.onSurface
             },
             modifier = Modifier.weight(1f),
         )

@@ -84,7 +84,7 @@ class ImageShareRenderer(
      * 渲染一天的分享长图。全部 block 为空时返回 null。
      *
      * @param isDark 走深色调色板（与分享那一刻的界面一致）。
-     * @param showTime `auto_time` 关闭时隐藏头部起始行与每条记录的时间。
+     * @param showTime `share_show_time` 关闭时隐藏头部起始行与每条记录的时间。
      */
     fun render(
         texts: ShareLayout.ShareTexts,
@@ -193,6 +193,8 @@ class ImageShareRenderer(
                 canvas.drawCircle(op.cx.toFloat(), op.cy.toFloat(), op.radius.toFloat(), fill)
             }
 
+            is ShareLayout.Op.Pin -> drawPin(canvas, op)
+
             is ShareLayout.Op.Image -> drawImage(canvas, op)
 
             is ShareLayout.Op.Checkbox -> drawCheckbox(canvas, op, palette)
@@ -250,6 +252,25 @@ class ImageShareRenderer(
         )
         canvas.drawBitmap(bitmap, null, dst, imagePaint)
         canvas.restore()
+    }
+
+    /** 地点卡图钉：圆头 + 尖尾 + 白/底色的中心孔。 */
+    private fun drawPin(canvas: Canvas, op: ShareLayout.Op.Pin) {
+        val cx = op.cx.toFloat()
+        val cy = op.cy.toFloat()
+        val size = op.size.toFloat()
+        val radius = size * 0.30f
+        val path = Path().apply {
+            addCircle(cx, cy - size * 0.10f, radius, Path.Direction.CW)
+            moveTo(cx - radius * 0.72f, cy - size * 0.10f + radius * 0.72f)
+            lineTo(cx, cy + size * 0.40f)
+            lineTo(cx + radius * 0.72f, cy - size * 0.10f + radius * 0.72f)
+            close()
+        }
+        fill.color = op.color.toInt()
+        canvas.drawPath(path, fill)
+        fill.color = android.graphics.Color.WHITE
+        canvas.drawCircle(cx, cy - size * 0.10f, radius * 0.34f, fill)
     }
 
     private fun drawCheckbox(canvas: Canvas, op: ShareLayout.Op.Checkbox, palette: ShareLayout.Palette) {

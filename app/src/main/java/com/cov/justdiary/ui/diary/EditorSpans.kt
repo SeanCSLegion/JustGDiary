@@ -611,3 +611,179 @@ data class QuoteStyle(
         canvas.drawPath(path, paint)
     }
 }
+
+/**
+ * 地点卡在**编辑器**里的外观。
+ *
+ * 与阅读态/首页预览共用同一套语义色与尺寸（`LocationCard` 组件）。编辑态是
+ * `ReplacementSpan`，因此圆角、图标、两行地址与精度标签都要自己画。
+ */
+data class LocationCardStyle(
+    /** 卡片可用宽度（正文列宽，px）。 */
+    val widthPx: Int,
+    val backgroundColor: Int,
+    val borderColor: Int,
+    val borderWidthPx: Float,
+    val pinColor: Int,
+    val textColor: Int,
+    val labelColor: Int,
+    val chevronColor: Int,
+    val cornerRadiusPx: Float,
+    val horizontalPaddingPx: Int,
+    val verticalPaddingPx: Int,
+    val iconSizePx: Int,
+    val textSizePx: Float,
+    val labelSizePx: Float,
+    val lineSpacingPx: Float,
+    val oneLineHeightPx: Int,
+    val twoLineHeightPx: Int,
+    val paragraphSpacingPx: Int,
+    val showChevron: Boolean,
+)
+
+/**
+ * 地点卡的编辑器 span：一个占位字符 + 整张卡片的绘制。
+ *
+ * `location` 与显示文案一起挂在 span 上，因此卡片信息能穿过 EditText 往返；
+ * 点击命中由 `DiaryEditText` 按字符偏移判定。
+ */
+class LocationCardSpan(
+    val location: com.cov.justdiary.model.ContentLocation,
+    val address: String,
+    val precisionLabel: String,
+    private val style: LocationCardStyle,
+) : android.text.style.ReplacementSpan(), android.text.style.LineHeightSpan {
+
+    private val textPaint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val labelPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val boxPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val borderPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE
+        strokeWidth = this@LocationCardSpan.style.borderWidthPx
+    }
+    private val chevronPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE
+        strokeWidth = this@LocationCardSpan.style.borderWidthPx * 1.6f
+        strokeCap = android.graphics.Paint.Cap.ROUND
+        strokeJoin = android.graphics.Paint.Join.ROUND
+    }
+    private val pinPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val pinPath = android.graphics.Path()
+    private val box = android.graphics.RectF()
+
+    private val addressWidth: Int =
+        (style.widthPx - style.horizontalPaddingPx * 2 - style.iconSizePx - 8 - if (style.showChevron) 18 else 0)
+            .coerceAtLeast(1)
+    private val addressLayout: android.text.StaticLayout = run {
+        textPaint.textSize = style.textSizePx
+        textPaint.color = style.textColor
+        val layoutText = address.ifEmpty { " " }
+        android.text.StaticLayout.Builder
+            .obtain(layoutText, 0, layoutText.length, textPaint, addressWidth)
+            .setIncludePad(false)
+            .setLineSpacing(0f, 1f)
+            .setMaxLines(2)
+            .setEllipsize(android.text.TextUtils.TruncateAt.END)
+            .build()
+    }
+
+    /** 单行地址 64dp、两行 76dp（由界面层按字号换算成 px）。 */
+    val cardHeightPx: Int =
+        if (addressLayout.lineCount <= 1 && address.isNotEmpty()) style.oneLineHeightPx else style.twoLineHeightPx
+
+    override fun getSize(
+        paint: android.graphics.Paint,
+        text: CharSequence?,
+        start: Int,
+        end: Int,
+        fm: android.graphics.Paint.FontMetricsInt?,
+    ): Int = style.widthPx
+
+    override fun chooseHeight(
+        text: CharSequence?,
+        start: Int,
+        end: Int,
+        spanstartVertical: Int,
+        spanEndVertical: Int,
+        fm: android.graphics.Paint.FontMetricsInt,
+    ) {
+        fm.ascent = -cardHeightPx
+        fm.descent = style.paragraphSpacingPx
+        fm.top = fm.ascent
+        fm.bottom = fm.descent
+    }
+
+    override fun draw(
+        canvas: Canvas,
+        text: CharSequence?,
+        start: Int,
+        end: Int,
+        x: Float,
+        top: Int,
+        baseline: Int,
+        bottom: Int,
+        paint: android.graphics.Paint,
+    ) {
+        val left = x
+        val cardTop = top.toFloat()
+        val right = left + style.widthPx
+        val cardBottom = cardTop + cardHeightPx
+        box.set(left, cardTop, right, cardBottom)
+        boxPaint.color = style.backgroundColor
+        canvas.drawRoundRect(box, style.cornerRadiusPx, style.cornerRadiusPx, boxPaint)
+        if (style.borderWidthPx > 0f) {
+            borderPaint.color = style.borderColor
+            canvas.drawRoundRect(box, style.cornerRadiusPx, style.cornerRadiusPx, borderPaint)
+        }
+
+        val iconSize = style.iconSizePx.toFloat()
+        val iconLeft = left + style.horizontalPaddingPx
+        val iconCy = cardTop + style.verticalPaddingPx + iconSize / 2
+        drawPin(canvas, iconLeft, iconCy, iconSize)
+
+        val textLeft = iconLeft + iconSize + 8
+        val textTop = cardTop + style.verticalPaddingPx
+        canvas.save()
+        canvas.translate(textLeft, textTop)
+        addressLayout.draw(canvas)
+        canvas.restore()
+
+        labelPaint.textSize = style.labelSizePx
+        labelPaint.color = style.labelColor
+        val labelBaseline = cardBottom - style.verticalPaddingPx - style.labelSizePx * 0.15f
+        canvas.drawText(precisionLabel, textLeft, labelBaseline, labelPaint)
+
+        if (style.showChevron) {
+            val cx = right - style.horizontalPaddingPx
+            val cy = cardTop + cardHeightPx / 2
+            chevronPaint.color = style.chevronColor
+            val half = style.labelSizePx * 0.42f
+            canvas.drawLine(cx - half, cy - half, cx, cy, chevronPaint)
+            canvas.drawLine(cx, cy, cx - half, cy + half, chevronPaint)
+        }
+    }
+
+    private fun drawPin(canvas: Canvas, left: Float, centerY: Float, size: Float) {
+        pinPaint.color = style.pinColor
+        pinPath.reset()
+        val cx = left + size / 2
+        val radius = size * 0.30f
+        val cy = centerY - size * 0.10f
+        pinPath.addCircle(cx, cy, radius, android.graphics.Path.Direction.CW)
+        pinPath.moveTo(cx - radius * 0.72f, cy + radius * 0.72f)
+        pinPath.lineTo(cx, centerY + size * 0.42f)
+        pinPath.lineTo(cx + radius * 0.72f, cy + radius * 0.72f)
+        pinPath.close()
+        canvas.drawPath(pinPath, pinPaint)
+        // 中间的小孔，读作"图钉"而不是圆点。
+        pinPaint.color = style.backgroundColor
+        canvas.drawCircle(cx, cy, radius * 0.34f, pinPaint)
+        pinPaint.color = style.pinColor
+    }
+}
+
+/** 无绘制样式时的地点卡载体（纯文本测试 / 无主题场景）；解码只依赖它携带的地点数据。 */
+class LocationPayloadSpan(val location: com.cov.justdiary.model.ContentLocation) :
+    android.text.style.CharacterStyle() {
+    override fun updateDrawState(tp: android.text.TextPaint) = Unit
+}

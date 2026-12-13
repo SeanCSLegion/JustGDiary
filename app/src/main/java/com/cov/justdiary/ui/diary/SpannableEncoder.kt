@@ -35,6 +35,10 @@ fun toSpannable(
     markerStyle: MarkerStyle? = null,
     /** 图片行的圆角与上下留白；null 表示按原尺寸直接画（测试 / 纯文本模式）。 */
     imageStyle: ImageStyle? = null,
+    /** 地点卡的外观；null 时只挂数据 span（纯文本测试）。 */
+    locationStyle: LocationCardStyle? = null,
+    /** 精度档 → 本地化文案（卡片右下角标签）。 */
+    precisionLabelFor: (String) -> String = { it },
 ): SpannableStringBuilder {
     val builder = SpannableStringBuilder()
     val lineStarts = mutableListOf<Pair<Int, Int>>() // (start, end)，不含结尾的 \n
@@ -43,6 +47,35 @@ fun toSpannable(
     val phantomTail = SpannableBridge.needsPhantomTerminator(lines)
 
     lines.forEachIndexed { index, line ->
+        // 地点卡：与图片一样是独立附件行，占一个占位字符。
+        if (line.location != null) {
+            val start = builder.length
+            builder.append(SpannableBridge.IMAGE_PLACEHOLDER)
+            val end = builder.length
+            lineStarts.add(start to end)
+            val card = line.location
+            val address = com.cov.justdiary.service.LocationCardRules.displayText(card)
+            val label = precisionLabelFor(
+                com.cov.justdiary.service.LocationCardRules.effectiveDisplayPrecision(card),
+            )
+            if (locationStyle != null) {
+                builder.setSpan(
+                    LocationCardSpan(card, address, label, locationStyle),
+                    start,
+                    end,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+            } else {
+                builder.setSpan(
+                    LocationPayloadSpan(card),
+                    start,
+                    end,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+            }
+            if (index < lines.size - 1) builder.append('\n')
+            return@forEachIndexed
+        }
         // 图片行：插入一个占位字符并把 src 挂在 ImagePayloadSpan 上
         if (line.imageSrc != null) {
             val start = builder.length

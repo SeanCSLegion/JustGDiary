@@ -1,10 +1,14 @@
 package com.cov.justdiary.data
 
 import com.cov.justdiary.model.DateUtil
-import com.cov.justdiary.model.LocFilter
 import com.cov.justdiary.model.SearchPageResult
 import com.cov.justdiary.model.SearchResultItem
 import java.time.LocalDate
+
+/** `day_key` 的闭区间（字符串比较即时间序）。 */
+data class DayKeyRange(val from: String, val to: String) {
+    operator fun contains(dayKey: String): Boolean = dayKey >= from && dayKey <= to
+}
 
 /** 搜索的时间范围档位（对应 iOS `TimeRangeKind`）。 */
 enum class TimeRangeKind { All, ThisWeek, ThisMonth, ThisYear, Custom }
@@ -16,7 +20,7 @@ enum class TimeRangeKind { All, ThisWeek, ThisMonth, ThisYear, Custom }
  * 因此也没有"未提交输入"这一种 kind（曾经有过，2026-09-26 按用户要求去掉）。
  */
 data class SearchFilterItem(val kind: Kind, val label: String) {
-    enum class Kind { Keyword, Time, Location }
+    enum class Kind { Keyword, Time }
 }
 
 /**
@@ -25,14 +29,12 @@ data class SearchFilterItem(val kind: Kind, val label: String) {
  * @param keyword 输入框里的当前词（250ms 防抖后触发查询）
  * @param keywords 已提交的**关键词胶囊**；多词之间是"与"
  * @param timeKind / @param customRange 时间筛选
- * @param locFilter 地点筛选（国家 + 一级地区，或"未记录地点"）
  */
 data class SearchUiState(
     val keyword: String = "",
     val keywords: List<String> = emptyList(),
     val timeKind: TimeRangeKind = TimeRangeKind.All,
     val customRange: DayKeyRange? = null,
-    val locFilter: LocFilter = LocFilter(),
     val offset: Int = 0,
     val items: List<SearchResultItem> = emptyList(),
     val hasMore: Boolean = false,
@@ -62,23 +64,13 @@ data class SearchUiState(
     val isEmpty: Boolean get() = items.isEmpty()
 
     /**
-     * 是否至少有一个条件（关键词或时间/地点筛选）。
+     * 是否已经有**生效**的筛选条件（关键词或时间）。
      *
-     * 没有条件时**不查库**（与 iOS 一致）：否则会退化成"列出全部日记"，
-     * 而搜索页在无条件时应当显示空态提示而不是所有结果。
-     */
-    /**
-     * 是否已经有**生效**的筛选条件。
-     *
-     * 界面据此决定"引导态"还是"没有找到匹配的日记"，所以必须与
-     * [SearchFilters.effectiveKeyword] 用同一套口径：**输入框里未回车的字不算条件**
-     * （否则打完字还没回车就会看到"没有找到"，那是假的）。
+     * 没有条件时**不查库**；界面据此决定"引导态"还是"没有找到匹配的日记"。
+     * 必须与 [SearchFilters.effectiveKeyword] 用同一套口径：**输入框里未回车的字不算条件**。
      */
     val hasAnyCondition: Boolean
-        get() = keywords.any { it.isNotBlank() } ||
-            timeKind != TimeRangeKind.All ||
-            locFilter.country.isNotEmpty() ||
-            locFilter.noLoc
+        get() = keywords.any { it.isNotBlank() } || timeKind != TimeRangeKind.All
 }
 
 /**
@@ -128,9 +120,7 @@ object SearchFilters {
         }
     }
 
-    /**
-     * 实际送给 FTS 的关键词：已提交的胶囊 + 输入框里未提交的词，用空格连接（FTS 侧是"与"）。
-     */
+    /** 实际送给 FTS 的关键词：只包含已提交的胶囊，用空格连接（FTS 侧是"与"）。 */
     fun effectiveKeyword(state: SearchUiState): String =
         state.keywords.map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
 
@@ -140,13 +130,6 @@ object SearchFilters {
         today: LocalDate,
         weekStart: String,
         rangeLabel: (DayKeyRange) -> String,
-        /**
-         * "未记录地点"的文案。
-         *
-         * 由调用方注入而不是写死：这里是 JVM 可测的纯逻辑层，不能依赖 Android 资源；
-         * 真机路径由 `SearchViewModel` 传 `context.getString(...)`，文案跟随应用内语言。
-         */
-        noLocLabel: String = NO_LOCATION_LABEL,
     ): List<SearchFilterItem> {
         val items = mutableListOf<SearchFilterItem>()
         // 只列**已生效**的条件。
@@ -164,14 +147,6 @@ object SearchFilters {
                     rangeLabel(dayKeyRange(state.timeKind, today, weekStart, state.customRange?.from, state.customRange?.to)),
                 ),
             )
-        }
-        if (state.locFilter.noLoc) {
-            items.add(SearchFilterItem(SearchFilterItem.Kind.Location, noLocLabel))
-        } else if (state.locFilter.country.isNotEmpty()) {
-            val label = listOf(state.locFilter.country, state.locFilter.region1)
-                .filter { it.isNotEmpty() }
-                .joinToString(" · ")
-            items.add(SearchFilterItem(SearchFilterItem.Kind.Location, label))
         }
         return items
     }
@@ -191,7 +166,7 @@ object SearchFilters {
     fun removeKeyword(state: SearchUiState, word: String): SearchUiState =
         state.copy(keywords = state.keywords.filter { it != word }, offset = 0)
 
-    /** 清除全部条件（关键词、时间、地点一起清）。 */
+    /** 清除全部条件（关键词 + 时间）。 */
     fun clearAll(state: SearchUiState): SearchUiState = SearchUiState()
 
     /** 累积一页结果（"加载更多"用）。 */
@@ -212,5 +187,4 @@ object SearchFilters {
         loading = false,
     )
 
-    const val NO_LOCATION_LABEL = "未记录地点"
 }
