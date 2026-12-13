@@ -3,7 +3,7 @@ APK: app/build/outputs/apk/release/app-release.apk
 versionName: 2.0.1
 versionCode: 15
 size: 4336398 bytes
-sha256: 84536a50b13653d04952434580d057b5776e79e596a558311c963b51e88c7c28
+sha256: af3343fc235d06bad6701e53de9bb2fd0805dc4dd89991163e5e307da5cc0e3c
 verify: python3 tools/verify_release_apk.py -> APK verified: com.cov.justdiary 2.0.1 (versionCode 15), signed
 
 Unit/Robolectric: 637 tests, 0 failures/errors (69 result files)
@@ -15,3 +15,6 @@ Tools:
 Performance: WritingStatsAggregator 10k blocks = 94ms (budget 150ms)
 Clean install: uninstall + install release on AVD -> first frame OK, notification permission dialog, no AndroidRuntime errors
 Notes: test environment is the local Pixel 10 Pro AVD; physical-device TalkBack/permission edge cases remain for the user's manual pass.
+
+GitHub release: https://github.com/SeanCSLegion/JustGDiary/releases/tag/v2.0.1
+Asset: JustGDiary-2.0.1.apk (4,336,398 bytes, sha256 digest matches local build)
