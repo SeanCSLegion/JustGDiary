@@ -11,15 +11,16 @@
 
 日记应用 **[JustADiary](../JustADiary)** 的 Android 版本。**2.0 是 clean break**：数据库 schema v5、`.jdiary` formatVersion 2，不兼容 1.x 数据库/备份/设置，也不承诺与 iOS 旧格式互导。安装 2.0 前请卸载 1.x 或清除应用数据；旧 `.jdiary` 会被明确拒绝。
 
-> **当前状态（2026-12-13，2.0.2 / versionCode 16）**
-> 下载：[JustGDiary 2.0.2](https://github.com/SeanCSLegion/JustGDiary/releases/tag/v2.0.2) · APK 资产 `JustGDiary-2.0.2.apk`
+> **当前状态（2026-12-13，2.0.3 / versionCode 17）**
+> 下载：[JustGDiary 2.0.3](https://github.com/SeanCSLegion/JustGDiary/releases/tag/v2.0.3) · APK 资产 `JustGDiary-2.0.3.apk`
 > 当前功能与交互见 **[`docs/app-current-state.md`](docs/app-current-state.md)**，架构见 [`docs/architecture.md`](docs/architecture.md)，逐屏说明见 [`docs/screens/`](docs/screens/)。
-> 本地 `./gradlew clean assembleDebug testDebugUnitTest` 通过，**659 条 JVM 单测（含 Robolectric）**全绿；
+> 本地 `./gradlew clean assembleDebug testDebugUnitTest` 通过，**660 条 JVM 单测（含 Robolectric）**全绿；
 > 另有 `verify_sqlite_schema.py`、`verify_backup_interop.sh`、`verify_docs.py` 三个独立校验脚本。
 > 已在 Pixel 10 Pro AVD 上走查竖屏/横屏/深色与编辑器、阅读、分享流程；证据与后续补充见 `docs/ui-audit/2.0/`。
 
 **2.0 主要变化**
 
+- **2.0.3 细节修复**：首页周视图地点卡与阅读页统一外观；编辑态地点卡去掉右箭头与精度标签；精确/街道档补上区县；编辑输入区固定高度并修正滚动回弹；图片全屏预览真正占满状态栏/刘海区域。
 - **2.0.2 卡片体验**：地点/图片卡改为编辑器里的独立行（不参与段落样式、光标不进卡片、下一行样式不被改写）；一次选多张图合成一张横向滑动图片卡，点图全屏翻页，分享长图只取每组第一张；地点卡点击循环显示精度，长按打开卡片菜单。
 - **地点改为正文卡片**：编辑顶栏「插图 / **插入地点** / 保存」；点卡片改显示精度，记录事实不因改精度而丢失；阅读/首页/分享按同一张卡渲染。移除自动定位、片段地点抬头与「放弃修改」。
 - **退出编辑**改为返回时二选一：保留草稿 / 舍弃；点外部/系统返回继续编辑。
@@ -32,7 +33,7 @@
 
 ## 关键约定
 
-当前版本：Android **2.0.2 (16)**，版本来源见 [`version.properties`](version.properties)。2.0.2 是 2.0.x 功能更新，**可直接覆盖安装 2.0.1**，数据与 `.jdiary` 备份格式不变。
+当前版本：Android **2.0.3 (17)**，版本来源见 [`version.properties`](version.properties)。2.0.3 是 2.0.x 功能更新，**可直接覆盖安装 2.0.2 / 2.0.1**，数据与 `.jdiary` 备份格式不变。
 
 
 | 项目 | 约定 |
@@ -63,7 +64,7 @@
 ```bash
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"   # 本机无系统 JDK
 
-./gradlew clean assembleDebug testDebugUnitTest   # 编译 + 659 条 JVM 单测（含 Robolectric）
+./gradlew clean assembleDebug testDebugUnitTest   # 编译 + 660 条 JVM 单测（含 Robolectric）
 ./gradlew :app:connectedDebugAndroidTest          # 7 条 instrumented（需已启动模拟器/真机）
 ./gradlew :app:assembleRelease                    # 签名配置见 docs/release.md；R8 + 资源压缩
 python3 tools/verify_release_apk.py app/build/outputs/apk/release/app-release.apk  # 验签 / 包名 / 版本

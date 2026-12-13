@@ -59,7 +59,7 @@ import com.cov.justdiary.ui.components.AppIcons
 import com.cov.justdiary.ui.components.AssistPill
 import com.cov.justdiary.ui.components.PillVariant
 import com.cov.justdiary.ui.diary.BlockGeometry
-import com.cov.justdiary.ui.diary.CompactLocationRow
+import com.cov.justdiary.ui.diary.LocationCard
 import com.cov.justdiary.ui.diary.MarkerRow
 import com.cov.justdiary.ui.diary.ReadLayout
 import com.cov.justdiary.ui.theme.EditorTypography
@@ -368,7 +368,9 @@ private fun DayPanelGallery(
 internal fun DayPanelPart(part: ContentPart, imageLoader: suspend (String) -> ImageBitmap?) {
     when {
         part.style == ContentPartStyle.location && part.location != null -> {
-            CompactLocationRow(location = part.location)
+            // 与阅读页使用同一张地点卡（圆角/描边/图钉/精度标签），周视图预览不再
+            // 用另一套"紧凑一行"的样式。
+            LocationCard(location = part.location)
         }
 
         part.src != null -> {

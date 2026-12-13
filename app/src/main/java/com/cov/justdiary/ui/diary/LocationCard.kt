@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,35 +76,5 @@ fun LocationCard(
                 )
             }
         }
-    }
-}
-
-/** 首页当日面板里的紧凑地点：图钉 + 单行地址，不画卡片底。 */
-@Composable
-fun CompactLocationRow(location: ContentLocation, modifier: Modifier = Modifier) {
-    val address = LocationCardRules.displayText(location)
-    val precision = locPrecisionLabel(LocationCardRules.effectiveDisplayPrecision(location))
-    val description = stringResource(R.string.location_card_a11y, address, precision)
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 32.dp)
-            .clearAndSetSemantics { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(
-            imageVector = AppIcons.Place,
-            contentDescription = null,
-            modifier = Modifier.size(15.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = address,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }

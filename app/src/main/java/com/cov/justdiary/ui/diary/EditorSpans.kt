@@ -890,6 +890,8 @@ data class LocationCardStyle(
     val twoLineHeightPx: Int,
     val paragraphSpacingPx: Int,
     val showChevron: Boolean,
+    /** 是否在地址下方画显示精度；编辑态不画（点击循环 / 长按菜单里看当前档）。 */
+    val showPrecisionLabel: Boolean = true,
 )
 
 /**
@@ -1002,16 +1004,24 @@ class LocationCardSpan(
         drawPin(canvas, iconLeft, iconCy, iconSize)
 
         val textLeft = iconLeft + iconSize + 8
-        val textTop = cardTop + style.verticalPaddingPx
+        // 没有精度标签时把地址在卡片里垂直居中，避免固定高度下下方留一块空。
+        val textTop = if (style.showPrecisionLabel || style.showChevron) {
+            cardTop + style.verticalPaddingPx
+        } else {
+            cardTop + ((cardHeightPx - addressLayout.height) / 2f)
+                .coerceAtLeast(style.verticalPaddingPx.toFloat())
+        }
         canvas.save()
         canvas.translate(textLeft, textTop)
         addressLayout.draw(canvas)
         canvas.restore()
 
-        labelPaint.textSize = style.labelSizePx
-        labelPaint.color = style.labelColor
-        val labelBaseline = cardBottom - style.verticalPaddingPx - style.labelSizePx * 0.15f
-        canvas.drawText(precisionLabel, textLeft, labelBaseline, labelPaint)
+        if (style.showPrecisionLabel) {
+            labelPaint.textSize = style.labelSizePx
+            labelPaint.color = style.labelColor
+            val labelBaseline = cardBottom - style.verticalPaddingPx - style.labelSizePx * 0.15f
+            canvas.drawText(precisionLabel, textLeft, labelBaseline, labelPaint)
+        }
 
         if (style.showChevron) {
             val cx = right - style.horizontalPaddingPx

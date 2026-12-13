@@ -165,7 +165,13 @@ object LocationCardRules {
      */
     fun textFor(card: ContentLocation, precision: String): String {
         if (precision == card.recordedPrecision && card.recordedText.isNotEmpty()) {
-            return card.recordedText
+            // recordedText 是记录当时写的原文；早期版本在精确/街道档漏掉了区县，
+            // 这里补进去（已有原文里的精确地点/街道保持不动）。
+            return if (precision == LocPrecision.exact || precision == LocPrecision.street) {
+                ensureDistrict(card.recordedText, card.region3)
+            } else {
+                card.recordedText
+            }
         }
         return when (precision) {
             LocPrecision.exact -> {
@@ -177,15 +183,29 @@ object LocationCardRules {
                     street.contains(name) -> street
                     else -> "$name, $street"
                 }
-                join(place, card.region2, card.region1, card.country)
+                join(place, card.region3, card.region2, card.region1, card.country)
             }
 
-            LocPrecision.street -> join(card.thoroughfare, card.region2, card.region1, card.country)
+            LocPrecision.street -> join(card.thoroughfare, card.region3, card.region2, card.region1, card.country)
             LocPrecision.district -> join(card.region3, card.region2, card.region1, card.country)
             LocPrecision.city -> join(card.region2, card.region1, card.country)
             LocPrecision.province -> join(card.region1, card.country)
             else -> ""
         }
+    }
+
+    /**
+     * 精确/街道原文里补区县。
+     *
+     * 旧数据的 `recordedText` 形如「地点/街道 · 城市 · 省 · 国家」，没有区县；
+     * 在**第一段之后**插入 `region3`，既保留原文的地点/街道，又补上行政区划。
+     * 原文已经包含区县、或 `region3` 为空时原样返回。
+     */
+    private fun ensureDistrict(text: String, district: String): String {
+        if (district.isBlank() || text.contains(district)) return text
+        val parts = text.split(SEPARATOR)
+        if (parts.size <= 1) return join(text, district)
+        return join(parts.first(), district, *parts.drop(1).toTypedArray())
     }
 
     /** 分享长图/文字使用：只按当前显示精度取文案；空串表示这一档没有可分享的地址。 */

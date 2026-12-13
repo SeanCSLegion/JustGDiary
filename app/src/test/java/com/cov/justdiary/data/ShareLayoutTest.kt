@@ -230,8 +230,8 @@ class ShareLayoutTest {
             thoroughfare = "滨海大道",
         )
         val expected = mapOf(
-            "exact" to base.recordedText,
-            "street" to "滨海大道 · 深圳市 · 广东省 · 中国",
+            "exact" to "深圳湾公园, 滨海大道 · 南山区 · 深圳市 · 广东省 · 中国",
+            "street" to "滨海大道 · 南山区 · 深圳市 · 广东省 · 中国",
             "district" to "南山区 · 深圳市 · 广东省 · 中国",
             "city" to "深圳市 · 广东省 · 中国",
             "province" to "广东省 · 中国",

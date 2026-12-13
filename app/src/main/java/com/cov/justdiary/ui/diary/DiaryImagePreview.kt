@@ -22,6 +22,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -36,14 +37,24 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.cov.justdiary.R
 import kotlinx.coroutines.launch
+import android.graphics.drawable.ColorDrawable
+import android.view.View
+import android.view.ViewParent
+import android.view.WindowManager
+import androidx.compose.ui.graphics.toArgb
 import kotlin.math.abs
 
 /**
@@ -65,8 +76,12 @@ fun DiaryImagePreview(
 ) {
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
     ) {
+        FullscreenDialogEffect()
         val density = LocalDensity.current
         val scope = rememberCoroutineScope()
         val dismissLabel = stringResource(R.string.a11y_close)
@@ -157,8 +172,12 @@ fun DiaryImageGalleryPreview(
     if (sources.isEmpty()) return
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
     ) {
+        FullscreenDialogEffect()
         val pagerState = rememberPagerState(
             initialPage = initialIndex.coerceIn(0, sources.lastIndex),
             pageCount = { sources.size },
@@ -205,6 +224,52 @@ fun DiaryImageGalleryPreview(
             }
         }
     }
+}
+
+/**
+ * 全屏预览：**真正占满屏幕**，包括状态栏、导航栏与刘海/挖孔区域。
+ *
+ * Compose 的 `Dialog` 默认会给系统栏让位；这里关掉 decor fits，把 dialog 窗口
+ * 铺满 `MATCH_PARENT`，隐藏 system bars，并允许绘制进 display cutout。
+ * Dialog 关闭时恢复系统栏（activity 的 bars 原本没有被隐藏）。
+ */
+@Composable
+private fun FullscreenDialogEffect() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val window = findDialogWindow(view) ?: return@DisposableEffect onDispose { }
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.setLayout(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+        )
+        @Suppress("DEPRECATION")
+        window.statusBarColor = Color.Transparent.toArgb()
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = Color.Transparent.toArgb()
+        window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.BLACK))
+        window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        }
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        onDispose {
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+}
+
+/** Compose `Dialog` 的 window 由 `DialogWindowProvider` 提供，沿 view 父链找它。 */
+private fun findDialogWindow(view: View): android.view.Window? {
+    var parent: ViewParent? = view.parent
+    while (parent != null) {
+        if (parent is DialogWindowProvider) return parent.window
+        parent = parent.parent
+    }
+    return null
 }
 
 @Composable

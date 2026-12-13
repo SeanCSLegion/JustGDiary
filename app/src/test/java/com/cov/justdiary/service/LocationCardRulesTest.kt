@@ -47,7 +47,7 @@ class LocationCardRulesTest {
         val card = CardRulesBuild(precise = true)
         assertEquals(LocPrecision.exact, card.recordedPrecision)
         assertEquals(LocPrecision.exact, card.displayPrecision)
-        assertEquals("深圳湾公园, 滨海大道 · 深圳市 · 广东省 · 中国", card.recordedText)
+        assertEquals("深圳湾公园, 滨海大道 · 南山区 · 深圳市 · 广东省 · 中国", card.recordedText)
         assertEquals(1000L, card.capturedAtUtc)
         assertEquals(8.0, card.accuracyMeters!!, 1e-9)
         assertEquals("南山区", card.region3)
@@ -147,7 +147,7 @@ class LocationCardRulesTest {
     @Test
     fun `text for non-recorded levels rebuilds only from fields`() {
         val card = CardRulesBuild()
-        assertEquals("滨海大道 · 深圳市 · 广东省 · 中国", LocationCardRules.textFor(card, LocPrecision.street))
+        assertEquals("滨海大道 · 南山区 · 深圳市 · 广东省 · 中国", LocationCardRules.textFor(card, LocPrecision.street))
         assertEquals("南山区 · 深圳市 · 广东省 · 中国", LocationCardRules.textFor(card, LocPrecision.district))
         assertEquals("深圳市 · 广东省 · 中国", LocationCardRules.textFor(card, LocPrecision.city))
         assertEquals("广东省 · 中国", LocationCardRules.textFor(card, LocPrecision.province))
@@ -163,6 +163,21 @@ class LocationCardRulesTest {
             recordedText = "",
         )
         assertEquals("重建为空就返回空串（分享时跳过）", "", LocationCardRules.textFor(empty, LocPrecision.city))
+    }
+
+    @Test
+    fun `legacy exact and street text gains the missing district`() {
+        val legacy = CardRulesBuild().copy(
+            recordedText = "深圳湾公园, 滨海大道 · 深圳市 · 广东省 · 中国",
+        )
+        assertEquals(
+            "深圳湾公园, 滨海大道 · 南山区 · 深圳市 · 广东省 · 中国",
+            LocationCardRules.textFor(legacy, LocPrecision.exact),
+        )
+        assertEquals(
+            "滨海大道 · 南山区 · 深圳市 · 广东省 · 中国",
+            LocationCardRules.textFor(legacy, LocPrecision.street),
+        )
     }
 
     @Test

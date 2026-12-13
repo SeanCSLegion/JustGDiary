@@ -753,7 +753,10 @@ private fun rememberLocationCardStyle(fontScale: Float): LocationCardStyle {
             oneLineHeightPx = with(density) { (64.dp * scale).toPx() }.toInt(),
             twoLineHeightPx = with(density) { (76.dp * scale).toPx() }.toInt(),
             paragraphSpacingPx = with(density) { BlockGeometry.ParagraphGap.toPx() }.toInt(),
-            showChevron = true,
+            // 编辑态不再画"可点"的右箭头与精度标签：点击卡片本身就是切精度，
+            // 当前档位在长按菜单里有勾选；卡片外观因此与阅读态更接近。
+            showChevron = false,
+            showPrecisionLabel = false,
         )
     }
 }

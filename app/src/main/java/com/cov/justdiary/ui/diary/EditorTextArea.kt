@@ -11,6 +11,7 @@ import android.text.Spanned
 import android.text.TextWatcher
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
@@ -158,7 +159,16 @@ fun EditorTextArea(
         AndroidView(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = minHeight),
+                // 输入区必须吃满剩余高度：早先这里是 wrap-content，行数一多
+                // AndroidView 就跟着长高，外层跟着重排，表现为"输入区扩展卡顿"
+                // 与"滚动位置不回弹"。高度固定后 EditText 自己滚动。
+                .then(
+                    if (constraints.hasBoundedHeight) {
+                        Modifier.fillMaxHeight()
+                    } else {
+                        Modifier.defaultMinSize(minHeight = minHeight)
+                    },
+                ),
             factory = { context ->
                 DiaryEditText(context).apply {
                     isSingleLine = false
@@ -246,6 +256,7 @@ fun EditorTextArea(
                                 state.updateComposition(spanned)
                                 state.consumeInsertedRange()
                                 cardA11y?.invalidateRoot()
+                                keepCaretVisible()
                             }
                         },
                     )
@@ -253,8 +264,10 @@ fun EditorTextArea(
             },
             update = { view ->
                 // 提示语与字号跟随主题 / 系统字号（每次组合都同步，代价可以忽略）
-                view.hint = hintText
-                view.setHintTextColor(placeholderColor.toArgb())
+                if (view.hint?.toString() != hintText.toString()) view.hint = hintText
+                if (view.hintTextColors.defaultColor != placeholderColor.toArgb()) {
+                    view.setHintTextColor(placeholderColor.toArgb())
+                }
                 // 末尾空行：base 字号 = 那一行的段落字号（规则 6），gravity = 那一行的对齐（规则 4）。
                 // 两者都只在**真的变了**的时候才设：`setTextSize` / `setGravity` 都会让
                 // TextView 丢掉 layout 重建一次（光标会闪），不能每次组合都无脑写。
@@ -284,6 +297,7 @@ fun EditorTextArea(
                     stamp.imageRevision != imageRevision
                 if (needsRewrite) {
                     view.tag = EditorViewStamp(state, state.revision, imageRevision)
+                    val previousScroll = view.scrollY
                     val caret = EditorSelectionMap.flatOffset(
                         state.lines,
                         state.selection.lineIndex,
@@ -308,8 +322,13 @@ fun EditorTextArea(
                     view.setSelection(safe)
                     state.suppressWatcher = false
                     view.cardA11y?.invalidateRoot()
-                    // 工具栏改完模型：顺带把光标带进可见区（比如列表续项之后）
-                    view.post { view.bringPointIntoView(view.selectionEnd) }
+                    // 工具栏/回车改完模型：保留滚动位置（setText 会把它清 0），
+                    // 再把光标带进可见区；否则每次回写都像"跳回顶部再卡一下"。
+                    view.post {
+                        val maxScroll = view.maxScrollY()
+                        view.scrollTo(0, previousScroll.coerceIn(0, maxScroll))
+                        view.keepCaretVisible()
+                    }
                 }
             },
         )
@@ -355,6 +374,8 @@ internal class DiaryEditText(context: android.content.Context) : AppCompatEditTe
 
     init {
         gravity = android.view.Gravity.TOP or android.view.Gravity.START
+        // 输入区自己滚动，不需要边缘拉伸/发光：越界回弹由 keepCaretVisible 统一处理。
+        overScrollMode = android.view.View.OVER_SCROLL_NEVER
     }
 
     var onSelectionChangedListener: (() -> Unit)? = null
@@ -701,6 +722,33 @@ internal class DiaryEditText(context: android.content.Context) : AppCompatEditTe
     }
 
     private var adjustingCardCaret = false
+
+    /**
+     * 文本/视口变化后把滚动位置拉回合法范围，并保证光标在可见区。
+     *
+     * 输入区现在高度固定（`fillMaxHeight`），内容在内部滚动；长文末尾回车时
+     * 平台可能留下"滚过头/滚不到底"的偏移，这里统一 post 一次回收。
+     */
+    internal fun keepCaretVisible() {
+        post {
+            val maxScroll = maxScrollY()
+            if (scrollY > maxScroll) scrollTo(scrollX, maxScroll)
+            if (scrollY < 0) scrollTo(scrollX, 0)
+            if (selectionEnd in 0..(text?.length ?: 0)) {
+                bringPointIntoView(selectionEnd)
+            }
+        }
+    }
+
+    /** EditText 内部滚动的合法最大值（受保护 API 的公开包装）。 */
+    internal fun maxScrollY(): Int =
+        (computeVerticalScrollRange() - computeVerticalScrollExtent()).coerceAtLeast(0)
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        // 键盘/转屏/分屏改变视口高度后，旧 scrollY 可能已经越界。
+        if (changed) keepCaretVisible()
+    }
 
     /**
      * 卡片行内部没有可编辑位置：光标落在占位字符上时，把它送到**卡片后面**
