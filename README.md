@@ -13,7 +13,7 @@
 
 > **当前状态（2026-12-13，2.0.1 / versionCode 15）**
 > 当前功能与交互见 **[`docs/app-current-state.md`](docs/app-current-state.md)**，架构见 [`docs/architecture.md`](docs/architecture.md)，逐屏说明见 [`docs/screens/`](docs/screens/)。
-> 本地 `./gradlew clean assembleDebug testDebugUnitTest` 通过，**637 条 JVM 单测（含 Robolectric）**全绿；
+> 本地 `./gradlew clean assembleDebug testDebugUnitTest` 通过，**640 条 JVM 单测（含 Robolectric）**全绿；
 > 另有 `verify_sqlite_schema.py`、`verify_backup_interop.sh`、`verify_docs.py` 三个独立校验脚本。
 > 已在 Pixel 10 Pro AVD 上走查竖屏/横屏/深色与编辑器、阅读、分享流程；证据与后续补充见 `docs/ui-audit/2.0/`。
 
@@ -61,7 +61,7 @@
 ```bash
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"   # 本机无系统 JDK
 
-./gradlew clean assembleDebug testDebugUnitTest   # 编译 + 637 条 JVM 单测（含 Robolectric）
+./gradlew clean assembleDebug testDebugUnitTest   # 编译 + 640 条 JVM 单测（含 Robolectric）
 ./gradlew :app:connectedDebugAndroidTest          # 7 条 instrumented（需已启动模拟器/真机）
 ./gradlew :app:assembleRelease                    # 签名配置见 docs/release.md；R8 + 资源压缩
 python3 tools/verify_release_apk.py app/build/outputs/apk/release/app-release.apk  # 验签 / 包名 / 版本
