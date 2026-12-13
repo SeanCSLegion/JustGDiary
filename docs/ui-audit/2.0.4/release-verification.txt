@@ -22,5 +22,5 @@ Manual pass (Pixel 10 Pro AVD, Android 16):
   - Location capture with a fresh permission still inserts a card; the capture chain is bounded by 2s/5s/14s timeouts.
 Notes: physical-device TalkBack/permissions and true two-finger pinch remain for the user's manual pass.
 
-GitHub release: pending upload
-Asset: JustGDiary-2.0.4.apk (4,402,466 bytes, sha256 digest matches local build)
+GitHub release: https://github.com/SeanCSLegion/JustGDiary/releases/tag/v2.0.4
+Asset: JustGDiary-2.0.4.apk (4,402,466 bytes, sha256 digest matches local build; GitHub asset digest sha256:d00a13e5791ecda70f8ff3ce378c8941e55d539a198e90650d4e9dd9d67e1c47)
