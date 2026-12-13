@@ -7,6 +7,7 @@ import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
 import android.text.style.UnderlineSpan
 import com.cov.justdiary.model.ContentPartStyle
+import com.cov.justdiary.model.DiaryCard
 
 /**
  * 行模型 → `Spannable`（编辑器唯一的编码入口）。
@@ -37,6 +38,8 @@ fun toSpannable(
     imageStyle: ImageStyle? = null,
     /** 地点卡的外观；null 时只挂数据 span（纯文本测试）。 */
     locationStyle: LocationCardStyle? = null,
+    /** 多图卡的外观；null 时用一套最小的默认几何（测试 / 纯文本模式），不会丢图。 */
+    galleryStyle: GalleryStyle? = null,
     /** 精度档 → 本地化文案（卡片右下角标签）。 */
     precisionLabelFor: (String) -> String = { it },
 ): SpannableStringBuilder {
@@ -48,12 +51,13 @@ fun toSpannable(
 
     lines.forEachIndexed { index, line ->
         // 地点卡：与图片一样是独立附件行，占一个占位字符。
-        if (line.location != null) {
+        val locationCard = line.card as? DiaryCard.Location
+        if (locationCard != null) {
             val start = builder.length
             builder.append(SpannableBridge.IMAGE_PLACEHOLDER)
             val end = builder.length
             lineStarts.add(start to end)
-            val card = line.location
+            val card = locationCard.location
             val address = com.cov.justdiary.service.LocationCardRules.displayText(card)
             val label = precisionLabelFor(
                 com.cov.justdiary.service.LocationCardRules.effectiveDisplayPrecision(card),
@@ -76,18 +80,59 @@ fun toSpannable(
             if (index < lines.size - 1) builder.append('\n')
             return@forEachIndexed
         }
-        // 图片行：插入一个占位字符并把 src 挂在 ImagePayloadSpan 上
-        if (line.imageSrc != null) {
+        // 图片卡：一张图沿用 ImageSpan（与 2.0 一致）；多张图用一张可横滑的卡。
+        val imageCard = line.card as? DiaryCard.Images
+        if (imageCard != null) {
+            if (imageCard.images.size > 1) {
+                val start = builder.length
+                builder.append(SpannableBridge.IMAGE_PLACEHOLDER)
+                val end = builder.length
+                lineStarts.add(start to end)
+                val hasTerminator = index < lines.size - 1 || phantomTail
+                val effectiveGalleryStyle = galleryStyle ?: GalleryStyle(
+                    widthPx = containerWidthPx.coerceAtLeast(1),
+                    heightPx = (containerWidthPx * 0.56f).toInt().coerceAtLeast(1),
+                    verticalPaddingPx = 0,
+                    itemWidthRatio = 1f,
+                    gapPx = 0,
+                    cornerRadiusPx = 0f,
+                    placeholderColor = android.graphics.Color.LTGRAY,
+                    indicatorBackgroundColor = android.graphics.Color.argb(204, 0, 0, 0),
+                    indicatorTextColor = android.graphics.Color.WHITE,
+                    indicatorTextSizePx = 12f,
+                    indicatorPaddingPx = 4,
+                    paragraphSpacingPx = 0,
+                )
+                builder.setSpan(
+                    ImageGallerySpan(
+                        card = imageCard,
+                        bitmaps = imageCard.images.map { image -> imageProvider?.invoke(image.src) },
+                        style = effectiveGalleryStyle,
+                    ),
+                    start,
+                    end,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+                if (hasTerminator) builder.append('\n')
+                builder.setSpan(
+                    android.text.style.AlignmentSpan.Standard(android.text.Layout.Alignment.ALIGN_CENTER),
+                    start,
+                    if (hasTerminator) end + 1 else end,
+                    ParagraphSpanFlags,
+                )
+                return@forEachIndexed
+            }
+            val image = imageCard.images.firstOrNull() ?: return@forEachIndexed
             val start = builder.length
             builder.append(SpannableBridge.IMAGE_PLACEHOLDER)
             val end = builder.length
             lineStarts.add(start to end)
-            val bitmap = imageProvider?.invoke(line.imageSrc)
+            val bitmap = imageProvider?.invoke(image.src)
             // 与 iOS `DiaryImageView` 同规则：宽度铺满列宽，高度按比例（存库的 w/h 只作比例）。
             val (imageW, imageH) = ImageDisplaySize.fit(
                 containerWidthPx = containerWidthPx,
-                storedWidth = line.imageWidth,
-                storedHeight = line.imageHeight,
+                storedWidth = image.width,
+                storedHeight = image.height,
                 fallbackWidth = bitmap?.width ?: SpannableBridge.IMAGE_PLACEHOLDER_PX,
                 fallbackHeight = bitmap?.height ?: SpannableBridge.IMAGE_PLACEHOLDER_PX,
             )
@@ -115,7 +160,7 @@ fun toSpannable(
                 }
             }
             builder.setSpan(
-                ImagePayloadSpan(line.imageSrc, line.imageWidth, line.imageHeight, drawable),
+                ImagePayloadSpan(image.src, image.width, image.height, drawable),
                 start,
                 end,
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,

@@ -2,6 +2,9 @@ package com.cov.justdiary.ui.diary
 
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
+import com.cov.justdiary.model.CardImage
+import com.cov.justdiary.model.DiaryCard
+import com.cov.justdiary.model.DiaryCards
 import com.cov.justdiary.model.TextRun
 
 /**
@@ -23,21 +26,20 @@ internal object EditorPartsCodec {
     fun linesToParts(lines: List<EditorLine>): List<ContentPart> {
         val parts = mutableListOf<ContentPart>()
         for (line in lines) {
-            // 地点卡是独立附件行，不参与列表/待办分组。
-            line.location?.let { location ->
-                parts.add(ContentPart(style = ContentPartStyle.location, location = location))
-                continue
-            }
-            if (line.imageSrc != null) {
-                parts.add(
-                    ContentPart(
-                        style = ContentPartStyle.image,
-                        src = line.imageSrc,
-                        w = line.imageWidth,
-                        h = line.imageHeight,
-                    ),
-                )
-                continue
+            // 卡片是独立附件行，不参与列表/待办分组。图片卡落库成**一张图一段**，
+            // 与 iOS 的 image 段格式一致；读取时连续的 image 段会再合成一张卡。
+            when (val card = line.card) {
+                is DiaryCard.Location -> {
+                    parts.add(ContentPart(style = ContentPartStyle.location, location = card.location))
+                    continue
+                }
+
+                is DiaryCard.Images -> {
+                    parts.addAll(DiaryCards.imageParts(card))
+                    continue
+                }
+
+                null -> Unit
             }
             when (line.marker) {
                 EditorLine.MarkerKind.Bullet -> appendItem(parts, line.text, done = null)
@@ -67,7 +69,22 @@ internal object EditorPartsCodec {
      */
     fun partsToLines(parts: List<ContentPart>): List<EditorLine> {
         val lines = mutableListOf<EditorLine>()
-        for (part in parts) {
+        var index = 0
+        while (index < parts.size) {
+            val part = parts[index]
+            // 连续的 image 段 = 一张图片卡（编辑器一行、阅读态横向滑动）。
+            if (part.style == ContentPartStyle.image) {
+                val images = mutableListOf<CardImage>()
+                while (index < parts.size && parts[index].style == ContentPartStyle.image) {
+                    val imagePart = parts[index]
+                    imagePart.src?.takeIf { it.isNotEmpty() }?.let { src ->
+                        images.add(CardImage(src = src, width = imagePart.w, height = imagePart.h))
+                    }
+                    index += 1
+                }
+                if (images.isNotEmpty()) lines.add(EditorLine(card = DiaryCard.Images(images)))
+                continue
+            }
             when (part.style) {
                 ContentPartStyle.list -> part.items.orEmpty().forEach { item ->
                     lines.add(EditorLine(text = item, marker = EditorLine.MarkerKind.Bullet))
@@ -83,18 +100,9 @@ internal object EditorPartsCodec {
                     )
                 }
 
-                ContentPartStyle.image -> lines.add(
-                    EditorLine(
-                        text = "",
-                        marker = null,
-                        imageSrc = part.src,
-                        imageWidth = part.w,
-                        imageHeight = part.h,
-                    ),
-                )
-
                 ContentPartStyle.location -> lines.add(
-                    part.location?.let { EditorLine(location = it) } ?: EditorModel.EMPTY_LINE,
+                    part.location?.let { EditorLine(card = DiaryCard.Location(it)) }
+                        ?: EditorModel.EMPTY_LINE,
                 )
 
                 else -> {
@@ -124,6 +132,7 @@ internal object EditorPartsCodec {
                     }
                 }
             }
+            index += 1
         }
         if (lines.isEmpty()) lines.add(EditorModel.EMPTY_LINE)
         return lines

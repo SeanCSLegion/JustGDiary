@@ -451,4 +451,33 @@ class ShareLayoutTest {
             ShareLayout.CARD_PAD_V * 2 + ShareLayout.BODY_LH
         assertEquals(expected, two.height - one.height, 1e-6)
     }
+
+    // ------------------------------------------------------------------ 多图卡
+
+    @Test
+    fun `a group of images renders only its first image in the share page`() {
+        val images = listOf(
+            ContentPart(style = ContentPartStyle.image, src = "images/a.png", w = 1200.0, h = 800.0),
+            ContentPart(style = ContentPartStyle.image, src = "images/b.png", w = 800.0, h = 1200.0),
+            ContentPart(style = ContentPartStyle.image, src = "images/c.png", w = 1000.0, h = 1000.0),
+        )
+        val grouped = page(blocks = listOf(ShareLayout.ShareBlock(time = 1_788_700_000_000, parts = images)))
+        val drawn = grouped.ops.filterIsInstance<ShareLayout.Op.Image>()
+        assertEquals("分享图只画图组的第一张", 1, drawn.size)
+        assertEquals("images/a.png", drawn.single().src)
+    }
+
+    @Test
+    fun `separate image groups separated by text each render their first image`() {
+        val parts = listOf(
+            ContentPart(style = ContentPartStyle.image, src = "images/a.png", w = 1200.0, h = 800.0),
+            ContentPart(style = ContentPartStyle.image, src = "images/b.png", w = 800.0, h = 1200.0),
+            ContentPart(style = ContentPartStyle.body, text = "中间一段"),
+            ContentPart(style = ContentPartStyle.image, src = "images/c.png", w = 1000.0, h = 1000.0),
+            ContentPart(style = ContentPartStyle.image, src = "images/d.png", w = 1000.0, h = 1000.0),
+        )
+        val rendered = page(blocks = listOf(ShareLayout.ShareBlock(time = 1_788_700_000_000, parts = parts)))
+        val sources = rendered.ops.filterIsInstance<ShareLayout.Op.Image>().map { it.src }
+        assertEquals(listOf("images/a.png", "images/c.png"), sources)
+    }
 }

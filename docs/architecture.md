@@ -56,7 +56,9 @@ A document is `{"parts":[…],"v":3}`. A part may carry `location`:
 
 ## 2.0 feature ownership
 
-- **Location**: `service/LocationCardRules` (pure capture/display rules), `service/LocationService` (fix + geocode), `model/ContentPart.ContentLocation` (persisted contract). Editor insertion/deletion/precision menu: `ui/diary`. Rendering: read/Home/share components.
+- **Cards**: `model/DiaryCard` (sealed location/image card abstraction) + `model/ContentPart` (persisted contract). The editor keeps a card as one atomic row (`ui/diary/EditorLine.card`); in `content_json` a location is still one `style=location` part and an image card is still one `style=image` part per image, so the wire/backup format is unchanged and consecutive image parts are regrouped into one card on read.
+- **Location**: `service/LocationCardRules` (pure capture/display rules, including click-to-cycle precision), `service/LocationService` (fix + geocode), `model/ContentPart.ContentLocation` (persisted contract). Editor insertion/deletion/actions: `ui/diary`. Rendering: read/Home/share components.
+- **Image gallery**: `ui/diary/ImageGallerySpan` (editor), `ui/diary/DiaryImageGalleryPreview` + read `InlineImageGallery` (pager), `data/ShareLayout` (share image only renders the first image of a consecutive group).
 - **Settings/privacy**: `model/AppSettings`, `AppSettingsJson`, `SettingsStore`, `SettingsEffects`; permission state and share-time UI in `ui/settings`.
 - **Footprint**: `data/WritingStatsAggregator` (pure), `service/FootprintLayoutStore` (device layout), `ui/footprint` (dashboard/customization).
 - **Search**: `data/SearchFilters` / `SearchSql` / `SearchViewModel` / `ui/search`; no location filter or location SQL.

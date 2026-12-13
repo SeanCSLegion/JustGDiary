@@ -220,6 +220,9 @@
     <string name="location_card_delete">Remove location card</string>
     <string name="location_card_precision">Display precision</string>
     <string name="location_card_a11y">Location: %1$s; display precision: %2$s</string>
+    <string name="card_actions">Card actions</string>
+    <string name="card_delete">Remove card</string>
+    <string name="image_card_a11y">Image card, %1$d images</string>
     <string name="share_location_precision_hint">Location is shared at the precision shown on its card</string>
     <string name="editor_location_retry_action">Retry location</string>
     <string name="editor_placeholder_new">Start writing your thoughts…</string>
@@ -288,6 +291,7 @@
     <string name="read_action_edit">Edit</string>
     <string name="read_image_label">Image, %1$d by %2$d</string>
     <string name="read_image_open">Double tap to view full screen</string>
+    <string name="image_gallery_position">Image %1$d of %2$d</string>
     <string name="a11y_close">Close</string>
     <string name="editor_tool_bold">Bold</string>
     <string name="editor_tool_italic">Italic</string>

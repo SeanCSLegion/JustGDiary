@@ -3,6 +3,8 @@ package com.cov.justdiary.ui.diary
 import com.cov.justdiary.model.ContentLocation
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
+import com.cov.justdiary.model.CardImage
+import com.cov.justdiary.model.DiaryCard
 import com.cov.justdiary.model.TextRun
 
 /**
@@ -32,14 +34,74 @@ import com.cov.justdiary.model.TextRun
  * 会先把 `• `/`☐ `/`☑ ` 前缀剥掉再收集条目。
  */
 data class EditorLine(
-    val text: String = "", val blockStyle: String = ContentPartStyle.body, val align: String? = null, val spans: List<TextRun> = emptyList(), val marker: MarkerKind? = null, val done: Boolean = false, val imageSrc: String? = null,
-    val imageWidth: Double? = null,
-    val imageHeight: Double? = null,
-    /** 地点卡附件（独立一行，与图片同级）；非空时 [text] 恒为空。 */
-    val location: ContentLocation? = null,
+    val text: String = "", val blockStyle: String = ContentPartStyle.body, val align: String? = null, val spans: List<TextRun> = emptyList(), val marker: MarkerKind? = null, val done: Boolean = false,
+    /**
+     * 卡片附件（地点 / 图片）。卡片**独占一行**，与段落样式无关；非空时 [text] 恒为空。
+     *
+     * 卡片的持久化形态仍是 `content_json` 的普通段落（见 `DiaryCard` 的说明），
+     * 因此新增卡片类型不会改数据库，也不会破坏跨端备份。
+     */
+    val card: DiaryCard? = null,
 ) {
-    val isImage: Boolean get() = imageSrc != null
-    val isLocation: Boolean get() = location != null
+    /**
+     * 兼容 2.0 早先的构造方式（`EditorLine(imageSrc = ...)` / `EditorLine(location = ...)`）。
+     *
+     * 卡片模型统一到 [card] 之后，调用点应优先用 `DiaryCard.Images` / `DiaryCard.Location`；
+     * 这两个构造函数只为人流中的旧调用与测试保留，参数会被归一成同一张卡片。
+     */
+    constructor(
+        text: String = "",
+        blockStyle: String = ContentPartStyle.body,
+        align: String? = null,
+        spans: List<TextRun> = emptyList(),
+        marker: MarkerKind? = null,
+        done: Boolean = false,
+        imageSrc: String,
+        imageWidth: Double? = null,
+        imageHeight: Double? = null,
+    ) : this(
+        text = text,
+        blockStyle = blockStyle,
+        align = align,
+        spans = spans,
+        marker = marker,
+        done = done,
+        card = DiaryCard.Images(listOf(CardImage(imageSrc, imageWidth, imageHeight))),
+    )
+
+    constructor(
+        text: String = "",
+        blockStyle: String = ContentPartStyle.body,
+        align: String? = null,
+        spans: List<TextRun> = emptyList(),
+        marker: MarkerKind? = null,
+        done: Boolean = false,
+        location: ContentLocation,
+    ) : this(
+        text = text,
+        blockStyle = blockStyle,
+        align = align,
+        spans = spans,
+        marker = marker,
+        done = done,
+        card = DiaryCard.Location(location),
+    )
+
+    /** 是不是卡片行（地点或图片）。 */
+    val isCard: Boolean get() = card != null
+    val isImage: Boolean get() = card is DiaryCard.Images
+    val isLocation: Boolean get() = card is DiaryCard.Location
+
+    /** 地点卡数据；图片行 / 文本行为 null。 */
+    val location: ContentLocation? get() = (card as? DiaryCard.Location)?.location
+
+    /** 图片卡里的全部图片；地点行 / 文本行为空。 */
+    val images: List<CardImage> get() = (card as? DiaryCard.Images)?.images.orEmpty()
+
+    /** 单张图片的便捷入口（多图卡取第一张；仅供旧的单图显示路径使用）。 */
+    val imageSrc: String? get() = images.firstOrNull()?.src
+    val imageWidth: Double? get() = images.firstOrNull()?.width
+    val imageHeight: Double? get() = images.firstOrNull()?.height
     val isListItem: Boolean get() = marker == MarkerKind.Bullet
     val isTodoItem: Boolean get() = marker == MarkerKind.Todo
 
@@ -203,6 +265,17 @@ object EditorModel {
     /** 空行 —— 编辑器初始状态。 */
     val EMPTY_LINE = EditorLine()
 
+    /**
+     * 载入内容时保证**末尾有一行可编辑文字**。
+     *
+     * 卡片是独立行，但保存时会丢掉空白行；如果一段内容以卡片结尾，重开编辑器就只有
+     * 卡片这一行。此时点卡片下方没有光标可落的位置，平台会把光标送回上一行
+     * （真机实测：点图卡下面、再退格，删掉的是上一段文字）。这里补一个空行，
+     * 它不参与落库（`linesToParts` 丢弃空行），所以内容不会变。
+     */
+    fun ensureEditableTail(lines: List<EditorLine>): List<EditorLine> =
+        if (lines.lastOrNull()?.isCard == true) lines + EMPTY_LINE else lines
+
     /** 实现在 [EditorPartsCodec.linesToParts]。 */
     fun linesToParts(lines: List<EditorLine>): List<ContentPart> = EditorPartsCodec.linesToParts(lines)
 
@@ -296,6 +369,9 @@ object EditorModel {
     /** 实现在 [EditorLineOps.insertImageLine]。 */
     fun insertImageLine(lines: List<EditorLine>, index: Int, src: String, width: Double? = null, height: Double? = null): List<EditorLine> = EditorLineOps.insertImageLine(lines, index, src, width, height)
 
+    /** 实现在 [EditorLineOps.insertImageLines]：一次插入多张图 = 一张图片卡。 */
+    fun insertImageLines(lines: List<EditorLine>, index: Int, images: List<CardImage>): List<EditorLine> = EditorLineOps.insertImageLines(lines, index, images)
+
     /** 实现在 [EditorLineOps.imageLineIndexAfterInsert]。 */
     fun imageLineIndexAfterInsert(lines: List<EditorLine>, caretIndex: Int): Int = EditorLineOps.imageLineIndexAfterInsert(lines, caretIndex)
 
@@ -307,6 +383,9 @@ object EditorModel {
 
     /** 实现在 [EditorLineOps.updateLocation]。 */
     fun updateLocation(lines: List<EditorLine>, index: Int, location: ContentLocation): List<EditorLine> = EditorLineOps.updateLocation(lines, index, location)
+
+    /** 实现在 [EditorLineOps.deleteCardLine]。 */
+    fun deleteCardLine(lines: List<EditorLine>, index: Int): List<EditorLine> = EditorLineOps.deleteCardLine(lines, index)
 }
 
 /**

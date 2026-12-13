@@ -2,6 +2,8 @@ package com.cov.justdiary.ui.diary
 
 import com.cov.justdiary.model.ContentLocation
 import com.cov.justdiary.model.ContentPartStyle
+import com.cov.justdiary.model.CardImage
+import com.cov.justdiary.model.DiaryCard
 
 /**
  * 从 [EditorModel] 拆出的纯函数分组；对外仍从 [EditorModel] 调用。
@@ -57,7 +59,7 @@ internal object EditorLineOps {
         val current = lines[index]
         // 附件行（图片/地点卡）不能被并入上一行：那会让卡片 span 与文字挤在同一个段落里，
         // 解码时要么丢字、要么丢卡。退格时直接把附件删掉。
-        if (previous.isImage || previous.isLocation) {
+        if (previous.isCard) {
             return lines.toMutableList().also { it.removeAt(index - 1) }
         }
         val merged = if (current.text.isEmpty() && current.marker == null) {
@@ -97,18 +99,37 @@ internal object EditorLineOps {
         src: String,
         width: Double? = null,
         height: Double? = null,
-    ): List<EditorLine> = insertAttachmentLine(lines, index, EditorLine(imageSrc = src, imageWidth = width, imageHeight = height))
+    ): List<EditorLine> = insertImageLines(lines, index, listOf(CardImage(src, width, height)))
+
+    /** 插入一组图片（一张卡片，阅读态横向滑动）；规则与单图完全一致。 */
+    fun insertImageLines(
+        lines: List<EditorLine>,
+        index: Int,
+        images: List<CardImage>,
+    ): List<EditorLine> {
+        if (images.isEmpty()) return lines
+        return insertAttachmentLine(lines, index, EditorLine(card = DiaryCard.Images(images)))
+    }
 
     /**
      * 插入地点卡：规则与插图**完全一致** —— 空行原地替换，其它情况插到光标行下方。
      */
     fun insertLocationLine(lines: List<EditorLine>, index: Int, location: ContentLocation): List<EditorLine> =
-        insertAttachmentLine(lines, index, EditorLine(location = location))
+        insertAttachmentLine(lines, index, EditorLine(card = DiaryCard.Location(location)))
 
     /** 更新某一行地点卡的显示精度（不改行位置）。 */
     fun updateLocation(lines: List<EditorLine>, index: Int, location: ContentLocation): List<EditorLine> {
         if (index !in lines.indices) return lines
-        return lines.toMutableList().also { it[index] = lines[index].copy(location = location) }
+        return lines.toMutableList().also {
+            it[index] = lines[index].copy(card = DiaryCard.Location(location))
+        }
+    }
+
+    /** 删除一张卡片行；删空后保留一个可编辑空行（与删除图片行一致）。 */
+    fun deleteCardLine(lines: List<EditorLine>, index: Int): List<EditorLine> {
+        if (index !in lines.indices || !lines[index].isCard) return lines
+        val next = lines.toMutableList().also { it.removeAt(index) }
+        return next.ifEmpty { listOf(EditorModel.EMPTY_LINE) }
     }
 
     private fun insertAttachmentLine(
@@ -148,5 +169,5 @@ internal object EditorLineOps {
      * 图片行不算（不能在图片行上再压一张图）、带标记的空条目不替换（用户可能正要输入条目）。
      */
     private fun isBlankEditableLine(line: EditorLine): Boolean =
-        line.imageSrc == null && line.location == null && line.marker == null && line.text.isEmpty()
+        !line.isCard && line.marker == null && line.text.isEmpty()
 }

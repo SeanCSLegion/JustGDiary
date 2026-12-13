@@ -1,7 +1,9 @@
 package com.cov.justdiary.ui.diary
 
 import android.text.SpannableStringBuilder
+import com.cov.justdiary.model.CardImage
 import com.cov.justdiary.model.ContentPartStyle
+import com.cov.justdiary.model.DiaryCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -289,7 +291,10 @@ class EditorStateTest {
     // ------------------------------------------------------------------ 图片段的居中
     @Test
     fun `an image paragraph is centred in the editable text`() {
-        val lines = listOf(EditorLine(text = "正文"), EditorLine(imageSrc = "images/a.jpg", imageWidth = 100.0, imageHeight = 80.0))
+        val lines = listOf(
+            EditorLine(text = "正文"),
+            EditorLine(card = DiaryCard.Images(listOf(CardImage("images/a.jpg", 100.0, 80.0)))),
+        )
         val spanned = SpannableBridge.toSpannable(lines, imageProvider = null, containerWidthPx = 600)
 
         val alignments = spanned.getSpans(0, spanned.length, android.text.style.AlignmentSpan::class.java)
@@ -304,7 +309,9 @@ class EditorStateTest {
 
     @Test
     fun `the image centring span never leaks into the model`() {
-        val lines = listOf(EditorLine(imageSrc = "images/a.jpg", imageWidth = 100.0, imageHeight = 80.0))
+        val lines = listOf(
+            EditorLine(card = DiaryCard.Images(listOf(CardImage("images/a.jpg", 100.0, 80.0)))),
+        )
         val spanned = SpannableBridge.toSpannable(lines, imageProvider = null, containerWidthPx = 600)
 
         // 居中只是**渲染规则**：`content_json` 里图片段不带 `align`（与 iOS 一致，

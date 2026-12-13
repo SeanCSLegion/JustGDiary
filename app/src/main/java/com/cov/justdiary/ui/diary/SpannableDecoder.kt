@@ -5,6 +5,7 @@ import android.text.Spanned
 import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
 import android.text.style.UnderlineSpan
+import com.cov.justdiary.model.DiaryCard
 import com.cov.justdiary.model.ContentPartStyle
 
 /**
@@ -41,20 +42,21 @@ fun fromSpannable(text: Spanned): List<EditorLine> {
             break
         }
         // 卡片被并进了文字行（用户在地点卡行首按退格）：拆成"卡片行 + 文本行"，
-        // 既不让文字被吞掉，也不让地点卡悄悄消失。
-        val hasLocation = text.getSpans(
+        // 既不让文字被吞掉，也不让卡片悄悄消失。地点/图片（含多图卡）走同一条路径。
+        val lineEndInclusive = lineEnd.coerceAtLeast(lineStart)
+        val cards = text.getSpans(lineStart, lineEndInclusive, EditorCardSpan::class.java)
+            .sortedBy { text.getSpanStart(it) }
+            .map { it.card } + text.getSpans(
             lineStart,
-            lineEnd.coerceAtLeast(lineStart),
-            LocationCardSpan::class.java,
-        ).isNotEmpty() || text.getSpans(
-            lineStart,
-            lineEnd.coerceAtLeast(lineStart),
+            lineEndInclusive,
             LocationPayloadSpan::class.java,
-        ).isNotEmpty()
-        if (hasLocation && lineEnd - lineStart > SpannableBridge.IMAGE_PLACEHOLDER.length) {
-            val location = text.getSpans(lineStart, lineEnd, LocationCardSpan::class.java).firstOrNull()?.location
-                ?: text.getSpans(lineStart, lineEnd, LocationPayloadSpan::class.java).firstOrNull()?.location
-            if (location != null) lines.add(EditorLine(location = location))
+        ).sortedBy { text.getSpanStart(it) }.map { DiaryCard.Location(it.location) }
+        if (cards.isNotEmpty() &&
+            (cards.size > 1 || lineEnd - lineStart > SpannableBridge.IMAGE_PLACEHOLDER.length)
+        ) {
+            // 一行里可能有 0..N 张卡（删掉两张卡之间的换行会并成一行）：逐张还原，
+            // 不能只取第一张 —— 那会让第二张卡在解析时悄悄消失。
+            cards.forEach { card -> lines.add(EditorLine(card = card)) }
             val plain = text.subSequence(lineStart, lineEnd).toString()
                 .replace(SpannableBridge.IMAGE_PLACEHOLDER, "")
             if (plain.isNotEmpty()) lines.add(EditorLine(text = plain))
@@ -133,21 +135,12 @@ fun hasLeakedParagraphSpan(text: Spanned): Boolean {
 
 private fun parseLine(text: Spanned, start: Int, end: Int): EditorLine {
     val raw = text.subSequence(start, end).toString()
-    // 地点卡：卡片数据挂在 LocationCardSpan（编辑态）或 LocationPayloadSpan（纯文本）上。
-    text.getSpans(start, end, LocationCardSpan::class.java).firstOrNull()?.let { span ->
-        return EditorLine(text = "", location = span.location)
+    // 卡片：数据挂在 EditorCardSpan（编辑态）或 LocationPayloadSpan（纯文本）上。
+    text.getSpans(start, end, EditorCardSpan::class.java).firstOrNull()?.let { span ->
+        return EditorLine(card = span.card)
     }
     text.getSpans(start, end, LocationPayloadSpan::class.java).firstOrNull()?.let { span ->
-        return EditorLine(text = "", location = span.location)
-    }
-    // 图片行：src 挂在 ImagePayloadSpan 上
-    text.getSpans(start, end, ImagePayloadSpan::class.java).firstOrNull()?.let { span ->
-        return EditorLine(
-            text = "",
-            imageSrc = span.src,
-            imageWidth = span.width,
-            imageHeight = span.height,
-        )
+        return EditorLine(card = DiaryCard.Location(span.location))
     }
 
     // 标记前缀

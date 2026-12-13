@@ -1,5 +1,7 @@
 package com.cov.justdiary.ui.diary
 
+import com.cov.justdiary.model.CardImage
+import com.cov.justdiary.model.DiaryCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,7 +37,11 @@ class EditorSelectionTest {
 
     @Test
     fun `image placeholder participates in flat caret mapping`() {
-        val lines = listOf(EditorLine(text = "Title"), EditorLine(imageSrc = "file"), EditorLine())
+        val lines = listOf(
+            EditorLine(text = "Title"),
+            EditorLine(card = DiaryCard.Images(listOf(CardImage("file")))),
+            EditorLine(),
+        )
         assertEquals(8, EditorSelectionMap.totalLength(lines))
         assertEquals(LinePosition(2, 0), EditorSelectionMap.locate(lines, 8))
         assertEquals(8, EditorSelectionMap.flatOffset(lines, 2, 0))

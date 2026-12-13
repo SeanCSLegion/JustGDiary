@@ -5,6 +5,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.text.StaticLayout
 import android.text.TextPaint
+import com.cov.justdiary.model.CardImage
+import com.cov.justdiary.model.DiaryCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -47,9 +49,15 @@ class EditorImageRenderTest {
         val spanned = SpannableBridge.toSpannable(
             lines = listOf(
                 EditorLine(
-                    imageSrc = "images/test.jpg",
-                    imageWidth = imageWidth.toDouble(),
-                    imageHeight = imageHeight.toDouble(),
+                    card = DiaryCard.Images(
+                        listOf(
+                            CardImage(
+                                src = "images/test.jpg",
+                                width = imageWidth.toDouble(),
+                                height = imageHeight.toDouble(),
+                            ),
+                        ),
+                    ),
                 ),
             ),
             imageProvider = { bitmap },

@@ -61,6 +61,7 @@ import com.cov.justdiary.ui.components.PillVariant
 import com.cov.justdiary.ui.diary.BlockGeometry
 import com.cov.justdiary.ui.diary.CompactLocationRow
 import com.cov.justdiary.ui.diary.MarkerRow
+import com.cov.justdiary.ui.diary.ReadLayout
 import com.cov.justdiary.ui.theme.EditorTypography
 import com.cov.justdiary.ui.theme.Spacing
 import java.time.Instant
@@ -304,9 +305,60 @@ internal fun DayBlockCard(
             // 长日记 5~30ms，而它在**组合期**同步跑 —— 不 remember 的话每次重组
             //（选中日变化、切周态、数据刷新）都要重来一遍。
             val parts = remember(block.contentJson) { ContentFlatten.parseContent(block.contentJson) }
-            parts.forEach { part ->
-                DayPanelPart(part = part, imageLoader = imageLoader)
+            // 连续的图片段 = 一张多图卡：预览里只画第一张 + 「1/N」角标，
+            // 与阅读/编辑态"一张卡"的口径一致。
+            val groups = remember(parts) { ReadLayout.renderGroups(parts) }
+            groups.forEach { group ->
+                val render = group.render
+                if (render is ReadLayout.PartRender.Gallery) {
+                    DayPanelGallery(images = render.images, imageLoader = imageLoader)
+                } else {
+                    parts.getOrNull(group.index)?.let { part ->
+                        DayPanelPart(part = part, imageLoader = imageLoader)
+                    }
+                }
             }
+        }
+    }
+}
+
+/** 日面板里的多图卡：第一张 + 右下角「1/N」。 */
+@Composable
+private fun DayPanelGallery(
+    images: List<com.cov.justdiary.model.CardImage>,
+    imageLoader: suspend (String) -> ImageBitmap?,
+) {
+    val first = images.firstOrNull() ?: return
+    val bitmap by produceState<ImageBitmap?>(initialValue = null, first.src) {
+        value = imageLoader(first.src)
+    }
+    val shown = bitmap
+    if (shown == null) return
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp)),
+    ) {
+        Image(
+            bitmap = shown,
+            contentDescription = null,
+            modifier = Modifier.fillMaxWidth(),
+            contentScale = ContentScale.FillWidth,
+        )
+        if (images.size > 1) {
+            Text(
+                text = "1 / ${images.size}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(6.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+                        shape = RoundedCornerShape(50),
+                    )
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+            )
         }
     }
 }

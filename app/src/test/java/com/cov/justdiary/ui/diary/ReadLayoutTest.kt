@@ -267,4 +267,24 @@ class ReadLayoutTest {
         // 首个匹配
         assertEquals(0, DiarySearch.nextIndex(-1, 3))
     }
+
+    // ------------------------------------------------------------------ 多图卡
+    @Test
+    fun `consecutive image parts render as one gallery and keep the first part index`() {
+        val parts = listOf(
+            ContentPart(style = ContentPartStyle.body, text = "前"),
+            ContentPart(style = ContentPartStyle.image, src = "images/a.jpg", w = 100.0, h = 80.0),
+            ContentPart(style = ContentPartStyle.image, src = "images/b.jpg", w = 80.0, h = 100.0),
+            ContentPart(style = ContentPartStyle.body, text = "后"),
+        )
+        val groups = ReadLayout.renderGroups(parts)
+        assertEquals(3, groups.size)
+        val gallery = groups[1]
+        assertEquals("合并后的单元仍指向首段下标", 1, gallery.index)
+        val render = gallery.render as ReadLayout.PartRender.Gallery
+        assertEquals(listOf("images/a.jpg", "images/b.jpg"), render.images.map { it.src })
+        // 合并只吃掉连续的图片段，后面的正文仍按原下标渲染
+        assertEquals(3, groups[2].index)
+        assertEquals("后", (groups[2].render as ReadLayout.PartRender.Paragraph).text)
+    }
 }

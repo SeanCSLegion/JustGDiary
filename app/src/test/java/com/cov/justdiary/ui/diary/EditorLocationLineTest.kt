@@ -3,6 +3,7 @@ package com.cov.justdiary.ui.diary
 import com.cov.justdiary.model.ContentLocation
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
+import com.cov.justdiary.model.DiaryCard
 import com.cov.justdiary.model.LocPrecision
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -21,6 +22,9 @@ class EditorLocationLineTest {
         region2 = "深圳市",
         placeName = "深圳湾公园",
     )
+
+    private fun locationLine(location: ContentLocation) =
+        EditorLine(card = DiaryCard.Location(location))
 
     @Test
     fun `inserting on a blank line replaces it and puts the caret below`() {
@@ -50,7 +54,7 @@ class EditorLocationLineTest {
 
     @Test
     fun `updating a card only changes display precision`() {
-        val lines = listOf(EditorLine(location = card()))
+        val lines = listOf(locationLine(card()))
         val changed = EditorModel.updateLocation(lines, 0, card().copy(displayPrecision = LocPrecision.province))
         assertEquals(LocPrecision.province, changed[0].location?.displayPrecision)
         assertEquals("深圳湾公园", changed[0].location?.placeName)
@@ -59,7 +63,7 @@ class EditorLocationLineTest {
 
     @Test
     fun `codec writes a location part and reads it back`() {
-        val lines = listOf(EditorLine(location = card()))
+        val lines = listOf(locationLine(card()))
         val parts = EditorModel.linesToParts(lines)
         assertEquals(1, parts.size)
         assertEquals(ContentPartStyle.location, parts[0].style)
@@ -82,7 +86,7 @@ class EditorLocationLineTest {
 
     @Test
     fun `backspace merging into a card removes the card instead of corrupting text`() {
-        val lines = listOf(EditorLine(location = card()), EditorLine(text = "正文"))
+        val lines = listOf(locationLine(card()), EditorLine(text = "正文"))
         val merged = EditorModel.mergeWithPrevious(lines, 1)
         assertEquals(listOf("正文"), merged.map { it.text })
         assertTrue(merged.none { it.isLocation })
@@ -91,13 +95,13 @@ class EditorLocationLineTest {
     @Test
     fun `a location line is not considered a blank line`() {
         assertTrue(EditorModel.isBlankLine(EditorLine()))
-        assertTrue(!EditorModel.isBlankLine(EditorLine(location = card())))
+        assertTrue(!EditorModel.isBlankLine(locationLine(card())))
     }
 
     @Test
     fun `deleting the only card leaves one editable line`() {
-        val state = EditorTextState(listOf(EditorLine(location = card())))
-        state.deleteLocation(0)
+        val state = EditorTextState(listOf(locationLine(card())))
+        state.deleteCard(0)
         assertEquals(1, state.lines.size)
         assertTrue(state.lines.single().text.isEmpty())
         assertTrue(!state.lines.single().isLocation)
@@ -106,9 +110,34 @@ class EditorLocationLineTest {
 
     @Test
     fun `deleting one of two cards keeps the other`() {
-        val state = EditorTextState(listOf(EditorLine(location = card()), EditorLine(location = card(LocPrecision.district))))
-        state.deleteLocation(0)
+        val state = EditorTextState(
+            listOf(locationLine(card()), locationLine(card(LocPrecision.district))),
+        )
+        state.deleteCard(0)
         assertEquals(1, state.lines.size)
         assertEquals(LocPrecision.district, state.lines.single().location?.displayPrecision)
+    }
+
+    @Test
+    fun `clicking a location card cycles display precision without touching recorded data`() {
+        val state = EditorTextState(listOf(locationLine(card(LocPrecision.exact))))
+        val before = state.lines.single().location!!
+        val next = state.cycleLocationPrecision(0)!!
+        // 这张卡没有 street / district 字段可表达，精确档的下一档是城市
+        assertEquals(LocPrecision.city, next.displayPrecision)
+        assertEquals(before.recordedText, next.recordedText)
+        assertEquals(before.latitude, next.latitude, 1e-6)
+        assertEquals(LocPrecision.city, state.lines.single().location?.displayPrecision)
+    }
+
+    @Test
+    fun `backspace at the line below a card deletes the card`() {
+        val state = EditorTextState(
+            listOf(locationLine(card()), EditorLine(text = "正文")),
+        )
+        state.onSelectionChanged(EditorSelection(1, 0, 0))
+        assertTrue(state.deleteCardBeforeCaret())
+        assertEquals(listOf("正文"), state.lines.map { it.text })
+        assertTrue(state.lines.none { it.isCard })
     }
 }

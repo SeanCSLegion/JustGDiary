@@ -4,6 +4,7 @@ import com.cov.justdiary.model.ContentFlatten
 import com.cov.justdiary.model.ContentLocation
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
+import com.cov.justdiary.model.CardImage
 import com.cov.justdiary.service.SearchUtil
 import java.util.Locale
 import kotlin.math.max
@@ -32,6 +33,11 @@ object ReadLayout {
 
     /** 图片上下各留 10dp（iOS `EditorDesignSize.imageSpacing = 17 × 0.6`）。 */
     const val IMAGE_SPACING = 10.0
+
+    /** 多图卡在阅读态的图片高度、图间距与单页宽度比例（与编辑态同一套语言）。 */
+    const val GALLERY_HEIGHT = 220.0
+    const val GALLERY_PAGE_SPACING = 8.0
+    const val GALLERY_ITEM_RATIO = 0.86
 
     /** 缺少 `w`/`h` 时的兜底宽高比（高 / 宽）。 */
     const val IMAGE_FALLBACK_RATIO = 0.75
@@ -104,7 +110,18 @@ object ReadLayout {
 
         /** 地点卡（2.0 起地点是正文内容）。 */
         data class Location(val location: ContentLocation) : PartRender
+
+        /** 多图卡：一次插入的多张图，阅读态横向滑动查看。 */
+        data class Gallery(val images: List<CardImage>) : PartRender
     }
+
+    /**
+     * 一个渲染单元：`index` 是它在 `parts` 里的**起始下标**（搜索 / 待办回写用）。
+     *
+     * 连续的 image 段会合并成一个 [PartRender.Gallery]，因此渲染单元数可能少于段数；
+     * 地点 / 文本 / 列表仍是一段一个单元。
+     */
+    data class RenderedPart(val index: Int, val render: PartRender)
 
     /** 一段同格式的文本（粗体/斜体/删除线/下划线）。 */
     data class Span(
@@ -168,6 +185,47 @@ object ReadLayout {
                 }
             }
         }
+    }
+
+    /**
+     * 阅读态的渲染单元：把**连续的 image 段**合成一张多图卡。
+     *
+     * 单图仍是 [PartRender.Image]（保持 2.0 的整宽显示与既有测试口径）；
+     * 多图才变成 [PartRender.Gallery]。`index` 保留首段的原始下标，页内搜索
+     * 与待办回写因此不会因为合并而错位（图片段本来就不参与这两件事）。
+     */
+    fun renderGroups(parts: List<ContentPart>): List<RenderedPart> {
+        val result = mutableListOf<RenderedPart>()
+        var index = 0
+        while (index < parts.size) {
+            val part = parts[index]
+            if (part.style == ContentPartStyle.image) {
+                val groupStart = index
+                val images = mutableListOf<CardImage>()
+                while (index < parts.size && parts[index].style == ContentPartStyle.image) {
+                    val imagePart = parts[index]
+                    imagePart.src?.takeIf { it.isNotEmpty() }?.let { src ->
+                        images.add(CardImage(src, imagePart.w, imagePart.h))
+                    }
+                    index += 1
+                }
+                when (images.size) {
+                    0 -> Unit
+                    1 -> result.add(RenderedPart(groupStart, PartRender.Image(
+                        src = images[0].src,
+                        width = images[0].width,
+                        height = images[0].height,
+                    )))
+                    else -> result.add(RenderedPart(groupStart, PartRender.Gallery(images)))
+                }
+                continue
+            }
+            renderModel(listOf(part)).firstOrNull()?.let { render ->
+                result.add(RenderedPart(index, render))
+            }
+            index += 1
+        }
+        return result
     }
 
     /** 段落的纯文本（供搜索与高亮）。 */

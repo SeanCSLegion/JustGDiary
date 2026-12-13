@@ -17,6 +17,12 @@ import android.text.Spanned
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
+import com.cov.justdiary.model.CardImage
+import com.cov.justdiary.model.ContentLocation
+import com.cov.justdiary.model.DiaryCard
+import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.min
 
 /**
  * 编辑器 `Spannable` 用的平台 span 类型与样式数据。
@@ -69,6 +75,32 @@ class PhantomLineSpan : android.text.style.ParagraphStyle
 
 /** [PhantomLineSpan] 的挂法：零长度、跟着末尾插入往后走。 */
 internal const val PhantomSpanFlags = Spanned.SPAN_POINT_POINT
+
+/**
+ * 编辑器里的一张**卡片行**。卡片在平台文本里只占一个占位字符，但屏幕上是一整块
+ * 独立的内容：点击、长按、横向滑动都按**卡片**而不是按字符命中。
+ *
+ * 这是卡片类型扩展点：新卡片只需要实现这个接口，`DiaryEditText` 的命中测试、
+ * 无障碍虚拟节点与长按删除都不必再改。
+ */
+interface EditorCardSpan {
+    val card: DiaryCard
+
+    /** 这一行的高度（px）；`LineHeightSpan` 会把它写进行盒。 */
+    val heightPx: Int
+
+    /** 卡片内部能否横向滚动（多图卡）。 */
+    val horizontallyScrollable: Boolean get() = false
+
+    /** 横向滚动 [dx] px；返回是否消费了这次位移。 */
+    fun scrollBy(dx: Float): Boolean = false
+
+    /** 手指抬起后吸附到最近一张图。 */
+    fun settleScroll() = Unit
+
+    /** 本地坐标（相对卡片左沿）命中的图片下标；地点卡返回 null。 */
+    fun imageIndexAt(localX: Float): Int? = null
+}
 
 /**
  * 列表圆点 / 待办勾选框在**编辑态**的几何与配色。
@@ -501,7 +533,17 @@ class ImagePayloadSpan(
     val width: Double?,
     val height: Double?,
     drawable: android.graphics.drawable.Drawable,
-) : android.text.style.ImageSpan(drawable)
+) : android.text.style.ImageSpan(drawable), EditorCardSpan {
+
+    override val card: DiaryCard = DiaryCard.Images(
+        listOf(CardImage(src = src, width = width, height = height)),
+    )
+
+    override val heightPx: Int
+        get() = getDrawable()?.bounds?.height() ?: 0
+
+    override fun imageIndexAt(localX: Float): Int? = 0
+}
 
 /**
  * 引用段在**编辑器**里的样子。
@@ -613,6 +655,215 @@ data class QuoteStyle(
 }
 
 /**
+ * 多图卡片在编辑器里的外观。
+ *
+ * 与单图行不同，多图卡**固定高度**并横向滑动：每张图宽 = 卡片宽 × [itemWidthRatio]，
+ * 右侧露出下一张的一角，明确提示"可以左右滑"。阅读态用 Compose 的 pager 画同一件事。
+ */
+data class GalleryStyle(
+    /** 卡片可用宽度（正文列宽，px）。 */
+    val widthPx: Int,
+    /** 整行高度（含上下留白，px）。 */
+    val heightPx: Int,
+    /** 上下留白（px）。 */
+    val verticalPaddingPx: Int,
+    /** 单张图宽度占卡片宽度的比例（<1 时下一张会露出一点）。 */
+    val itemWidthRatio: Float,
+    /** 图与图之间的间距（px）。 */
+    val gapPx: Int,
+    val cornerRadiusPx: Float,
+    val placeholderColor: Int,
+    val indicatorBackgroundColor: Int,
+    val indicatorTextColor: Int,
+    val indicatorTextSizePx: Float,
+    val indicatorPaddingPx: Int,
+    /** 段后距（px）；与地点卡一样烘进行盒的 descent。 */
+    val paragraphSpacingPx: Int,
+)
+
+/**
+ * 多图卡的编辑器 span：一个占位字符，画一条可横向滑动的图片带。
+ *
+ * 滚动位置保存在 span 里（不是 `content_json` 的一部分），文本重建时会回到第一张。
+ * 命中测试与滑动由 `DiaryEditText` 调 [scrollBy] / [settleScroll] / [imageIndexAt]。
+ */
+class ImageGallerySpan(
+    override val card: DiaryCard.Images,
+    private val bitmaps: List<Bitmap?>,
+    private val style: GalleryStyle,
+) : android.text.style.ReplacementSpan(), android.text.style.LineHeightSpan, EditorCardSpan {
+
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val textPaint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG)
+    private val clipPath = android.graphics.Path()
+    private val imageRect = RectF()
+    private val sourceRect = Rect()
+    private val indicatorRect = RectF()
+
+    private val itemWidthPx: Float =
+        (style.widthPx * style.itemWidthRatio).coerceAtLeast(1f)
+    private val stepPx: Float = itemWidthPx + style.gapPx
+    private val contentHeightPx: Int =
+        (style.heightPx - style.verticalPaddingPx * 2).coerceAtLeast(1)
+    private val maxOffsetPx: Float =
+        max(0f, card.images.size * stepPx - style.gapPx - style.widthPx)
+
+    private var offsetPx: Float = 0f
+
+    override val heightPx: Int get() = style.heightPx
+
+    override val horizontallyScrollable: Boolean get() = maxOffsetPx > 0f
+
+    /** 当前吸附到第几张（0 起）。 */
+    val currentIndex: Int
+        get() = ((offsetPx / stepPx) + 0.5f).toInt().coerceIn(0, card.images.lastIndex.coerceAtLeast(0))
+
+    override fun scrollBy(dx: Float): Boolean {
+        if (!horizontallyScrollable) return false
+        val next = (offsetPx + dx).coerceIn(0f, maxOffsetPx)
+        if (next == offsetPx) return false
+        offsetPx = next
+        return true
+    }
+
+    override fun settleScroll() {
+        if (!horizontallyScrollable) return
+        val index = ((offsetPx / stepPx) + 0.5f).toInt().coerceIn(0, card.images.size - 1)
+        offsetPx = min(index * stepPx, maxOffsetPx)
+    }
+
+    override fun imageIndexAt(localX: Float): Int? {
+        if (card.images.isEmpty()) return null
+        val contentX = localX + offsetPx
+        if (contentX < 0f) return null
+        val index = (contentX / stepPx).toInt()
+        if (index !in card.images.indices) return null
+        // 落在两张图之间的缝隙里时，算作左边那一张。
+        return index
+    }
+
+    override fun getSize(
+        paint: Paint,
+        text: CharSequence?,
+        start: Int,
+        end: Int,
+        fm: Paint.FontMetricsInt?,
+    ): Int = style.widthPx
+
+    override fun chooseHeight(
+        text: CharSequence?,
+        start: Int,
+        end: Int,
+        spanstartVertical: Int,
+        spanEndVertical: Int,
+        fm: Paint.FontMetricsInt,
+    ) {
+        fm.ascent = -style.heightPx
+        fm.descent = style.paragraphSpacingPx
+        fm.top = fm.ascent
+        fm.bottom = fm.descent
+    }
+
+    override fun draw(
+        canvas: Canvas,
+        text: CharSequence?,
+        start: Int,
+        end: Int,
+        x: Float,
+        top: Int,
+        baseline: Int,
+        bottom: Int,
+        paint: Paint,
+    ) {
+        val cardTop = top.toFloat()
+        val cardBottom = cardTop + style.heightPx
+        val contentTop = cardTop + style.verticalPaddingPx
+        val contentBottom = contentTop + contentHeightPx
+
+        canvas.save()
+        canvas.clipRect(x, cardTop, x + style.widthPx, cardBottom)
+
+        val first = (offsetPx / stepPx).toInt().coerceAtLeast(0)
+        val last = ceil((offsetPx + style.widthPx) / stepPx).toInt()
+            .coerceAtMost(card.images.lastIndex)
+        for (index in first..last) {
+            if (index !in card.images.indices) continue
+            val left = x - offsetPx + index * stepPx
+            val right = left + itemWidthPx
+            if (right <= x || left >= x + style.widthPx) continue
+            imageRect.set(left, contentTop, right, contentBottom)
+            drawImage(canvas, bitmaps.getOrNull(index))
+        }
+        canvas.restore()
+
+        if (card.images.size > 1) {
+            drawIndicator(canvas, x, cardTop, cardBottom)
+        }
+    }
+
+    /** 圆角裁切后按 center-crop 画一张图；位图没到时画占位色。 */
+    private fun drawImage(canvas: Canvas, bitmap: Bitmap?) {
+        canvas.save()
+        clipPath.reset()
+        clipPath.addRoundRect(
+            imageRect,
+            style.cornerRadiusPx,
+            style.cornerRadiusPx,
+            android.graphics.Path.Direction.CW,
+        )
+        canvas.clipPath(clipPath)
+        if (bitmap == null || bitmap.width <= 0 || bitmap.height <= 0) {
+            this.paint.shader = null
+            this.paint.color = style.placeholderColor
+            canvas.drawRect(imageRect, this.paint)
+            canvas.restore()
+            return
+        }
+        val scale = max(
+            imageRect.width() / bitmap.width,
+            imageRect.height() / bitmap.height,
+        )
+        val cropWidth = imageRect.width() / scale
+        val cropHeight = imageRect.height() / scale
+        val left = ((bitmap.width - cropWidth) / 2f).toInt().coerceAtLeast(0)
+        val top = ((bitmap.height - cropHeight) / 2f).toInt().coerceAtLeast(0)
+        sourceRect.set(
+            left,
+            top,
+            (left + cropWidth).toInt().coerceAtMost(bitmap.width),
+            (top + cropHeight).toInt().coerceAtMost(bitmap.height),
+        )
+        this.paint.shader = null
+        this.paint.color = Color.WHITE
+        canvas.drawBitmap(bitmap, sourceRect, imageRect, this.paint)
+        canvas.restore()
+    }
+
+    /** 右下角的「2 / 5」计数胶囊。 */
+    private fun drawIndicator(canvas: Canvas, x: Float, cardTop: Float, cardBottom: Float) {
+        val label = "${currentIndex + 1} / ${card.images.size}"
+        textPaint.textSize = style.indicatorTextSizePx
+        textPaint.color = style.indicatorTextColor
+        val textWidth = textPaint.measureText(label)
+        val padH = style.indicatorPaddingPx.toFloat()
+        val padV = style.indicatorPaddingPx * 0.45f
+        val height = style.indicatorTextSizePx + padV * 2
+        // 画在**当前图片的左下角**而不是整张卡的右下角：右侧那一条是"下一张"的预览，
+        // 把计数压在上面会让人以为计的是下一张。
+        val left = x + style.verticalPaddingPx
+        val right = left + textWidth + padH * 2
+        val bottom = cardBottom - style.verticalPaddingPx
+        indicatorRect.set(left, bottom - height, right, bottom)
+        paint.shader = null
+        paint.color = style.indicatorBackgroundColor
+        val radius = height / 2f
+        canvas.drawRoundRect(indicatorRect, radius, radius, paint)
+        val baseline = indicatorRect.centerY() - (textPaint.descent() + textPaint.ascent()) / 2f
+        canvas.drawText(label, left + padH, baseline, textPaint)
+    }
+}
+
+/**
  * 地点卡在**编辑器**里的外观。
  *
  * 与阅读态/首页预览共用同一套语义色与尺寸（`LocationCard` 组件）。编辑态是
@@ -652,7 +903,9 @@ class LocationCardSpan(
     val address: String,
     val precisionLabel: String,
     private val style: LocationCardStyle,
-) : android.text.style.ReplacementSpan(), android.text.style.LineHeightSpan {
+) : android.text.style.ReplacementSpan(), android.text.style.LineHeightSpan, EditorCardSpan {
+
+    override val card: DiaryCard = DiaryCard.Location(location)
 
     private val textPaint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG)
     private val labelPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
@@ -687,9 +940,16 @@ class LocationCardSpan(
             .build()
     }
 
-    /** 单行地址 64dp、两行 76dp（由界面层按字号换算成 px）。 */
-    val cardHeightPx: Int =
-        if (addressLayout.lineCount <= 1 && address.isNotEmpty()) style.oneLineHeightPx else style.twoLineHeightPx
+    /**
+     * **固定高度**（两行档，由界面层按字号换算成 px）。
+     *
+     * 早先按地址行数在 64dp / 76dp 之间跳：点卡片切换精度时整行高度会变，
+     * 光标与后面的正文跟着上下位移（用户报的"切换精度后版式错位"）。
+     * 卡片是独立的块，高度稳定比"省那 12dp"更重要。
+     */
+    val cardHeightPx: Int = max(style.oneLineHeightPx, style.twoLineHeightPx)
+
+    override val heightPx: Int get() = cardHeightPx
 
     override fun getSize(
         paint: android.graphics.Paint,

@@ -122,6 +122,23 @@ object LocationCardRules {
     fun withDisplayPrecision(card: ContentLocation, precision: String): ContentLocation =
         card.copy(displayPrecision = clampPrecision(card, precision))
 
+    /**
+     * 点一下地点卡时的下一档：在**这张卡可表达的档位**里按"细 → 粗"循环。
+     *
+     * 只改 `displayPrecision`，坐标/地区/原文一律不动。只有一档时返回原值。
+     */
+    fun nextDisplayPrecision(card: ContentLocation): String {
+        val available = availableLevels(card)
+        if (available.size <= 1) return available.firstOrNull() ?: effectiveDisplayPrecision(card)
+        val current = effectiveDisplayPrecision(card)
+        val index = available.indexOf(current)
+        return available[if (index < 0) 0 else (index + 1) % available.size]
+    }
+
+    /** 点地点卡：切到下一档显示精度。 */
+    fun cycleDisplayPrecision(card: ContentLocation): ContentLocation =
+        withDisplayPrecision(card, nextDisplayPrecision(card))
+
     /** 卡片当前应显示的文字。 */
     fun displayText(card: ContentLocation): String {
         val display = textFor(card, effectiveDisplayPrecision(card))

@@ -491,7 +491,13 @@ object ShareLayout {
             val cardIndex = ops.size
             var contentY = cardTop + CARD_PAD_V
             val innerWidth = CONTENT - CARD_PAD_H * 2
+            // 多图卡在分享图里只画第一张：连续 image 段中除第一张外全部跳过。
+            // （编辑/阅读态仍然完整展示；分享图是单页静态版式，挤不下横向滑动。）
+            var previousWasImage = false
             block.parts.forEachIndexed { index, part ->
+                val isImage = part.style == ContentPartStyle.image
+                if (isImage && previousWasImage) return@forEachIndexed
+                previousWasImage = isImage
                 if (index > 0) contentY += gapBefore(part)
                 contentY += appendPart(
                     part = part,

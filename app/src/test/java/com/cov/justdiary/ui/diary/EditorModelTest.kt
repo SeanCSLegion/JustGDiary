@@ -3,6 +3,8 @@ package com.cov.justdiary.ui.diary
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
 import com.cov.justdiary.model.ContentFlatten
+import com.cov.justdiary.model.CardImage
+import com.cov.justdiary.model.DiaryCard
 import com.cov.justdiary.model.TextRun
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -466,7 +468,11 @@ class EditorModelTest {
     fun `an image line persists as an image part with its src and size`() {
         val lines = listOf(
             EditorLine(text = "正文"),
-            EditorLine(imageSrc = "images/img_1.jpg", imageWidth = 1200.0, imageHeight = 900.0),
+            EditorLine(
+                card = DiaryCard.Images(
+                    listOf(CardImage("images/img_1.jpg", 1200.0, 900.0)),
+                ),
+            ),
         )
         val parts = EditorModel.linesToParts(lines)
         assertEquals(2, parts.size)
@@ -1173,7 +1179,9 @@ class EditorModelTest {
      */
     @Test
     fun `rule 5 centering is refused on image lines too`() {
-        val image = listOf(EditorLine(imageSrc = "images/a.jpg", imageWidth = 300.0, imageHeight = 150.0))
+        val image = listOf(
+            EditorLine(card = DiaryCard.Images(listOf(CardImage("images/a.jpg", 300.0, 150.0)))),
+        )
         assertFalse(EditorModel.centerAllowed(image, 0..0))
         assertEquals(
             "图片行上点居中不能改模型",

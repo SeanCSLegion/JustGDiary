@@ -53,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -68,8 +69,9 @@ import com.cov.justdiary.R
 import com.cov.justdiary.model.ContentFlatten
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
+import com.cov.justdiary.model.CardImage
+import com.cov.justdiary.model.DiaryCard
 import com.cov.justdiary.service.EditorDraft
-import com.cov.justdiary.model.ContentLocation
 import com.cov.justdiary.model.LocPrecision
 import com.cov.justdiary.service.LocationCaptureResult
 import com.cov.justdiary.service.LocationCardRules
@@ -165,11 +167,18 @@ fun EditorScreen(
     /** 是否有未保存内容（宿主用它决定返回键是否要二次确认）。 */
     onDirtyChange: (Boolean) -> Unit = {},
 ) {
-    val originalLines = remember(loadToken) { EditorModel.partsToLines(initialParts) }
+    // 末尾是卡片时补一行可编辑空行：否则重开编辑器后卡片下面没有光标落点，
+    // 点卡片下方会把光标送回上一行（真机实测：再退格会删掉上一段文字）。
+    val originalLines = remember(loadToken) {
+        EditorModel.ensureEditableTail(EditorModel.partsToLines(initialParts))
+    }
     val restoredLines = remember(loadToken) {
         initialDraft?.let { draft ->
-            runCatching { EditorModel.partsToLines(ContentFlatten.parseContent(draft.contentJson)) }
-                .getOrElse { originalLines }
+            runCatching {
+                EditorModel.ensureEditableTail(
+                    EditorModel.partsToLines(ContentFlatten.parseContent(draft.contentJson)),
+                )
+            }.getOrElse { originalLines }
         } ?: originalLines
     }
     val restoredSelection = remember(loadToken) {
@@ -188,7 +197,7 @@ fun EditorScreen(
     val images = remember(loadToken) { mutableStateMapOf<String, Bitmap>() }
     var imageRevision by remember(loadToken) { mutableIntStateOf(0) }
     LaunchedEffect(loadToken) {
-        val srcs = state.lines.mapNotNull { it.imageSrc }.distinct()
+        val srcs = state.lines.flatMap { line -> line.images.map { it.src } }.distinct()
         for (src in srcs) {
             if (src !in images) {
                 loadImage(src, MediaStore.PREVIEW_MAX_PIXEL)?.let { bitmap ->
@@ -314,9 +323,11 @@ fun EditorScreen(
             }
         }
     }
-    // 多张图片共用同一条导入链：逐张导入 → 预载 → 插入图片行。
+    // 多张图片共用同一条导入链：逐张导入 → 预载 → **一次插成一张多图卡**。
+    // 任何一张失败只提示一次，其余成功的图片仍然进入卡片（不会因为一张坏图丢整组）。
     suspend fun importAndInsert(uris: List<Uri>): Boolean {
         var failed = false
+        val cards = mutableListOf<CardImage>()
         uris.forEach { uri ->
             val imported = onImportImage(uri)
             if (imported == null) {
@@ -326,18 +337,17 @@ fun EditorScreen(
             loadImage(imported.src, MediaStore.PREVIEW_MAX_PIXEL)?.let { bitmap ->
                 images[imported.src] = bitmap
             }
+            cards.add(CardImage(imported.src, imported.width, imported.height))
+        }
+        if (cards.isNotEmpty()) {
+            state.insertImages(cards)
             imageRevision += 1
-            state.insertImage(
-                src = imported.src,
-                width = imported.width,
-                height = imported.height,
-            )
         }
         return failed
     }
 
-    // 图片选择：Photo Picker（无需存储权限）。P3：支持一次选多张，按选择顺序逐张
-    // 插成独立的图片行（设计：一行一张图）；任何一张失败只提示一次，剩下的继续。
+    // 图片选择：Photo Picker（无需存储权限）。一次选多张时按选择顺序插成**一张图片卡**，
+    // 编辑/阅读态都横向滑动查看；分享长图只取第一张。
     val pickImages = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(MAX_IMAGES_PER_PICK),
     ) { uris ->
@@ -379,6 +389,7 @@ fun EditorScreen(
     val markerStyle = rememberMarkerStyle()
     val imageStyle = rememberImageStyle()
     val locationStyle = rememberLocationCardStyle(fontScale)
+    val galleryStyle = rememberGalleryStyle()
     // 精度菜单与卡片标签的所有文案都在组合期解析（编辑器 span 是纯绘制层，不能读资源）。
     val precisionLabels = LocPrecision.all.associateWith { locPrecisionLabel(it) }
     val noneLabel = locPrecisionLabel(LocPrecision.none)
@@ -392,7 +403,10 @@ fun EditorScreen(
     // 段落样式菜单与地点精度菜单都画在**这个 Box 的最上层**（同一个窗口 → 不收键盘）。
     // 两者共用一条"格式栏上沿"的对齐：菜单从格式栏上边长出来。
     var styleMenuOpen by remember { mutableStateOf(false) }
-    var locationMenuIndex by remember { mutableStateOf<Int?>(null) }
+    // 长按卡片打开的操作菜单（地点：精度 + 删除；图片：删除）。
+    var cardMenuIndex by remember { mutableStateOf<Int?>(null) }
+    // 点图片卡：全屏预览的起点。来源与下标一起记，避免预览期间模型变化后错位。
+    var imagePreview by remember { mutableStateOf<EditorImagePreviewRequest?>(null) }
 
     Box(modifier = modifier.fillMaxSize().padding(contentPadding)) {
     Column(
@@ -429,12 +443,25 @@ fun EditorScreen(
                         markerStyle = markerStyle,
                         imageStyle = imageStyle,
                         locationStyle = locationStyle,
+                        galleryStyle = galleryStyle,
                         precisionLabelFor = precisionLabelFor,
+                        // 点地点卡 = 切换显示精度（细 → 粗 → 回到细）；
+                        // 长按才打开菜单（直接选档 / 删除）。
                         onLocationTap = { lineIndex ->
-                            if (state.lines.getOrNull(lineIndex)?.location != null) {
-                                locationMenuIndex = lineIndex
+                            state.cycleLocationPrecision(lineIndex)?.let { updated ->
+                                onLocationPrecisionChange(updated.displayPrecision)
                             }
                         },
+                        onImageTap = { lineIndex, imageIndex ->
+                            val sources = state.lines.getOrNull(lineIndex)?.images?.map { it.src }
+                            if (!sources.isNullOrEmpty()) {
+                                imagePreview = EditorImagePreviewRequest(
+                                    sources = sources,
+                                    index = imageIndex.coerceIn(0, sources.lastIndex),
+                                )
+                            }
+                        },
+                        onCardLongPress = { lineIndex -> cardMenuIndex = lineIndex },
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
@@ -466,8 +493,9 @@ fun EditorScreen(
                 // IME 组合期间禁用整栏（[FormatGate]：组合区里改 span 会被输入法覆盖）；
                 // 居中还要额外过一道"与列表/引用/待办互斥"（规则 5）——判据是**整个选区**，
                 // 只要选中的行里有一行是那三类，就置灰（不再是只看光标那一行）。
-                enabled = !state.composing,
-                centerEnabled = state.centerEnabled,
+                // 卡片是独立的内容块：光标即使落在卡片行上，段落样式按钮也不该改它。
+                enabled = !state.composing && !currentLine.isCard,
+                centerEnabled = state.centerEnabled && !currentLine.isCard,
                 styleMenuOpen = styleMenuOpen,
                 onStyleMenuChange = { styleMenuOpen = it },
                 // 段落样式菜单：**只应用、不切换**（大标题/小标题/正文是六选一里的三项）。
@@ -508,41 +536,62 @@ fun EditorScreen(
                 },
             )
         }
-        // 地点卡精度菜单：点卡片打开；只列出这张卡实际能表达的档位。
-        val menuIndex = locationMenuIndex
-        val menuCard: ContentLocation? = menuIndex?.let { state.lines.getOrNull(it)?.location }
+        // 卡片操作菜单：长按卡片打开。地点卡列出可表达的精度档 + 删除；
+        // 图片卡只给删除（点图片本身是全屏预览）。
+        val menuIndex = cardMenuIndex
+        val menuCard: DiaryCard? = menuIndex?.let { state.lines.getOrNull(it)?.card }
         AnchoredMenu(
             expanded = menuCard != null,
-            onDismiss = { locationMenuIndex = null },
+            onDismiss = { cardMenuIndex = null },
             alignment = Alignment.BottomStart,
             modifier = Modifier.padding(start = 8.dp, bottom = MenuBarOffset),
         ) {
-            if (menuCard != null) {
-                val cardPrecision = LocationCardRules.effectiveDisplayPrecision(menuCard)
-                LocationCardRules.availableLevels(menuCard).forEach { option ->
+            val index = menuIndex
+            if (index == null || menuCard == null) return@AnchoredMenu
+            when (menuCard) {
+                is DiaryCard.Location -> {
+                    val location = menuCard.location
+                    val cardPrecision = LocationCardRules.effectiveDisplayPrecision(location)
+                    LocationCardRules.availableLevels(location).forEach { option ->
+                        AnchoredMenuItem(
+                            label = locPrecisionLabel(option),
+                            selected = option == cardPrecision,
+                            trailingIcon = if (option == cardPrecision) Icons.Filled.Check else null,
+                            onClick = {
+                                cardMenuIndex = null
+                                val updated = LocationCardRules.withDisplayPrecision(location, option)
+                                state.updateLocation(index, updated)
+                                onLocationPrecisionChange(updated.displayPrecision)
+                            },
+                        )
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     AnchoredMenuItem(
-                        label = locPrecisionLabel(option),
-                        selected = option == cardPrecision,
-                        trailingIcon = if (option == cardPrecision) Icons.Filled.Check else null,
+                        label = stringResource(R.string.location_card_delete),
+                        selected = false,
+                        trailingIcon = Icons.Filled.Delete,
+                        destructive = true,
                         onClick = {
-                            locationMenuIndex = null
-                            val updated = LocationCardRules.withDisplayPrecision(menuCard, option)
-                            state.updateLocation(menuIndex, updated)
-                            onLocationPrecisionChange(updated.displayPrecision)
+                            cardMenuIndex = null
+                            state.deleteCard(index)
                         },
                     )
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                AnchoredMenuItem(
-                    label = stringResource(R.string.location_card_delete),
-                    selected = false,
-                    trailingIcon = Icons.Filled.Delete,
-                    destructive = true,
-                    onClick = {
-                        locationMenuIndex = null
-                        state.deleteLocation(menuIndex)
-                    },
-                )
+
+                is DiaryCard.Images -> {
+                    AnchoredMenuItem(
+                        label = stringResource(R.string.card_delete),
+                        selected = false,
+                        trailingIcon = Icons.Filled.Delete,
+                        destructive = true,
+                        onClick = {
+                            cardMenuIndex = null
+                            state.deleteCard(index)
+                        },
+                    )
+                }
+
+                null -> Unit
             }
         }
 
@@ -575,8 +624,38 @@ fun EditorScreen(
                 )
             }
         }
+
+        // 图片卡全屏预览：滑动翻页，缺图时按需从 MediaStore 解码。
+        val preview = imagePreview
+        if (preview != null) {
+            val single = preview.sources.singleOrNull()?.let { images[it] }
+            if (single != null) {
+                // 单图沿用 2.0 的预览：双击缩放 / 下拉关闭。
+                DiaryImagePreview(
+                    bitmap = single.asImageBitmap(),
+                    contentDescription = stringResource(R.string.read_image_label, single.width, single.height),
+                    onDismiss = { imagePreview = null },
+                )
+            } else {
+                DiaryImageGalleryPreview(
+                    sources = preview.sources,
+                    initialIndex = preview.index,
+                    load = { src ->
+                        images[src]?.asImageBitmap()
+                            ?: loadImage(src, MediaStore.PREVIEW_MAX_PIXEL)?.asImageBitmap()
+                    },
+                    onDismiss = { imagePreview = null },
+                )
+            }
+        }
     }
 }
+
+/** 编辑器里点开图片卡时的预览请求：图片源顺序 + 起始下标。 */
+private data class EditorImagePreviewRequest(
+    val sources: List<String>,
+    val index: Int,
+)
 
 /** 菜单底边距：格式栏（56）+ 与它的间距（8）+ 页面底边距（8）。 */
 private val MenuBarOffset = 72.dp
@@ -781,6 +860,36 @@ private fun rememberImageStyle(): ImageStyle {
             verticalPaddingPx = with(density) { ReadLayout.IMAGE_SPACING.dp.toPx() }.toInt(),
             cornerRadiusPx = with(density) { Radius.image.toPx() },
             placeholderColor = placeholder.toArgb(),
+        )
+    }
+}
+
+/**
+ * 多图卡的外观：固定 220dp 高、12dp 圆角、8dp 图间距，右侧露出下一张。
+ *
+ * 与阅读态的 `InlineImageGallery` 同参数（[ReadLayout.GALLERY_HEIGHT] 等）；
+ * 宽度由 [EditorTextArea] 按实际可用宽度补上。
+ */
+@Composable
+private fun rememberGalleryStyle(): GalleryStyle {
+    val density = LocalDensity.current
+    val placeholder = MaterialTheme.colorScheme.surfaceContainerHighest
+    val indicatorBackground = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f)
+    val indicatorText = MaterialTheme.colorScheme.onSurface
+    return remember(density, placeholder, indicatorBackground, indicatorText) {
+        GalleryStyle(
+            widthPx = 0,
+            heightPx = with(density) { ReadLayout.GALLERY_HEIGHT.dp.toPx() }.toInt(),
+            verticalPaddingPx = with(density) { ReadLayout.IMAGE_SPACING.dp.toPx() }.toInt(),
+            itemWidthRatio = ReadLayout.GALLERY_ITEM_RATIO.toFloat(),
+            gapPx = with(density) { ReadLayout.GALLERY_PAGE_SPACING.dp.toPx() }.toInt(),
+            cornerRadiusPx = with(density) { Radius.image.toPx() },
+            placeholderColor = placeholder.toArgb(),
+            indicatorBackgroundColor = indicatorBackground.toArgb(),
+            indicatorTextColor = indicatorText.toArgb(),
+            indicatorTextSizePx = with(density) { 11.sp.toPx() },
+            indicatorPaddingPx = with(density) { 6.dp.toPx() }.toInt(),
+            paragraphSpacingPx = with(density) { BlockGeometry.ParagraphGap.toPx() }.toInt(),
         )
     }
 }

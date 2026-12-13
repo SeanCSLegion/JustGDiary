@@ -193,4 +193,42 @@ class LocationCardRulesTest {
         assertEquals("南山区 · 深圳市 · 广东省 · 中国", LocationCardRules.displayText(card))
         assertNotNull(card.recordedText)
     }
+
+    @Test
+    fun `clicking a card cycles through its available precisions`() {
+        var card = LocationCardRules.withDisplayPrecision(CardRulesBuild(), LocPrecision.exact)
+        val seen = mutableListOf(card.displayPrecision)
+        // exact → street → district → city → province → exact（只在这张卡的可用档里循环）
+        repeat(5) {
+            card = LocationCardRules.cycleDisplayPrecision(card)
+            seen.add(card.displayPrecision)
+        }
+        assertEquals(
+            listOf(
+                LocPrecision.exact,
+                LocPrecision.street,
+                LocPrecision.district,
+                LocPrecision.city,
+                LocPrecision.province,
+                LocPrecision.exact,
+            ),
+            seen,
+        )
+        // 坐标与记录事实不变
+        assertEquals(CardRulesBuild().recordedText, card.recordedText)
+        assertEquals(CardRulesBuild().latitude, card.latitude, 1e-6)
+    }
+
+    @Test
+    fun `a card with one available precision stays put when clicked`() {
+        val card = CardRulesBuild().copy(
+            country = "",
+            region1 = "",
+            region2 = "",
+            region3 = "",
+            displayPrecision = LocPrecision.city,
+            recordedPrecision = LocPrecision.city,
+        )
+        assertEquals(card, LocationCardRules.cycleDisplayPrecision(card))
+    }
 }
