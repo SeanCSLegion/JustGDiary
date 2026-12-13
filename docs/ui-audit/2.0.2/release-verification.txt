@@ -16,5 +16,5 @@ Clean install: uninstall 2.0.1/debug + install release -> first frame OK, notifi
 Upgrade path: 2.0.2 uses the same signing cert as 2.0.1 and does not change schema / content_json / backup format, so it can be installed over 2.0.1 without clearing data.
 Notes: manual gallery/location-card pass on Pixel 10 Pro AVD (Android 16); physical-device TalkBack/permission edge cases remain for the user's manual pass.
 
-GitHub release: pending upload
-Asset: JustGDiary-2.0.2.apk (4,402,394 bytes, sha256 digest matches local build)
+GitHub release: https://github.com/SeanCSLegion/JustGDiary/releases/tag/v2.0.2
+Asset: JustGDiary-2.0.2.apk (4,402,394 bytes, sha256 digest matches local build; GitHub asset digest sha256:fa022515f985c57bfffef46cbaefb40f5f8fc1ad0e75579930db059c8337297e)
