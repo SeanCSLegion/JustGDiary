@@ -9,95 +9,34 @@
 - 文档索引：[`docs/README.md`](docs/README.md)
 - 2.0 更新规划：[`TODO-2.0.md`](TODO-2.0.md) · [`docs/plans/2.0/`](docs/plans/2.0/README.md)
 
-日记应用 **[JustADiary](../JustADiary)** 的 Android 版本。数据层与 iOS 版**互通**：同一套表名/核心列/字符串取值/`content_json`/备份包格式，`.jdiary` 备份可以双向互导。Android v4 在 `edit_block` 上**追加**了记录精度/地点名等列；iOS 备份缺这些列时自动回落，Android 备份多出的列 iOS 读取时忽略。
+日记应用 **[JustADiary](../JustADiary)** 的 Android 版本。**2.0 是 clean break**：数据库 schema v5、`.jdiary` formatVersion 2，不兼容 1.x 数据库/备份/设置，也不承诺与 iOS 旧格式互导。安装 2.0 前请卸载 1.x 或清除应用数据；旧 `.jdiary` 会被明确拒绝。
 
-> **当前状态：M0–M9 的代码工作已完成，并已在模拟器上实测通过一轮界面返工**
-> （当前功能/交互现状见 **[`docs/app-current-state.md`](docs/app-current-state.md)**；
-> 详细的分里程碑记录见 [`docs/migration-progress.md`](docs/migration-progress.md)）。
-> `./gradlew clean assembleDebug testDebugUnitTest` 通过，**659 个 JVM 单测**全绿，
-> 另有 2 个脚本做跨端与 SQL 的独立校验。首页已按 Material 3 重新设计并在
-> Pixel 10 Pro AVD 上验证（竖屏 / 横屏分栏 / 深色 / TalkBack 语义，
-> 证据见 `docs/design-spec.md` §8）。
->
-> ⚠️ **2026-09-20 复测发现界面与交互仍有多处缺陷**（含 2 条严重：搜索页永远停在
-> "正在准备搜索索引…"、年历在"旋转后切深色"时整屏消失）。新的权威规范是
-> [`docs/ui-design-plan.md`](docs/ui-design-plan.md)（界面设计方案 v2）：
-> 它给出了逐屏规范、动效几何、缺陷清单（§2）与分五批的实施顺序（§12）。
-> 下面这些"已验证"条目**只代表首轮迁移时的状态**，其中首页几何部分已被 v2 取代。
->
-> ✅ **R2 已把 v2 的 P0–P5 落地**（见 [`docs/migration-progress.md`](docs/migration-progress.md) 的 R2 一节）：
-> 首页恢复 iOS 的整屏三态 morph、月历只画当月日期、年历恢复 12 个迷你月历、
-> 顶栏去掉自造的月/周按钮、上下滑翻月重新接线，并修掉 9 条缺陷（含 2 条严重）。
->
-> ✍️ **2026-10-01：Android ← iOS 同步（R32）** —— 按 iOS 最近五轮更新同步：
-> **编辑 / 阅读 / 首页预览三处显示统一**（一份 `BlockGeometry`：列表与待办有了悬挂缩进与
-> M3 勾选框、引用块补上左侧竖条、段距三处一致、图片铺满列宽）、**分享位置精度**设置
-> （分享图的地点只从地区列重建，精确地点与街道进不去）、记录精度按**权限 × 本次定位精度**
-> 取上限并记住上一次手动选的档位、格式栏「段落样式」按钮不再被引用点亮、图片行禁用
-> 「居中」、搜索页地点胶囊去掉装饰。清单见 [`docs/ios-sync-2026-10-01.md`](docs/ios-sync-2026-10-01.md)，
-> 逐项记录见 [`docs/migration-progress.md`](docs/migration-progress.md) **R32**，
-> 三处一致的截图在 `docs/ui-audit/r32/`。
->
-> 🧱 **2026-11-14：P2-6 大文件拆分（R39）** —— `HomeScreen` / `MonthFlow` / `EditorModel` /
-> `SettingsScreen` / `SpannableBridge` 五个 1000–2000 行核心文件按“纯函数 / 数据模型先出，
-> Compose 组合后出”拆成 17 个文件；公开入口与行为不变，回归单测保持全绿。
-> 明细见 [`docs/migration-progress.md`](docs/migration-progress.md) 的 **R39**。
->
-> 🚀 **2026-11-14：P2 全部收口（R40）** —— 真机 MEIZU 21 复测：月→周 **98–101fps**、
-> 周→月 **118fps**、新月份块首帧 **6.8ms**；TalkBack 焦点/语义、48dp 触控目标、
-> 分享深色与图片行视觉走查全部完成（平板记录为历史验收），证据在 `docs/ui-audit/r40/`。
->
-> ✨ **2026-11-14：P3 第一批（R41）** —— 阅读页分享面板新增“复制文字 / 分享文字”，
-> 搜索页新增“最近搜索”（最多 10 条、可清除），编辑器图片入口支持一次选多张
-> （最多 9 张、按顺序逐张成行）。**相机直拍按用户要求不做**。
->
-> 🧱 **2026-11-14：HomeScreen 二拆完成（R43）** —— 顶栏 / 周层 / 年层 / 当日面板 /
-> morph 覆盖层均已成文件；导航与图层交班判据抽成纯函数并补 6 条 JVM 断言。
-> 主 `HomeScreen.kt` 只保留三态状态机与组合根（1146 行）。
+> **当前状态（2026-12-13，2.0.1 / versionCode 15）**
+> 当前功能与交互见 **[`docs/app-current-state.md`](docs/app-current-state.md)**，架构见 [`docs/architecture.md`](docs/architecture.md)，逐屏说明见 [`docs/screens/`](docs/screens/)。
+> 本地 `./gradlew clean assembleDebug testDebugUnitTest` 通过，**637 条 JVM 单测（含 Robolectric）**全绿；
+> 另有 `verify_sqlite_schema.py`、`verify_backup_interop.sh`、`verify_docs.py` 三个独立校验脚本。
+> 已在 Pixel 10 Pro AVD 上走查竖屏/横屏/深色与编辑器、阅读、分享流程；证据与后续补充见 `docs/ui-audit/2.0/`。
 
-> ♿ **2026-11-21：首页日历滚动与 TalkBack（R46）** —— 连续月历流保留 ±3 个月预挂载，
-> 但逐日无障碍节点只为视口内的行创建，避免 TalkBack 焦点遍历到当前屏幕外的预热日期；
-> 无障碍关闭时仍使用 Canvas 绘制。模拟器验证与性能观察见 [`docs/migration-progress.md`](docs/migration-progress.md) 的 **R46**。
->
-> ✍️ **2026-09-28：日记页第三轮返工（R30，真机 MEIZU 21 / Android 16）** ——
-> 首页「继续写日记」改为**先进阅读态**；定位可靠性重做（**新鲜缓存点 → 两条来源赛跑 →
-> 过期缓存兜底** + 反地理编码重试 + 回前台补取 + 编辑器内申请权限），
-> 地点行改成 iOS 那样**一枚胶囊**（不再有单独的「重新获取位置」按钮）；
-> 插图**自动居中 / 一行一张 / 光标移到下一行**；提示语改成**输入框自己的 `hint`**
-> （原先与光标差 65dp）；并修掉「换段落样式会把 B/I/S/U 一起抹掉」。
-> 格式栏按钮的待返工清单记在 [`docs/android-design/04-diary.md`](docs/android-design/04-diary.md) §3.3。
->
-> ✍️ **2026-09-27：日记页·编辑态完成并在真机实测通过**（[`docs/migration-progress.md`](docs/migration-progress.md) **R28**）：
-> 9 键格式栏（段落样式菜单 / 居中 / 列表 / 引用 / 待办 / B I S U）、段落样式与行内样式的**作用域规则**、
-> 「待输入样式」（空选区点 B 之后输入的字才是粗的）、回车续项/结束列表、放弃修改回滚、保存回阅读态；
-> 编辑器与阅读态**共用同一套字号/行高/段距**。
->
-> ✍️ **2026-09-27：日记页·阅读态完成并在真机（MEIZU 21 / Android 16）实测通过**
-> （逐条目击与截图证据见 [`docs/migration-progress.md`](docs/migration-progress.md) 的 **R27** 一节）：
-> 顶栏三态、Hero 卡与空态、六种段落 + 四种行内样式、图片与全屏预览、**悬浮的页内搜索**（计数 / 高亮 /
-> 跳转 / 循环）、长按多选与删除确认；编辑态与分享面板是下一轮。
-> 富文本编辑器的底座调研（Google 官方 API 与样例的实测结论）见
-> [`docs/research-compose-rich-text-apis.md`](docs/research-compose-rich-text-apis.md)。
->
-> 📐 **2026-09-26：Android 设计规范 v3 已定稿** ——
-> **[`docs/architecture.md`](docs/architecture.md) 与 [`docs/screens/`](docs/screens/) 是当前架构与逐屏规范**
-> （取代 `docs/design-spec.md` 与 `docs/ui-design-plan.md` v2；v2 的 8 处自相矛盾已在
-> [README §5](docs/android-design/README.md) 逐条裁决）。
-> 依据是 iOS 最新代码（commit `0b07050`）的逐行分析，IOS 侧证据在 `docs/ios-reference/v3-*.md`。
-> 三条前提：**视觉 = Material 3 / Material You**、**层级与交互对齐 iOS**、
-> **手机竖屏与横屏均支持，包含折叠屏窗口变化；不维护平板专属布局**。
-> 架构、各页面功能/交互说明见 **[`docs/architecture.md`](docs/architecture.md)**；横屏与折叠屏约定见 [`docs/landscape-and-foldables.md`](docs/landscape-and-foldables.md)。逐屏设计稿见 **[`docs/android-design/mockups/`](docs/android-design/mockups/index.html)**；
-> 差距清单与实施批次见 [`docs/android-design/07-ios-map-and-plan.md`](docs/android-design/07-ios-map-and-plan.md)。
+**2.0 主要变化**
+
+- **地点改为正文卡片**：编辑顶栏「插图 / **插入地点** / 保存」；点卡片改显示精度，记录事实不因改精度而丢失；阅读/首页/分享按同一张卡渲染。移除自动定位、片段地点抬头与「放弃修改」。
+- **退出编辑**改为返回时二选一：保留草稿 / 舍弃；点外部/系统返回继续编辑。
+- **设置隐私化**：删除自动地点/默认精度/分享位置精度；新增「隐私」卡（定位权限常驻 + 分享时显示时间）。分享按卡片当前显示精度，且长图与文字一致。
+- **足迹重做**：时间维度写作 dashboard（累计/连续/时段/星期/最近 12 个月/月度之最），支持显隐、尺寸、上下移动，布局本机持久化。
+- **搜索重做**：删除地点筛选；搜索框、时间筛选、条件摘要与结果列表重排；关键词提交/删除/清空逻辑不变。
+- **数据清理**：`edit_block` 7 列、无 `diary_flag`/无地点列；旧库破坏式重建，旧备份拒绝导入。
+
+规划与决策记录见 [`TODO-2.0.md`](TODO-2.0.md) 与 [`docs/plans/2.0/`](docs/plans/2.0/README.md)；历史里程碑见 [`docs/migration-progress.md`](docs/migration-progress.md)。
 
 ## 关键约定
 
-当前版本：Android **1.5.8 (14)**，版本来源见 [`version.properties`](version.properties)。
+当前版本：Android **2.0.1 (15)**，版本来源见 [`version.properties`](version.properties)。
 
 
 | 项目 | 约定 |
 | --- | --- |
 | 应用包名（applicationId） | `com.cov.justdiary` |
-| 与 iOS 版的关系 | 包名与 iOS 版**完全一致**；debug 也**不加** `applicationIdSuffix` |
+| 与 1.x 的关系 | **clean break**：不迁移数据库/备份/设置；旧 `.jdiary` 明确拒绝 |
 | minSdk / targetSdk / compileSdk | 33 / 36 / 37 |
 | 设计语言 | **Material 3 + 动态取色（Material You）+ 底部 NavigationBar**；不模仿 iOS 的 Liquid Glass，界面按 Google 规范重新设计，只对齐功能、交互与动画（详见 [`docs/android-design/01-design-system.md`](docs/android-design/01-design-system.md)） |
 | 方向 | 手机竖屏与横屏均支持；布局按窗口宽高与安全区自适应，不按设备类别分支 |
@@ -112,7 +51,7 @@
 | AGP / Gradle | 9.5.1 / 9.7.1（wrapper 走华为镜像 + sha256 校验） |
 | Compose | BOM 2026.09.00，material3 1.4.0 |
 | JDK | 17（本机用 Android Studio 自带的 JBR 25 编译，见下） |
-| 数据库 | `SQLiteOpenHelper` + **裸 SQL**（不用 Room：表结构要与 iOS 逐字一致的契约） |
+| 数据库 | `SQLiteOpenHelper` + **裸 SQL**（不用 Room：schema/迁移要可审计、可测试） |
 | 后台任务 | WorkManager（每日提醒）；无精确闹钟权限 |
 | 定位 | 运行时探测 GMS：有 Play services 走 `FusedLocationProviderClient`，否则退原生 `LocationManager` |
 | 单测 | JUnit4 + **Robolectric**（数据层与备份链路的运行时验证） |
@@ -122,15 +61,15 @@
 ```bash
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"   # 本机无系统 JDK
 
-./gradlew clean assembleDebug testDebugUnitTest   # 编译 + 659 个 JVM 单测（含 29 个 Robolectric 类 / 206 条运行时用例）
+./gradlew clean assembleDebug testDebugUnitTest   # 编译 + 637 条 JVM 单测（含 Robolectric）
 ./gradlew :app:connectedDebugAndroidTest          # 7 条 instrumented（需已启动模拟器/真机）
 ./gradlew :app:assembleRelease                    # 签名配置见 docs/release.md；R8 + 资源压缩
 python3 tools/verify_release_apk.py app/build/outputs/apk/release/app-release.apk  # 验签 / 包名 / 版本
 
 # 三个独立校验脚本
-python3 tools/verify_sqlite_schema.py    # 从 Kotlin 源码抽出 DDL，用宿主 sqlite3 真跑一遍（18 条断言）
-bash    tools/verify_backup_interop.sh   # 用 iOS 真实的 ZipArchive.swift 读 Android 写出的 .jdiary（15 条断言）
-python3 tools/verify_docs.py             # 测试计数 / P1 收口 / release 配置的静态校验
+python3 tools/verify_sqlite_schema.py    # 从 Kotlin 源码抽出 2.0 DDL，用宿主 sqlite3 真跑一遍
+bash    tools/verify_backup_interop.sh   # 2.0 fixture 结构 + 旧备份拒绝（Robolectric）
+python3 tools/verify_docs.py             # 测试计数 / 文档事实 / release 配置的静态校验
 ```
 
 CI：`.github/workflows/android.yml`（单测 + 校验脚本 + API 35 模拟器 instrumented）。
@@ -146,8 +85,8 @@ JustGDiary/
 ├── app/src/main/java/com/cov/justdiary/
 │   ├── app/          # Application、AppContainer（手工 DI）、MainActivity、LaunchIntent、DebugFlags
 │   ├── model/        # 纯模型：AppSettings、DiaryModels、DateUtil、ContentPart（content_json 编解码）
-│   ├── data/         # DiaryRepository（~1000 行）、SearchSql、FootprintAggregator、ShareLayout、db/
-│   ├── service/      # 平台服务：Location、Reminder、Backup、ZipArchive、MediaStore、FtsSegment …
+│   ├── data/         # DiaryRepository、SearchSql、WritingStatsAggregator、FootprintLayout、ShareLayout、db/
+│   ├── service/      # 平台服务：Location、LocationCardRules、Reminder、Backup、ZipArchive、MediaStore、FtsSegment …
 │   ├── ui/           # adaptive / home / diary / footprint / search / settings / root / components / theme
 │   └── ...
 ├── app/src/test/     # JVM 单测（含 golden file 与 Robolectric 运行时验证）
