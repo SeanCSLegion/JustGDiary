@@ -21,5 +21,5 @@ Manual pass (Pixel 10 Pro AVD, Android 16):
   - Image full-screen preview hides status/navigation bars and draws into the cutout area; bars restore after close.
 Notes: physical-device TalkBack/permission edge cases remain for the user's manual pass.
 
-GitHub release: pending upload
-Asset: JustGDiary-2.0.3.apk (4,402,462 bytes, sha256 digest matches local build)
+GitHub release: https://github.com/SeanCSLegion/JustGDiary/releases/tag/v2.0.3
+Asset: JustGDiary-2.0.3.apk (4,402,462 bytes, sha256 digest matches local build; GitHub asset digest sha256:0626f7b47f64597d1ed077473ad8cc50121e6f6991d7dafb02c42d5ced976886)
