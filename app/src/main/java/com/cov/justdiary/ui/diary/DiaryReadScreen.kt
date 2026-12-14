@@ -104,7 +104,7 @@ import kotlinx.coroutines.withContext
  * 日记阅读页（只有内容区 —— 顶栏在 [DiaryTopBar]，由 `DiaryPageScreen` 的 `Scaffold` 提供）。
  * 对应 iOS `Views/Diary/DiaryPageView.swift` 的阅读态 + `ReadTextView` / `MediaViews`。
  *
- * ## 结构（规范 `docs/android-design/04-diary.md` §2）
+ * ## 结构
  *
  * ```
  * LazyColumn                        ← 命中定位需要 item 概念（iOS 是 ScrollViewReader）
@@ -281,7 +281,7 @@ internal fun DiaryColumn(width: Dp, content: @Composable ColumnScope.() -> Unit)
  * Hero 卡（规范 §2.3）：**常驻**，哪怕是空的一天。
  *
  * 空的一天**没有独立空态视图** —— 元信息行换成「这一天没有留下日记。」，
- * 这样"这一天有没有内容"和"这一天是哪一天"永远在同一张卡里回答（缺陷 D8 的修法）。
+ * 日期、空态与当日概要统一显示在同一张卡片中。
  */
 @Composable
 private fun DiaryHeroCard(dayTitle: String, isToday: Boolean, blocks: List<ReadBlock>) {
@@ -396,7 +396,7 @@ private fun DiaryBlockCard(
             // 整卡一条语义 + 「编辑 / 删除」两个自定义动作（规范 §5）
             customActions = listOf(
                 CustomAccessibilityAction(editLabel) { onEdit(); true },
-                // P1-13：这里过去调的是 onToggleSelect —— 非多选态只会默默加一个选中项，
+                // 这里过去调的是 onToggleSelect —— 非多选态只会默默加一个选中项，
                 // 看不到任何变化。现在直接走单条删除（宿主弹「删除这一条？」确认）。
                 CustomAccessibilityAction(deleteLabel) { onDelete(); true },
             )

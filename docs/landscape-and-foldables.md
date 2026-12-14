@@ -1,12 +1,10 @@
-# Android landscape and foldable behavior
+# 横屏与可变窗口
 
-Phone landscape is supported. Existing layout adaptations stay in place; this document sets the maintenance contract and does not schedule new foldable-specific implementation.
+主导航始终使用 Material 3 `NavigationBar`。布局根据当前窗口宽、高和安全区计算，不以“平板”或设备型号分支。
 
-- Main navigation remains a Material 3 `NavigationBar` at all window sizes.
-- Layout decisions use the current window width, height and safe drawing insets, never tablet/device-class checks.
-- In landscape, Home and Footprint may use their existing side-by-side layout when both content columns meet their minimum widths. Search may place filters beside results when the same geometry predicate is met. Diary remains one readable, width-capped column. Settings remains one column.
-- In portrait, Home retains the month/week/year flow. A wide portrait window does not automatically become a two-pane page.
-- Foldable window changes must not discard the selected date, search criteria, editor contents or scroll state. Existing window-driven behavior is retained; do not add hinge-specific UI until a separate design decision is documented.
-- New foldable work proposals must describe the window state, orientation, insets/hinge information available, affected screen, state continuity, fallback behavior and device validation before implementation.
+- 首页仅在横向且主栏、详情栏都满足最小宽度时左右分栏；宽竖屏继续使用日历主流程。
+- 搜索在满足同一窗口几何条件时将筛选栏放左侧、结果放右侧。
+- 足迹使用居中的四列网格；阅读与设置保持单列内容。
+- 窗口变化时保留选中日期、搜索条件、编辑内容和滚动状态。
 
-Tablet-specific rails, tablet layouts, tablet rotation policy and tablet mockups are retired. Historical migration logs may mention them as past decisions; they do not define current behavior.
+布局判断见 `ui/adaptive/AdaptiveLayout.kt`，页面实现见 `ui/home/`、`ui/search/`、`ui/footprint/`。新增窗口行为时应在对应页面指南描述状态保持与窄窗口回退。

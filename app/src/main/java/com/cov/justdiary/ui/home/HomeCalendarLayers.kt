@@ -100,7 +100,7 @@ internal fun YearLayer(
         yearTitle = dateFormats?.year(year) ?: context.getString(R.string.date_year, year),
         zodiacLabel = dateFormats?.yearZodiac(year).orEmpty(),
         modifier = Modifier
-            // ⚠️ 必须与月历用**同一个限宽**：原来这里是 `fillMaxWidth()`，只有月历层被限到
+            // ⚠️ 必须与月历用**同一个限宽**：原来这里是 `fillMaxWidth`，只有月历层被限到
             // `calendarW`。宽窗口下年历会拿到 ~703dp，卡片被拉成 ~220dp 的空盒，
             // 而且年历与月历横向错位 ~31dp —— morph 的锚点也就对不上了（规范 §2.2/§5.2）。
             .width(yearWidth.dp)

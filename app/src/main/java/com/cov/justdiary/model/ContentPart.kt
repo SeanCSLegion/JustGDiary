@@ -3,7 +3,6 @@ package com.cov.justdiary.model
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -12,29 +11,18 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonEncoder
-import kotlinx.serialization.json.JsonNames
 import kotlinx.serialization.json.JsonUnquotedLiteral
 import kotlin.math.abs
 import kotlin.math.floor
 
 /**
- * `edit_block.content_json` 的存储格式。移植自 iOS `JustDiary/Models/ContentPart.swift`。
+ * `edit_block.content_json` 的存储格式。
  *
  * ## 为什么键的顺序写在代码里
  *
- * iOS 用 `JSONEncoder` 的 `.sortedKeys` 输出，因此**键是字母序**、且 `withoutEscapingSlashes`
- * 让 `/` 不转义、非 ASCII 原样输出。kotlinx.serialization 按**属性声明顺序**输出，
- * 所以本文件的属性顺序被刻意写成字母序，才能与 iOS 产出**逐字节一致**的 JSON。
+ * 属性声明顺序固定，以保持序列化结果稳定；`ContentFormatTest` 用 golden fixtures 校验。
  *
- * 这一点由 `ContentFormatTest` 用**真实 iOS 编码器产出的 golden file**守住
- * （`app/src/test/resources/golden/` 下的 json）。
- *
- * ## v1 兼容
- *
- * v1 是裸数组，块样式写在 `type` 里且用 HTML 名（`h1`/`h2`/`p`/`ul`/`img`），
- * 每个 run 还带 `size`（磅值）。解码时 `type` 由 [JsonNames] 映射到 `style`，
- * `size` 作为未知键被忽略，样式名由 [ContentPartStyle.normalized] 归一，
- * 标志位 `false` 归一为 `null`（见 [ContentFlatten.parseContent]）。
+ * 数据库 schema 和备份格式由应用版本边界管理；正文解码只接受当前的文档信封。
  */
 @Serializable
 data class TextRun(
@@ -86,7 +74,6 @@ data class ContentLocation(
  *
  * 注意 `done` 是**列表元素**，`false` 必须原样保留（与标志位不同）。
  */
-@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)  // @JsonNames
 @Serializable
 data class ContentPart(
     val align: String? = null,
@@ -96,7 +83,7 @@ data class ContentPart(
     val location: ContentLocation? = null,
     val runs: List<TextRun>? = null,
     val src: String? = null,
-    @JsonNames("type") val style: String = ContentPartStyle.body,
+    val style: String = ContentPartStyle.body,
     val text: String? = null,
     @Serializable(with = SwiftDoubleSerializer::class) val w: Double? = null,
 )
@@ -104,7 +91,7 @@ data class ContentPart(
 /**
  * `content_json` 的顶层信封：`{"parts":[…],"v":3}`。
  *
- * v1 是裸数组，因此解码时要先试信封、再试数组（见 [ContentFlatten.parseContent]）。
+ * 正文使用版本化信封。
  */
 @Serializable
 data class ContentDocument(
@@ -131,16 +118,6 @@ object ContentPartStyle {
     const val image = "image"
     const val location = "location"
 
-    /** v1 用 HTML 名拼写样式；保留映射以便旧备份导入后语义不变。 */
-    private val legacyNames = mapOf(
-        "h1" to title,
-        "h2" to heading,
-        "p" to body,
-        "ul" to list,
-        "img" to image,
-    )
-
-    fun normalized(raw: String): String = legacyNames[raw] ?: raw
 }
 
 /** 图片路径工具，移植自 iOS `ImagePathUtil`。 */
@@ -230,10 +207,10 @@ object ImagePathUtil {
 object ContentFlatten {
 
     /**
-     * JSON 配置，与 iOS 的 `JSONEncoder`/`JSONDecoder` 行为对齐：
+     * JSON 配置：
      *  - `encodeDefaults = true` → `v` / `style` 这类带默认值的字段也要写出来；
      *  - `explicitNulls = false` → `null` 字段整体省略（对应 Swift 的可选字段不写）；
-     *  - `ignoreUnknownKeys = true` → v1 的 `size` 等未知键被忽略而不是报错。
+     *  - `ignoreUnknownKeys = true` → 新增字段不会令旧客户端无法读取正文。
      */
     private val json = Json {
         encodeDefaults = true
@@ -256,7 +233,7 @@ object ContentFlatten {
     fun flattenContent(raw: String): String =
         parseContent(raw).joinToString(separator = "") { flattenPart(it) }
 
-    /** 解码 `content_json`，同时接受 v2/v3 信封与 v1 裸数组。 */
+    /** 解码当前版本的 `content_json` 文档。 */
     fun parseContent(raw: String): List<ContentPart> {
         if (raw.isEmpty()) return emptyList()
 
@@ -265,12 +242,7 @@ object ContentFlatten {
         }.getOrNull()
         if (fromDocument != null) return fromDocument.parts.map(::normalizeOnRead)
 
-        // v1：裸数组。`type` 键、HTML 样式名与每 run 的寸尺在解码时映射/丢弃。
-        val fromArray = runCatching {
-            json.decodeFromString(ListSerializer(ContentPart.serializer()), raw)
-        }.getOrNull() ?: return emptyList()
-
-        return fromArray.map(::normalizeOnRead)
+        return emptyList()
     }
 
     /** 用当前格式编码；任何经过这里的路径（编辑、导入）都会被升级到 v3。 */
@@ -283,11 +255,9 @@ object ContentFlatten {
         }.getOrElse { "{}" }
 
     /**
-     * 读入侧归一：样式名去 HTML 化；**标志位 `false` 读作「未设置」**（v1 会写 `false`，
-     * 与 `null` 同义，`null` 是编码时的规范形式）。
+     * 读入侧归一：标志位 `false` 按「未设置」处理。
      */
     private fun normalizeOnRead(part: ContentPart): ContentPart = part.copy(
-        style = ContentPartStyle.normalized(part.style),
         runs = part.runs?.map { run ->
             run.copy(
                 bold = run.bold.onlyTrue(),
@@ -301,11 +271,10 @@ object ContentFlatten {
     /** 写出侧归一：只写开启的行内样式，`false` 绝不落库。 */
     private fun normalizeOnWrite(part: ContentPart): ContentPart? {
         // 地点段必须带卡片；缺卡片是坏数据，读入时已降级成空行，绝不能写回一个空地点段。
-        if (ContentPartStyle.normalized(part.style) == ContentPartStyle.location && part.location == null) {
+        if (part.style == ContentPartStyle.location && part.location == null) {
             return null
         }
         return part.copy(
-            style = ContentPartStyle.normalized(part.style),
             runs = part.runs?.map { run ->
                 run.copy(
                     bold = run.bold.onlyTrue(),

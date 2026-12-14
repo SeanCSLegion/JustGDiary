@@ -89,7 +89,7 @@ fun CalendarDayGrid(
      * 是否画出相邻月的日期。
      *
      * **默认 false**（规范 §5.2）：iOS 的月历只画当月日期，相邻月的位置留空。
-     * 首轮默认 true，于是 8 月 31 日、10 月 1 日… 全都画了出来（实测缺陷 D4）。
+ * 仅绘制属于当前月份的日期格；相邻月日期由对应月份区块负责。
      */
     showAdjacent: Boolean = false,
     showLunar: Boolean = true,
@@ -182,7 +182,7 @@ fun CalendarDayGrid(
             //
             // 分隔线：只画在"这一行至少有一个当月日期"的位置。
             // 不能用 `!showAdjacent || ...` 短路 —— showAdjacent=false 时那会变成恒真，
-            // 于是整行都是相邻月的空行也会画一条线（实测缺陷 D12）。
+                // 避免整行只包含相邻月日期时绘制多余分割线。
             //
             // 这一行里**真正属于当月**的列区间 —— 分割线只跨这段，不是整行。
             // （用户："分割线范围到日期为限，而不是一整行"。
@@ -292,7 +292,7 @@ private const val LUNAR_PROBE_TEXT = "初一"
 /**
  * 单个日期格。
  *
- * 视觉规格（`docs/design-spec.md` §5.2）：
+ * 日期格视觉状态：
  *  - 选中 → `primary` 实心圆 + `onPrimary` 日号；
  *  - 今天 → `primary` 描边圆环；
  *  - 有日记 → 日号下方 2dp 圆角短横线；

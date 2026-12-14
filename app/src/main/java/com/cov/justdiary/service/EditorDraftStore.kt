@@ -10,7 +10,7 @@ import java.io.File
 import java.security.MessageDigest
 
 /**
- * 编辑器草稿（P0-1）。
+ * 编辑器草稿。
  *
  * 只存**未保存**的内容；保存 / 放弃 / 空内容退出时由 `DiaryPageViewModel` 清掉。
  * 键由调用方给出（`dayKey#blockId` / `dayKey#new`），落盘文件名用 SHA-256，避免
@@ -91,9 +91,9 @@ class EditorDraftStore(
     }
 
     /**
-     * P2-5：草稿里引用到的图片 src。
+     * 草稿里引用到的图片 src。
      *
-     * `cleanupOrphanImages()` 只扫数据库，草稿里的图片不在库里；清理前必须把这些
+     * `cleanupOrphanImages` 只扫数据库，草稿里的图片不在库里；清理前必须把这些
      * 也当成"仍被引用"，否则用户放弃修改前草稿里的图会被误删。
      */
     fun referencedImageSources(): Set<String> = synchronized(lock) {

@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 /**
  * 备份包的 `manifest.json`。字段名、类型、顺序与 iOS `BackupService.swift:5-29` 一致。
  *
- * 注意**不追求逐字节一致**：iOS 用无选项的 `JSONEncoder()`（键序不保证），
+ * 注意**不追求逐字节一致**：iOS 用无选项的 `JSONEncoder`（键序不保证），
  * 所以这里只要保证字段名与类型可互相解析即可。真正要求字节级一致的是
  * `content_json`（见 `ContentFormatTest`）。
  */

@@ -1,11 +1,7 @@
-# Search
+# 搜索
 
-**Code:** `ui/search/SearchScreen.kt` and `SearchViewModel.kt`; FTS query, segmentation and SQL stay in `data`/`service`.
+界面和状态位于 `ui/search/`；筛选模型、查询构造和 SQL 位于 `data/`，索引由 `service/` 与仓库维护。
 
-**Flow:** type a keyword, press search/done/go to commit it as a chip, optionally choose a time range, remove one condition or clear all, then open a result at its diary date. Typing alone never queries; an uncommitted input is not a condition. Multiple keywords are AND. Time ranges are all/week/month/year/custom; custom uses the shared date-range sheet. Recent searches are kept locally.
+输入关键词后需提交才查询，可组合多个关键词和日期范围。结果按日记日期聚合；正文文本参与索引，地点卡不参与。索引准备、加载、错误、无条件、无结果和结果均有独立状态。查询使用请求代际避免旧结果覆盖新条件。
 
-**2.0 changes:** the location quick filter, location picker, location condition chip and all location SQL are removed. Search still indexes body text only; location cards do not produce hits or snippets. Result count is “days found” because results are aggregated per diary day.
-
-**Layout:** portrait: header + 56dp search field + single-row time chips + condition pills + results. Landscape (content width ≥548.5dp and wider than tall): 340dp left column (header/search/time) and results on the right. Conditions remain visible and each can be removed.
-
-**States:** index preparation, loading (progress + skeleton), error with retry, no-condition guide, no results with clear-all, results with 200-item pagination. A stale in-flight query can never overwrite a newer one. Material 3 controls, TalkBack labels and a single live count badge.
+窄窗口纵向排列筛选与结果；窗口宽度和方向满足页面布局判定时改为左右分栏。变更时检查索引重建、条件移除、分页、查询竞态和窗口变化。

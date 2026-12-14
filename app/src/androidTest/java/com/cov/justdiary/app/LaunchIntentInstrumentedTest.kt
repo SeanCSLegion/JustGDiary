@@ -9,7 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** P2-8：真设备上的三种深链解析（通知 / 快捷方式 / 指定日）。 */
+/** 验证深链解析（通知、快捷方式与指定日期）。 */
 @RunWith(AndroidJUnit4::class)
 class LaunchIntentInstrumentedTest {
 

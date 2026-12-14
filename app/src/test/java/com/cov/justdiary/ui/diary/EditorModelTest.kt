@@ -198,7 +198,7 @@ class EditorModelTest {
 
     /**
      * 对照测试：把"逐下标就地改"写一遍，证明它会错位 ——
-     * 这正是 iOS 必须 `ranges.reversed()` 的原因，也是我不采用那种写法的理由。
+     * 这正是 iOS 必须 `ranges.reversed` 的原因，也是我不采用那种写法的理由。
      */
     @Test
     fun `mutating indices in ascending order corrupts the result`() {
@@ -568,7 +568,7 @@ class EditorModelTest {
         assertEquals("images/x.jpg", inserted[1].imageSrc)
     }
 
-    // ------------------------------------------------------------------ D9：回车继承标记
+    // ------------------------------------------------------------------ ：回车继承标记
 
     @Test
     fun `pressing enter inside a list keeps the list going`() {
@@ -578,7 +578,7 @@ class EditorModelTest {
             EditorLine(text = "甲", marker = EditorLine.MarkerKind.Bullet),
             EditorLine(text = ""),
         )
-        val fixed = EditorModel.inheritMarkersForNewLines(parsed, previous = before)
+        val fixed = EditorModel.repairAfterEnter(parsed, previous = before)
         assertEquals(EditorLine.MarkerKind.Bullet, fixed[1].marker)
         // 落库仍是一条 list；**空条目不入库**（规范 §2.3：只有标记、后面没有文字的行
         // 是"用户还在这一行上"，不是一个条目 —— 与 iOS `parts(from:)` 一致）
@@ -598,7 +598,7 @@ class EditorModelTest {
             EditorLine(text = "做", marker = EditorLine.MarkerKind.Todo, done = true),
             EditorLine(text = ""),
         )
-        val fixed = EditorModel.inheritMarkersForNewLines(parsed, previous = before)
+        val fixed = EditorModel.repairAfterEnter(parsed, previous = before)
         assertEquals(EditorLine.MarkerKind.Todo, fixed[1].marker)
         assertEquals("新条目必须未勾选", false, fixed[1].done)
     }
@@ -607,7 +607,7 @@ class EditorModelTest {
     fun `pressing enter in a plain paragraph does not invent a marker`() {
         val before = listOf(EditorLine(text = "正文"))
         val parsed = listOf(EditorLine(text = "正文"), EditorLine(text = ""))
-        val fixed = EditorModel.inheritMarkersForNewLines(parsed, previous = before)
+        val fixed = EditorModel.repairAfterEnter(parsed, previous = before)
         assertEquals(null, fixed[1].marker)
     }
 
@@ -615,12 +615,12 @@ class EditorModelTest {
     fun `marker inheritance only applies when lines were added`() {
         // 行数没变（普通编辑）→ 不做任何修补
         val lines = listOf(EditorLine(text = ""), EditorLine(text = ""))
-        assertEquals(lines, EditorModel.inheritMarkersForNewLines(lines, previous = lines))
+        assertEquals(lines, EditorModel.repairAfterEnter(lines, previous = lines))
         // 行数变少（删除）→ 同样不动
         val fewer = listOf(EditorLine(text = "甲", marker = EditorLine.MarkerKind.Bullet))
         assertEquals(
             fewer,
-            EditorModel.inheritMarkersForNewLines(fewer, previous = listOf(EditorLine(text = "甲"), EditorLine(text = "乙"))),
+            EditorModel.repairAfterEnter(fewer, previous = listOf(EditorLine(text = "甲"), EditorLine(text = "乙"))),
         )
     }
 
@@ -821,9 +821,7 @@ class EditorModelTest {
         assertEquals(false, runs[2].bold == true)
     }
 
-    // ==================================================================== 用户 2026-09-28 的六条规则
-    //
-    // 这一节是**逐条对着用户原话**写的（`docs/android-design/04-diary.md` §3.3）：
+    // ==================================================================== 段落与行内格式规则
     //
     //   1. 粗体/斜体/删除线/下划线可以**同时**应用；
     //   2. 大小标题、正文、列表、待办、引用**互斥**，启用一个自动取消另外的（先取消再启用）；
@@ -1111,7 +1109,7 @@ class EditorModelTest {
         assertFalse(EditorModel.blocksNewline(emptyItem, 1))
     }
 
-    /** 规则 4 / D10：空引用行回车 = 消费按键 + **结束引用**（与 iOS 一致）。 */
+    /** 规则 4 / ：空引用行回车 = 消费按键 + **结束引用**（与 iOS 一致）。 */
     @Test
     fun `rule 4 an empty quote line swallows the newline and ends the quote`() {
         val lines = listOf(EditorLine(text = "上一行"), EditorLine(text = "", blockStyle = ContentPartStyle.quote))

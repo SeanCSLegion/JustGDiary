@@ -45,7 +45,7 @@ data class SettingsUiState(
     val pendingImport: File? = null,
     /** 版本号（"关于"卡片）。 */
     val appVersion: String = "",
-    /** P2-5：数据库 / 图片 / 备份占用。 */
+    /** 数据库 / 图片 / 备份占用。 */
     val storage: StorageUsage = StorageUsage(),
     /**
      * 启动序列失败（开库 / 迁移）。非空时界面上盖一层显式错误态，而不是展示"空日记本"。
@@ -96,7 +96,7 @@ sealed interface SettingsUiEvent {
  *
  * ## 与 iOS 的两处结构性差异（都是 Android 的平台事实）
  *
- * 1. **权限申请必须回到 Activity**：iOS 的 `CLLocationManager.requestWhenInUseAuthorization()`
+ * 1. **权限申请必须回到 Activity**：iOS 的 `CLLocationManager.requestWhenInUseAuthorization`
  *    可以在任意地方调；Android 必须走 `ActivityResultLauncher`。因此这里只发
  *    [SettingsUiEvent]，由 Composable 持有 launcher 执行，结果再回到 [onLocationPermissionResult] /
  *    [onNotificationPermissionResult]。
@@ -123,9 +123,9 @@ class SettingsViewModel(
     val events = eventChannel.receiveAsFlow()
 
     /**
-     * P2-6b：设置写入串行化。
+     * 设置写入串行化。
      *
-     * 原来每个 setter 在启动协程前就 `settings.load()` 出 old，再整体 `save(new)`；
+     * 原来每个 setter 在启动协程前就 `settings.load` 出 old，再整体 `save(new)`；
      * 快速连点两个开关时，两次 transform 可能都基于同一份旧值，最后一个覆盖前一个。
      * 现在把"读 old → transform → commit"整段放进同一把锁，后一个一定看到前一个的结果。
      */
@@ -141,7 +141,7 @@ class SettingsViewModel(
     /**
      * 进程启动序列（开库 / 迁移 / 索引 / 排提醒）。由 `MainActivity` 调一次。
      *
-     * P1-16：开库 / 迁移失败不再静默吞掉 —— 写入 [SettingsUiState.startupError]，
+     * 开库 / 迁移失败不再静默吞掉 —— 写入 [SettingsUiState.startupError]，
      * `MainActivity` 显示"数据读取失败 + 重试"，避免用户看到空日记本后误操作。
      */
     suspend fun bootstrap() {
@@ -165,7 +165,7 @@ class SettingsViewModel(
         refreshStatus()
     }
 
-    /** 重新从存储读设置（对应 iOS `refreshSettings()`）。 */
+    /** 重新从存储读设置（对应 iOS `refreshSettings`）。 */
     fun refreshSettings() {
         _state.value = _state.value.copy(settings = settings.load())
     }

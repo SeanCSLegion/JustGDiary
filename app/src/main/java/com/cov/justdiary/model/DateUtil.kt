@@ -21,12 +21,12 @@ import java.time.temporal.ChronoUnit
  * ## 与 iOS 的一处有意差异
  *
  * iOS 的 `DateUtil.calendar` 是 `static let`，**时区在首次访问时被钉死**（改时区要重启 App 才生效）。
- * 这里每次调用 `ZoneId.systemDefault()`，改时区立即生效 —— 行为更正确，且不影响同一时刻的
+ * 这里每次调用 `ZoneId.systemDefault`，改时区立即生效 —— 行为更正确，且不影响同一时刻的
  * 计算结果（只在"会话中途改时区"这一场景下有差异）。
  *
  * ## 与 iOS 的一处结构调整
  *
- * iOS 的 `weekFirst` 直接读全局设置（`SettingsStore.load().weekStart`）。这里把 `weekStart`
+ * iOS 的 `weekFirst` 直接读全局设置（`SettingsStore.load.weekStart`）。这里把 `weekStart`
  * 作为**显式参数**，保持纯函数、可单测；调用方从 `SettingsStore` 取值。
  */
 object DateUtil {

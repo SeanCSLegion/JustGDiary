@@ -5,7 +5,7 @@ import com.cov.justdiary.data.db.JustDiarySchema
 import java.io.File
 
 /**
- * P2-5：设置页“存储占用”的纯计算。
+ * 设置页“存储占用”的纯计算。
  *
  * 只统计应用私有目录里真实存在的内容：
  * - 数据库：`just_diary.db` + `-wal` / `-shm`（WAL 下未 checkpoint 的数据也在里面）；

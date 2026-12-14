@@ -11,7 +11,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
-/** P2-8：草稿在真实 filesDir 上的保存/恢复/清理。 */
+/** 验证草稿在真实 filesDir 上的保存、恢复与清理。 */
 @RunWith(AndroidJUnit4::class)
 class EditorDraftStoreInstrumentedTest {
 

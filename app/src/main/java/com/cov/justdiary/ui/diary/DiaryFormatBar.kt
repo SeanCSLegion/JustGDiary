@@ -48,7 +48,7 @@ import com.cov.justdiary.ui.components.AppIcons
 import com.cov.justdiary.ui.theme.Radius
 
 /**
- * 编辑器格式栏（规范 `docs/android-design/04-diary.md` §3.3）。
+ * 编辑器格式栏。
  *
  * ```
  * [段落样式▾] [居中] │ [列表] [引用] [待办] │ [B] [I] [S] [U]      ← 顺序固定，与 iOS 逐项一致

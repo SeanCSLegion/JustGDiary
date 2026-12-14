@@ -43,7 +43,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * | iOS | Android |
  * | --- | --- |
  * | `RichEditorController` 直接持有 `UITextView` | 编辑内容是 `List<EditorLine>`（纯模型），由 `EditorScreen` 持有；保存时通过 `onSave(EditorSavePayload)` 回投 |
- * | `NotificationCenter.diaryVersionChanged` | 显式的 `refresh()` 调用 |
+ * | `NotificationCenter.diaryVersionChanged` | 显式的 `refresh` 调用 |
  * | `onDismiss` 闭包 | [DiaryPageState.requestDismiss] 一次性标志，由宿主导航消费 |
  */
 class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
@@ -73,9 +73,9 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
     /**
      * 打开某一天。
      *
-     * [startInWrite] 为 true 时，**在 `reload()` 之后**直接进入编辑态 ——
-     * 顺序很重要：`reload()` 是异步的，但它会把 `isRead` 复位成阅读态；
-     * 先 `enterWrite()` 会被它覆盖回去（实测：面板点「写日记」仍然停在阅读页）。
+     * [startInWrite] 为 true 时，**在 `reload` 之后**直接进入编辑态 ——
+     * 顺序很重要：`reload` 是异步的，但它会把 `isRead` 复位成阅读态；
+     * 先 `enterWrite` 会被它覆盖回去（实测：面板点「写日记」仍然停在阅读页）。
      */
     fun open(dayKey: String?, startInWrite: Boolean = false) {
         val settings = container.settings.load()
@@ -114,7 +114,7 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
         )
     }
 
-    // ------------------------------------------------------------------ 草稿（P0-1）
+    // ------------------------------------------------------------------ 草稿
 
     /** `dayKey#blockId` / `dayKey#new`；只用于落盘键，不进 UI。 */
     private fun draftKey(dayKey: String, blockId: Long?): String =
@@ -207,9 +207,9 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
      * 重新从库里读这一天（从别处返回、或收到"数据变过"的通知时）。
      *
      * **编辑 / 多选态只换数据，不动形态**：`reload(showRead = true)` 会把 `isRead` 复位成阅读态、
-     * 清空 `editingIndex` 与选中集合 —— iOS 的 `.diaryVersionChanged → load()` 就是这么干的，
+     * 清空 `editingIndex` 与选中集合 —— iOS 的 `.diaryVersionChanged → load` 就是这么干的，
      * 结果是"正在写的内容被写库通知踢掉"（规范 §1 与本页不变量 7：**这个坑不迁移**）。
-     * 保存 / 删除走的仍是 `reload()`（那两处本来就要回到阅读态）。
+     * 保存 / 删除走的仍是 `reload`（那两处本来就要回到阅读态）。
      */
     fun refresh() {
         val keepMode = !_state.value.isRead || _state.value.selectMode
@@ -228,7 +228,7 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
                 .onFailure { Log.db.w("读取片段失败：${it.message}") }
                 .getOrDefault(emptyList())
         }
-        // P2-6b：JSON 解析放在 Default，且只解析一次；阅读页/页内搜索/编辑都读这份缓存。
+        // JSON 解析放在 Default，且只解析一次；阅读页/页内搜索/编辑都读这份缓存。
         val partsByBlock = withContext(Dispatchers.Default) {
             blocks.associate { it.id to ContentFlatten.parseContent(it.contentJson) }
         }
@@ -316,7 +316,7 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /**
-     * 读页卡片的「删除」无障碍动作：只删这一条（P1-13）。
+     * 读页卡片的「删除」无障碍动作：只删这一条。
      *
      * 不进入多选态 —— TalkBack 用户执行动作后应当直接看到确认框，而不是界面上多出
      * 一个看不见的选中项。
@@ -359,7 +359,7 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
      * 3. **编辑且编辑器为空** → 直接回本页的阅读态（**不关页**，iOS E1）；
      * 4. 阅读 → 关闭整页。
      *
-     * 第 3 条原先写成了 `close()`：在编辑页按一次返回会直接回首页，
+     * 第 3 条原先写成了 `close`：在编辑页按一次返回会直接回首页，
      * 用户看到的是"这一天整个被关掉了"，而不是"回到刚才读的那一页"（真机实测）。
      */
     fun handleBack(editorHasContent: Boolean) {
@@ -487,7 +487,7 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /**
-     * 跨日弹窗的判定（D4）：内容会落到**哪一天**由 `start_time_utc` + `dayStartHour` 算，
+     * 跨日弹窗的判定：内容会落到**哪一天**由 `start_time_utc` + `dayStartHour` 算，
      * 与"今天"不是同一天就先问一句（iOS `finishNewBlockSave`）。
      */
     private fun promptCrossDayOrInsert() {
@@ -611,7 +611,7 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
             _state.value = _state.value.copy(hits = emptyList(), hitIndex = 0, scrollTargetBlockId = null)
             return
         }
-        // P2-6b：JSON 解析 + findMatches 放 Default；长日记不会再在每次防抖后卡主线程 1–2 帧。
+        // JSON 解析 + findMatches 放 Default；长日记不会再在每次防抖后卡主线程 1–2 帧。
         val blocks = snapshot.blocks
         val found = withContext(Dispatchers.Default) {
             buildList {

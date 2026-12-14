@@ -28,9 +28,6 @@ val LocalIncreasedContrast = staticCompositionLocalOf { false }
 /**
  * 系统「减弱动态效果 / 关闭动画」是否开启。
  *
- * iOS 侧对应 `@Environment(\.accessibilityReduceMotion)`：开启时两条 morph 从 400ms 的
- * 位移退化为 180ms 的**纯交叉淡入**（`docs/android-design/01-design-system.md` §6.1）。
- *
  * Android 没有与之等价的公开 API，判据取系统动画缩放：
  * `Settings.Global.ANIMATOR_DURATION_SCALE == 0`（开发者选项里"动画关闭"，
  * 也是无障碍设置里"移除动画"的落点）。

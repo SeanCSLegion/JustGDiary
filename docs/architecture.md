@@ -1,74 +1,36 @@
-# JustGDiary Android architecture (2.0)
+# 架构与数据契约
 
-This repository is the Android client. Android interaction and visual presentation follow Google Material 3. **2.0 is a clean break from 1.x**: the database, `.jdiary` format and settings are not compatible with 1.x or the old iOS data contract. Product semantics for 2.0 are defined by `docs/plans/2.0/` and the current-state/screen pages.
+## 代码边界
 
-## Source ownership
+- `app/`：Application、Activity、启动入口和依赖装配。
+- `ui/root/`：顶层导航与日记全屏路由；`ui/<feature>/`：页面、交互和对应 ViewModel。
+- `ui/components/`、`ui/adaptive/`、`ui/theme/`：共享 UI、自适应窗口信息和主题。
+- `data/`：SQLite 查询、仓库、索引、聚合和分享排版。
+- `model/`：持久化与领域类型；`service/`：系统 API、备份、提醒、媒体和设置副作用。
 
-- `app/.../app`: `MainActivity`, startup, deep links and dependency wiring.
-- `ui/root`: app shell, four destinations and the full-screen diary route.
-- `ui/home`, `ui/diary`, `ui/footprint`, `ui/search`, `ui/settings`: screen composition, screen-only subcomponents and screen ViewModels.
-- `ui/components`: genuinely shared Compose components.
-- `ui/adaptive`: one window geometry snapshot distributed from the root; branch on current width/height and insets, not device category.
-- `ui/theme`: Material 3 color, type, shape and motion tokens.
-- `data` and `data/db`: SQLite schema, repositories, content JSON and backup format.
-- `model`: persisted and domain data types; `service`: platform/infrastructure operations.
+Composable 负责渲染状态和发出事件；ViewModel 协调界面状态；仓库负责读写；Service 封装平台能力。状态归属 ViewModel 或明确的导航状态，不放入可变全局对象。
 
-## Separation rules
+## 持久化格式
 
-1. Composables render state and emit actions. ViewModels coordinate state; repositories own queries/persistence; services wrap system APIs.
-2. Keep the schema, content JSON and backup format in `data`; do not make screen composables parse or write persisted formats directly.
-3. Screen state is owned by its ViewModel or explicit navigation state, never shared through mutable globals.
-4. Keep Material 3 controls, 48dp targets, semantic colors and native dialog/sheet/snackbar patterns.
-5. Support phone portrait and landscape, including foldable window changes. No tablet-only navigation or layout. See `landscape-and-foldables.md`.
+- SQLite：`JustDiarySchema.VERSION = 5`。`diary` 保存日期、摘要和搜索文本；`edit_block` 保存时间、正文 JSON 和搜索文本；FTS5 可用时建立全文索引，不可用时搜索降级。日记标记由 `diary.day_key` 查询。
+- 正文：`ContentDocument.CURRENT_VERSION = 3`，文档由 `parts` 数组组成。段落样式、图片和地点卡存在 `content_json`；地点不存于独立数据库列。
+- 备份：`.jdiary` 是 ZIP，含 `manifest.json`、`db/just_diary.db` 和引用图片。当前只接受 `formatVersion = 2`，导入校验数据库与媒体引用后合并。
+- 2.x 不迁移 1.x 数据库、设置或备份；旧备份会明确拒绝。数据库升级路径必须与应用的保留数据策略一致，任何破坏性变更都要有明确说明与验证。
 
-## 2.0 data model
+这些格式都是用户数据边界。调整 schema、正文编码或备份布局时，应检查读写、搜索、媒体清理、导入失败回滚和已有备份行为，并同步更新相关测试与本页。
 
-### Database (`JustDiarySchema.VERSION = 5`)
+## 主要流程
 
-```
-diary(id, day_key UNIQUE, summary, search_text, created_utc, updated_utc)
-edit_block(id, diary_id, start_time_utc, content_json, search_text, created_utc, updated_utc)
-diary_fts(diary_id UNINDEXED, text)  -- FTS5 when available
-indexes: idx_block_diary, idx_block_start
-```
+- 首页、阅读/编辑、足迹、搜索、设置各由自己的 ViewModel 管理页面状态。
+- 搜索文本由正文内容生成；地点卡不进入搜索文本。FTS 索引可重建。
+- 编辑草稿写入应用私有目录；图片由应用私有媒体目录管理，导入导出通过系统文件选择器。
+- 提醒使用 WorkManager；定位和图库等系统能力由 `service/` 提供。
 
-There is no `diary_flag` (calendar markers query `diary.day_key`) and no location column. Opening a 1.x database triggers a destructive rebuild (`DROP` + 2.0 schema); downgrades throw. See `JustDiaryOpenHelper`.
+## 页面指南
 
-### Content JSON (`ContentDocument.CURRENT_VERSION = 3`)
-
-A document is `{"parts":[…],"v":3}`. A part may carry `location`:
-
-```json
-{"style":"location","location":{
-  "accuracyMeters":12.5,"capturedAtUtc":1760000000000,
-  "country":"中国","countryCode":"CN","displayPrecision":"exact",
-  "latitude":22.5,"longitude":113.9,"placeName":"深圳湾公园",
-  "recordedPrecision":"exact","recordedText":"…",
-  "region1":"广东省","region2":"深圳市","region3":"南山区",
-  "thoroughfare":"滨海大道"}}
-```
-
-`recordedPrecision`/`recordedText` are the captured facts; `displayPrecision` only controls rendering. `ContentLocation` fields all have defaults, so malformed/partial content decodes without taking the whole entry down. `ContentFlatten.flattenPart(location)` is empty: location cards never enter search text, summaries or FTS. `DiaryText` renders them as `[地点] …` for copy/share text.
-
-### Backups (`.jdiary` format 2)
-
-`manifest.formatVersion = 2`; the ZIP contains `manifest.json`, `db/just_diary.db` (2.0 schema, `user_version = 5`) and referenced `images/`. Import accepts formatVersion 2 only, validates the database schema/columns and image paths before a single-transaction merge, and rejects old packages with an explicit message. `settingsJson` contains the 11 business keys; layout, search-index version and dynamic-color remain device-local.
-
-## 2.0 feature ownership
-
-- **Cards**: `model/DiaryCard` (sealed location/image card abstraction) + `model/ContentPart` (persisted contract). The editor keeps a card as one atomic row (`ui/diary/EditorLine.card`); in `content_json` a location is still one `style=location` part and an image card is still one `style=image` part per image, so the wire/backup format is unchanged and consecutive image parts are regrouped into one card on read.
-- **Location**: `service/LocationCardRules` (pure capture/display rules, including click-to-cycle precision), `service/LocationService` (fix + geocode), `model/ContentPart.ContentLocation` (persisted contract). Editor insertion/deletion/actions: `ui/diary`. Rendering: read/Home/share components.
-- **Image gallery**: `ui/diary/ImageGallerySpan` (editor), `ui/diary/DiaryImageGalleryPreview` + read `InlineImageGallery` (pager), `data/ShareLayout` (share image only renders the first image of a consecutive group).
-- **Settings/privacy**: `model/AppSettings`, `AppSettingsJson`, `SettingsStore`, `SettingsEffects`; permission state and share-time UI in `ui/settings`.
-- **Footprint**: `data/WritingStatsAggregator` (pure), `service/FootprintLayoutStore` (device layout), `ui/footprint` (dashboard/customization).
-- **Search**: `data/SearchFilters` / `SearchSql` / `SearchViewModel` / `ui/search`; no location filter or location SQL.
-
-## Screen specifications
-
-- [Home calendar](screens/home.md)
-- [Diary read and edit](screens/diary.md)
-- [Footprint](screens/footprint.md)
-- [Search](screens/search.md)
-- [Settings](screens/settings.md)
-
-The Material 3 baseline is in [`android-design/01-design-system.md`](android-design/01-design-system.md). The 2.0 design plan and task-level decisions are in [`plans/2.0/README.md`](plans/2.0/README.md).
+- [首页](screens/home.md)
+- [日记阅读与编辑](screens/diary.md)
+- [足迹](screens/footprint.md)
+- [搜索](screens/search.md)
+- [设置](screens/settings.md)
+- [横屏与可变窗口](landscape-and-foldables.md)

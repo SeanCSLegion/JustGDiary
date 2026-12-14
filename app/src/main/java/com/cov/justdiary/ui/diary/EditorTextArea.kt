@@ -108,7 +108,7 @@ fun EditorTextArea(
     // `layout.getLineTop(line)` / `getLineBottom(line)` 与 `layout.getPrimaryHorizontal(offset)`；
     // 而**段落 span 只能挂在字符上** —— 文档末尾那一行如果是空的，它一个字符都没有
     // （它的终止换行属于上一段的边界），于是它的行高与对齐只能由**视图级**的
-    // `textSize` 与 `gravity` 决定（`TextView.getLayoutAlignment()` 就是把 gravity 翻成
+    // `textSize` 与 `gravity` 决定（`TextView.getLayoutAlignment` 就是把 gravity 翻成
     // `Layout.Alignment`，见 `TextView.java:10916-10929`）。
     //
     // 这正是用户规则 6（切大/小标题光标跟着变）与规则 4（空行光标居中/左对齐）的落点。
@@ -607,7 +607,7 @@ internal class DiaryEditText(context: android.content.Context) : AppCompatEditTe
      * 平台画文本与光标的顺序是（`android-37.0/android/widget/Editor.java:2143-2154`）：
      *
      * ```
-     * drawCursor()   →   drawLayout()（行背景 span → 字形）
+     * drawCursor   →   drawLayout（行背景 span → 字形）
      * ```
      *
      * 光标**在文字之前**画。一块不透明的圆角引用底只要挂在 `LineBackgroundSpan` 上，
@@ -1032,7 +1032,7 @@ class EditorTextState(
      * 用户输入：采纳平台文本，并修补"回车打断列表"的情况。
      *
      * `EditText` 在列表行里按下回车只会插入 `\n`，新行没有任何标记前缀，
-     * 于是列表会被拆成两条。这里用 [EditorModel.inheritMarkersForNewLines] 让新建的空行
+     * 于是列表会被拆成两条。这里用 [EditorModel.repairAfterEnter] 让新建的空行
      * 继承上一行的标记 —— 与 iOS 的标记附件在换行时被继承等价。
      */
     fun onUserText(spanned: Spannable) {
@@ -1120,7 +1120,7 @@ class EditorTextState(
     }
 
     /**
-     * 规则 4 / D10：**此刻**按回车要不要吃掉（按键路径用；判断依据与输入法路径同源）。
+     * 规则 4 / ：**此刻**按回车要不要吃掉（按键路径用；判断依据与输入法路径同源）。
      *
      * 会吃掉的两类（用户 2026-09-28 定稿，与 iOS 逐条对齐）：
      * - **居中的空行**（不让堆空行）；**不居中的空行不受任何限制**；
@@ -1198,7 +1198,7 @@ class EditorTextState(
         pendingFlags = pendingFlags.with(flag, enable)
     }
 
-    /** 整个选区是否**都带**某一项样式（混合选区按"未开启"处理，与 iOS `activeStyles()` 一致）。 */
+    /** 整个选区是否**都带**某一项样式（混合选区按"未开启"处理，与 iOS `activeStyles` 一致）。 */
     fun selectionFlags(): InlineFlags {
         if (selection.isCollapsed) return pendingFlags
         var result: InlineFlags? = null

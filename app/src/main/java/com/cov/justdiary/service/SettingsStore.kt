@@ -29,7 +29,7 @@ class SettingsStore(context: Context) : SettingsRaw {
     /**
      * 设置版本号：每次 [save] / [invalidate] 自增。
      *
-     * 对应 iOS 的 `bumpUiTick()`。UI 层订阅它来刷新**已经活着的**标签页 ——
+     * 对应 iOS 的 `bumpUiTick`。UI 层订阅它来刷新**已经活着的**标签页 ——
      * 否则在设置页改完开关，回到首页看到的还是旧值（首页 ViewModel 不会重建）。
      */
     private val _version = MutableStateFlow(0)

@@ -16,7 +16,7 @@ import android.content.Context
 import java.io.File
 
 /**
- * P1-16：开库失败必须进入显式错误态，而不是静默显示"空日记本"。
+ * 开库失败必须进入显式错误态，而不是静默显示"空日记本"。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])

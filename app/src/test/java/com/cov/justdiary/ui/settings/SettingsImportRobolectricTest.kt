@@ -32,7 +32,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /**
- * P0-3：导入设置后要立刻生效；备份的换日时刻与当前不同时先问再重算。
+ * 导入设置后要立刻生效；备份的换日时刻与当前不同时先问再重算。
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -61,7 +61,7 @@ class SettingsImportRobolectricTest {
     }
 
     /**
-     * P2-6b：快速连点两个开关时，后一个必须看到前一个已经提交的值。
+     * 快速连点两个开关时，后一个必须看到前一个已经提交的值。
      */
     @Test
     fun `two rapid settings updates both persist`() = runBlocking {

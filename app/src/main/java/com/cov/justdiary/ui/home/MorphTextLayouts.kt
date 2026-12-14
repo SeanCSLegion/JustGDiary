@@ -32,7 +32,7 @@ class MorphTextLayouts {
         /**
          * 首页**整页共用**的一份布局表。
          *
-         * ⚠️ 不要改成 `remember { MorphTextLayouts() }` 挂在 morph 层 / 年历层里：
+         * ⚠️ 不要改成 `remember { MorphTextLayouts }` 挂在 morph 层 / 年历层里：
          * 那两个 composable 在动画期间会被重新挂载，`remember` 随之重建、缓存清零 ——
          * 实测每帧 30 次测量全部落到"未命中"（0.4ms/次 ≈ 12ms/帧）。
          * 挂在页面级（这个单例）才能跨帧命中；表会随字号档增多缓慢增长，无需手动清理。

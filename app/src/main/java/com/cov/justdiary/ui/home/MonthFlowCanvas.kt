@@ -152,7 +152,7 @@ internal fun MonthFlowBlock(
         CalendarLayout.flowMetrics(widthDp, rowH, showLunar)
     }
     val cellW = CalendarLayout.monthCellW(widthDp)
-    // P2-3：只画**可能可见的行**。整块 5~6 行的 Canvas 命令录制是"新月份首帧 17~19ms"
+    // 只画**可能可见的行**。整块 5~6 行的 Canvas 命令录制是"新月份首帧 17~19ms"
     // 的主要来源，而屏幕上通常只有 1~2 行。这里按块顶 / 视口高度算出行区间：
     // - 用 `derivedStateOf` 读偏移，只有"可见行变了"才重组（滚动过程中约每行一次）；
     // - 不可见的块直接不挂 `BlockCanvas`，于是周→月回来时不会一次重录挂载窗口里的 8 块。
@@ -183,7 +183,7 @@ internal fun MonthFlowBlock(
         modifier = modifier
             .width(widthDp.dp)
             .height((block.rowCount * rowH).dp)
-            // ⚠️ 必须挂在**链条最里层**（`offset { }` 之内）：`positionInWindow()` 要的是
+            // ⚠️ 必须挂在**链条最里层**（`offset { }` 之内）：`positionInWindow` 要的是
             // 这个块**真正被画在哪儿**，而块的位置是父层那个 `Modifier.offset { }` 在放置
             // 阶段算出来的。挂在 `offset` 之外只会拿到未偏移的坐标。
             .then(
@@ -289,7 +289,7 @@ internal fun BlockCanvas(
     val measurer = rememberTextMeasurer(cacheSize = BLOCK_TEXT_CACHE)
     val textLayouts = MorphTextLayouts.shared
     val scheme = MaterialTheme.colorScheme
-    // P1-3：只有无障碍开启时才挂逐日语义节点；正常模式继续走 Canvas（不引入 300 个布局节点）。
+    // 只有无障碍开启时才挂逐日语义节点；正常模式继续走 Canvas（不引入 300 个布局节点）。
     val accessibilityEnabled = rememberAccessibilityEnabled()
 
     Box(

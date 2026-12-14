@@ -424,7 +424,7 @@ class EditorStateTest {
         assertEquals("新行继承大标题（规则 3：直到用户取消格式）", ContentPartStyle.title, state.lines[1].blockStyle)
     }
 
-    /** 规则 4 / D10：**空的引用行**回车 = 消费按键 + 结束引用（用户："按照 iOS 的结束引用"）。 */
+    /** 规则 4 / ：**空的引用行**回车 = 消费按键 + 结束引用（用户："按照 iOS 的结束引用"）。 */
     @Test
     fun `rule 4 an empty quote line ends the quote without adding a line`() {
         val state = state(EditorLine(text = "上一行"), EditorLine(text = "", blockStyle = ContentPartStyle.quote))

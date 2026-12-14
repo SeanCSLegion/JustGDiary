@@ -17,7 +17,7 @@ data class DiaryPageState(
     /** 实际写入的日期（跨日保存后可能与 [dayKey] 不同）。 */
     val actualDayKey: String = "",
     val blocks: List<EditBlock> = emptyList(),
-    /** P2-6b：`blocks` 的 `content_json` 只解析一次，阅读页/搜索/编辑共用。 */
+    /** `blocks` 的 `content_json` 只解析一次，阅读页/搜索/编辑共用。 */
     val partsByBlock: Map<Long, List<ContentPart>> = emptyMap(),
     val isRead: Boolean = true,
     /** 正在编辑的片段下标；`null` 表示"新建片段"。 */
@@ -36,7 +36,7 @@ data class DiaryPageState(
     /** 载入到编辑器里的段落（`loadToken` 变化时重新载入）。 */
     val loadParts: List<ContentPart> = emptyList(),
     val loadToken: Int = 0,
-    /** 未保存草稿（P0-1）；非空时编辑器优先恢复它，而不是 [loadParts]。 */
+    /** 未保存草稿；非空时编辑器优先恢复它，而不是 [loadParts]。 */
     val editorDraft: EditorDraft? = null,
     val alert: DiaryPageAlert? = null,
     /** 宿主应当关闭本页。 */
@@ -91,7 +91,7 @@ sealed interface DiaryPageMessage {
     /** 「保存失败」（`share_save_failed`）。 */
     data object SaveToGalleryFailed : DiaryPageMessage
 
-    /** 没有可用的分享应用（P2-6b）。 */
+    /** 没有可用的分享应用。 */
     data object NoShareApp : DiaryPageMessage
 
     /** 已把正文复制到剪贴板。 */

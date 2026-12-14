@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- P1-9：长按桌面图标的两个静态快捷方式。深链不带 dayKey，打开时按当天重算。 -->
+<!-- 长按桌面图标的两个静态快捷方式。深链不带 dayKey，打开时按当天重算。 -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:enabled="true"

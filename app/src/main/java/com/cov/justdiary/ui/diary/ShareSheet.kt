@@ -44,7 +44,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * 分享面板（规范 `docs/android-design/04-diary.md` §4）。
+ * 分享面板：预览分享图并提供分享与保存操作。
  *
  * ```
  * ┌──────────────────────────────────────┐
@@ -111,7 +111,7 @@ fun ShareSheetContent(
     val density = LocalDensity.current
     val previewWidthPx = with(density) { previewSize.dp.toPx().toInt() }
         .coerceAtLeast(SharePanelLayout.PREVIEW_MIN_DECODE_PX)
-    // P2-1：分享图可能有 1000+ px 高，预览只需要 200dp 宽；放 IO 解码并按宽度采样，
+    // 分享图可能有 1000+ px 高，预览只需要 200dp 宽；放 IO 解码并按宽度采样，
     // 既不在组合期解码，也不把整张长图塞进内存。
     val image by produceState<ImageBitmap?>(initialValue = null, imageFile?.path, previewWidthPx) {
         value = imageFile
@@ -260,7 +260,7 @@ object SharePanelLayout {
  * 读分享长图并按 [maxWidthPx] 做 inSampleSize 降采样。
  *
  * 长图的高度可能远大于宽度，但 `Image` 只按预览宽缩放；不采样会把整张长图
- * 按原尺寸读进内存（P2-1 的一部分）。
+ * 按原尺寸读进内存（的一部分）。
  */
 private fun loadBitmap(file: File, maxWidthPx: Int): ImageBitmap? = runCatching {
     val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }

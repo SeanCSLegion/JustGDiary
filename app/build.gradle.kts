@@ -41,7 +41,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        // 与 iOS 版完全一致，不要改成任何变体（见 docs/android-migration-plan.md §0）
+        // Keep the installed application ID stable.
         applicationId = "com.cov.justdiary"
         minSdk = 33
         targetSdk = 36
@@ -65,7 +65,7 @@ android {
 
     buildTypes {
         debug {
-            // 不加 applicationIdSuffix：包名必须始终是 com.cov.justdiary（见 docs/android-migration-plan.md §0）
+            // Keep debug installs on the production application ID.
             isMinifyEnabled = false
         }
         release {
@@ -83,7 +83,7 @@ android {
 
     buildFeatures {
         compose = true
-        // P2-9：Log / DebugFlags 依赖 BuildConfig.DEBUG 做发布期门禁
+        // Log / DebugFlags 依赖 BuildConfig.DEBUG 做发布期门禁
         buildConfig = true
     }
 

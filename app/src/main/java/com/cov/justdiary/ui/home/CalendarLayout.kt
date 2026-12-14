@@ -10,9 +10,7 @@ import kotlin.math.roundToInt
 /**
  * 首页日历的全部布局数学。**逐条移植**自 iOS `Views/Home/CalendarLayout.swift`。
  *
- * 这一层刻意**不依赖 Compose**：它是纯数值计算，因此可以在 JVM 上精确断言
- * （方案 §6.4 与 `docs/migration-analysis/03-home-calendar-and-motion.md` §2 给出的
- * 那些数值就是这些断言的来源）。Compose 只负责把算出来的数字画出来。
+ * 这一层不依赖 Compose：纯数值计算由 JVM 单测覆盖，Compose 只负责绘制结果。
  *
  * ## 与 iOS 的对应关系
  *
@@ -97,8 +95,7 @@ object CalendarLayout {
      * 年历：标题槽、左右边距、卡片间距、迷你月内缩与标题槽。
      *
      * [YEAR_TITLE_H] 与 iOS 一致取 62：页内要画出 32sp 的「2026年」大标题 + 右侧生肖。
-     * 首轮曾把它压到 44（理由是"标题已经在顶栏里了"），但那样年历页没有大标题、
-     * 视觉重心全空 —— 实测缺陷 D6 的一部分。
+     * 保留 62dp 标题区，使年历标题和右侧信息有稳定的绘制空间。
      */
     const val YEAR_TITLE_H = 62f
     const val YEAR_TOP_PAD = 8f
@@ -286,7 +283,7 @@ object CalendarLayout {
      * 这是规范 §5.1 的核心：iOS 的规则就是 `(区高 − 72 − 30) / 6`，行高**跨月恒定** ——
      * 6 行月正好铺满、5 行月正好留一行白，翻月时版面不会上下抖。
      *
-     * 首轮把行高封顶在 96dp 的后果是：6 行只占 576dp，屏下方空出 270dp（实测缺陷 D5）。
+     * 行高按日历可用空间计算，避免六行月份下方留下大块空白。
      *
      * [SANITY_MAX_CELL_H] 只在极端窗口比例下生效，**不是**给下方面板让位。
      * 上下界恒定满足 `MIN_CELL_H < SANITY_MAX_CELL_H`，`coerceIn` 的区间永不反转。
@@ -493,7 +490,7 @@ object CalendarLayout {
     fun miniDayFont(cellW: Float, cellH: Float): Float = clamp(min(cellW * 0.95f, cellH * 0.5f), 9f, 14f)
 
     /**
-     * 年历迷你月的选中 / 今天圆半径比例（P1-2，2026-11-13）。
+     * 年历迷你月的选中 / 今天圆半径比例。
      *
      * 旧值 `0.42` 让年历圆恒占格宽 84%，而月 / 周 / 流约 90.5% —— iOS 用户报的
      * "年历圆偏小"在 Android 同样存在。`0.46` 的直径 = 格宽 92%，与 iOS 93% 看齐，
@@ -508,7 +505,7 @@ object CalendarLayout {
     /**
      * 年历"有日记"标记的顶边 y（px）。
      *
-     * P1-2：标记不再挂在圆半径上（那样放大圆会把标记一起带远），而是挂在**日号文本盒底**
+     * 标记不再挂在圆半径上（那样放大圆会把标记一起带远），而是挂在**日号文本盒底**
      * 下方 0dp 处。`dayTextHeight` 是实际测得的文本行盒高；年历 gap = 0。
      */
     fun yearDiaryMarkTop(dayCenterY: Float, dayTextHeight: Float): Float =

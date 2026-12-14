@@ -1,4 +1,4 @@
-# JustGDiary ProGuard/R8 规则（P2-7：release 已开 minify + shrinkResources）。
+# JustGDiary ProGuard/R8 规则。
 #
 # 速记：
 #  - kotlinx.serialization：生成的 `$$serializer` / `Companion.serializer()` 由插件生成，

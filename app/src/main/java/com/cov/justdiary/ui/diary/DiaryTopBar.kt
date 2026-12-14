@@ -32,8 +32,7 @@ import com.cov.justdiary.data.DiaryTopBarState
 import com.cov.justdiary.ui.components.AppIcons
 
 /**
- * 日记页顶栏（M3 `TopAppBar`，64dp）。对应 iOS `DiaryPageView.swift:350-397`
- * 的三态悬浮顶栏，规范见 `docs/android-design/04-diary.md` §2.2。
+ * 日记页顶栏（Material 3 `TopAppBar`，64dp）。
  *
  * | 形态 | 左侧 | 右侧 |
  * | --- | --- | --- |
@@ -42,7 +41,7 @@ import com.cov.justdiary.ui.components.AppIcons
  *
  * 形态判断**不在这里**：由纯函数 [DiaryTopBarState.of] 给出（阅读 / 编辑 / 多选是三个维度，
  * 见该文件的类注释），这里只按结果渲染。编辑态的顶栏仍在 [EditorScreen] 内部
- * —— 它要用编辑器自己的内容状态（脏标记、保存载荷），并入本组件是编辑态那一轮的事。
+ * —— 它要用编辑器自己的内容状态（脏标记、保存载荷）。
  *
  * 顶栏**钉在页面顶部、不进滚动区**（iOS 早期把它挂在 `safeAreaInset` 上，
  * 键盘一弹就被滚出屏幕，返回按钮跑到 y = −51；规范 §2.2 要求钉住）。

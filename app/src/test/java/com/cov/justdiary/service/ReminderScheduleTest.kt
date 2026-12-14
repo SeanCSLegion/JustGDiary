@@ -10,7 +10,7 @@ import java.time.ZoneId
 /**
  * 每日提醒排期测试。
  *
- * iOS 用一次性的 `UNCalendarNotificationTrigger` + `rearm()` 反复重排；
+ * iOS 用一次性的 `UNCalendarNotificationTrigger` + `rearm` 反复重排；
  * Android 用 `WorkManager` 一次性任务，投递后再排下一天。两条路径的**排期规则必须一致**：
  * 到点未写才提醒，写过就顺延。
  */

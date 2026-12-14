@@ -184,14 +184,14 @@ fun MonthWeekMorph(
         modifier = modifier
             .width(widthDp.dp)
             .height(heightDp.dp)
-            // 与 iOS 那个 `.clipped()` 同：钉住头上移时不许画到顶栏（胶囊那一行）上去。
+            // 与 iOS 那个 `.clipped` 同：钉住头上移时不许画到顶栏（胶囊那一行）上去。
             // 它同时兜住了"往上滑出的小标题"：越过日历区上沿就往回裁掉。
             .clipToBounds()
             .clearAndSetSemantics { },
     ) {
         // ---- ③ 各行让位（裁在星期栏底边以下） ----
         //
-        // P2-3：**非选中行不再每帧重录 Canvas**，而是各自挂一个 `graphicsLayer`：
+        // **非选中行不再每帧重录 Canvas**，而是各自挂一个 `graphicsLayer`：
         // 行的内容（日期格 / 农历 / 分割线）是冻结的，只在首帧录一次；600ms 里变化的
         // 只有 translationY 与 alpha，交给 RenderNode 合成。选中行要按进度插值字号/行高，
         // 必须每帧重画，单独留在下面那张 Canvas 里。

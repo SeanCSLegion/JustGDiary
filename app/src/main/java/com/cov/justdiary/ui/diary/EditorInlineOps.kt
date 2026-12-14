@@ -170,7 +170,7 @@ internal object EditorInlineOps {
      *
      * ## 为什么必须倒序（方案 §5.4 的 T3）
      *
-     * iOS 在 `toggleQuote` 里写的是 `for range in ranges.reversed()`。原因不是习惯：
+     * iOS 在 `toggleQuote` 里写的是 `for range in ranges.reversed`。原因不是习惯：
      * 段落级操作会改变后续段落的位置/形态（例如把列表行摊平成多行、或把多行合并成一条列表），
      * 正序遍历时前面刚改过的行会让后面的下标整体错位，最终改错行。
      *

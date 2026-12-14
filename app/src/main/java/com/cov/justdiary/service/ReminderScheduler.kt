@@ -73,7 +73,7 @@ class ReminderScheduler(
         }
 
     /**
-     * 重排下一次提醒。对应 iOS 的 `rearm()` / `ensureDailyReminder()`：
+     * 重排下一次提醒。对应 iOS 的 `rearm` / `ensureDailyReminder`：
      * 关闭开关则取消；开着则按"今天是否已写"算出下一次时刻。
      */
     suspend fun rearm() {
@@ -168,7 +168,7 @@ class DailyReminderWorker(
 }
 
 /**
- * P1-7：构建提醒通知（独立出来便于 Robolectric 断言小图标 / 动作 / 深链）。
+ * 构建提醒通知（独立出来便于 Robolectric 断言小图标 / 动作 / 深链）。
  *
  * 点通知 / 动作「写日记」都直达**当天**阅读页；不写死 dayKey，打开时按当时的
  * 本地零点分界计算，跨午夜也正确。

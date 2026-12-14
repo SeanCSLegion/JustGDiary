@@ -10,7 +10,7 @@ import kotlin.math.max
 
 /**
  * 分享长图的**版式计算**。逐项移植自 iOS `Services/ImageShareService.swift` 的
- * `ShareRenderer`（2026-09 重做版）。
+ * `ImageShareRenderer` 使用的纯布局模型。
  *
  * 这一层只算"画什么、画在哪、多高"，不碰任何 Android 绘图 API —— 因此可以在 JVM 上断言
  * （方案 §8.3：常量必须逐项对齐，否则导出样式会漂移）。
@@ -358,7 +358,7 @@ object ShareLayout {
         val startLine: String?,
         /** 页脚里的 `一页时光 · JustDiary`。 */
         val footerBrand: String,
-        /** 页脚右侧的 `day_key`（2026-09-08）。 */
+        /** 页脚右侧显示的日记日期。 */
         val dayKey: String,
     )
 

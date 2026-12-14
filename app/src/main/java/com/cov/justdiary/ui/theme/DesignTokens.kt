@@ -6,12 +6,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * 设计度量令牌。**数值逐字移植**自 iOS `Views/Components/DesignSystem.swift`。
- *
- * 与 iOS 的关系见 docs/android-migration-plan.md §7.2：Android 侧改用 Material 3 的形状与
- * 排版体系（`MaterialTheme.shapes` / `MaterialTheme.typography`），**不再把 iOS 的圆角
- * 令牌套到 M3 组件上**。这里保留 [Radius] 服务于**自绘组件**（日历网格、年度柱状图、
- * 分享长图）—— 那些地方沿用原布局数学，避免几何变化。
+ * 设计度量令牌。Material 3 组件使用主题形状；[Radius] 用于日历、图表和分享图等自绘内容。
  */
 object Radius {
 
@@ -19,9 +14,7 @@ object Radius {
      * 全部取值**对齐 Material 3 的形状梯级**（`ShapeKeyTokens` / `MaterialTheme.shapes`）：
      * `extraSmall 4` / `small 8` / `medium 12` / `large 16` / `extraLarge 28` / `full`。
      *
-     * 首轮这些数字是从 iOS `DesignSystem.swift` 逐字搬来的（20 / 26 / 14 / 14），
-     * 都不是 M3 梯级上的值；视觉层既然走 Material，自绘组件也要落在同一条梯级上
-     * （M3 组件本来就是 `MaterialTheme.shapes` 给的，两者混用会出现"卡片 12、日历 20"的错位）。
+     * 自绘组件采用与 Material 3 形状梯级一致的值，避免与主题组件出现不一致的圆角。
      */
 
     /** 内容卡片、列表行、hero 面板。M3 `large`。 */

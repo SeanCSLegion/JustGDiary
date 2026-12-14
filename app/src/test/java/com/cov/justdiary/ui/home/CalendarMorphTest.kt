@@ -9,11 +9,7 @@ import java.time.LocalDate
 /**
  * morph 插值与翻页数学的测试。
  *
- * 期望值来自 `MorphViews.swift` 与 `DragPagePager.swift` 的公式
- * （见 `docs/migration-analysis/03-home-calendar-and-motion.md` §1.6、§3.2）。
- *
- * 这一层的价值在于：morph 的"收尾不跳变"依赖**端点值精确等于真实图层**，
- * 而端点值只能靠这种断言守住 —— 本机没有设备可以肉眼看动画。
+ * 覆盖形态插值和翻页边界，确保动画端点与实际布局一致。
  */
 class CalendarMorphTest {
 

@@ -13,7 +13,7 @@ import com.cov.justdiary.model.AppSettings
  */
 object LunarVisibility {
 
-    /** @param appLanguage [AppSettings.appLanguage]；@param systemLanguage 系统当前语言（如 `Locale.getDefault().language`）。 */
+    /** @param appLanguage [AppSettings.appLanguage]；@param systemLanguage 系统当前语言（如 `Locale.getDefault.language`）。 */
     fun showsLunar(appLanguage: String, systemLanguage: String): Boolean {
         val effective = if (appLanguage == AppSettings.LANGUAGE_SYSTEM) systemLanguage else appLanguage
         return effective.startsWith("zh", ignoreCase = true)

@@ -1,11 +1,7 @@
-# Settings
+# 设置
 
-**Code:** `ui/settings/` contains settings sections, rows and dialogs; `SettingsViewModel` owns settings state and routes persistence/system work to services.
+实现位于 `ui/settings/`。`SettingsViewModel` 协调设置状态，持久化由 `SettingsStore` 管理，系统副作用由应用服务执行。
 
-**Structure (2.0):** general / time / **privacy** / diary / reminders / data / about.
+设置覆盖语言、主题、周起始日、记录时间、历史编辑/删除、定位隐私、提醒、数据备份与应用信息。导入设置时还需应用对应的语言、主题和提醒副作用；危险或不可逆的数据操作应先明确告知用户。
 
-**Privacy card:** always shows the location-permission row (not granted / denied / approximate / precise / location services off), with the value “stored on this device”. Tapping requests permission or opens app/location settings as appropriate. It also contains “show time in shared image” (`share_show_time`, default on), which affects only shared images. Automatic location and default-location settings are gone; the location-card menu remembers `default_loc_precision` internally. There is no “share location precision” setting; shared images and text use the precision shown on each card.
-
-**Other behaviour:** settings apply immediately where safe; backup import is atomic; an old (formatVersion 1) `.jdiary` is rejected with an explicit message; release APK updates are manual from About. Version comes from the Android build.
-
-**Layout/design:** single-column scroll on phones including landscape; Material 3 controls, dialogs, snackbars and bottom sheets; dynamic color follows the app setting; touch targets at least 48dp. See `android-design/05-search-footprint-settings.md`.
+导入导出通过系统文件选择器完成。旧版本备份格式会被拒绝并说明原因。变更时核对权限拒绝后的入口、跨进程设置恢复、提醒重排和导入失败回滚。

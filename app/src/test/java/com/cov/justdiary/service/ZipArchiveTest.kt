@@ -16,9 +16,7 @@ import java.util.zip.ZipFile
 /**
  * zip 读写测试。
  *
- * 备份包是**跨端契约**：Android 写出的包要能被 iOS 的自实现 `ZipArchive` 读、
- * iOS 写出的包要能被这里读。本测试覆盖字节层面的正确性（CRC、长度、store/deflate、
- * 流式落盘）；跨端那一半由 `tools/verify_backup_interop.sh` 用 iOS 真实代码验证。
+ * 覆盖 ZIP 条目、CRC、长度、store/deflate 和流式落盘。
  */
 class ZipArchiveTest {
 
@@ -153,43 +151,4 @@ class ZipArchiveTest {
         assertArrayEquals(big.readBytes(), out.readBytes())
     }
 
-    /**
-     * 生成一个固定的样本包，供 `tools/verify_backup_interop.sh` 用 **iOS 真实的
-     * `ZipArchive.swift`** 去解 —— 这是备份格式跨端互通的直接证据。
-     */
-    @Test
-    fun `write cross end sample package`() {
-        val outDir = File("build/tmp/cross-end").apply { mkdirs() }
-        val sample = File(outDir, "export.jdiary")
-
-        val db = File(outDir, "sample.db").apply { writeBytes("SQLite format 3\u0000fake-db".toByteArray()) }
-        val image = File(outDir, "img_1.jpg").apply { writeBytes(ByteArray(2048) { (it % 200).toByte() }) }
-
-        val manifest = com.cov.justdiary.data.BackupManifest(
-            formatVersion = 1,
-            appVersion = "1.0",
-            exportedAt = 1_760_000_000_000,
-            includeSettings = true,
-            diaryCount = 2,
-            blockCount = 3,
-            imageCount = 1,
-            images = listOf(com.cov.justdiary.data.BackupImageRef("images/img_1.jpg", "images/img_1.jpg")),
-            settingsJson = """{"day_start_hour":4,"auto_time":true}""",
-        )
-        val json = kotlinx.serialization.json.Json { encodeDefaults = true; explicitNulls = false }
-
-        ZipArchive.create(
-            sample,
-            listOf(
-                ZipArchive.Source.Bytes("manifest.json", json.encodeToString(
-                    com.cov.justdiary.data.BackupManifest.serializer(), manifest,
-                ).toByteArray()),
-                ZipArchive.Source.FileSource("db/just_diary.db", db),
-                ZipArchive.Source.FileSource("images/img_1.jpg", image),
-            ),
-        )
-
-        assertTrue(sample.exists())
-        assertTrue("样本包不应为空", sample.length() > 0)
-    }
 }

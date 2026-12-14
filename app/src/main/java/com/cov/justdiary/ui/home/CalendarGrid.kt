@@ -56,7 +56,7 @@ object CalendarGrid {
             rows.add((0 until 7).map { rowStart.plusDays(it.toLong()) })
         }
         // ⚠️ 缓存满了要**清空重来**，不能"满了就不再写入" —— 后者会让后续所有月份都
-        // 缓存不命中，`weeks()` 的"同一月份返回同一实例"这条约定就断了
+        // 缓存不命中，`weeks` 的"同一月份返回同一实例"这条约定就断了
         // （单测 `weeks cache returns the same instance for the same month` 正是钉这条；
         //   它是被 `MonthFlowLayoutTest` 遍历大量月份后才暴露出来的）。
         if (weeksCache.size >= MAX_WEEKS_CACHE) weeksCache.clear()
@@ -68,7 +68,7 @@ object CalendarGrid {
      * 选中日所在的那一周（7 天，可能跨月）。
      *
      * 周视图的周条用它 —— iOS 对应 `CalendarLayout.weekKey(selectedDate)`。
-     * ⚠️ **不能**改成"在当前月 `weeks()` 里找选中日、找不到就退回第一周"：
+     * ⚠️ **不能**改成"在当前月 `weeks` 里找选中日、找不到就退回第一周"：
      * 连续月历流里点到露出来的下个月那几天时，当前月的周列表里根本没有这一天，
      * 于是会退回本月第一周，表现为"动画正确、动画结束后周条突然跳到另一周"。
      */

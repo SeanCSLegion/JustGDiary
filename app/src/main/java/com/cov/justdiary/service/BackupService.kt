@@ -174,10 +174,10 @@ class BackupService(
                     zip.extractTo("$LEGACY_PREFIX$DATABASE_NAME", backupDb)
                 if (!dbExtracted) throw BackupException.InvalidManifest("备份包里没有数据库")
 
-                // 先校验 manifest 里的图片映射，任何可疑路径都整包拒绝（P0-0）。
+                // 先校验 manifest 里的图片映射，任何可疑路径都整包拒绝。
                 val srcMap = validatedImageEntries(zip, manifest)
                 val copied = mutableMapOf<String, String>()
-                // P1-15：本次导入新落盘的图片。DB 事务失败时整批删掉，不留"半套图片"。
+                // 本次导入新落盘的图片。DB 事务失败时整批删掉，不留"半套图片"。
                 val createdImages = mutableListOf<File>()
                 var importedImages = 0
 
@@ -219,7 +219,7 @@ class BackupService(
                 val merged = try {
                     repository.mergeBackupDatabase(backupDb.absolutePath, mode, copyImage)
                 } catch (error: Throwable) {
-                    // 整个 DB 合并在一个事务里（P1-15），回滚后这些图片已经没有任何引用。
+                    // 整个 DB 合并在一个事务里，回滚后这些图片已经没有任何引用。
                     createdImages.forEach { image ->
                         runCatching { image.delete() }
                             .onFailure { Log.backup.w("清理未提交的导入图片失败：${image.name}") }
@@ -255,7 +255,7 @@ class BackupService(
     }
 
     /**
-     * 校验 manifest 里的图片映射（P0-0）。
+     * 校验 manifest 里的图片映射。
      *
      * 规则：
      * - `src` 归一后必须是 `images/<safe-name>`；

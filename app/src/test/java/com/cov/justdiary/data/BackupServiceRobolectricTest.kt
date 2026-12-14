@@ -29,8 +29,7 @@ import java.io.File
 /**
  * 备份包的**运行时**端到端验证（Robolectric）。
  *
- * `tools/verify_backup_interop.sh` 已经用 iOS 真实的 `ZipArchive.swift` 读 Android 写出的包，
- * 但它读的是**单测构造的样例包**；这里补的是"真的走一遍导出 → 真的走一遍导入"：
+ * 这里走完整的 Android 导出与导入流程：
  *
  * 1. 导出的包结构（`manifest.json` / `db/just_diary.db` / `images/<name>`）与 manifest 字段；
  * 2. `manifest.settingsJson` 只含 10 个业务设置项（**不含** `search_index_version` /
@@ -67,7 +66,7 @@ class BackupServiceRobolectricTest {
     // ------------------------------------------------------------------ 导出
 
     @Test
-    fun `export writes the cross-end layout and a settings payload with the business keys only`(): Unit = runBlocking {
+    fun `export writes the format 2 layout and only the business settings`(): Unit = runBlocking {
         repository.prepare()
         writeDay("2026-09-14", "今天去了海边")
         settings.save(
@@ -216,7 +215,7 @@ class BackupServiceRobolectricTest {
         assertTrue("备份里带了设置，应当一并恢复", stats.settingsRestored)
         assertEquals("旧备份日界忽略，服务层返回零点规则", 0, stats.restoredSettings?.dayStartHour)
         assertEquals(AppSettings.THEME_DARK, stats.restoredSettings?.themeMode)
-        // P0-3：服务层不直接写设置 —— 换日时刻需要先问用户，外观副作用由 ViewModel/Applier 执行。
+        // 服务层不直接写设置 —— 换日时刻需要先问用户，外观副作用由 ViewModel/Applier 执行。
         assertEquals("服务层不应直接改本机设置", 0, settings.load().dayStartHour)
         packageFile.delete()
     }
@@ -330,7 +329,7 @@ class BackupServiceRobolectricTest {
     }
 
     /**
-     * P1-15：导入不是原子操作的反例 —— 第 2 天的图片 entry 损坏时，
+     * 导入不是原子操作的反例 —— 第 2 天的图片 entry 损坏时，
      * 第 1 天不能留在库里，已经落盘的图片也要被清掉。
      */
     @Test

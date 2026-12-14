@@ -300,7 +300,7 @@ class DateFormats(
          *  2. `Modifier.semantics` 的内容描述只需要"能被读出来"，语义槽位（`date_day_title`）
          *     在标题行已经用过了，两者取值本来就相同，重复一次不会带来不一致。
          *
-         * 语言取 `Locale.getDefault()`：应用内语言通过
+         * 语言取 `Locale.getDefault`：应用内语言通过
          * `AppCompatDelegate.setApplicationLocales` 生效后，它就是应用语言。
          */
         /** 非 Composable 场景下的"月 + 日"（与 `DateFormats.dateOnly` 同模板）。 */

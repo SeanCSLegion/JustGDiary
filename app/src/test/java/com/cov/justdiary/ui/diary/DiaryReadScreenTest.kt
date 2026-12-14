@@ -38,7 +38,7 @@ import org.robolectric.annotation.Config
  * 1. 点整卡 → 编辑；长按 → 多选（规范 §2.4）；
  * 2. **整卡是一条语义**（TalkBack 读一句话，而不是逐段念），并带「编辑 / 删除」自定义动作（规范 §5）；
  * 3. 待办行是 `Checkbox`（有 state），点它只切待办、**不会**把整卡点进编辑；
- * 4. 空的一天：Hero 卡仍在，并显示「这一天没有留下日记。」（规范 §2.3，缺陷 D8 的修法）。
+ * 4. 空的一天：Hero 卡仍在，并显示「这一天没有留下日记。」
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -117,7 +117,7 @@ class DiaryReadScreenTest {
                 blocks = listOf(
                     block(
                         id = 9L,
-                        // P1-14：正文在前、待办在后。旧实现会猜"第一个 items 段"，
+                        // 正文在前、待办在后。旧实现会猜"第一个 items 段"，
                         // 这里故意把待办放到 partIndex = 1。
                         parts = listOf(
                             ContentPart(style = ContentPartStyle.body, text = "今天要办的事"),

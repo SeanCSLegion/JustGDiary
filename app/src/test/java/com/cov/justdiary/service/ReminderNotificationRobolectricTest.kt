@@ -13,7 +13,7 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 
 /**
- * P1-7：提醒通知的小图标 / 动作 / 深链。
+ * 提醒通知的小图标 / 动作 / 深链。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])

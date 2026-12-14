@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.sp
  * 于是**所有 M3 组件都不是官方字号**：顶栏标题、对话框、`OutlinedTextField`、
  * 按钮、`NavigationBarItem` 全部偏离。
  *
- * 现在：15 个角色**保持 Material 官方字号**（`Typography()` 基线），只把本项目的
+ * 现在：15 个角色**保持 Material 官方字号**（`Typography` 基线），只把本项目的
  * **逐档封顶动态字体**套上去 —— `fontScale = 1` 时与 Google 的基线逐字一致，
  * 放大时按各档上限增长、梯级不倒挂。
  *

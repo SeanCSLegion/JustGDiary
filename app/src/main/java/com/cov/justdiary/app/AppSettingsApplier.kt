@@ -37,7 +37,7 @@ class AppSettingsApplier(
         settings.cleanupLegacyKeys()
         val current = settings.load()
         applyLanguage(current.appLanguage)
-        // P1-16：开库/迁移失败必须向上抛，由 SettingsViewModel 转成启动错误态。
+        // 开库/迁移失败必须向上抛，由 SettingsViewModel 转成启动错误态。
         repository.prepare()
         runCatching { repository.ensureSearchIndex() }
             .onFailure { Log.app.e("搜索索引准备失败：${it.message}") }

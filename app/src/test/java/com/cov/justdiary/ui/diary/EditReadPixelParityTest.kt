@@ -30,7 +30,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * “编辑 vs 阅读逐像素”的第一条基线（P2-6b）。
+ * “编辑 vs 阅读逐像素”的第一条基线。
  *
  * 只取**正文单段、无行内样式、无标记**这个最小公共子集：同一个字符串分别走
  * `SpannableBridge`（编辑态 `DiaryEditText`）和 `DiaryReadScreen` 的 Compose 正文

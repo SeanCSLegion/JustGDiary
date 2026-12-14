@@ -205,7 +205,7 @@ fun YearCanvas(
                 val dayFont = CalendarLayout.miniDayFont(grid.w / 7f, grid.h / CalendarLayout.MONTH_ROWS)
                 val dayFontSize = DynamicTypeMetrics.calendarSp(dayFont.dp, density.fontScale)
                 val rows = CalendarGrid.displayedWeeks(monthFirst, weekStart)
-                // 选中 / 今天的实心圆：半径按格子的短边取（P1-2 与月视图同一档比例）
+                // 选中 / 今天的实心圆：半径按格子的短边取（与月视图同一档比例）
                 val todayRadius = CalendarLayout.yearDayCircleRadius(cellW, cellH)
 
                 // 只跳过"网格"，卡片标题照画（它是"我在哪个月"的锚点）
@@ -284,7 +284,7 @@ fun YearCanvas(
                         .fillMaxHeight(card.h / canvasH)
                         // 点击**不要特效**（用户 2026-09-27："年视图的点击特效不要了"）。
                         //
-                        // 这里曾经是 `ripple()`，还专门按卡片圆角 `clip` 过（因为默认涟漪是
+                        // 这里曾经是 `ripple`，还专门按卡片圆角 `clip` 过（因为默认涟漪是
                         // 直角的、和卡片对不上）。现在整块点击区域做成透明的 —— 没有涟漪、
                         // 没有高亮，点下去只发生"进这个月"这一件事。
                         .clip(RoundedCornerShape(Radius.card))

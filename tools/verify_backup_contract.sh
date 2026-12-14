@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# 2.0 备份契约验证（取代 1.x 的 iOS 互导检查）。
+# 2.0 备份格式与拒旧版本校验。
 #
-# 2.0 是 clean break：不再与 1.x / iOS 互相导入，因此这里验证的是：
+# 2.x 不迁移 1.x 数据，因此这里验证的是：
 #   1. 旧 formatVersion / 旧 user_version 的包会被明确拒绝（Robolectric）；
 #   2. tools/make_test_backup.py 生成的 2.0 fixture 结构正确：
 #      manifest.formatVersion = 2、edit_block 7 列、无 diary_flag、content v3。
 #
-# 用法：tools/verify_backup_interop.sh
+# 用法：tools/verify_backup_contract.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

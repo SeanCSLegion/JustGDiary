@@ -105,7 +105,7 @@ object SpannableBridge {
      * （`android-37.0/android/widget/Editor.java:2449-2464`）算光标高度与水平位置用的就是
      * `layout.getLineTop/Bottom(line)` 与 `layout.getPrimaryHorizontal(offset)` ——
      * 那一行没有 span，就只能落到**视图级**的 `textSize` 与 `gravity` 上
-     * （`TextView.getLayoutAlignment()` 把 gravity 翻成 `Layout.Alignment`）。
+     * （`TextView.getLayoutAlignment` 把 gravity 翻成 `Layout.Alignment`）。
      *
      * 返回 null 表示末尾那一行**有 span 撑着**（有内容，或者空的引用行已经补过终止换行 ——
      * 见 [PhantomLineSpan]），视图级设置不影响任何一行。

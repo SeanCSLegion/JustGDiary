@@ -27,7 +27,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
- * P0-4 / P0-5：首页拆出的两个纯状态问题。
+ * / 首页拆出的两个纯状态问题。
  *
  * - “今天”使用本地自然日，凌晨仍属于当前自然日；
  * - 快速连点两天时，旧查询晚回来不能覆盖新选择。

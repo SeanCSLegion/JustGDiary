@@ -123,7 +123,7 @@ fun YearMonthMorph(
      * 小标题那一层（真实 composable）也要用它，所以抽出来共用一份算式。
      *
      * ⚠️ 源矩形必须按**真实放置的取整口径**算：连续流里每个块的位置是
-     * `Modifier.offset { IntOffset(0, ((block.top − off) × density).roundToInt()) }`，
+     * `Modifier.offset { IntOffset(0, ((block.top − off) × density).roundToInt) }`，
      * 也就是**整像素**；内容层自己的 `offset(y = (标题槽 + 星期栏).dp)` 同样取整。
      * 少了这两处取整，morph 的第一帧与屏幕上的月视图会差 ~1px —— 整片日号描边
      * 会"重影"一下（录屏逐帧可测：整列最佳位移 1px）。
@@ -211,7 +211,7 @@ fun YearMonthMorph(
                 },
         ) {
             // 本月小标题：位置钉在最终位置（实测块顶 − 一行字高），**与进度无关**；
-            // 用 `offsetDp()` 而不是公式反算的块顶：冻结侧与真实渲染必须同源。
+            // 用 `offsetDp` 而不是公式反算的块顶：冻结侧与真实渲染必须同源。
             MonthFlowLabel(
                 cellW = CalendarLayout.monthCellW(widthDp),
                 column = DateUtil.weekdayIndex(block.monthFirst, weekStart),
@@ -654,7 +654,7 @@ internal fun DrawScope.drawDayCell(
     } else {
         FontWeight.Normal
     }
-    // 日号先量出来：年历标记的 y 要挂在**日号行盒底**，而不是圆半径上（P1-2）。
+    // 日号先量出来：年历标记的 y 要挂在**日号行盒底**，而不是圆半径上。
     // ⚠️ 字号必须量化再测量（见下面的说明）。
     val num = textLayouts.layout(
         measurer = measurer,

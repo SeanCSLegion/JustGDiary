@@ -25,7 +25,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 /**
- * P0-0：恶意备份不得写出 `images/`，也不得删除数据库/设置。
+ * 恶意备份不得写出 `images/`，也不得删除数据库/设置。
  *
  * 覆盖两条独立攻击面：
  * 1. manifest 的 `images[].file` / `images[].src` 自己带 `../`；

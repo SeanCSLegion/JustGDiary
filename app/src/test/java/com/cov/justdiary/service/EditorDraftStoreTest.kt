@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 /**
- * P0-1 的磁盘层：草稿能原样读回、保存/清空、坏文件自愈、过期清理。
+ * 的磁盘层：草稿能原样读回、保存/清空、坏文件自愈、过期清理。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])

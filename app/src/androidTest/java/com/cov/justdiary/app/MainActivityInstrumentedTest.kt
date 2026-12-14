@@ -14,7 +14,7 @@ import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 
-/** P2-8：冷启动能到首页，且首启通知弹窗不会挡住主界面。 */
+/** 验证冷启动可到达首页。 */
 @RunWith(AndroidJUnit4::class)
 class MainActivityInstrumentedTest {
 

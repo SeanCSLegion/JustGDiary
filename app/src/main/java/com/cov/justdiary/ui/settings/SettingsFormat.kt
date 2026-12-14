@@ -68,7 +68,7 @@ internal object SettingsIcons {
     val about: ImageVector = AppIcons.Info
 }
 
-/** P2-5：把字节数格式化成系统短单位（KB / MB / GB）。 */
+/** 把字节数格式化成系统短单位（KB / MB / GB）。 */
 @Composable
 internal fun formatBytes(bytes: Long): String =
     android.text.format.Formatter.formatShortFileSize(LocalContext.current, bytes)

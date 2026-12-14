@@ -11,10 +11,7 @@ import androidx.compose.ui.unit.dp
  *
  * ## 为什么不引 `material-icons-extended`
  *
- * 那是一个 ~10MB 的 artifact，为了几个图标不值得（设计规范 `01-design-system.md` §5：
- * 「零第三方 UI 库」的同一精神）。这里按需内联 path —— 路径数据与
- * `docs/android-design/mockups/assets/ui.js` 的 `ICONS` 表同源，都是 Material Symbols
- * 的标准 24dp 网格，因此视觉上与 M3 自带图标完全一致。
+ * 这里按需内联 Material Symbols path，避免为少量图标引入大型依赖。
  *
  * 用法与 `Icons.Filled.*` 完全一样：`Icon(AppIcons.CalendarMonth, contentDescription = …)`。
  */
@@ -164,8 +161,7 @@ object AppIcons {
 
     // ---------------------------------------------------------------- 编辑器格式栏（9 键）
     //
-    // 路径与 `docs/android-design/mockups/assets/ui.js` 的 ICONS 表同源
-    // （Material Symbols 的 24dp 网格），因此格式栏的图标与设计稿逐像素一致。
+    // Material Symbols 使用 24dp 网格。
 
     /** `format_size`：段落样式（大标题 / 小标题 / 正文）。 */
     val FormatSize: ImageVector by lazy {

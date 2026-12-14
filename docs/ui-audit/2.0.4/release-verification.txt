@@ -10,7 +10,7 @@ verify: JAVA_HOME=... python3 tools/verify_release_apk.py -> APK verified: com.c
 Unit/Robolectric: 660 tests, 0 failures/errors
 Tools:
   verify_sqlite_schema.py -> PASS
-  verify_backup_interop.sh -> PASS
+  backup format contract check (then named verify_backup_interop.sh) -> PASS
   verify_docs.py -> PASS
 Clean install: uninstall 2.0.3 + install release -> first frame OK, notification permission dialog, no AndroidRuntime errors.
 Upgrade path: same signing cert as 2.0.1..2.0.3; schema / content_json / backup format unchanged, so it can be installed over 2.0.3 without clearing data.

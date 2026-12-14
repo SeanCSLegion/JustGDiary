@@ -376,7 +376,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 /**
  * 图标徽标：**40dp 圆** + `secondaryContainer` 底 + 20dp 图标（设计规范 `05-…` §3.1）。
  *
- * ⚠️ 必须保持正方形：放进 `Row` 时只用 `size()`，**不要**用 `fillMaxHeight()`，
+ * ⚠️ 必须保持正方形：放进 `Row` 时只用 `size`，**不要**用 `fillMaxHeight`，
  * 否则会被行高拉成长条（iOS 侧踩过这个坑）。
  */
 @Composable

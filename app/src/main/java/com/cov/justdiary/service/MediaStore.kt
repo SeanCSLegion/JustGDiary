@@ -27,7 +27,7 @@ import kotlin.math.roundToInt
  * | 文件名 | `img_<epochMillis>.jpg` | `DiaryViewModel.swift:492` |
  * | 内存缓存 | 200 项 / 150 MB | `MediaStore.swift:53-54` |
  *
- * P2-1：Android 侧缓存上限收窄到 96 MB，并区分槽位尺寸（缩略图 480 / 正文 1600），
+ * Android 侧缓存上限收窄到 96 MB，并区分槽位尺寸（缩略图 480 / 正文 1600），
  * 避免"40dp 的缩略图也按 1600px 解码"。
  *
  * ## 与 iOS 的实现差异
@@ -38,7 +38,7 @@ import kotlin.math.roundToInt
  * 因此不需要额外引入 `androidx.exifinterface`。
  *
  * 缓存只按**字节数**限制（`LruCache` 只有一个维度）；iOS 的 200 项上限在 Android 侧
- * 由 96 MB 的字节上限近似覆盖（P2-1 从 150 MB 收窄）。显示链路按槽位解码
+ * 由 96 MB 的字节上限近似覆盖（从 150 MB 收窄）。显示链路按槽位解码
  * （缩略图 480 / 正文 1600），因此同样内存下能装更多页。
  */
 class MediaStore(context: Context) {
@@ -55,7 +55,7 @@ class MediaStore(context: Context) {
     // ------------------------------------------------------------------ 读
 
     /**
-     * 异步取图：调用方在组合期只能走这一条（P2-1）。
+     * 异步取图：调用方在组合期只能走这一条。
      *
      * 真正的解码由 [image] 在 IO 上做；命中缓存时也会切回调用方上下文，
      * 但 Compose 的 `produceState` 不关心这一点。
@@ -123,7 +123,7 @@ class MediaStore(context: Context) {
      * 把用户选中的图片导入应用私有目录，返回 `content_json` 里使用的键
      * （`images/img_<ms>.jpg`）。失败返回 null。
      *
-     * P1-1（2026-11-12 确认）：**原分辨率 + q0.95，只保留方向**。Android 侧显示链路
+     * （2026-11-12 确认）：**原分辨率 + q0.95，只保留方向**。Android 侧显示链路
      * 仍然按目标尺寸降采样（`image(src, maxPixel)`），因此排版与常驻内存不变。
      *
      * 大图内存兜底：全分辨率解码约 `4 bytes/px`（16MP ≈ 64MB，48MP ≈ 192MB）。

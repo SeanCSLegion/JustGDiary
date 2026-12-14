@@ -312,9 +312,6 @@ object EditorModel {
     /** 实现在 [EditorParagraphOps.repairAfterEnter]。 */
     fun repairAfterEnter(lines: List<EditorLine>, previous: List<EditorLine>): List<EditorLine> = EditorParagraphOps.repairAfterEnter(lines, previous)
 
-    /** 实现在 [EditorParagraphOps.inheritMarkersForNewLines]。 */
-    fun inheritMarkersForNewLines(lines: List<EditorLine>, previous: List<EditorLine>): List<EditorLine> = EditorParagraphOps.inheritMarkersForNewLines(lines, previous)
-
     /** 实现在 [EditorParagraphOps.carryOverStylesWhenTyping]。 */
     fun carryOverStylesWhenTyping(lines: List<EditorLine>, previous: List<EditorLine>): List<EditorLine> = EditorParagraphOps.carryOverStylesWhenTyping(lines, previous)
 

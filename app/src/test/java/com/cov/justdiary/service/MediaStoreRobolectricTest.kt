@@ -21,7 +21,7 @@ import java.io.FileOutputStream
 import java.nio.ByteBuffer
 
 /**
- * P1-1：插图按**原分辨率 + q0.95**落盘，只保留方向（不带 GPS / 机型 / 时间）。
+ * 插图按**原分辨率 + q0.95**落盘，只保留方向（不带 GPS / 机型 / 时间）。
  *
  * 用 Robolectric 的 native graphics（真的 Skia + ImageDecoder），不是 mock 尺寸。
  */

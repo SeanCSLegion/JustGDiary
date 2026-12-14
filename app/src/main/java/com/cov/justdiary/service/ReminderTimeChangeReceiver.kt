@@ -9,11 +9,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * P1-7：时区 / 系统时间变化后重排提醒。
+ * 时区 / 系统时间变化后重排提醒。
  *
  * `WorkManager` 的一次性任务按**绝对时间**排队；用户改了时区或手动改时间后，原来那个
- * "延迟 N 毫秒"仍按旧时钟走，提醒会落在错误的本地时刻。这里收到系统广播后 `goAsync()`
- * 重回 `rearm()`，按新的本地时间重算下一次。
+ * "延迟 N 毫秒"仍按旧时钟走，提醒会落在错误的本地时刻。这里收到系统广播后 `goAsync`
+ * 重回 `rearm`，按新的本地时间重算下一次。
  */
 class ReminderTimeChangeReceiver : BroadcastReceiver() {
 

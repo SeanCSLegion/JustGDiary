@@ -10,7 +10,7 @@ import java.time.ZoneId
  * ## iOS 的做法
  *
  * `UNCalendarNotificationTrigger(dateMatching: [year, month, day, hour, minute], repeats: false)`
- * —— **一次触发**，靠 `rearm()` 在每次进入前台 / 改设置后重新排下一天；
+ * —— **一次触发**，靠 `rearm` 在每次进入前台 / 改设置后重新排下一天；
  * 排期时若"今天已经写过"，就顺延到明天。
  *
  * ## Android 的落地

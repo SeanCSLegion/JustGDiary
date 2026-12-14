@@ -205,7 +205,7 @@ class DynamicTypeMetricsTest {
 
     @Test
     fun `m3 component roles keep the official type scale at fontScale 1`() {
-        // 官方基线（material3 1.4.0 的 Typography() 默认值）。
+        // 官方基线（material3 1.4.0 的 Typography 默认值）。
         // 这条守住"顶栏 / 对话框 / 输入框 / 按钮用的是 Google 的字号，不是本项目自定的梯级"。
         assertEquals(28f, JustDiaryTypography.headlineMedium.fontSize.value, 1e-3f)
         assertEquals(24f, JustDiaryTypography.headlineSmall.fontSize.value, 1e-3f)

@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 import java.time.LocalDate
 
 /**
- * P1-3：月态（连续月历流）的逐日无障碍节点。
+ * 月态（连续月历流）的逐日无障碍节点。
  *
  * 生产路径是 `MonthFlow` 里的 `BlockCanvas`；这里直接组合"一个月块"，
  * 避免把 ±3 个月的预挂载窗口也算进节点数。

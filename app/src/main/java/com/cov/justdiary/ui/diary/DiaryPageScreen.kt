@@ -100,7 +100,7 @@ fun DiaryPageScreen(
     val container = remember(context) {
         (context.applicationContext as JustDiaryApplication).container
     }
-    // P2-2：页面级 ViewModelStore。以前 key 每天一个但 owner 是 Activity，
+    // 页面级 ViewModelStore。以前 key 每天一个但 owner 是 Activity，
     // 翻 30 天就在 Activity 里留下 30 个 VM；关闭页面时把整个 store 清掉。
     val pageOwner = remember(dayKey) {
         object : ViewModelStoreOwner {
@@ -175,8 +175,8 @@ fun DiaryPageScreen(
     }
 
     LaunchedEffect(dayKey) {
-        // P0-1：配置变更（深色/字号/分屏）后 Compose 会重跑这个 effect，但同一个
-        // ViewModel 里已经是编辑态了 —— 再 open() 会把 isRead 复位成阅读态并清掉草稿恢复。
+        // 配置变更（深色/字号/分屏）后 Compose 会重跑这个 effect，但同一个
+        // ViewModel 里已经是编辑态了 —— 再 open 会把 isRead 复位成阅读态并清掉草稿恢复。
         // 只有“这个 ViewModel 还没打开过这一天”时才真正 open。
         val current = viewModel.state.value
         val sameDay = if (dayKey.isNullOrBlank()) {
@@ -193,7 +193,7 @@ fun DiaryPageScreen(
     }
     // 设置变过（尤其是"新一天的开始时间"）：重算 todayKey 与位置/时间等显示设置。
     // 编辑态与待确认的保存**一律不动** —— 只换设置，不碰内容。
-    // 首帧跳过：那时 `open()` 还没跑，refreshSettings 会先按默认设置算一次 todayKey。
+    // 首帧跳过：那时 `open` 还没跑，refreshSettings 会先按默认设置算一次 todayKey。
     val lastSettingsVersion = remember { mutableIntStateOf(settingsVersion) }
     LaunchedEffect(settingsVersion) {
         if (settingsVersion == lastSettingsVersion.intValue) return@LaunchedEffect
@@ -277,7 +277,7 @@ fun DiaryPageScreen(
     // 分享图的深浅色跟随"当下界面"的取色规则（与 iOS 的 `UITraitCollection` 一致）
     val darkTheme = isDarkTheme(state.settings.themeMode)
     // 「分享」：**一步**弹面板（规范 §4.1）。面板先画进度圈，渲染完成换成预览
-    // （iOS `DiaryViewModel.shareDiary()` 同一条链：先拉起面板 → 后台渲染 → 预览替换进度）。
+    // （iOS `DiaryViewModel.shareDiary` 同一条链：先拉起面板 → 后台渲染 → 预览替换进度）。
     //
     // 分享图里的文案全部在这里用 `DateFormats` 备好（跟随语言 / 12-24 小时制 / `auto_time` 与分享时间开关）：
     // 品牌行与页脚的「一页时光」是应用名，与 iOS 的 `EntryAbility_label` 同一个来源。
@@ -336,7 +336,7 @@ fun DiaryPageScreen(
                 canEditToday = state.canEditToday,
                 showSearch = state.showSearch,
             )
-            // P0-1：进后台前把最新草稿同步落盘；进程此时随时可能被回收。
+            // 进后台前把最新草稿同步落盘；进程此时随时可能被回收。
             // 用 Activity（LocalContext）而不是已废弃的 LocalLifecycleOwner；预览环境下为 null 时跳过。
             val lifecycleOwner = LocalContext.current as? LifecycleOwner
             DisposableEffect(lifecycleOwner, editorActions) {
@@ -402,7 +402,7 @@ fun DiaryPageScreen(
                         },
                         onToggleTodo = { blockIndex, partIndex, itemIndex ->
                             state.blocks.getOrNull(blockIndex)?.let { block ->
-                                // P1-14：段落下标由阅读层一路带上来，不再猜"第一个 items 段"。
+                                // 段落下标由阅读层一路带上来，不再猜"第一个 items 段"。
                                 viewModel.toggleTodo(block.id, partIndex, itemIndex)
                             }
                         },
@@ -464,7 +464,7 @@ fun DiaryPageScreen(
                     onSave = viewModel::save,
                     onImportImage = { uri ->
                         viewModel.importImage(uri)?.let { src ->
-                            // P1-11/P2-1：回读尺寸也要在 IO 上做，别让大图解码卡住主线程。
+                            // /回读尺寸也要在 IO 上做，别让大图解码卡住主线程。
                             val bitmap = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                 container.mediaStore.image(src)
                             }

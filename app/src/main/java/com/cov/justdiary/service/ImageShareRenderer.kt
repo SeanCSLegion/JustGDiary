@@ -351,7 +351,7 @@ class ImageShareRenderer(
     }
 
     /**
-     * 分享长图是**软件画布**（`Bitmap` + `Canvas`），而 `MediaStore.image()` 交给界面的是
+     * 分享长图是**软件画布**（`Bitmap` + `Canvas`），而 `MediaStore.image` 交给界面的是
      * `ImageDecoder` 解码出来的 **HARDWARE bitmap** —— 直接 `drawBitmap` 会抛
      * `IllegalArgumentException: Software rendering doesn't support hardware bitmaps`。
      *

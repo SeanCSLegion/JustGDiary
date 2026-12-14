@@ -32,7 +32,7 @@ import kotlin.coroutines.resume
  *
  * [accuracy] 是这次定位的水平精度（米），对应 iOS 的 `horizontalAccuracy`。
  * 它只用于日志/诊断；**记录精度由权限决定**（精确授权 → exact，模糊授权 → city），
- * 不再按 accuracy 把精确档砍掉。未知时是 `0`（`Location.getAccuracy()` 的平台约定）。
+ * 不再按 accuracy 把精确档砍掉。未知时是 `0`（`Location.getAccuracy` 的平台约定）。
  */
 data class LocationFix(
     val latitude: Double,
@@ -64,7 +64,7 @@ data class AgedLocationFix(val fix: LocationFix, val ageMillis: Long)
  *
  * 现在改成：**两套来源同时开跑，谁先给出点就用谁**（`firstFix`）。GMS 能用的设备上
  * 融合定位仍然最快最准；国行 ROM 上厂商的 `LocationManager`（背后是高德/百度）先回来。
- * 再加一条**新鲜缓存点**的快路径 —— iOS 的 `CLLocationUpdate.liveUpdates()` 首帧给的
+ * 再加一条**新鲜缓存点**的快路径 —— iOS 的 `CLLocationUpdate.liveUpdates` 首帧给的
  * 就是系统的缓存点，这也是它"总是立刻有位置"的原因。
  *
  * 反向地理编码用平台 `Geocoder`（API 33+ 有异步回调版本），字段映射到

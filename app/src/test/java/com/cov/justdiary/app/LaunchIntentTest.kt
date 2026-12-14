@@ -11,7 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * P1-7 / P1-9 深链解析：通知与快捷方式共用同一套入口。
+ * / 深链解析：通知与快捷方式共用同一套入口。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])

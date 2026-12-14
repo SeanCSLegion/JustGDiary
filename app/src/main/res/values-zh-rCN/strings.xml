@@ -13,7 +13,7 @@
     <string name="reminder_channel_description">当天未写日记时提醒我</string>
 
     <!-- ============================================================
-         设置页（M7）。key 与 iOS Localizable.xcstrings 同名，取值取 zh-Hans。
+         设置页文案。
          ============================================================ -->
     <string name="settings_title">设置</string>
     <string name="save">保存</string>
@@ -108,7 +108,7 @@
 
 
     <!-- ============================================================
-         四屏文案（M9 补齐），取值取 iOS 的 zh-Hans。
+         主页面文案。
          ============================================================ -->
     <string name="index_day_empty">这一天没有留下日记。</string>
     <string name="index_future_empty">这一天还没有到来。</string>
@@ -289,7 +289,7 @@
     <string name="editor_placeholder_existing">修改这段内容…</string>
     <string name="settings_share_loc_hidden">隐藏</string>
 
-    <!-- 2026-11-13：P1 平台项新增文案 -->
+<!-- 平台专有文案 -->
     <string name="a11y_prev_day">前一天</string>
     <string name="a11y_next_day">后一天</string>
     <string name="notification_rationale_title">开启每日提醒</string>

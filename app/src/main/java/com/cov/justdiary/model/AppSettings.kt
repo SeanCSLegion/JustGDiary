@@ -49,7 +49,7 @@ interface SettingsRaw {
 /**
  * 全部设置项的取值快照。
  *
- * iOS 侧 `SettingsStore.load()` 会逐 key 读取并**校验非法值后回退默认值**；
+ * iOS 侧 `SettingsStore.load` 会逐 key 读取并**校验非法值后回退默认值**；
  * 这里把校验放在纯函数 [from]，`SettingsStore` 只负责读写。
  */
 data class AppSettings(

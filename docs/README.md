@@ -1,32 +1,9 @@
-# Android documentation
+# 文档索引
 
-## Start here
+- [架构与数据契约](architecture.md)：代码边界、SQLite、正文 JSON 与备份格式。
+- [当前功能概览](app-current-state.md)：用户可见功能与主要行为。
+- [页面说明](screens/)：首页、日记、足迹、搜索和设置的实现边界。
+- [横屏与可变窗口](landscape-and-foldables.md)：不同窗口尺寸下的布局约定。
+- [发布与签名](release.md)：版本、签名、APK 构建和校验。
 
-- [Architecture and code ownership](architecture.md)
-- [Current implementation state](app-current-state.md)
-- [Release, signing, and APK verification](release.md)
-- [Landscape and foldable behavior](landscape-and-foldables.md)
-
-## User interface
-
-- [Home calendar](screens/home.md)
-- [Diary reading and editing](screens/diary.md)
-- [Footprint](screens/footprint.md)
-- [Search](screens/search.md)
-- [Settings](screens/settings.md)
-- [Design specification](design-spec.md)
-- [UI inventory](android-ui-inventory.md)
-- [Android design system and implementation notes](android-design/README.md)
-
-## Planning
-
-- [2.0 update plan](plans/2.0/README.md) — location cards, privacy settings, time-based footprint dashboard and search refresh
-- [2.0 task list](../TODO-2.0.md)
-
-## Cross-platform and migration references
-
-- [iOS reference pages](ios-reference/)
-- [Migration analysis and progress](migration-progress.md)
-- [Android migration plan](android-migration-plan.md)
-
-Issue audit captures and historical iterations are retained under `ui-audit/`; they are reference evidence, not current source-of-truth specifications.
+历史设计草案、迁移过程记录和逐轮 UI 截图不作为当前实现说明；Git 历史保留其变更记录。

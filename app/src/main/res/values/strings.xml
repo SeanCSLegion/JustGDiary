@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 默认语言（en）。中文在 values-zh-rCN/strings.xml。
-     完整 197 条 key 的迁移在 M2/M7 阶段完成（见 docs/android-migration-plan.md §16）。
      注意：key 名保持与 iOS Localizable.xcstrings 一致，便于逐条核对。 -->
 <resources>
     <!-- 应用名与 iOS 的 CFBundleDisplayName 保持一致（始终显示中文名），故不参与翻译 -->
     <string name="app_name" translatable="false">一页时光</string>
 
-    <!-- 底部/侧边导航（M0 骨架；M2 起与 iOS AppTab 的文案 key 对齐） -->
+    <!-- 底部导航 -->
     <string name="tab_home">Journal</string>
     <string name="tab_footprint">Footprint</string>
     <string name="tab_search">Search</string>
@@ -20,7 +19,7 @@
     <string name="reminder_channel_description">Reminds you when you haven\'t written today</string>
 
     <!-- ============================================================
-         设置页（M7）。key 与 iOS Localizable.xcstrings 同名同值。
+         设置页文案。
          iOS 的 %d 占位在 Android 里写成位置化的 %1$d。
          ============================================================ -->
     <string name="settings_title">Settings</string>
@@ -117,8 +116,7 @@
 
 
     <!-- ============================================================
-         四屏文案（M9 补齐）。key 与 iOS Localizable.xcstrings 同名同值；
-         末尾几条是 Android 专有（iOS 用符号/无标签之处），已注明。
+         主页面文案；Android 专有文案已注明。
          %1$ld → %1$d、%@ → %1$s 按 Android 的格式化规则改写。
          ============================================================ -->
     <string name="index_day_empty">No entry for this day.</string>
@@ -300,7 +298,7 @@
     <string name="editor_placeholder_existing">Edit this entry…</string>
     <string name="settings_share_loc_hidden">Hide</string>
 
-    <!-- 2026-11-13：P1 平台项新增文案 -->
+<!-- 平台专有文案 -->
     <string name="a11y_prev_day">Previous day</string>
     <string name="a11y_next_day">Next day</string>
     <string name="notification_rationale_title">Turn on reminders</string>

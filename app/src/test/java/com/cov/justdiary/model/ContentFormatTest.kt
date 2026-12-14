@@ -2,7 +2,6 @@ package com.cov.justdiary.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -10,7 +9,7 @@ import org.junit.Test
  * `content_json` 的**字节级**跨端兼容测试。
  *
  * 期望值不是手写的，而是由 **iOS 真实的 `ContentPart.swift` 编译执行后产出的 golden file**
- * （`app/src/test/resources/golden/` 下的 json，生成方式见 `docs/migration-progress.md`）。
+ * (`app/src/test/resources/golden/` 下的 JSON 文件)。
  * 这样一旦跨端格式漂移（键序、转义、数字格式、`false` 是否落库、路径归一），测试立刻失败。
  */
 class ContentFormatTest {
@@ -20,7 +19,7 @@ class ContentFormatTest {
             "缺少 golden file: /golden/$name.json"
         }.bufferedReader().use { it.readText() }.trimEnd('\n')
 
-    /** 与 iOS `ContentFormatTests.storedFixture()` 逐字段一致。 */
+    /** 与 iOS `ContentFormatTests.storedFixture` 逐字段一致。 */
     private fun storedFixture(): List<ContentPart> = listOf(
         ContentPart(style = ContentPartStyle.title, runs = listOf(TextRun(text = "标题"))),
         ContentPart(style = ContentPartStyle.heading, runs = listOf(TextRun(text = "小标题"))),
@@ -35,7 +34,7 @@ class ContentFormatTest {
         ContentPart(style = ContentPartStyle.image, src = "images/a.jpg", w = 300.0, h = 200.0),
     )
 
-    /** 与 iOS `ContentFormatTests.editorFixture()` 逐字段一致。 */
+    /** 与 iOS `ContentFormatTests.editorFixture` 逐字段一致。 */
     private fun editorFixture(): List<ContentPart> = listOf(
         ContentPart(style = ContentPartStyle.title, runs = listOf(TextRun(text = "标题"))),
         ContentPart(style = ContentPartStyle.heading, runs = listOf(TextRun(text = "小标题"))),
@@ -54,17 +53,6 @@ class ContentFormatTest {
         ContentPart(style = ContentPartStyle.list, items = listOf("甲", "乙")),
         ContentPart(style = ContentPartStyle.todo, items = listOf("做", "没做"), done = listOf(true, false)),
     )
-
-    /** 与 iOS `ContentFormatTests.testLegacyV1ContentIsUpgradedOnRead` 里的字面量一致。 */
-    private val v1Content: String = """
-        [{"type":"h1","runs":[{"text":"标题","size":22,"bold":false}]},
-         {"type":"h2","runs":[{"text":"小标题","size":18}]},
-         {"type":"p","runs":[{"text":"正文","size":15,"bold":true}],"align":"center"},
-         {"type":"quote","text":"引用"},
-         {"type":"ul","items":["甲"]},
-         {"type":"todo","items":["做"],"done":[true]},
-         {"type":"img","src":"a.jpg","w":10,"h":20}]
-    """.trimIndent()
 
     // ---------------------------------------------------------------- 编码
 
@@ -134,30 +122,6 @@ class ContentFormatTest {
     fun `v3 document round trips fixture exactly`() {
         val parts = storedFixture()
         assertEquals(parts, ContentFlatten.parseContent(ContentFlatten.serializeContent(parts)))
-    }
-
-    @Test
-    fun `legacy v1 content is upgraded on read`() {
-        val parts = ContentFlatten.parseContent(v1Content)
-
-        assertEquals(
-            listOf(
-                ContentPartStyle.title, ContentPartStyle.heading, ContentPartStyle.body,
-                ContentPartStyle.quote, ContentPartStyle.list, ContentPartStyle.todo,
-                ContentPartStyle.image,
-            ),
-            parts.map { it.style },
-        )
-        assertEquals(listOf("标题"), parts[0].runs?.map { it.text })
-        assertNull("v1 的 `false` 必须读作「未设置」", parts[0].runs?.first()?.bold)
-        assertEquals(true, parts[2].runs?.first()?.bold)
-        assertEquals("center", parts[2].align)
-        assertEquals("解码本身不动图片路径", "a.jpg", parts[6].src)
-    }
-
-    @Test
-    fun `v1 content is upgraded to v3 with the same bytes`() {
-        assertEquals(golden("v1_upgraded"), ImagePathUtil.normalizeContent(v1Content))
     }
 
     @Test

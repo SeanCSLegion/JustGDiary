@@ -16,7 +16,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** P2-8：真设备/模拟器上的 SQLite 往返 + 搜索冒烟。 */
+/** 真设备/模拟器上的 SQLite 往返与搜索验证。 */
 @RunWith(AndroidJUnit4::class)
 class DiaryRepositoryInstrumentedTest {
 

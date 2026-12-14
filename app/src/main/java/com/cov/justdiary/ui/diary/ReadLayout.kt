@@ -45,9 +45,7 @@ object ReadLayout {
     /**
      * 正文列宽上限（阅读 = 编辑）。
      *
-     * 规范 §6 与 `docs/android-design/04-diary.md` §2.6：`min(660, 宽 − 32)` 居中，
-     * **两种模式同一条列宽** —— 进出编辑卡时文字不能左右跳。
-     * （iOS 历史上阅读 660 / 编辑 620，已废弃。）
+     * `min(660, 宽 − 32)` 居中；阅读与编辑使用同一列宽，切换模式时文字不横跳。
      */
     const val CONTENT_MAX_WIDTH = 660.0
 
@@ -267,7 +265,7 @@ object DiarySearch {
 
     /** 一个段落里参与搜索的文本单元：`itemIndex` → 文本。普通段落只有 `-1 → 整段`。 */
     fun units(part: ContentPart): List<Pair<Int, String>> {
-        // 地点卡不参与全文搜索（D10）；显式返回空，避免未来 flattenPart 变化后误入索引。
+        // 地点卡不参与全文搜索；显式返回空，避免未来 flattenPart 变化后误入索引。
         if (part.style == ContentPartStyle.location) return emptyList()
         val items = part.items
         if (!items.isNullOrEmpty() &&

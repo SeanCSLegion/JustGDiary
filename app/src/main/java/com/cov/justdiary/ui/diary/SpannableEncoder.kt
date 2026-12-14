@@ -166,7 +166,7 @@ fun toSpannable(
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
             if (hasTerminator) builder.append('\n')
-            // **图片段居中**（对应 iOS `PartsCodec.imageParagraphStyle()`：
+            // **图片段居中**（对应 iOS `PartsCodec.imageParagraphStyle`：
             // `alignment = .center`，让图片永远不会贴在宽栏的左边）。
             // 这是**渲染规则**，不是持久化数据：`content_json` 里图片段落不带 `align`
             // （iOS 同样只把段落样式挂在附件上、不写进 JSON），`parseLine` 也在读到

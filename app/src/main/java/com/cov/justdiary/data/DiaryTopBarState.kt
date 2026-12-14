@@ -7,9 +7,6 @@ package com.cov.justdiary.data
  * 顶栏的形态判断是日记页最容易做错的一处（阅读 / 编辑 / 多选是**三个**维度，
  * 不是"读了还是没读"两态），下沉之后可以在 JVM 上逐条钉死。
  *
- * 对应 [docs/android-design/04-diary.md] §2.2 与
- * [docs/android-design/08-diary-implementation-plan.md] §2。
- *
  * ## 三个维度的关系（这里是最容易写错的地方）
  *
  * - `isRead` 与 `editingIndex` 是同一件事的两面：`isRead = (editingIndex == null)`

@@ -24,7 +24,7 @@ object Log {
 
         private val tag: String = "$TAG_PREFIX.$name"
 
-        // P2-9：release 不输出 debug/info（day_key、地点、备份统计都在这一层）。
+        // release 不输出 debug/info（day_key、地点、备份统计都在这一层）。
         // warning / error 保留，方便线上定位；R8 仍会按 shrink 规则裁掉未被引用的字符串。
         private fun debugEnabled(): Boolean = BuildConfig.DEBUG
 

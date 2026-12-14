@@ -13,14 +13,12 @@ import java.io.File
  *
  * ## 与 iOS 的差异（平台事实）
  *
- * iOS 的系统动作区里自带"存储图像"，Android 的系统 Sharesheet **只有分享**，
- * 没有"存到相册"这一项，所以规范 §4.2 让面板自己给一个「保存到相册」按钮
- * （`docs/android-design/04-diary.md` §7 第 4 条）。
+ * Android Sharesheet 不提供保存到相册动作，因此分享面板提供独立的保存入口。
  *
  * ## 实现走 MediaStore（不是直接写文件）
  *
  * `minSdk 33`，因此可以只用 `MediaStore.Images.Media.insert` 那一套：
- * - `RELATIVE_PATH = Pictures/JustDiary`（规范指定的位置）；
+ * - `RELATIVE_PATH = Pictures/JustDiary`；
  * - `IS_PENDING = 1` → 写完置 0，避免相册扫到半张图。
  *
  * 直接往 `/sdcard/Pictures` 写文件在 `targetSdk 36` 上已经不可行

@@ -1,9 +1,10 @@
-# Home calendar
+# 首页
 
-**Code:** `ui/home/` (`HomeScreen`, `HomeViewModel`, calendar grid/canvas/layout, month flow and morph components). State transitions belong in the ViewModel or narrowly scoped navigation state; geometry and drawing are separate helpers.
+实现位于 `ui/home/`，状态由 `HomeViewModel` 持有，窗口几何由 `ui/adaptive/` 提供。
 
-**Flow:** month is the entry state; month/week/year transitions preserve the selected date. Selecting a date updates its diary preview; future dates cannot create entries and provide user feedback. Diary markers, today and selection are independent visual states.
+- 月、周、年三种日历形态共享所选日期；日期标记直接读取日记日期。
+- 选中日期的日记片段可进入阅读页；新增入口只允许今天。
+- 横向且窗口宽度足够时显示日历与当日内容分栏；详情区支持片段、图片与地点卡预览。
+- 日历为 Canvas 绘制；开启无障碍服务时提供日期语义节点与操作。
 
-**Gestures:** vertical month flow changes months; date selection and year/month morph retain their documented anchors. In landscape, when the two minimum columns fit, the calendar and selected-day content may appear side by side. Portrait keeps the three-state calendar. No tablet-only variants.
-
-**Visual/accessibility:** Material 3 semantic colors and typography, 48dp targets, TalkBack descriptions for dates and states. Keep motion interruptible and selection understandable without color alone. See `android-design/03-home.md` for detailed behavior and `landscape-and-foldables.md` for responsive rules.
+行为调整时核对选中日期加载竞态、窗口变化后的状态保持、日期语义和日历分页边界。

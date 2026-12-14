@@ -17,7 +17,7 @@ enum class TimeRangeKind { All, ThisWeek, ThisMonth, ThisYear, Custom }
  * 生效条件摘要里的一个条目（对应 iOS `SearchFilterItem`）。
  *
  * 只有**已生效**的条件会出现在这里 —— 输入框里未回车的字不算条件，
- * 因此也没有"未提交输入"这一种 kind（曾经有过，2026-09-26 按用户要求去掉）。
+ * 未提交输入不会成为筛选条件。
  */
 data class SearchFilterItem(val kind: Kind, val label: String) {
     enum class Kind { Keyword, Time }
@@ -43,9 +43,7 @@ data class SearchUiState(
     /**
      * 搜索索引**真的**正在重建（还没查过 ≠ 索引没好）。
      *
-     * 这一条是实测缺陷的修复：首轮用 `total < 0` 推导"索引未就绪"，而"无条件时不查库"
-     * 这条分支会把 `total` 留成 `-1`，于是搜索页永远停在"正在准备搜索索引…"，
-     * 三档空态一次都看不到。
+     * 索引准备状态与查询结果数量分开存储；空结果不代表索引尚未准备。
      */
     val indexing: Boolean = false,
     /**
@@ -134,7 +132,7 @@ object SearchFilters {
         val items = mutableListOf<SearchFilterItem>()
         // 只列**已生效**的条件。
         //
-        // 未回车的输入**不算条件**（用户 2026-09-26 明确要求"未回车的输入不要进行搜索"）：
+        // 仅提交后的关键词才参与搜索：
         // 它既不参与查询，也就不该出现在"生效条件"这一行里 —— 否则会出现
         // "看起来筛了、其实没筛"的假象，比不显示更糟。
         state.keywords.forEach { word ->

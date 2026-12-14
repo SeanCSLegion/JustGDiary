@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
-    <!-- 定位：有 GMS 走 FusedLocationProviderClient，无 GMS 退原生 LocationManager（见方案 §8.1） -->
+    <!-- 定位：有 GMS 走 FusedLocationProviderClient，无 GMS 退原生 LocationManager -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
@@ -15,11 +15,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!--
-        P0-2（2026-11-12 用户确认）：关闭系统 Auto Backup，备份只走设置页导出的 .jdiary。
-        Android 的 25MB 配额无法同时装下数据库 + 图片，容易出现“有日记、图没了”的半套恢复；
-        设备迁移/恢复请使用应用内导出。
-    -->
+    <!-- Backup and device transfer use the app's .jdiary export. -->
     <application
         android:name=".JustDiaryApplication"
         android:enableOnBackInvokedCallback="true"
@@ -55,7 +51,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- 深链：justdiary://editor?dayKey=YYYY-MM-DD（对齐 iOS CFBundleURLTypes，见方案 §8.4） -->
+            <!-- 深链：justdiary://editor?dayKey=YYYY-MM-DD -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -63,19 +59,19 @@
                 <data
                     android:scheme="justdiary"
                     android:host="editor" />
-                <!-- P1-9：快捷方式「搜索日记」 -->
+                <!-- Search deep link. -->
                 <data
                     android:scheme="justdiary"
                     android:host="search" />
             </intent-filter>
 
-            <!-- P1-9：长按图标的两个静态快捷方式（写今天 / 搜索日记） -->
+            <!-- Static launcher shortcuts. -->
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
 
-        <!-- P1-7：时区 / 系统时间变化后重排提醒（WorkManager 的延迟按旧时钟算） -->
+        <!-- Reschedule reminders after time changes. -->
         <receiver
             android:name=".service.ReminderTimeChangeReceiver"
             android:exported="false">

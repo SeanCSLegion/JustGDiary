@@ -32,14 +32,12 @@ import org.robolectric.annotation.Config
 /**
  * 日记页**状态迁移**的运行时验证（Robolectric + 真 SQLite）。
  *
- * 这些用例是补上"三条断链"的根因：阅读页 → 编辑 / 多选 / 删除这条链此前
- * 六个回调一个都没接线（界面点了没反应），而**没有任何测试覆盖过这些迁移**
- * （见 `docs/android-design/08-diary-implementation-plan.md` §5 的最后一行的建议）。
+ * 覆盖阅读、编辑、多选和删除之间的状态迁移。
  *
- * 覆盖的不变量（同文档 §4）：
+ * 覆盖的不变量：
  * - 点片段 → 进编辑，且载入的是**该片段**的内容；
  * - 长按 → 多选并选中该条；删除 → 回阅读态且选中清空；
- * - **编辑态收到 `refresh()` 不改变 `isRead`**（iOS 的坑：写库通知会把编辑踢掉）；
+ * - **编辑态收到 `refresh` 不改变 `isRead`**（iOS 的坑：写库通知会把编辑踢掉）；
  * - 搜索命中数与阅读页高亮来自**同一个函数**（规范 §2.7 的"一套算法"）；
  * - 非当天不显示写入入口（`canEditToday` → 顶栏三态）。
  */
@@ -198,7 +196,7 @@ class DiaryPageStateTest {
     }
 
     /**
-     * P1-13：读页卡片的「删除」无障碍动作只删**这一条**。
+     * 读页卡片的「删除」无障碍动作只删**这一条**。
      *
      * 它不该先把界面切到"已选择 1 项"的多选态 —— TalkBack 用户执行动作后应当直接看到
      * 确认框；确认后只少了那一条。
@@ -325,7 +323,7 @@ class DiaryPageStateTest {
         scheduler.advanceTimeBy(DiaryPageViewModel.SEARCH_DEBOUNCE_MS + 50)
         scheduler.runCurrent()
 
-        // P2-6b：命中计算已移到 Dispatchers.Default，等它真的写回状态。
+        // 命中计算已移到 Dispatchers.Default，等它真的写回状态。
         val state = awaitState { it.hits.size == 2 }
         // 夹具里 "深圳" 出现两次：正文一次、待办项一次
         assertEquals(2, state.hits.size)
@@ -509,7 +507,7 @@ class DiaryPageStateTest {
         runBlocking { assertNull(container.repository.getDiaryByDay(todayKey())) }
     }
 
-    // ------------------------------------------------------------------ 草稿（P0-1）
+    // ------------------------------------------------------------------ 草稿
 
     @Test
     fun `new block draft is restored when the view model is recreated`() {

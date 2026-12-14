@@ -56,7 +56,7 @@ import androidx.compose.ui.unit.dp
  *
  * 用法（宿主负责 z 序，把这个调用放在最后）：
  * ```
- * Box(Modifier.fillMaxSize()) {
+ * Box(Modifier.fillMaxSize) {
  *     ...编辑器的内容...
  *     AnchoredMenu(expanded, onDismiss, alignment = Alignment.BottomStart) { ...菜单项... }
  * }

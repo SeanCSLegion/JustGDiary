@@ -174,7 +174,7 @@ class MonthFlowLayout private constructor(
             val key = "$weekStart#${(h * 100f).roundToInt()}"
             cache[key]?.let { return it }
             val built = MonthFlowLayout(weekStart, h, buildBlocks(weekStart, h))
-            // ⚠️ 别写成 `cache.clear()`：窗口 resize / 分屏拖动 / 字号动画期间行高逐帧变化，
+            // ⚠️ 别写成 `cache.clear`：窗口 resize / 分屏拖动 / 字号动画期间行高逐帧变化，
         // 整张清空会让**上一帧的行高**也一起丢掉，下一帧连一次命中都没有。
         // 按插入顺序淘汰最老的一条即可。
         while (cache.size > 8) {
@@ -297,7 +297,7 @@ class FlowOffsetProbe {
  * `morphSource` 原先按 `block.top + i × rowH − offset + 标题槽 + 星期栏` 反算每一行的
  * 屏幕位置。这个式子在 iOS 上是对的（SwiftUI 的布局就是精确的数值），但在 Compose 上
  * 至少差在三处：
- *  1. `Modifier.offset { IntOffset(0, ((block.top − off) × density).roundToInt()) }`
+ *  1. `Modifier.offset { IntOffset(0, ((block.top − off) × density).roundToInt) }`
  *     把每个块**取整到整像素**（误差 ≤ 0.5px × 密度 ≈ 1.4dp，一个月就是几 dp）；
  *  2. 行高被量化到 0.5dp 再建版面（`rowHKey`），而冻结源用的是**未量化**的值；
  *  3. 启动期会组合两次（视口高度从「还没量准」变成最终值），期间布局实例被换掉。
@@ -306,7 +306,7 @@ class FlowOffsetProbe {
  * （实测能到 ~200dp），点下去那一下整屏日期会先跳一下再开始动。
  *
  * 所以冻结源里的行位置**一律取这里记下的实测值**（`onGloballyPositioned` 的
- * `positionInWindow()`），只在实测值还没写进来时才退回公式。
+ * `positionInWindow`），只在实测值还没写进来时才退回公式。
  *
  * 刻意用**普通可变字段**而不是 Compose state：它在每一帧的放置阶段被写，
  * 写成 state 会让整条流每帧重组。

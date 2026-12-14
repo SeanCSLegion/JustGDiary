@@ -30,7 +30,7 @@ internal object EditorParagraphOps {
      *    必须原样跟着走（iOS `restyle`：*"preserving bold/italic traits"*）。真机缺陷
      *    （2026-09-28）："待办 + 四种行内样式"的行切一次小标题，四种样式全丢。
      * 2. ⚠️ 按区间整体重建，而不是逐下标就地修改：逐下标遍历时下标会整体错位
-     *    （iOS 为此在 `toggleQuote` 里写 `ranges.reversed()`）。
+     *    （iOS 为此在 `toggleQuote` 里写 `ranges.reversed`）。
      * 3. 图片行**不参与**段落格式：它没有文字，落库时是独立的 image 段
      *    （`linesToParts` 提前 return），改写它的 blockStyle 只会在往返时凭空造出一个样式。
      */
@@ -238,34 +238,7 @@ internal object EditorParagraphOps {
         return repairSplitAtParagraphStart(result, previous)
     }
 
-    /**
-     * **在段落行首按回车**留下的那个空行：段落样式该归谁（用户 2026-10-01 补充的口径）。
-     *
-     * 用户原话：*"如果在引用的段前输入回车换行，现在是让上一个空行也是引用格式。但是我希望的是
-     * 那个空行应该是没有引用格式的。因为如果是引用行回车换行之后会自动取消引用，所以，理论上是
-     * 没有引用的空行的。"*
-     *
-     * ## 平台为什么会那样（Robolectric 实测，见 `docs/migration-progress.md` R33）
-     *
-     * 段落 span 用"起点包含、终点不包含"（[ParagraphSpanFlags]），于是把光标放在
-     * 行首敲回车时，新插入的 `\n` **落在 span 里面** —— 段落 span 连同字号 / 对齐 / 引用内缩 /
-     * 列表缩进一起"漏"到了上面那个空行上，而真正有文字的那一行反而因为 span 起点不再等于行首，
-     * 解析回来掉成正文：
-     *
-     * ```
-     * "Q"(quote) --段首回车--> 平台文本 "\nQ"、span [0,2)
-     *   解析：[""(quote), "Q"(body)]     ← 空行顶了样式、正文丢了样式
-     *   目标：[""(body),  "Q"(quote)]    ← 引用不留在空行上，样式跟文字走
-     * ```
-     *
-     * 这里按"上一版这一行是什么"把归属纠正回来（只在**行数正好 +1**、也就是一次拆分时动手）：
-     *
-     * - **空行**：引用 → 正文（用户口径：引用行回车会自动取消引用，所以不该有空引用行）；
-     *   大标题 / 小标题 → **保留**（规则 3 的"回车之后也不取消格式"，与"先在空行上选大标题再回车"
-     *   是同一条）；**居中对齐一律不留在空行上**（规则 4：居中的作用域是本行）；
-     * - **被顶下去的那一行**：把上一版的段落样式与对齐**接回来** —— 少了这一步，
-     *   "在标题行首回车"会把标题悄悄变成正文（落库就错了）。
-     */
+    /** 修复段首换行后，空行与原文本行之间错位的段落样式。 */
     private fun repairSplitAtParagraphStart(
         lines: List<EditorLine>,
         previous: List<EditorLine>,
@@ -296,12 +269,6 @@ internal object EditorParagraphOps {
         }
         return if (changed) result else lines
     }
-
-    /** 兼容旧名字（D9 的继承规则已经并入 [repairAfterEnter]）。 */
-    fun inheritMarkersForNewLines(
-        lines: List<EditorLine>,
-        previous: List<EditorLine>,
-    ): List<EditorLine> = repairAfterEnter(lines, previous)
 
     /**
      * "在空行上开始输入"时，把**段落样式与对齐**续上（规范 §3.2 的空行规则）。

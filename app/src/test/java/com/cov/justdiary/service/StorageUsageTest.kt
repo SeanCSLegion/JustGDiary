@@ -6,7 +6,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 
-/** P2-5：存储占用的纯计算。 */
+/** 存储占用的纯计算。 */
 class StorageUsageTest {
 
     @get:Rule

@@ -11,18 +11,7 @@ import java.time.LocalDate
 /**
  * 日历布局数学测试。
  *
- * 期望值分两类来源：
- *  - **横屏那几条**仍来自 iOS 源码与 `docs/migration-analysis/03-home-calendar-and-motion.md`
- *    §2 的推演（横屏的 `cellH = (paneH - headerH) / rows` 是**有意保留**的：横屏高度稀缺，
- *    必须按可用高度均分）；
- *  - **竖屏那几条已按 `docs/design-spec.md` §5.1 重写**：竖屏行高固定
- *    [CalendarLayout.PORTRAIT_CELL_H]，日历区高度由「行数 × 行高」派生并封顶，
- *    不再照搬 iOS 的 `max(320, screenH - 64)`（在 Android 竖屏长宽比下会把月格拉散，
- *    这正是首轮上机暴露的头号缺陷）。
- *
- * 注意其中一处**与分析报告的差异**：报告的 §10 把横屏 6 行的 `circleD` 写成 34.3，
- * 按源码公式（`CalendarGrids.swift:24-26, 76-84`）应为 **33.3**（`dayFont 15.3 + 4 = 19.3`，
- * 再加 14 得 33.3）。这里以**源码**为准；横屏 5 行的 36.36 与报告一致，可反证公式没错。
+ * 覆盖横屏按可用高度分配行高、竖屏固定行高及日期格几何边界。
  */
 class CalendarLayoutTest {
 
@@ -59,7 +48,7 @@ class CalendarLayoutTest {
         assertEquals(6f, CalendarLayout.MINI_PAD, 1e-6f)
         assertEquals(17f, CalendarLayout.MINI_TITLE_H, 1e-6f)
         // 未来日期不再靠透明度表达（0.35 alpha 对比度只有 2.19:1）；
-        // 改用 M3 的 onSurfaceVariant 语义色，见 docs/ui-design-plan.md §3.1
+        // 日期辅助信息使用 Material 3 次级语义色。
         // M3 easing.emphasized（官方令牌值）；morph 曲线**不用 M3**，用 iOS 那条
         // `.timingCurve(0.2, 0.75, 0.3, 1.0)` —— 见 `IOS_MORPH_CURVE` 的说明。
         assertEquals(listOf(0.2f, 0.75f, 0.3f, 1f), CalendarLayout.IOS_MORPH_CURVE.toList())
@@ -223,7 +212,7 @@ class CalendarLayoutTest {
      * 三档阈值的边界（规范 §5.3）：`perRow ≥ 60` 画农历 / `≥ 38` 只画日号 / 否则周条。
      *
      * 这里把 38 与 60 两个数钉死：曾经两档共用 44，于是 `perRow ∈ [38,44)` 被误判成
-     * "连一行都放不下"、错误降级为周条；同时 `roundToInt()` 会让判定与实际行高差 1dp，
+     * "连一行都放不下"、错误降级为周条；同时 `roundToInt` 会让判定与实际行高差 1dp，
      * 网格比日历区高、最后一行被裁掉半行。
      */
     @Test
@@ -370,7 +359,7 @@ class CalendarLayoutTest {
         )
         assertNotNull(date)
 
-        // 注意 (x/cellW).toInt() 向零截断：x = -1 会落回第 0 列（与 iOS `Int(x/cellW)` 同行为），
+        // 注意 (x/cellW).toInt 向零截断：x = -1 会落回第 0 列（与 iOS `Int(x/cellW)` 同行为），
         // 因此越界样例要用一整格宽；真实点击也被视图边界夹住，不会出现 -1。
         assertNull(CalendarLayout.dayAt(-metrics.cellW, 0f, metrics, weeks, anchor, true))
         assertNull(CalendarLayout.dayAt(0f, metrics.cellH * 99f, metrics, weeks, anchor, true))

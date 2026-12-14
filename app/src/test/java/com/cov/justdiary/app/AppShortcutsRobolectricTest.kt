@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
 import org.xmlpull.v1.XmlPullParser
 
 /**
- * P1-9：静态快捷方式必须恰好两个，且深链分别是不带 dayKey 的 editor / search。
+ * 静态快捷方式必须恰好两个，且深链分别是不带 dayKey 的 editor / search。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])

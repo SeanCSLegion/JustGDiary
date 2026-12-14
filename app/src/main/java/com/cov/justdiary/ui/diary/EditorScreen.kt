@@ -93,7 +93,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /**
- * 编辑页（规范 `docs/android-design/04-diary.md` §3）。
+ * 日记编辑页。
  *
  * ```
  * ┌──────────────────────────────────────┐
@@ -194,7 +194,7 @@ fun EditorScreen(
         } ?: EditorSelection.NONE
     }
     val state = remember(loadToken) { EditorTextState(restoredLines, restoredSelection) }
-    // P2-1：图片先异步解码进内存表，再让 `EditorTextArea` 用同步 imageProvider 组 Spannable。
+    // 图片先异步解码进内存表，再让 `EditorTextArea` 用同步 imageProvider 组 Spannable。
     // `imageRevision` 变化时强制回写一次文本（否则图加载完成后 ImageSpan 仍是占位）。
     val images = remember(loadToken) { mutableStateMapOf<String, Bitmap>() }
     var imageRevision by remember(loadToken) { mutableIntStateOf(0) }
@@ -245,7 +245,7 @@ fun EditorScreen(
     val focusManager = LocalFocusManager.current
     var editText by remember { mutableStateOf<AppCompatEditText?>(null) }
 
-    // P1-11：插图不是瞬时动作（大图解码 + 重新编码可能几百毫秒）。失败要有提示，
+    // 插图不是瞬时动作（大图解码 + 重新编码可能几百毫秒）。失败要有提示，
     // 导入中要有一个**不挡键盘、不抢焦点**的轻量进度。
     var importingImage by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -375,8 +375,8 @@ fun EditorScreen(
             )
         }
         actions.onInsertLocation = { startInsertLocation() }
-        // 「保存时还没有位置」的二次确认（规范 §3.6 D3）在 **ViewModel** 里做，
-        // 不在这一层：它后面还紧跟着跨日确认（D4），两个弹窗共用同一个待写入项，
+        // 「保存时还没有位置」的二次确认（规范 §3.6 ）在 **ViewModel** 里做，
+        // 不在这一层：它后面还紧跟着跨日确认，两个弹窗共用同一个待写入项，
         // 分在两处会出现"弹窗点确认时编辑器内容已经变了"这种不一致。
         actions.onSave = { onSave(buildPayload(state.lines, effectiveStartTimeUtc)) }
         actions.onFlushDraft = { latestOnDraftChanged(currentDraft()) }
@@ -680,7 +680,7 @@ class EditorActions {
     /** 点顶栏空白 / 内容空白时收键盘（规范 §3.8）。 */
     fun dismissKeyboard() = onDismissKeyboard()
 
-    /** Activity 进后台前强制把最新草稿落盘（P0-1）。 */
+    /** Activity 进后台前强制把最新草稿落盘。 */
     fun flushDraft() = onFlushDraft()
 }
 

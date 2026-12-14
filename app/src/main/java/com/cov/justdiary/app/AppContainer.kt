@@ -13,7 +13,7 @@ import com.cov.justdiary.data.SearchHistoryStore
 import com.cov.justdiary.service.SettingsStore
 
 /**
- * 手工依赖容器（不引入 Hilt，理由见 docs/android-migration-plan.md §3）。
+ * 应用级依赖容器。
  *
  * iOS 侧的数据层/服务层都是进程级单例（`DiaryRepository.shared`、`SettingsStore`（enum static）、
  * `BackupService`（enum static）…）。Android 侧在这里对应装配，**全部 lazy**：
@@ -26,7 +26,7 @@ import com.cov.justdiary.service.SettingsStore
  * | `BackupService`（enum static） | [backupService] |
  * | `DiaryImageStore` / `MediaStore` | [mediaStore] |
  *
- * 定位 / 提醒 / 分享长图在后续里程碑接入（M7）。
+ * 定位、提醒和分享能力由应用服务提供。
  */
 class AppContainer(context: Context) {
 
@@ -59,7 +59,7 @@ class AppContainer(context: Context) {
     /** 分享长图渲染（自绘，版式来自纯函数 `ShareLayout`）。 */
     val imageShareRenderer: ImageShareRenderer by lazy { ImageShareRenderer(appContext, mediaStore) }
 
-    /** 编辑器未保存草稿（P0-1）；按 `dayKey#blockId` 落盘。 */
+    /** 编辑器未保存草稿；按 `dayKey#blockId` 落盘。 */
     val editorDrafts: EditorDraftStore by lazy { EditorDraftStore(appContext) }
 
     /** 足迹卡片的显隐/尺寸/顺序（设备布局，不进备份）。 */

@@ -201,7 +201,7 @@ fun RootScreen(modifier: Modifier = Modifier) {
 /**
  * 四个标签页的内容。
  *
- * 每个页面的 ViewModel 在**该标签第一次被打开时**创建（Compose 的 `viewModel()` 语义），
+ * 每个页面的 ViewModel 在**该标签第一次被打开时**创建（Compose 的 `viewModel` 语义），
  * 之后一直存活；`dataVersion` 变化时各页面自己重新读库，因此"在日记页里改完数据、
  * 回到列表"看到的一定是新数据（对应 iOS 的 `.diaryVersionChanged` 通知）。
  */
@@ -246,7 +246,7 @@ private fun TabContent(
                 onOpenDay = { onOpenDay(DateUtil.dayKeyOf(it)) },
                 // iOS 的首页「写日记」也走 openDiary：先阅读，再在阅读态里进编辑。
                 onWrite = { onOpenDay(DateUtil.dayKeyOf(it)) },
-                // P2-1：首页当日面板是缩略图槽位，异步解码到 480px，绝不能占主线程。
+                // 首页当日面板是缩略图槽位，异步解码到 480px，绝不能占主线程。
                 imageLoader = { src ->
                     container.mediaStore.imageAsync(src, com.cov.justdiary.service.MediaStore.THUMBNAIL_MAX_PIXEL)
                         ?.asImageBitmap()

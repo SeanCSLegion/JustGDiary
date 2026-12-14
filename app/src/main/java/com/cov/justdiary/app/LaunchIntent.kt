@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * （`justdiary://editor?dayKey=YYYY-MM-DD`）。
  *
  * iOS 用 `@Observable` 单例 + `RootView` 在 `task` / `didBecomeActive` 时消费；Android 侧
- * 由 `MainActivity` 解析 `Intent` 后写进来，`RootScreen` 观察并消费，再 `clear()`。
+ * 由 `MainActivity` 解析 `Intent` 后写进来，`RootScreen` 观察并消费，再 `clear`。
  *
  * 三种入口共用一个对象：
  *  - `justdiary://editor?dayKey=…` → 打开指定日；

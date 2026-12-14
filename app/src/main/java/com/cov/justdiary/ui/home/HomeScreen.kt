@@ -75,8 +75,7 @@ private fun screenRefreshRate(context: android.content.Context): Float =
 enum class HomeViewMode { MONTH, WEEK, YEAR }
 
 /**
- * 首页日历。对应 iOS `Views/Home/HomeView.swift`，规范见
- * [`docs/android-design/03-home.md`](../../../../../docs/android-design/03-home.md)。
+ * 首页日历，提供月、周、年三种形态。
  *
  * ## 三态状态机（规范 §1）
  *
@@ -89,7 +88,7 @@ enum class HomeViewMode { MONTH, WEEK, YEAR }
  *
  * 三条必须守住的规则（规范 §1）：
  *  1. **可见性由 `mode` 决定，不由动画值决定** —— 两个 `Animatable` 从恢复出来的 `mode`
- *     初始化，等价于"恢复时直接贴到终值"，否则"年态下旋转 + 切深色"会让年历整屏消失（缺陷 D2）。
+ *     初始化，等价于"恢复时直接贴到终值"，避免配置变化后动画状态与页面状态不一致。
  *  2. **morph 进行中禁止一切输入** —— 分页手势整条撤下，返回 / 点日期 / 今天三者都 guard。
  *  3. **状态不持久化语义**：冷启动恒为「今天 + 月态」；进入分栏时无动画收回月态。
  *
@@ -97,7 +96,7 @@ enum class HomeViewMode { MONTH, WEEK, YEAR }
  *
  * `splitsMasterDetail`（内容宽 ≥ 548.5dp 且宽 > 高）时左右分栏：
  * 左栏月历（仅上下滑翻月 + 点日期）、右栏选中日。**分栏下没有顶栏、没有周态、没有年态**
- * —— 与 iOS 的 `settleToMonth()` 一致。
+ * —— 与 iOS 的 `settleToMonth` 一致。
  */
 @Composable
 fun HomeScreen(
@@ -133,7 +132,7 @@ fun HomeScreen(
      * 设置版本（语言 / 主题 / 周起始 / `auto_time`）。
      *
      * 变化时重置回「今天 + 月态」。日记数据版本**不再**传进来：数据刷新由
-     * RootScreen 的 `viewModel.refresh()` 完成，不能借它重置视图状态（Issue #15）。
+     * RootScreen 的 `viewModel.refresh` 完成，不能借它重置视图状态（Issue #15）。
      */
     settingsVersion: Int = 0,
 ) {
@@ -143,7 +142,7 @@ fun HomeScreen(
     var selectedKey by rememberSaveable { mutableStateOf(todayKey) }
     var mode by rememberSaveable { mutableStateOf(HomeViewMode.MONTH) }
 
-    // P0-5：`today` 可能因为换日时刻/回前台而变化。只有“用户当前选中的正好是旧的今天”时才
+    // `today` 可能因为换日时刻/回前台而变化。只有“用户当前选中的正好是旧的今天”时才
     // 跟着切到新的今天；如果他在看别的日期，不要把他拽回来。
     var lastTodayKey by rememberSaveable { mutableStateOf(todayKey) }
     LaunchedEffect(todayKey) {
@@ -159,7 +158,7 @@ fun HomeScreen(
     // `mode` 是 `rememberSaveable`（配置变更 / 进程重建后会恢复），而 `Animatable`
     // 不是 —— 于是"在年态下旋转屏幕再切深色"时会出现：mode 恢复成 YEAR，而
     // yearProgress 回到 0 → 年层 `alpha = yearOpacity = 0`，整屏年历消失，
-    // 只剩下顶栏的「‹ 2026年」（实测缺陷 D2）。
+    // 避免配置变化后年态可见性动画回到初始值。
     //
     // 规则：图层的**可见性由状态（mode）决定**，动画只负责过渡。
     // 从 mode 初始化等价于"恢复时直接贴到终值"，零帧闪烁，且不影响正常动画。
@@ -206,7 +205,7 @@ fun HomeScreen(
 
     // 「减弱动态效果」：系统关掉动画时两条 morph 退化为 180ms 纯交叉淡入（规范 §6.1）。
     // 判据同时认 `LocalReduceMotion`（设置里的"移除动画"）与
-    // `ValueAnimator.areAnimatorsEnabled()`（开发者选项 / 无障碍），任一为真即降级。
+    // `ValueAnimator.areAnimatorsEnabled`（开发者选项 / 无障碍），任一为真即降级。
     val systemReduceMotion = LocalReduceMotion.current
     val animatorsEnabled = remember(systemReduceMotion) {
         if (systemReduceMotion) {
@@ -294,7 +293,7 @@ fun HomeScreen(
     //
     // ⚠️ 日记页关闭产生的数据变更**不能**参与复位：它唯一的写入点是 RootScreen 的
     // `onDataChanged`，如果这里跟着复位，从周视图打开日记再返回就会在退场动画中
-    // 闪现成月视图。数据刷新由 RootScreen 的 `viewModel.refresh()` 完成，保留当前
+    // 闪现成月视图。数据刷新由 RootScreen 的 `viewModel.refresh` 完成，保留当前
     // 选中日与三态；只有设置变更才需要回「今天 + 月态」。
     LaunchedEffect(settingsVersion) {
         if (settingsVersion == 0) return@LaunchedEffect   // 首帧不重置
@@ -381,7 +380,7 @@ fun HomeScreen(
     fun jumpYears(delta: Int) = stepMonth(delta * 12)
 
     /**
-     * 无障碍动作「前一天 / 后一天」（P1-3）。
+     * 无障碍动作「前一天 / 后一天」。
      *
      * 选中日前后移动；跨月时月份标题与连续流一起过去（与 `carrySelectionInto` 不同，
      * 这里**不动**当月的日号 —— 用户明确点了"后一天"，就选那一天）。
@@ -643,7 +642,7 @@ fun HomeScreen(
         val initialFlowOffset = remember { flowLayout.restOffset(monthKey) ?: 0f }
 
         // 进入分栏（横屏 / 宽窗口）时归位到月态：横屏不提供年历入口，也没有周态
-        // （规范 §5.8，与 iOS 的 `settleToMonth()` 等价）。
+        // （规范 §5.8，与 iOS 的 `settleToMonth` 等价）。
         LaunchedEffect(split) {
             if (split) {
                 mode = HomeViewMode.MONTH
@@ -827,18 +826,15 @@ fun HomeScreen(
                 )
             }
         } else {
-            // ⚠️ **iOS 的顶栏模型**：顶部只有一行**悬浮**胶囊（`HomeTopBar` 自身没有背景），
-            // 日历区拿的是**整屏**高度，内容可以穿到胶囊底下。规范
-            // `docs/android-design/02-adaptive-and-navigation.md` §3.4 写的就是这条
-            //（"首页｜**无 `TopAppBar`**：只有一行 64dp 的胶囊行"）。
+            // 顶栏悬浮在日历上方；日历占用完整内容高度。
             //
             // 之前实现成了 `Column { 顶栏; 日历区 }`：顶栏**占位**、并把日历挤到下面，
-            // 日历上沿再被 `clipToBounds()` 裁掉 —— 年↔月 morph 里年层放大后超出日区的
+            // 日历上沿再被 `clipToBounds` 裁掉 —— 年↔月 morph 里年层放大后超出日区的
             // 那一条（第一排 1/2/3 月）就被切掉了（用户："有第一排日期有一点点遮挡"）。
             Box(
                 modifier = Modifier
                     .fillMaxSize(),
-                // ⚠️ **这里不能加 `clipToBounds()`**：`padding(Scaffold 的 innerPadding)`
+                // ⚠️ **这里不能加 `clipToBounds`**：`padding(Scaffold 的 innerPadding)`
                 // 把这一层压到状态栏下沿，一旦裁剪，年层放大后超出日区的那一条就切在那里
                 // （用户："月到年的第一排还是有被切的问题"）。不裁的话它可以一直画到窗口
                 // 顶部、从状态栏底下穿过去 —— 与 iOS 的 `hFull` 模型一致。

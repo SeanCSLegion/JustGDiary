@@ -50,7 +50,7 @@ import kotlinx.coroutines.launch
  *
  * 启动序列对齐 iOS 的 `JustDiaryApp`：
  * 1. [SettingsViewModel.bootstrap] 应用外观、开库、跑一次性迁移、建索引、排提醒；
- * 2. 主题（含动态取色）直接由设置驱动 —— 设置页改完立刻生效，不需要重建 Activity（P1-12）；
+ * 2. 主题（含动态取色）直接由设置驱动 —— 设置页改完立刻生效，不需要重建 Activity；
  * 3. 每次回到前台重排一次提醒 + 刷新权限状态（iOS 的 `scenePhase == .active`）。
  *
  * 深链 `justdiary://editor?dayKey=…` / `justdiary://editor` / `justdiary://search`
@@ -63,13 +63,13 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * 设置页与应用外观共用同一个 ViewModel 实例：设置页在 Composable 里用
-     * 同名 `viewModel()` 取到的是这里这一个（同一个 `ViewModelStore`，同一个默认 key）。
+     * 同名 `viewModel` 取到的是这里这一个（同一个 `ViewModelStore`，同一个默认 key）。
      */
     private val settingsViewModel: SettingsViewModel by viewModels {
         SettingsViewModel.factory(container)
     }
 
-    /** 通知权限只主动申请一次；拒绝后设置页仍保留入口（P1-7）。 */
+    /** 通知权限只主动申请一次；拒绝后设置页仍保留入口。 */
     private val notificationPromptPrefs by lazy {
         getSharedPreferences(NOTIFICATION_PREFS, MODE_PRIVATE)
     }
@@ -81,7 +81,7 @@ class MainActivity : AppCompatActivity() {
         DebugFlags.consume(intent)
 
         // 启动序列是挂起的（开库/迁移/索引/排期），不阻塞首帧：界面先按当前设置渲染。
-        // P1-16：失败由 ViewModel 收进 startupError，界面显示错误态而不是空日记本。
+        // 失败由 ViewModel 收进 startupError，界面显示错误态而不是空日记本。
         lifecycleScope.launch { settingsViewModel.bootstrap() }
 
         setContent {
@@ -96,7 +96,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            // P1-7：首次启动（或升级到 Android 13 后第一次打开）先解释用途，再弹系统授权。
+            // 首次启动（或升级到 Android 13 后第一次打开）先解释用途，再弹系统授权。
             LaunchedEffect(state.startupError, state.settings.remindEnabled) {
                 if (state.startupError == null && shouldOfferNotificationPermission(state.settings.remindEnabled)) {
                     showNotificationRationale = true
@@ -109,7 +109,7 @@ class MainActivity : AppCompatActivity() {
                 dynamicColor = state.settings.dynamicColor,
             ) {
                 val surface = MaterialTheme.colorScheme.surface
-                // P1-12：运行期切主题不重建 Activity；窗口底与系统栏图标在这里跟 Compose 同步。
+                // 运行期切主题不重建 Activity；窗口底与系统栏图标在这里跟 Compose 同步。
                 SideEffect { applyWindowAppearance(surface, darkTheme) }
 
                 Surface(
