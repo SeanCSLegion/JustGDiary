@@ -26,5 +26,5 @@ Changes:
 Manual pass: pending. Install 2.0.6 over 2.0.5 through the old GitHub updater, then upload
 the mirror manifest for the next version and test the 2.0.6 -> next-version mirror update.
 
-GitHub release: pending upload
-Asset: JustGDiary-2.0.6.apk (4,436,046 bytes, sha256 digest matches local build)
+GitHub release: https://github.com/SeanCSLegion/JustGDiary/releases/tag/v2.0.6
+Asset: JustGDiary-2.0.6.apk (4,436,046 bytes, sha256 digest matches local build; GitHub asset digest sha256:8e079cd610109e15272272cf657c1e3b253affcfbc2f926eb2483fc08b5c6f63)
