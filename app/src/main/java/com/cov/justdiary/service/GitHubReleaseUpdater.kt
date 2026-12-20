@@ -26,6 +26,8 @@ class GitHubReleaseUpdater(
     private val context: Context,
     private val manifestUrl: String? = BuildConfig.UPDATE_MANIFEST_URL.trim().ifEmpty { null },
 ) {
+    private val credentialStore = OssCredentialStore(context)
+
     data class Release(
         val tag: String,
         val versionName: String,
@@ -169,6 +171,13 @@ class GitHubReleaseUpdater(
             setRequestProperty("User-Agent", USER_AGENT)
         }
         try {
+            if (UpdateManifest.sourceFor(url) == UpdateSource.MIRROR) {
+                credentialStore.load()?.let { credentials ->
+                    OssV4Signer.headersForGet(url, credentials).forEach { (name, value) ->
+                        connection.setRequestProperty(name, value)
+                    }
+                }
+            }
             if (connection.responseCode !in 200..299) error("APK download failed (${connection.responseCode})")
             val contentLength = connection.contentLengthLong
             if (contentLength > MAX_APK_BYTES || (release.expectedSize > 0 && release.expectedSize > MAX_APK_BYTES)) {

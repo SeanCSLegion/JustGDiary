@@ -108,6 +108,15 @@
     <string name="update_source_github">GitHub</string>
     <string name="update_source_mirror">对象存储镜像</string>
     <string name="update_source_line">更新源：%1$s</string>
+    <string name="update_mirror_auth_title">对象存储镜像凭证</string>
+    <string name="update_mirror_auth_sub">用于签名 APK 下载的只读 RAM 密钥，仅保存在本机</string>
+    <string name="update_mirror_auth_configured">已配置</string>
+    <string name="update_mirror_auth_not_configured">未配置</string>
+    <string name="update_mirror_auth_hint">填写只对 justdiary/ 有读取权限的 RAM AccessKey。凭证只保存在本机应用私有存储，不进入备份。签名失败时会回退 GitHub。</string>
+    <string name="update_mirror_auth_key_id">AccessKey ID</string>
+    <string name="update_mirror_auth_key_secret">AccessKey Secret</string>
+    <string name="update_mirror_auth_save">保存</string>
+    <string name="update_mirror_auth_clear">清除凭证</string>
 
 
     <!-- ============================================================

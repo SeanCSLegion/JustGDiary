@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -29,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.work.ExistingWorkPolicy
@@ -41,6 +43,8 @@ import com.cov.justdiary.data.ImportMode
 import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.service.GitHubReleaseUpdater
+import com.cov.justdiary.service.OssCredentialStore
+import com.cov.justdiary.service.OssCredentials
 import com.cov.justdiary.service.ReleaseDownloadWorker
 import com.cov.justdiary.service.UpdateSource
 import com.cov.justdiary.ui.adaptive.LocalAdaptiveLayout
@@ -92,6 +96,9 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     val updater = remember(context) { GitHubReleaseUpdater(context.applicationContext) }
     var updaterState by remember { mutableStateOf<UpdaterUiState>(UpdaterUiState.Idle) }
     var terminalWorkId by remember { mutableStateOf<String?>(null) }
+    val mirrorCredentialStore = remember(context) { OssCredentialStore(context.applicationContext) }
+    var mirrorAuthConfigured by remember { mutableStateOf(mirrorCredentialStore.load() != null) }
+    var mirrorAuthDialogVisible by remember { mutableStateOf(false) }
     fun dismissDownloadResult() {
         terminalWorkId?.let { context.getSharedPreferences("release_download", android.content.Context.MODE_PRIVATE)
             .edit().putString("dismissed_work_id", it).apply() }
@@ -243,6 +250,8 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         )
                 }
             },
+            mirrorAuthConfigured = mirrorAuthConfigured,
+            onEditMirrorAuth = { mirrorAuthDialogVisible = true },
             onExport = {
                 exportLauncher.launch(defaultBackupFileName())
             },
@@ -253,6 +262,23 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
 
     state.alert?.let { alert ->
         SettingsAlertDialog(alert = alert, onDismiss = viewModel::consumeAlert)
+    }
+
+    if (mirrorAuthDialogVisible) {
+        MirrorAuthDialog(
+            initial = mirrorCredentialStore.load(),
+            onDismiss = { mirrorAuthDialogVisible = false },
+            onSave = { accessKeyId, accessKeySecret ->
+                mirrorCredentialStore.save(accessKeyId, accessKeySecret)
+                mirrorAuthConfigured = true
+                mirrorAuthDialogVisible = false
+            },
+            onClear = {
+                mirrorCredentialStore.clear()
+                mirrorAuthConfigured = false
+                mirrorAuthDialogVisible = false
+            },
+        )
     }
 
     when (val update = updaterState) {
@@ -334,6 +360,53 @@ private fun updateSourceLabel(source: UpdateSource): String = stringResource(
     },
 )
 
+@Composable
+private fun MirrorAuthDialog(
+    initial: OssCredentials?,
+    onDismiss: () -> Unit,
+    onSave: (String, String) -> Unit,
+    onClear: () -> Unit,
+) {
+    var accessKeyId by remember(initial) { mutableStateOf(initial?.accessKeyId.orEmpty()) }
+    var accessKeySecret by remember(initial) { mutableStateOf(initial?.accessKeySecret.orEmpty()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.update_mirror_auth_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.update_mirror_auth_hint))
+                OutlinedTextField(
+                    value = accessKeyId,
+                    onValueChange = { accessKeyId = it },
+                    label = { Text(stringResource(R.string.update_mirror_auth_key_id)) },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = accessKeySecret,
+                    onValueChange = { accessKeySecret = it },
+                    label = { Text(stringResource(R.string.update_mirror_auth_key_secret)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                )
+                if (initial != null) {
+                    TextButton(onClick = onClear) {
+                        Text(stringResource(R.string.update_mirror_auth_clear))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSave(accessKeyId, accessKeySecret) },
+                enabled = accessKeyId.isNotBlank() && accessKeySecret.isNotBlank(),
+            ) { Text(stringResource(R.string.update_mirror_auth_save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
+}
+
 // ---------------------------------------------------------------------- 页面主体
 
 @Composable
@@ -344,6 +417,8 @@ private fun SettingsBody(
     updateEnabled: Boolean,
     updateStatus: String,
     onCheckUpdate: () -> Unit,
+    mirrorAuthConfigured: Boolean,
+    onEditMirrorAuth: () -> Unit,
     onExport: () -> Unit,
     onImport: () -> Unit,
 ) {
@@ -579,6 +654,18 @@ private fun SettingsBody(
                     onClick = onCheckUpdate,
                     actionLabel = stringResource(R.string.update_check),
                     status = updateStatus,
+                )
+                RowDivider()
+                ValueRow(
+                    icon = SettingsIcons.about,
+                    title = stringResource(R.string.update_mirror_auth_title),
+                    sub = stringResource(R.string.update_mirror_auth_sub),
+                    value = if (mirrorAuthConfigured) {
+                        stringResource(R.string.update_mirror_auth_configured)
+                    } else {
+                        stringResource(R.string.update_mirror_auth_not_configured)
+                    },
+                    onClick = onEditMirrorAuth,
                 )
             }
         }

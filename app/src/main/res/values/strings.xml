@@ -116,6 +116,15 @@
     <string name="update_source_github">GitHub</string>
     <string name="update_source_mirror">Object-storage mirror</string>
     <string name="update_source_line">Update source: %1$s</string>
+    <string name="update_mirror_auth_title">Object-storage mirror credentials</string>
+    <string name="update_mirror_auth_sub">Read-only RAM key for signing APK downloads; stored on this device</string>
+    <string name="update_mirror_auth_configured">Configured</string>
+    <string name="update_mirror_auth_not_configured">Not configured</string>
+    <string name="update_mirror_auth_hint">Use a RAM AccessKey that can only read justdiary/. Credentials are stored only in this app’s private storage and are not included in backups. If signing fails, the update falls back to GitHub.</string>
+    <string name="update_mirror_auth_key_id">AccessKey ID</string>
+    <string name="update_mirror_auth_key_secret">AccessKey Secret</string>
+    <string name="update_mirror_auth_save">Save</string>
+    <string name="update_mirror_auth_clear">Clear credentials</string>
 
 
     <!-- ============================================================

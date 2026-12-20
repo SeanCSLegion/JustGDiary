@@ -5,6 +5,6 @@
 - [页面说明](screens/)：首页、日记、足迹、搜索和设置的实现边界。
 - [横屏与可变窗口](landscape-and-foldables.md)：不同窗口尺寸下的布局约定。
 - [发布与签名](release.md)：版本、签名、APK 构建和校验。
-- [对象存储镜像下载源](update-source-mirror.md)：更新镜像的配置、发布、成本与待办。
+- [对象存储镜像下载源](update-source-mirror.md)：更新镜像的 OSS V4 签名、配置、发布、成本与待办。
 
 历史设计草案、迁移过程记录和逐轮 UI 截图不作为当前实现说明；Git 历史保留其变更记录。

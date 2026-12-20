@@ -261,6 +261,28 @@ class EditorMarkerRenderTest {
     }
 
     @Test
+    fun `pressing enter keeps the paragraph gap above the trailing cursor line`() {
+        val state = EditorTextState(listOf(EditorLine(text = "甲")))
+        state.onSelectionChanged(EditorSelection(0, 1, 1))
+        val metricsFor = { _: String -> metrics }
+        val text = SpannableStringBuilder(SpannableBridge.toSpannable(state.lines, metricsFor = metricsFor))
+        val at = text.length
+        text.insert(at, "\n")
+        state.onTextReplaced(at until at + 1)
+        state.onUserText(text)
+        state.consumeInsertedRange()
+
+        val paint = TextPaint().apply { textSize = metrics.textSizePx.toFloat() }
+        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width).build()
+        assertEquals(2, layout.lineCount)
+        assertEquals(
+            "光标所在空行的顶部 = 上一段行高 + 段后距",
+            metrics.lineHeightPx + metrics.paragraphSpacingPx,
+            layout.getLineTop(layout.getLineForOffset(text.length)),
+        )
+    }
+
+    @Test
     fun `a quote line indents its text by the shared inset`() {
         val quoteStyle = QuoteStyle(
             backgroundColor = Color.rgb(0xEE, 0xEE, 0xEE),

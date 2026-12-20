@@ -1,0 +1,36 @@
+2.0.7 release verification — 2026-12-20
+APK: app/build/outputs/apk/release/app-release.apk
+versionName: 2.0.7
+versionCode: 21
+size: 4453858 bytes
+sha256: d93ef1cf11fdfb08b3011be5601933048bc0f450568b67b43a304c61b2d84c8b
+AAB: app/build/outputs/bundle/release/app-release.aab (6523505 bytes, sha256 93acb0843d5434208ae3ef5e00f4cd424db5748fec166e2ced9c3c445058a8fc)
+signing: same certificate as 2.0.5 / 2.0.6 (Signer #1 SHA-256 885ef7ddaba8f4c17680ca92263a63bd8440b3de96667b75e91c9ab8d3b9dcb9)
+verify: python3 tools/verify_release_apk.py -> APK verified: com.cov.justdiary 2.0.7 (versionCode 21), signed
+
+Unit/Robolectric: 711 tests, 0 failures/errors
+Tools:
+  verify_sqlite_schema.py -> PASS
+  verify_backup_contract.sh -> PASS
+  verify_docs.py -> PASS
+Build: :app:assembleDebug / :app:testDebugUnitTest / :app:assembleRelease / :app:bundleRelease -> PASS
+Upgrade path: same signing cert as 2.0.6; no database or backup format change.
+
+Changes:
+  - OSS V4 Authorization request-header signing for mirror APK downloads. Aliyun blocks
+    anonymous .apk downloads on the default endpoint; the read-only RAM AccessKey is
+    entered in Settings -> About -> Object-storage mirror credentials and kept only
+    in app-private storage (not in the APK, repo, or backups). Signing failure falls
+    back to GitHub.
+  - OSS V4 header signing is covered by unit vectors and a live probe with a dummy key
+    (OSS returned InvalidAccessKeyId instead of ApkDownloadForbidden).
+  - Fix editor cursor sitting too high after Enter in body text: a paragraph ending in
+    '\n' now keeps its paragraph gap above the trailing empty line's cursor.
+
+Manual pass: pending. Install 2.0.7 over 2.0.6 through the old GitHub updater, then
+create a read-only RAM AccessKey and enter it in Settings -> About -> Object-storage
+mirror credentials. The next test version will publish an OSS manifest to verify the
+signed mirror download end to end.
+
+GitHub release: pending upload
+Asset: JustGDiary-2.0.7.apk (4,453,858 bytes, sha256 digest matches local build)

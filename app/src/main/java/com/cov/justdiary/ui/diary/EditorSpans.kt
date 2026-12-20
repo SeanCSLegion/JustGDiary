@@ -410,16 +410,17 @@ class BlockMetricsSpan(
         // （各自独立取整会让行盒少 1px —— 光标高度与阅读态的行盒都会差这一点）。
         val ascent = Math.round(baseMetrics.ascent * scale)
         var descent = lineHeightPx + ascent
-        // 段距：只加在**段落之间**那一行。文末最后一段不加 —— 阅读态的一段到底就是到底，
-        // 多出来的那段距离只会让末尾光标凭空高 8dp（R31 §10 记的差异）。
+        // 段距：只加在**段落之间**那一行。文末没有换行符时最后一段不加 —— 阅读态的一段
+        // 到底就是到底。但文末**恰好是换行符**时要加：平台还会排出一个零字宽的空行给
+        // 光标（回车后的新段落），它就在这个段距之后。若这里按 end >= text.length 当成
+        // 最后一段跳过，回车后新空行的光标就会少掉一整段段距，看起来偏高。
         //
         // ⚠️ `chooseHeight` 给的 `end` 是**含终止换行**的行尾（实测 "甲\n乙" 的第一行
         // end=2、len=3），所以判据要看 `end - 1` 那个字符 —— 早先写成 `text[end]`，
         // 那已经是下一行的首字，于是**段距从来没有生效过**（编辑器里两段之间一直
         // 只有行高、没有间距，与阅读态的 8dp 对不上）。
-        val endsParagraph = end >= text.length || (end > 0 && text[end - 1] == '\n')
-        val isLastParagraph = end >= text.length
-        if (endsParagraph && !isLastParagraph && paragraphSpacingPx > 0) descent += paragraphSpacingPx
+        val startsAnotherParagraph = end > 0 && end <= text.length && text[end - 1] == '\n'
+        if (startsAnotherParagraph && paragraphSpacingPx > 0) descent += paragraphSpacingPx
         fm.ascent = ascent
         fm.descent = descent
         fm.top = ascent

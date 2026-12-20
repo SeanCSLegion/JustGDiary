@@ -2,7 +2,7 @@
 
 ## 版本
 
-根目录 [`version.properties`](../version.properties) 是版本号唯一来源。每次发布递增 `VERSION_CODE`，并按语义化版本更新 `VERSION_NAME`。当前仓库值为 `2.0.6` / `20`。
+根目录 [`version.properties`](../version.properties) 是版本号唯一来源。每次发布递增 `VERSION_CODE`，并按语义化版本更新 `VERSION_NAME`。当前仓库值为 `2.0.7` / `21`。
 
 ## 签名与构建
 
@@ -20,7 +20,7 @@ APK 与 AAB 输出在 `app/build/outputs/`。验证脚本检查容器、applicat
 
 更新器读取公开仓库 `SeanCSLegion/JustGDiary` 的 Releases。正式版本标签使用 `v${VERSION_NAME}`，APK 资产命名为 `JustGDiary-${VERSION_NAME}.apk`；可保留 `JustGDiary.apk` 作为固定名兼容资产。发布后通过应用内更新流程确认下载校验和系统安装器升级流程。
 
-可选的国内对象存储镜像已支持。构建前在本机 `local.properties` 设置 `justdiary.updateManifestUrl=https://<bucket>.<endpoint>/justdiary/update.json`（或环境变量 `JUSTDIARY_UPDATE_MANIFEST_URL`），应用会优先读取镜像清单并下载 APK，失败再回退 GitHub。首次使用前需开通对象存储；发布时先上传 APK，再上传带 `Cache-Control: no-cache` 的 `update.json`。清单可用下面的命令生成（默认输出 `app/build/outputs/update/update.json`）：
+可选的国内对象存储镜像已支持。构建前在本机 `local.properties` 设置 `justdiary.updateManifestUrl=https://<bucket>.<endpoint>/justdiary/update.json`（或环境变量 `JUSTDIARY_UPDATE_MANIFEST_URL`），应用会优先读取镜像清单并下载 APK，失败再回退 GitHub。阿里云默认域名禁止匿名下载 `.apk`，所以镜像 APK 的 GET 请求从 2.0.7 起使用 OSS V4 `Authorization` 请求头签名；在应用的“设置 → 关于 → 对象存储镜像凭证”填写只读 RAM AccessKey（只保存在本机，不写入 APK）。首次使用前需开通对象存储；发布时先上传 APK，再上传带 `Cache-Control: no-cache` 的 `update.json`。清单可用下面的命令生成（默认输出 `app/build/outputs/update/update.json`）：
 
 ```bash
 python3 tools/make_update_manifest.py --base-url https://<bucket>.<endpoint>/justdiary --notes-file release-notes.md

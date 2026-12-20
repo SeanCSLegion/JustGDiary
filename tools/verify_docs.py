@@ -64,11 +64,14 @@ def check_updater_config() -> None:
         "packageName",
         "UPDATE_MANIFEST_URL",
         "downloadUrls",
+        "OssV4Signer",
     ):
         if marker not in updater:
             fail(f"app update is missing check: {marker}")
     if not (ROOT / "app/src/main/java/com/cov/justdiary/service/UpdateManifest.kt").is_file():
         fail("missing update manifest reader")
+    if not (ROOT / "app/src/main/java/com/cov/justdiary/service/OssV4Signer.kt").is_file():
+        fail("missing OSS V4 request signer")
     if not (ROOT / "tools/verify_release_apk.py").is_file():
         fail("missing tools/verify_release_apk.py")
 
