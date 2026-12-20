@@ -168,6 +168,7 @@ def oss_headers(
     access_key_secret: str,
     payload: bytes | None = None,
     now: datetime | None = None,
+    content_type: str | None = None,
 ) -> dict[str, str]:
     """Return OSS V4 signed headers for one GET/HEAD/PUT request.
 
@@ -188,7 +189,16 @@ def oss_headers(
     date_time = moment.strftime("%Y%m%dT%H%M%SZ")
     date = moment.strftime("%Y%m%d")
     payload_hash = UNSIGNED_PAYLOAD
-    canonical_headers = f"x-oss-content-sha256:{payload_hash}\nx-oss-date:{date_time}\n"
+    header_parts = [
+        ("x-oss-content-sha256", payload_hash),
+        ("x-oss-date", date_time),
+    ]
+    if content_type is not None:
+        # OSS V4 requires Content-Type in the canonical headers whenever the
+        # request sends it; otherwise the server computes a different signature.
+        header_parts.append(("content-type", content_type.strip()))
+    header_parts.sort(key=lambda item: item[0])
+    canonical_headers = "".join(f"{name}:{value}\n" for name, value in header_parts)
     canonical_uri = f"/{bucket}{path}"
     canonical_request = f"{method}\n{canonical_uri}\n\n{canonical_headers}\n\n{payload_hash}"
     scope = f"{date}/{region}/{PRODUCT}/{TERMINATOR}"
@@ -231,7 +241,10 @@ def http_request(
 
 
 def oss_put(url: str, body: bytes, credential_id: str, credential_secret: str, extra: dict[str, str]) -> None:
-    headers = oss_headers("PUT", url, credential_id, credential_secret, body)
+    content_type = next((v for k, v in extra.items() if k.lower() == "content-type"), None)
+    headers = oss_headers(
+        "PUT", url, credential_id, credential_secret, body, content_type=content_type,
+    )
     headers.update(extra)
     headers["Content-Length"] = str(len(body))
     status, _, response = http_request("PUT", url, headers=headers, data=body)

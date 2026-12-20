@@ -38,6 +38,7 @@ class PublishReleaseTest(unittest.TestCase):
             "test-secret",
             payload=body,
             now=datetime(2026, 12, 20, 9, 30, tzinfo=timezone.utc),
+            content_type="application/json",
         )
         self.assertEqual("UNSIGNED-PAYLOAD", headers["x-oss-content-sha256"])
         self.assertIn("Credential=test-access-key-id/", headers["Authorization"])
