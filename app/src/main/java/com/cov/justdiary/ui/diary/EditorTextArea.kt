@@ -1,10 +1,12 @@
 package com.cov.justdiary.ui.diary
 
+import android.animation.ValueAnimator
 import android.graphics.Rect
 import android.os.Bundle
 import android.text.Editable
 import android.view.KeyEvent
 import android.view.View
+import android.view.animation.DecelerateInterpolator
 import android.view.accessibility.AccessibilityEvent
 import android.text.Spannable
 import android.text.Spanned
@@ -31,6 +33,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.customview.widget.ExploreByTouchHelper
 import com.cov.justdiary.model.ContentPartStyle
+import com.cov.justdiary.model.DiaryCard
 import com.cov.justdiary.ui.theme.EditorTypography
 
 /**
@@ -78,10 +81,12 @@ fun EditorTextArea(
     galleryStyle: GalleryStyle? = null,
     /** 精度档 → 本地化文案。 */
     precisionLabelFor: (String) -> String = { it },
+    /** 定位中的临时地点卡占位文案。 */
+    locationPendingLabel: String = "",
     /** 点地点卡：传入卡片所在行号（宿主用来切换显示精度）。 */
     onLocationTap: (Int) -> Unit = {},
-    /** 点图片卡里的某张图：传入行号与该卡内的图片下标。 */
-    onImageTap: (Int, Int) -> Unit = { _, _ -> },
+    /** 点图片卡里的某张图：传入行号、图片下标与缩略图窗口矩形（用于展开转场）。 */
+    onImageTap: (Int, Int, ImagePreviewOrigin?) -> Unit = { _, _, _ -> },
     /** 长按任意卡片：传入行号（由宿主打开卡片操作菜单）。 */
     onCardLongPress: (Int) -> Unit = {},
     /** 把内部的 `EditText` 交给宿主（点空白收键盘要用它）。 */
@@ -206,6 +211,7 @@ fun EditorTextArea(
                             effectiveLocationStyle,
                             effectiveGalleryStyle,
                             precisionLabelFor,
+                            locationPendingLabel,
                         ),
                     )
                     onLocationTapListener = onLocationTap
@@ -328,6 +334,7 @@ fun EditorTextArea(
                             effectiveLocationStyle,
                             effectiveGalleryStyle,
                             precisionLabelFor,
+                            locationPendingLabel,
                         ),
                     )
                     val safe = caret.coerceIn(0, view.text?.length ?: 0)
@@ -396,7 +403,7 @@ internal class DiaryEditText(context: android.content.Context) : AppCompatEditTe
     var onLocationTapListener: ((Int) -> Unit)? = null
 
     /** 点图片卡里的某张图：行号 + 卡片内的图片下标。 */
-    var onImageTapListener: ((Int, Int) -> Unit)? = null
+    var onImageTapListener: ((Int, Int, ImagePreviewOrigin?) -> Unit)? = null
 
     /** 长按任意卡片：行号（宿主打开卡片操作菜单）。 */
     var onCardLongPressListener: ((Int) -> Unit)? = null
@@ -439,6 +446,7 @@ internal class DiaryEditText(context: android.content.Context) : AppCompatEditTe
 
     private val longPressRunnable = Runnable {
         val touch = cardTouch ?: return@Runnable
+        if (touch.span.pendingLocationId != null) return@Runnable
         if (touch.moved || touch.longPressed) return@Runnable
         touch.longPressed = true
         performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
@@ -469,6 +477,38 @@ internal class DiaryEditText(context: android.content.Context) : AppCompatEditTe
         return l.getPrimaryHorizontal(start)
     }
 
+    /** 把编辑器里被点的图片卡转成窗口坐标的缩略图矩形，供全屏预览从原位展开。 */
+    private fun imageOrigin(line: Int, span: EditorCardSpan, index: Int): ImagePreviewOrigin? {
+        val l = layout ?: return null
+        if (line !in 0 until l.lineCount) return null
+        val lineLeft = paddingLeft - scrollX + l.getLineLeft(line)
+        val lineTop = (extendedPaddingTop - scrollY + l.getLineTop(line)).toFloat()
+        val rect = if (span is ImageGallerySpan) {
+            span.imageRectInView(index, lineLeft, lineTop)
+        } else {
+            val right = paddingLeft - scrollX + l.getLineRight(line)
+            val bottom = (extendedPaddingTop - scrollY + l.getLineBottom(line)).toFloat()
+            android.graphics.RectF(
+                lineLeft,
+                lineTop,
+                right.coerceAtLeast(lineLeft + 1f),
+                bottom.coerceAtLeast(lineTop + 1f),
+            )
+        }
+        val location = IntArray(2)
+        getLocationInWindow(location)
+        return ImagePreviewOrigin(
+            index = index,
+            bounds = androidx.compose.ui.geometry.Rect(
+                location[0] + rect.left,
+                location[1] + rect.top,
+                location[0] + rect.right,
+                location[1] + rect.bottom,
+            ),
+            pageStridePx = if (span is ImageGallerySpan) span.pageStridePx else 0f,
+        )
+    }
+
     /** 无障碍"双击卡片"：按卡片类型走主操作（地点切精度 / 图片看大图）。 */
     internal fun tapCard(line: Int) {
         val content = text ?: return
@@ -479,13 +519,70 @@ internal class DiaryEditText(context: android.content.Context) : AppCompatEditTe
         val span = content.getSpans(start, end, EditorCardSpan::class.java)
             .firstOrNull { content.getSpanStart(it) in start until end.coerceAtLeast(start + 1) }
             ?: return
+        if (span.pendingLocationId != null) return
         when (span.card.kind) {
             com.cov.justdiary.model.CardKind.Location -> onLocationTapListener?.invoke(line)
-            com.cov.justdiary.model.CardKind.Images -> onImageTapListener?.invoke(line, 0)
+            com.cov.justdiary.model.CardKind.Images -> onImageTapListener?.invoke(
+                line,
+                0,
+                imageOrigin(line, span, 0),
+            )
         }
     }
 
     override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+            scrollSettleAnimator?.cancel()
+            scrollSettleAnimator = null
+        }
+        val handled = handleTouchEvent(event)
+        if (event.actionMasked == android.view.MotionEvent.ACTION_UP ||
+            event.actionMasked == android.view.MotionEvent.ACTION_CANCEL
+        ) {
+            settleScrollToBounds(animate = true)
+        }
+        return handled
+    }
+
+    private var scrollSettleAnimator: ValueAnimator? = null
+
+    /** 卡片上的纵向拖动也要受合法滚动范围约束（越界时带阻尼，松手回弹）。 */
+    private fun scrollByDrag(dy: Int) {
+        val max = maxScrollY()
+        val raw = scrollY + dy
+        val overScrollPx = (48f * resources.displayMetrics.density).toInt()
+        val target = when {
+            raw < 0 -> if (scrollY < 0) raw else (raw * 0.35f).toInt()
+            raw > max -> if (scrollY > max) raw else max + ((raw - max) * 0.35f).toInt()
+            else -> raw
+        }
+        scrollTo(scrollX, target.coerceIn(-overScrollPx, max + overScrollPx))
+    }
+
+    /** 顶部 / 底部越界后回到合法边界；有动画时用短促的回弹，不拖泥带水。 */
+    private fun settleScrollToBounds(animate: Boolean) {
+        val target = scrollY.coerceIn(0, maxScrollY())
+        if (target == scrollY) return
+        scrollSettleAnimator?.cancel()
+        scrollSettleAnimator = null
+        if (!animate || !ValueAnimator.areAnimatorsEnabled()) {
+            scrollTo(scrollX, target)
+            return
+        }
+        val from = scrollY
+        val animator = ValueAnimator.ofInt(from, target).apply {
+            duration = 180L
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { value ->
+                val y = value.animatedValue as Int
+                if (scrollY != y) scrollTo(scrollX, y)
+            }
+        }
+        scrollSettleAnimator = animator
+        animator.start()
+    }
+
+    private fun handleTouchEvent(event: android.view.MotionEvent): Boolean {
         when (event.actionMasked) {
             android.view.MotionEvent.ACTION_DOWN -> {
                 val hit = cardAt(event.x, event.y)
@@ -532,8 +629,9 @@ internal class DiaryEditText(context: android.content.Context) : AppCompatEditTe
                 if (kotlin.math.abs(totalDy) > touchSlop) {
                     touch.moved = true
                     removeCallbacks(longPressRunnable)
-                    // 卡片上也能纵向滚动正文（EditText 自己滚，不做 fling）。
-                    scrollBy(0, (touch.lastY - event.y).toInt())
+                    // 卡片上也能纵向滚动正文；走统一的阻尼 + 回弹边界，不能再裸 scrollBy
+                    // 把内容滚出有效区域留下空白。
+                    scrollByDrag((touch.lastY - event.y).toInt())
                     touch.lastX = event.x
                     touch.lastY = event.y
                     return true
@@ -556,10 +654,15 @@ internal class DiaryEditText(context: android.content.Context) : AppCompatEditTe
                 if (touch.longPressed) return true
                 if (!touch.moved) {
                     performClick()
+                    if (touch.span.pendingLocationId != null) return true
                     val localX = event.x - cardLeft(touch.span)
                     val index = touch.span.imageIndexAt(localX)
                     if (index != null) {
-                        onImageTapListener?.invoke(touch.line, index)
+                        onImageTapListener?.invoke(
+                            touch.line,
+                            index,
+                            imageOrigin(touch.line, touch.span, index),
+                        )
                     } else {
                         // 地点卡 / 单图卡：没有"第几张图"的概念，按类型分派。
                         when (touch.span.card.kind) {
@@ -567,7 +670,11 @@ internal class DiaryEditText(context: android.content.Context) : AppCompatEditTe
                                 onLocationTapListener?.invoke(touch.line)
 
                             com.cov.justdiary.model.CardKind.Images ->
-                                onImageTapListener?.invoke(touch.line, 0)
+                                onImageTapListener?.invoke(
+                                    touch.line,
+                                    0,
+                                    imageOrigin(touch.line, touch.span, 0),
+                                )
                         }
                     }
                 }
@@ -768,7 +875,13 @@ internal class DiaryEditText(context: android.content.Context) : AppCompatEditTe
 
     /** 只回收越界滚动，不动光标；视口尺寸变化时用，避免把用户刚滚到的位置拉回光标。 */
     internal fun clampScroll() {
-        post { clampScrollNow() }
+        post {
+            if (isAttachedToWindow) {
+                settleScrollToBounds(animate = true)
+            } else {
+                clampScrollNow()
+            }
+        }
     }
 
     private fun clampScrollNow() {
@@ -883,6 +996,30 @@ internal class EditorCardAccessibilityHelper(
             return
         }
         val context = view.context
+        if (span.pendingLocationId != null) {
+            node.contentDescription = context.getString(com.cov.justdiary.R.string.editor_location_locating)
+            node.className = "android.widget.TextView"
+            node.isFocusable = true
+            node.isClickable = false
+            node.addAction(AccessibilityNodeInfoCompat.ACTION_ACCESSIBILITY_FOCUS)
+            val layout = view.layout
+            if (layout != null) {
+                val line = virtualViewId
+                val left = view.paddingLeft - view.scrollX + layout.getLineLeft(line)
+                val right = view.paddingLeft - view.scrollX + layout.width
+                val top = view.extendedPaddingTop - view.scrollY + layout.getLineTop(line)
+                val bottom = view.extendedPaddingTop - view.scrollY + layout.getLineBottom(line)
+                node.setBoundsInParent(
+                    Rect(
+                        left.toInt().coerceAtMost(right.toInt() - 1).coerceAtLeast(0),
+                        top.toInt().coerceAtLeast(0),
+                        right.toInt().coerceAtLeast(1),
+                        bottom.toInt().coerceAtLeast(1),
+                    ),
+                )
+            }
+            return
+        }
         when (val card = span.card) {
             is com.cov.justdiary.model.DiaryCard.Location -> {
                 val address = com.cov.justdiary.service.LocationCardRules.displayText(card.location)
@@ -950,7 +1087,8 @@ internal class EditorCardAccessibilityHelper(
     }
 
     override fun onPerformActionForVirtualView(virtualViewId: Int, action: Int, arguments: Bundle?): Boolean {
-        if (spanAtLine(lineForVirtualId(virtualViewId)) == null) return false
+        val span = spanAtLine(lineForVirtualId(virtualViewId)) ?: return false
+        if (span.pendingLocationId != null) return false
         if (action == AccessibilityNodeInfoCompat.ACTION_CLICK) {
             onActivate(lineForVirtualId(virtualViewId))
             return true
@@ -964,6 +1102,10 @@ internal class EditorCardAccessibilityHelper(
 
     override fun onPopulateEventForVirtualView(virtualViewId: Int, event: AccessibilityEvent) {
         val span = spanAtLine(lineForVirtualId(virtualViewId)) ?: return
+        if (span.pendingLocationId != null) {
+            event.contentDescription = view.context.getString(com.cov.justdiary.R.string.editor_location_locating)
+            return
+        }
         event.contentDescription = when (val card = span.card) {
             is com.cov.justdiary.model.DiaryCard.Location ->
                 com.cov.justdiary.service.LocationCardRules.displayText(card.location)
@@ -1310,6 +1452,79 @@ class EditorTextState(
         revision += 1
     }
 
+    /** 当前有没有还在定位的临时地点卡。 */
+    val hasPendingLocation: Boolean get() = lines.any { it.pendingLocationId != null }
+
+    /** 递增的临时卡 id；不用时间戳，方便 JVM 测试稳定断言。 */
+    private var pendingLocationSeq: Long = 0L
+
+    /**
+     * 在当前光标处插入一张临时「定位中」卡（与正式地点卡同一套插入规则），并把光标
+     * 放到卡片下面那行。调用前宿主必须已经拿到定位权限并确认定位服务可用。
+     *
+     * 这张卡只是内存占位：[EditorModel.linesToParts] / 草稿 / 保存都会跳过它。
+     * 返回的 id 交给 [completePendingLocation] / [cancelPendingLocation] 完成收尾。
+     */
+    fun beginPendingLocation(): Long? {
+        if (composing || hasPendingLocation) return null
+        val index = selection.lineIndex.coerceIn(0, (lines.size - 1).coerceAtLeast(0))
+        val inheritedFlags = pendingFlags
+        val inherited = lines.getOrNull(index) ?: EditorModel.EMPTY_LINE
+        val cardLine = EditorModel.locationLineIndexAfterInsert(lines, index)
+        val token = ++pendingLocationSeq
+        var next = EditorModel.insertLocationLine(lines, index, com.cov.justdiary.model.ContentLocation())
+        next = next.toMutableList().also { cards ->
+            cards[cardLine] = cards[cardLine].copy(pendingLocationId = token)
+        }
+        val caretLine = cardLine + 1
+        if (caretLine > next.lastIndex) {
+            next = next + EditorLine(
+                blockStyle = inherited.blockStyle,
+                align = inherited.align,
+            )
+        }
+        lines = next.ifEmpty { listOf(EditorModel.EMPTY_LINE) }
+        selection = EditorSelection(caretLine.coerceIn(0, lines.lastIndex), 0, 0)
+        pendingFlags = inheritedFlags
+        revision += 1
+        return token
+    }
+
+    /** 定位成功：把对应的临时卡**原位**换成真实地点卡，光标位置保持不动。 */
+    fun completePendingLocation(token: Long, location: com.cov.justdiary.model.ContentLocation): Boolean {
+        val index = lines.indexOfFirst { it.pendingLocationId == token }
+        if (index < 0) return false
+        lines = lines.toMutableList().also {
+            it[index] = it[index].copy(
+                card = DiaryCard.Location(location),
+                pendingLocationId = null,
+            )
+        }
+        revision += 1
+        return true
+    }
+
+    /**
+     * 定位失败、取消或被新的操作作废：移除临时卡，并把光标行号按被删行的位置收回。
+     * 用户定位期间可能已经在别处输入，因此不能简单把选区重置到卡片位置。
+     */
+    fun cancelPendingLocation(token: Long): Boolean {
+        val index = lines.indexOfFirst { it.pendingLocationId == token }
+        if (index < 0) return false
+        val oldSelection = selection
+        val next = lines.toMutableList().also { it.removeAt(index) }
+        if (next.isEmpty()) next.add(EditorModel.EMPTY_LINE)
+        fun adjustLine(line: Int): Int = if (line > index) line - 1 else line
+        val startLine = adjustLine(oldSelection.lineIndex)
+        val endLine = adjustLine(oldSelection.endLineIndex)
+        val startOffset = if (oldSelection.lineIndex == index) 0 else oldSelection.start
+        val endOffset = if (oldSelection.endLineIndex == index) 0 else oldSelection.end
+        lines = next
+        selection = EditorSelection(startLine, startOffset, endOffset, endLine).coerceTo(lines)
+        revision += 1
+        return true
+    }
+
     /** 删除一张卡片（地点或图片卡）；删空后保留一个可编辑空行。 */
     fun deleteCard(index: Int) {
         if (index !in lines.indices || !lines[index].isCard) return
@@ -1344,7 +1559,9 @@ class EditorTextState(
     /** 点地点卡：在可用档位里循环（细 → 粗 → 回到细），只改 `displayPrecision`。 */
     fun cycleLocationPrecision(index: Int): com.cov.justdiary.model.ContentLocation? {
         if (composing) return null
-        val card = lines.getOrNull(index)?.location ?: return null
+        val line = lines.getOrNull(index) ?: return null
+        if (line.pendingLocationId != null) return null
+        val card = line.location ?: return null
         val updated = com.cov.justdiary.service.LocationCardRules.cycleDisplayPrecision(card)
         if (updated == card) return card
         lines = EditorModel.updateLocation(lines, index, updated)
@@ -1355,6 +1572,7 @@ class EditorTextState(
     /** 改某张地点卡的显示精度（只改卡片内的 `displayPrecision`）。 */
     fun updateLocation(index: Int, location: com.cov.justdiary.model.ContentLocation) {
         if (index !in lines.indices) return
+        if (lines[index].pendingLocationId != null) return
         lines = EditorModel.updateLocation(lines, index, location)
         revision += 1
     }

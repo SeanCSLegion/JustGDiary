@@ -21,13 +21,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
@@ -51,7 +57,7 @@ fun DiaryImageCard(
     images: List<CardImage>,
     imageLoader: suspend (String) -> ImageBitmap?,
     modifier: Modifier = Modifier,
-    onImageClick: ((Int) -> Unit)? = null,
+    onImageClick: ((ImagePreviewOrigin) -> Unit)? = null,
 ) {
     if (images.isEmpty()) return
     if (images.size == 1) {
@@ -59,7 +65,7 @@ fun DiaryImageCard(
             image = images.single(),
             imageLoader = imageLoader,
             modifier = modifier,
-            onClick = onImageClick?.let { click -> { click(0) } },
+            onClick = onImageClick,
         )
         return
     }
@@ -76,7 +82,7 @@ private fun SingleImageFrame(
     image: CardImage,
     imageLoader: suspend (String) -> ImageBitmap?,
     modifier: Modifier,
-    onClick: (() -> Unit)?,
+    onClick: ((ImagePreviewOrigin) -> Unit)?,
 ) {
     val ratio = remember(image.width, image.height) {
         val w = image.width ?: 0.0
@@ -92,8 +98,11 @@ private fun SingleImageFrame(
     val bitmap by produceState<ImageBitmap?>(initialValue = null, image.src) {
         value = imageLoader(image.src)
     }
+    var bounds by remember { mutableStateOf(Rect.Zero) }
     val clickable = if (onClick != null) {
-        Modifier.clickable(onClickLabel = openLabel, onClick = onClick)
+        Modifier.clickable(onClickLabel = openLabel) {
+            onClick(ImagePreviewOrigin(0, bounds))
+        }
     } else {
         Modifier
     }
@@ -102,6 +111,7 @@ private fun SingleImageFrame(
             .fillMaxWidth()
             .heightIn(min = ReadLayout.IMAGE_MIN_HEIGHT.dp)
             .aspectRatio(ratio)
+            .onGloballyPositioned { bounds = it.boundsInWindow() }
             .clip(RoundedCornerShape(Radius.image))
             .then(clickable),
     ) {
@@ -114,8 +124,9 @@ private fun MultiImagePager(
     images: List<CardImage>,
     imageLoader: suspend (String) -> ImageBitmap?,
     modifier: Modifier,
-    onImageClick: ((Int) -> Unit)?,
+    onImageClick: ((ImagePreviewOrigin) -> Unit)?,
 ) {
+    val density = LocalDensity.current
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         // 与编辑态 `ImageGallerySpan` 同一个上限：280dp 正方形，右侧露出下一张。
         val itemSize = minOf(
@@ -123,6 +134,9 @@ private fun MultiImagePager(
             ReadLayout.GALLERY_MAX_ITEM.dp,
         )
         val pagerState = rememberPagerState(pageCount = { images.size })
+        val pageStridePx = with(density) {
+            itemSize.toPx() + ReadLayout.GALLERY_PAGE_SPACING.dp.toPx()
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -145,14 +159,18 @@ private fun MultiImagePager(
                 val bitmap by produceState<ImageBitmap?>(initialValue = null, image.src) {
                     value = imageLoader(image.src)
                 }
+                var bounds by remember(page) { mutableStateOf(Rect.Zero) }
                 val clickable = if (onImageClick != null) {
-                    Modifier.clickable(onClickLabel = openLabel) { onImageClick(page) }
+                    Modifier.clickable(onClickLabel = openLabel) {
+                        onImageClick(ImagePreviewOrigin(page, bounds, pageStridePx))
+                    }
                 } else {
                     Modifier
                 }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .onGloballyPositioned { bounds = it.boundsInWindow() }
                         .clip(RoundedCornerShape(Radius.image))
                         .then(clickable),
                 ) {

@@ -42,6 +42,8 @@ fun toSpannable(
     galleryStyle: GalleryStyle? = null,
     /** 精度档 → 本地化文案（卡片右下角标签）。 */
     precisionLabelFor: (String) -> String = { it },
+    /** 临时地点卡占位文案（「正在获取位置…」）；空串时用省略号兜底。 */
+    locationPendingLabel: String = "",
 ): SpannableStringBuilder {
     val builder = SpannableStringBuilder()
     val lineStarts = mutableListOf<Pair<Int, Int>>() // (start, end)，不含结尾的 \n
@@ -58,20 +60,25 @@ fun toSpannable(
             val end = builder.length
             lineStarts.add(start to end)
             val card = locationCard.location
-            val address = com.cov.justdiary.service.LocationCardRules.displayText(card)
-            val label = precisionLabelFor(
+            val pendingId = line.pendingLocationId
+            val address = if (pendingId != null) {
+                locationPendingLabel.ifBlank { "…" }
+            } else {
+                com.cov.justdiary.service.LocationCardRules.displayText(card)
+            }
+            val label = if (pendingId != null) "" else precisionLabelFor(
                 com.cov.justdiary.service.LocationCardRules.effectiveDisplayPrecision(card),
             )
             if (locationStyle != null) {
                 builder.setSpan(
-                    LocationCardSpan(card, address, label, locationStyle),
+                    LocationCardSpan(card, address, label, locationStyle, pendingId),
                     start,
                     end,
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
                 )
             } else {
                 builder.setSpan(
-                    LocationPayloadSpan(card),
+                    LocationPayloadSpan(card, pendingId),
                     start,
                     end,
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,

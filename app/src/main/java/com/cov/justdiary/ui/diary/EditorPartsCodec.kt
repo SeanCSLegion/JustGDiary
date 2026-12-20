@@ -26,6 +26,8 @@ internal object EditorPartsCodec {
     fun linesToParts(lines: List<EditorLine>): List<ContentPart> {
         val parts = mutableListOf<ContentPart>()
         for (line in lines) {
+            // 定位中的临时卡只在编辑器里显示，不能进入正文 JSON / 草稿 / 保存载荷。
+            if (line.pendingLocationId != null) continue
             // 卡片是独立附件行，不参与列表/待办分组。图片卡落库成**一张图一段**，
             // 与 iOS 的 image 段格式一致；读取时连续的 image 段会再合成一张卡。
             when (val card = line.card) {

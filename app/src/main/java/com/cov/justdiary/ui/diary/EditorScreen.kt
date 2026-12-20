@@ -88,6 +88,9 @@ import com.cov.justdiary.ui.theme.Radius
 import com.cov.justdiary.ui.theme.Spacing
 import com.cov.justdiary.ui.theme.TypeSize
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -150,8 +153,13 @@ fun EditorScreen(
     /** 时间胶囊的文案（由宿主用 `DateFormats` 备好，跟随语言与 12/24 小时制）。 */
     startTimeLabel: String = "",
     /**
-     * 点顶栏「插入地点」后的捕获链路（权限 + 定位 + 反地理编码），由宿主编排。
-     * 成功后编辑器把卡片插到**当前光标**处。
+     * 权限 / 定位服务的前置检查，由宿主编排。返回 null 表示已经可以捕获；
+     * 否则是权限被拒、永久拒绝或服务关闭的终态（此时不出现临时卡）。
+     */
+    onCheckLocationAccess: suspend () -> LocationCaptureResult? = { null },
+    /**
+     * 权限通过后的捕获链路（定位 + 反地理编码），由宿主编排。
+     * 成功后把临时卡原位换成正式地点卡；失败由编辑器移除临时卡。
      */
     onCaptureLocation: suspend () -> LocationCaptureResult = { LocationCaptureResult.Failed },
     /** 用户改了某张卡的显示精度：写回 `default_loc_precision`，作为下一张卡的默认值。 */
@@ -194,6 +202,7 @@ fun EditorScreen(
         } ?: EditorSelection.NONE
     }
     val state = remember(loadToken) { EditorTextState(restoredLines, restoredSelection) }
+    var locationJob by remember(loadToken) { mutableStateOf<Job?>(null) }
     // 图片先异步解码进内存表，再让 `EditorTextArea` 用同步 imageProvider 组 Spannable。
     // `imageRevision` 变化时强制回写一次文本（否则图加载完成后 ImageSpan 仍是占位）。
     val images = remember(loadToken) { mutableStateMapOf<String, Bitmap>() }
@@ -241,6 +250,12 @@ fun EditorScreen(
     }
 
     val scope = rememberCoroutineScope()
+    DisposableEffect(loadToken) {
+        onDispose {
+            locationJob?.cancel()
+            actions.onCancelPendingLocation = {}
+        }
+    }
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     var editText by remember { mutableStateOf<AppCompatEditText?>(null) }
@@ -257,71 +272,105 @@ fun EditorScreen(
     val locationSettingsText = stringResource(R.string.editor_location_go_settings)
     val openLocationSettingsText = stringResource(R.string.editor_location_open_location_settings)
     val retryLocationText = stringResource(R.string.editor_location_retry_action)
+    val locatingLocationText = stringResource(R.string.editor_location_locating)
+    val latestCheckLocationAccess by rememberUpdatedState(onCheckLocationAccess)
     val latestCapture by rememberUpdatedState(onCaptureLocation)
     var insertingLocation by remember { mutableStateOf(false) }
 
+    /** 定位失败时的可执行 Snackbar；返回是否要立刻重试。 */
+    suspend fun showLocationFailure(result: LocationCaptureResult): Boolean = when (result) {
+        LocationCaptureResult.PermissionDenied -> {
+            val action = snackbarHostState.showSnackbar(
+                message = locationPermissionText,
+                actionLabel = retryLocationText,
+                withDismissAction = true,
+                duration = androidx.compose.material3.SnackbarDuration.Long,
+            )
+            action == SnackbarResult.ActionPerformed
+        }
+
+        LocationCaptureResult.PermissionPermanentlyDenied -> {
+            val action = snackbarHostState.showSnackbar(
+                message = locationPermissionText,
+                actionLabel = locationSettingsText,
+                withDismissAction = true,
+                duration = androidx.compose.material3.SnackbarDuration.Long,
+            )
+            if (action == SnackbarResult.ActionPerformed) onOpenAppSettings()
+            false
+        }
+
+        LocationCaptureResult.ServicesOff -> {
+            val action = snackbarHostState.showSnackbar(
+                message = locationServicesText,
+                actionLabel = openLocationSettingsText,
+                withDismissAction = true,
+                duration = androidx.compose.material3.SnackbarDuration.Long,
+            )
+            if (action == SnackbarResult.ActionPerformed) onOpenLocationSettings()
+            false
+        }
+
+        LocationCaptureResult.Failed -> {
+            val action = snackbarHostState.showSnackbar(
+                message = locationFailedText,
+                actionLabel = retryLocationText,
+                withDismissAction = true,
+                duration = androidx.compose.material3.SnackbarDuration.Long,
+            )
+            action == SnackbarResult.ActionPerformed
+        }
+
+        is LocationCaptureResult.Success -> false
+    }
+
     /**
-     * 点顶栏「插入地点」：捕获成功后把卡片插到当前光标处。
+     * 点顶栏「插入地点」：**权限检查通过后**先在当前光标处放一张内存里的「定位中」卡；
+     * 捕获成功原位换成正式卡，失败 / 取消 / 页面离开则移除。临时卡不进入正文、草稿或保存。
      *
-     * 失败时用 Snackbar 给出可执行动作；捕获期间按钮由 [EditorActions.locatingLocation]
-     * 显示进度并禁用重复点击。
+     * 定位期间按钮禁用重复点击；保存禁用；返回会取消本次捕获并清掉占位。
      */
     fun startInsertLocation() {
         if (insertingLocation) return
-        scope.launch {
+        locationJob = scope.launch {
             insertingLocation = true
             actions.locatingLocation = true
-            val result = try {
-                latestCapture()
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (error: Throwable) {
-                LocationCaptureResult.Failed
+            try {
+                var retry = true
+                while (retry) {
+                    retry = false
+                    val blocked = try {
+                        latestCheckLocationAccess()
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (error: Throwable) {
+                        LocationCaptureResult.Failed
+                    }
+                    if (blocked != null) {
+                        retry = showLocationFailure(blocked)
+                        continue
+                    }
+                    val token = state.beginPendingLocation() ?: continue
+                    val result = try {
+                        latestCapture()
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        state.cancelPendingLocation(token)
+                        throw cancelled
+                    } catch (error: Throwable) {
+                        LocationCaptureResult.Failed
+                    }
+                    if (result is LocationCaptureResult.Success) {
+                        currentCoroutineContext().ensureActive()
+                        state.completePendingLocation(token, result.location)
+                    } else {
+                        state.cancelPendingLocation(token)
+                        retry = showLocationFailure(result)
+                    }
+                }
             } finally {
                 insertingLocation = false
                 actions.locatingLocation = false
-            }
-            when (result) {
-                is LocationCaptureResult.Success -> state.insertLocation(result.location)
-                LocationCaptureResult.PermissionDenied -> {
-                    val action = snackbarHostState.showSnackbar(
-                        message = locationPermissionText,
-                        actionLabel = retryLocationText,
-                        withDismissAction = true,
-                        duration = androidx.compose.material3.SnackbarDuration.Long,
-                    )
-                    if (action == SnackbarResult.ActionPerformed) startInsertLocation()
-                }
-
-                LocationCaptureResult.PermissionPermanentlyDenied -> {
-                    val action = snackbarHostState.showSnackbar(
-                        message = locationPermissionText,
-                        actionLabel = locationSettingsText,
-                        withDismissAction = true,
-                        duration = androidx.compose.material3.SnackbarDuration.Long,
-                    )
-                    if (action == SnackbarResult.ActionPerformed) onOpenAppSettings()
-                }
-
-                LocationCaptureResult.ServicesOff -> {
-                    val action = snackbarHostState.showSnackbar(
-                        message = locationServicesText,
-                        actionLabel = openLocationSettingsText,
-                        withDismissAction = true,
-                        duration = androidx.compose.material3.SnackbarDuration.Long,
-                    )
-                    if (action == SnackbarResult.ActionPerformed) onOpenLocationSettings()
-                }
-
-                LocationCaptureResult.Failed -> {
-                    val action = snackbarHostState.showSnackbar(
-                        message = locationFailedText,
-                        actionLabel = retryLocationText,
-                        withDismissAction = true,
-                        duration = androidx.compose.material3.SnackbarDuration.Long,
-                    )
-                    if (action == SnackbarResult.ActionPerformed) startInsertLocation()
-                }
+                locationJob = null
             }
         }
     }
@@ -378,8 +427,14 @@ fun EditorScreen(
         // 「保存时还没有位置」的二次确认（规范 §3.6 ）在 **ViewModel** 里做，
         // 不在这一层：它后面还紧跟着跨日确认，两个弹窗共用同一个待写入项，
         // 分在两处会出现"弹窗点确认时编辑器内容已经变了"这种不一致。
-        actions.onSave = { onSave(buildPayload(state.lines, effectiveStartTimeUtc)) }
+        // 定位期间没有可保存的正式内容：保存按钮也同步禁用，这里再兜底防半成品落库。
+        actions.onSave = {
+            if (!state.hasPendingLocation) {
+                onSave(buildPayload(state.lines, effectiveStartTimeUtc))
+            }
+        }
         actions.onFlushDraft = { latestOnDraftChanged(currentDraft()) }
+        actions.onCancelPendingLocation = { locationJob?.cancel() }
         actions.onDismissKeyboard = { dismissKeyboard(context, editText, focusManager) }
     }
 
@@ -447,6 +502,7 @@ fun EditorScreen(
                         locationStyle = locationStyle,
                         galleryStyle = galleryStyle,
                         precisionLabelFor = precisionLabelFor,
+                        locationPendingLabel = locatingLocationText,
                         // 点地点卡 = 切换显示精度（细 → 粗 → 回到细）；
                         // 长按才打开菜单（直接选档 / 删除）。
                         onLocationTap = { lineIndex ->
@@ -454,12 +510,13 @@ fun EditorScreen(
                                 onLocationPrecisionChange(updated.displayPrecision)
                             }
                         },
-                        onImageTap = { lineIndex, imageIndex ->
+                        onImageTap = { lineIndex, imageIndex, origin ->
                             val sources = state.lines.getOrNull(lineIndex)?.images?.map { it.src }
                             if (!sources.isNullOrEmpty()) {
                                 imagePreview = EditorImagePreviewRequest(
                                     sources = sources,
                                     index = imageIndex.coerceIn(0, sources.lastIndex),
+                                    origin = origin,
                                 )
                             }
                         },
@@ -541,7 +598,9 @@ fun EditorScreen(
         // 卡片操作菜单：长按卡片打开。地点卡列出可表达的精度档 + 删除；
         // 图片卡只给删除（点图片本身是全屏预览）。
         val menuIndex = cardMenuIndex
-        val menuCard: DiaryCard? = menuIndex?.let { state.lines.getOrNull(it)?.card }
+        val menuCard: DiaryCard? = menuIndex?.let { index ->
+            state.lines.getOrNull(index)?.takeIf { it.pendingLocationId == null }?.card
+        }
         AnchoredMenu(
             expanded = menuCard != null,
             onDismiss = { cardMenuIndex = null },
@@ -640,6 +699,7 @@ fun EditorScreen(
                         ?: loadImage(src, MediaStore.PREVIEW_MAX_PIXEL)?.asImageBitmap()
                 },
                 onDismiss = { imagePreview = null },
+                origin = preview.origin,
             )
         }
     }
@@ -649,6 +709,7 @@ fun EditorScreen(
 private data class EditorImagePreviewRequest(
     val sources: List<String>,
     val index: Int,
+    val origin: ImagePreviewOrigin? = null,
 )
 
 /** 菜单底边距：格式栏（56）+ 与它的间距（8）+ 页面底边距（8）。 */
@@ -666,6 +727,7 @@ class EditorActions {
     internal var onSave: () -> Unit = {}
     internal var onDismissKeyboard: () -> Unit = {}
     internal var onFlushDraft: () -> Unit = {}
+    internal var onCancelPendingLocation: () -> Unit = {}
 
     /** 有未保存内容（顶栏据此决定返回是否拦截）。 */
     var dirty: Boolean by mutableStateOf(false)
@@ -682,6 +744,9 @@ class EditorActions {
 
     /** Activity 进后台前强制把最新草稿落盘。 */
     fun flushDraft() = onFlushDraft()
+
+    /** 返回时取消还在进行的定位并移除「定位中」占位。 */
+    fun cancelPendingLocation() = onCancelPendingLocation()
 }
 
 /** 一次最多选几张图（Photo Picker 的 `maxItems`；与 iOS 多图上限同量级）。 */
@@ -726,8 +791,12 @@ private fun rememberLocationCardStyle(fontScale: Float): LocationCardStyle {
     val pin = MaterialTheme.colorScheme.primary
     val text = MaterialTheme.colorScheme.onSurface
     val label = MaterialTheme.colorScheme.onSurfaceVariant
-    val scale = fontScale.coerceIn(1f, 2f)
-    return remember(density, background, border, pin, text, label, scale) {
+    // 与阅读/首页的 MaterialTheme.typography.bodyMedium / labelSmall 同一把动态字号尺子：
+    // 14sp 正文封顶 1.65x，11sp 标签封顶 1.75x；不能直接 sp.toPx() 线性乘 fontScale。
+    val bodyMultiplier = DynamicTypeMetrics.effectiveMultiplier(14f, fontScale)
+    val labelMultiplier = DynamicTypeMetrics.effectiveMultiplier(11f, fontScale)
+    return remember(density, background, border, pin, text, label, bodyMultiplier, labelMultiplier) {
+        val cardHeight = (LocationCardMetrics.minHeight.value * bodyMultiplier) * density.density
         LocationCardStyle(
             widthPx = 0,
             backgroundColor = background.toArgb(),
@@ -738,19 +807,23 @@ private fun rememberLocationCardStyle(fontScale: Float): LocationCardStyle {
             labelColor = label.toArgb(),
             chevronColor = label.toArgb(),
             cornerRadiusPx = with(density) { Radius.field.toPx() },
-            horizontalPaddingPx = with(density) { 12.dp.toPx() }.toInt(),
-            verticalPaddingPx = with(density) { 10.dp.toPx() }.toInt(),
-            iconSizePx = with(density) { 18.dp.toPx() }.toInt(),
-            textSizePx = with(density) { 14.sp.toPx() },
-            labelSizePx = with(density) { 11.sp.toPx() },
+            horizontalPaddingPx = with(density) { LocationCardMetrics.horizontalPadding.toPx() }.toInt(),
+            verticalPaddingPx = with(density) { LocationCardMetrics.verticalPadding.toPx() }.toInt(),
+            iconSizePx = with(density) { LocationCardMetrics.iconSize.toPx() }.toInt(),
+            textSizePx = 14f * bodyMultiplier * density.density,
+            labelSizePx = 11f * labelMultiplier * density.density,
             lineSpacingPx = with(density) { 4.dp.toPx() },
-            oneLineHeightPx = with(density) { (64.dp * scale).toPx() }.toInt(),
-            twoLineHeightPx = with(density) { (76.dp * scale).toPx() }.toInt(),
+            oneLineHeightPx = cardHeight.toInt(),
+            twoLineHeightPx = cardHeight.toInt(),
             paragraphSpacingPx = with(density) { BlockGeometry.ParagraphGap.toPx() }.toInt(),
             // 编辑态不再画"可点"的右箭头与精度标签：点击卡片本身就是切精度，
             // 当前档位在长按菜单里有勾选；卡片外观因此与阅读态更接近。
             showChevron = false,
             showPrecisionLabel = false,
+            lineHeightPx = 20f * bodyMultiplier * density.density,
+            labelLineHeightPx = 16f * labelMultiplier * density.density,
+            iconTextGapPx = with(density) { LocationCardMetrics.iconTextGap.toPx() }.toInt(),
+            chevronWidthPx = with(density) { 18.dp.toPx() }.toInt(),
         )
     }
 }
@@ -909,7 +982,7 @@ private fun dismissKeyboard(
 private fun hasChanges(
     state: EditorTextState,
     initialLines: List<EditorLine>,
-): Boolean = state.lines != initialLines
+): Boolean = EditorModel.linesToParts(state.lines) != EditorModel.linesToParts(initialLines)
 
 /**
  * 保存载荷：内容 + **这一刻的起始时刻**。地点卡已经在 `parts` 里，保存时无需额外快照。

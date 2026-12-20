@@ -212,11 +212,16 @@ private fun RowScope.EditActions(
             )
         }
     }
-    IconButton(onClick = onSave) {
+    // 定位期间还没有可落库的正式内容；保存必须等临时卡成功/失败收尾。
+    IconButton(onClick = onSave, enabled = !insertingLocation) {
         Icon(
             Icons.Filled.Check,
             contentDescription = SAVE_LABEL,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = if (insertingLocation) {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            } else {
+                MaterialTheme.colorScheme.primary
+            },
         )
     }
 }

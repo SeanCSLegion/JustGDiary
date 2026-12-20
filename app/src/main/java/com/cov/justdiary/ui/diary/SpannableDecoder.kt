@@ -46,17 +46,19 @@ fun fromSpannable(text: Spanned): List<EditorLine> {
         val lineEndInclusive = lineEnd.coerceAtLeast(lineStart)
         val cards = text.getSpans(lineStart, lineEndInclusive, EditorCardSpan::class.java)
             .sortedBy { text.getSpanStart(it) }
-            .map { it.card } + text.getSpans(
+            .map { it.card to it.pendingLocationId } + text.getSpans(
             lineStart,
             lineEndInclusive,
             LocationPayloadSpan::class.java,
-        ).sortedBy { text.getSpanStart(it) }.map { DiaryCard.Location(it.location) }
+        ).sortedBy { text.getSpanStart(it) }.map { DiaryCard.Location(it.location) to it.pendingLocationId }
         if (cards.isNotEmpty() &&
             (cards.size > 1 || lineEnd - lineStart > SpannableBridge.IMAGE_PLACEHOLDER.length)
         ) {
             // 一行里可能有 0..N 张卡（删掉两张卡之间的换行会并成一行）：逐张还原，
             // 不能只取第一张 —— 那会让第二张卡在解析时悄悄消失。
-            cards.forEach { card -> lines.add(EditorLine(card = card)) }
+            cards.forEach { (card, pendingId) ->
+                lines.add(EditorLine(card = card, pendingLocationId = pendingId))
+            }
             val plain = text.subSequence(lineStart, lineEnd).toString()
                 .replace(SpannableBridge.IMAGE_PLACEHOLDER, "")
             if (plain.isNotEmpty()) lines.add(EditorLine(text = plain))
@@ -137,10 +139,13 @@ private fun parseLine(text: Spanned, start: Int, end: Int): EditorLine {
     val raw = text.subSequence(start, end).toString()
     // 卡片：数据挂在 EditorCardSpan（编辑态）或 LocationPayloadSpan（纯文本）上。
     text.getSpans(start, end, EditorCardSpan::class.java).firstOrNull()?.let { span ->
-        return EditorLine(card = span.card)
+        return EditorLine(card = span.card, pendingLocationId = span.pendingLocationId)
     }
     text.getSpans(start, end, LocationPayloadSpan::class.java).firstOrNull()?.let { span ->
-        return EditorLine(card = DiaryCard.Location(span.location))
+        return EditorLine(
+            card = DiaryCard.Location(span.location),
+            pendingLocationId = span.pendingLocationId,
+        )
     }
 
     // 标记前缀

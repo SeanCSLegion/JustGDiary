@@ -1,5 +1,9 @@
 package com.cov.justdiary.ui.diary
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -25,20 +29,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -49,7 +57,11 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.cov.justdiary.R
+import com.cov.justdiary.ui.theme.LocalReduceMotion
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 import android.graphics.drawable.ColorDrawable
 import android.view.View
 import android.view.ViewParent
@@ -57,40 +69,311 @@ import android.view.WindowManager
 import androidx.compose.ui.graphics.toArgb
 
 /**
- * 内联图片的全屏预览。对应 iOS `MediaViews.swift` 的 `ImagePreviewView`（规范 §2.6）。
+ * 图片卡点击时传出的来源信息，用来从缩略图平滑展开 / 回到对应位置。
  *
- * | 手势 | 行为 |
- * | --- | --- |
- * | 点背景 / 图 | 关闭（iOS P1） |
- * | 下拉 | 背景按位移淡出、图跟着缩小；松手位移 > 140dp 关闭，否则弹回（iOS P2/P3） |
- * | 双击 | 在「适宽 / 原始」之间切换；原始尺寸下可拖动平移 |
+ * @param index 点击的是图片卡里的第几张（0 起）。
+ * @param bounds 该缩略图在窗口坐标系里的像素矩形。
+ * @param pageStridePx 多图卡里相邻两页的水平步长；单图卡为 0。
+ */
+data class ImagePreviewOrigin(
+    val index: Int,
+    val bounds: Rect,
+    val pageStridePx: Float = 0f,
+)
+
+/**
+ * 内联图片的全屏预览。对应 iOS `MediaViews.swift` 的 `ImagePreviewView`。
  *
- * 无障碍：整层是模态（`isTraversalGroup` + 自定义「关闭」动作），iOS 侧也是 `.isModal`。
+ * 拖动退出只作用于**原始倍率**：放大 / 平移时单指继续操作图片，不会误触退出。
+ * 达到阈值时背景随着图片拖走淡出，未达到阈值则回弹；系统减少动态效果时取消
+ * 开合 / 回弹动画但仍保留手势本身。
  */
 @Composable
 fun DiaryImagePreview(
     bitmap: ImageBitmap,
     contentDescription: String,
     onDismiss: () -> Unit,
+    origin: ImagePreviewOrigin? = null,
 ) {
+    val reduceMotion = LocalReduceMotion.current
+    val scope = rememberCoroutineScope()
+    val progress = remember { Animatable(if (reduceMotion || origin == null) 1f else 0f) }
+    var closing by remember { mutableStateOf(false) }
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
+    val dismissThresholdPx = with(density) { 140.dp.toPx() }
+
+    fun requestClose() {
+        if (closing) return
+        closing = true
+        if (origin == null || reduceMotion) {
+            onDismiss()
+            return
+        }
+        scope.launch {
+            progress.animateTo(0f, tween(200, easing = FastOutSlowInEasing))
+            onDismiss()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (origin == null || reduceMotion) {
+            progress.snapTo(1f)
+        } else {
+            progress.animateTo(1f, tween(220, easing = FastOutSlowInEasing))
+        }
+    }
+
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { requestClose() },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
             decorFitsSystemWindows = false,
         ),
     ) {
         FullscreenDialogEffect()
-        Box(
+        val rootView = LocalView.current
+        val rootLocation = remember(rootView) {
+            IntArray(2).also { rootView.getLocationInWindow(it) }
+        }
+        val originInViewport = remember(origin, rootLocation[0], rootLocation[1]) {
+            origin?.let { o ->
+                o.copy(
+                    bounds = o.bounds.translate(
+                        -rootLocation[0].toFloat(),
+                        -rootLocation[1].toFloat(),
+                    ),
+                )
+            }
+        }
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            val viewportHeightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
+            val dragFraction = (abs(dragOffsetY) / viewportHeightPx * 1.6f).coerceIn(0f, 1f)
+            val backgroundAlpha = (progress.value * (1f - dragFraction)).coerceIn(0f, 1f)
+
+            fun handleDragEnd() {
+                if (closing) return
+                val offset = dragOffsetY
+                if (abs(offset) >= dismissThresholdPx) {
+                    closing = true
+                    scope.launch {
+                        if (!reduceMotion) {
+                            val target = (if (offset < 0f) -1f else 1f) * (viewportHeightPx + abs(offset))
+                            val anim = Animatable(offset)
+                            anim.animateTo(target, tween(180, easing = FastOutLinearInEasing)) {
+                                dragOffsetY = value
+                            }
+                        }
+                        onDismiss()
+                    }
+                } else {
+                    scope.launch {
+                        if (reduceMotion) {
+                            dragOffsetY = 0f
+                        } else {
+                            val anim = Animatable(offset)
+                            anim.animateTo(0f, tween(180, easing = FastOutSlowInEasing)) {
+                                dragOffsetY = value
+                            }
+                        }
+                    }
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = backgroundAlpha)),
+            ) {
+                ZoomableImage(
+                    bitmap = bitmap,
+                    contentDescription = contentDescription,
+                    onTapDismiss = { requestClose() },
+                    transitionProgress = progress.value,
+                    originRect = originInViewport?.bounds,
+                    dragOffsetY = dragOffsetY,
+                    gesturesEnabled = !closing,
+                    onDragOffset = { dragOffsetY = it },
+                    onDragEnd = { handleDragEnd() },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 多图卡的全屏预览：左右滑动翻页、双指缩放、原始倍率下垂直拖动退出。
+ *
+ * [origin] 来自缩略图点击位置：打开时从该矩形展开，关闭时回到对应页的位置。
+ */
+@Composable
+fun DiaryImageGalleryPreview(
+    sources: List<String>,
+    initialIndex: Int,
+    load: suspend (String) -> ImageBitmap?,
+    onDismiss: () -> Unit,
+    origin: ImagePreviewOrigin? = null,
+) {
+    if (sources.isEmpty()) return
+    val reduceMotion = LocalReduceMotion.current
+    val scope = rememberCoroutineScope()
+    val progress = remember { Animatable(if (reduceMotion || origin == null) 1f else 0f) }
+    var closing by remember { mutableStateOf(false) }
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
+    val dismissThresholdPx = with(density) { 140.dp.toPx() }
+
+    fun requestClose() {
+        if (closing) return
+        closing = true
+        if (origin == null || reduceMotion) {
+            onDismiss()
+            return
+        }
+        scope.launch {
+            progress.animateTo(0f, tween(200, easing = FastOutSlowInEasing))
+            onDismiss()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (origin == null || reduceMotion) {
+            progress.snapTo(1f)
+        } else {
+            progress.animateTo(1f, tween(220, easing = FastOutSlowInEasing))
+        }
+    }
+
+    Dialog(
+        onDismissRequest = { requestClose() },
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        FullscreenDialogEffect()
+        val rootView = LocalView.current
+        val rootLocation = remember(rootView) {
+            IntArray(2).also { rootView.getLocationInWindow(it) }
+        }
+        val originInViewport = remember(origin, rootLocation[0], rootLocation[1]) {
+            origin?.let { o ->
+                o.copy(
+                    bounds = o.bounds.translate(
+                        -rootLocation[0].toFloat(),
+                        -rootLocation[1].toFloat(),
+                    ),
+                )
+            }
+        }
+        val pagerState = rememberPagerState(
+            initialPage = initialIndex.coerceIn(0, sources.lastIndex),
+            pageCount = { sources.size },
+        )
+        val closeLabel = stringResource(R.string.a11y_close)
+
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black),
+                .background(Color.Transparent),
         ) {
-            ZoomableImage(
-                bitmap = bitmap,
-                contentDescription = contentDescription,
-                onDismiss = onDismiss,
-            )
+            val viewportHeightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
+            val dragFraction = (abs(dragOffsetY) / viewportHeightPx * 1.6f).coerceIn(0f, 1f)
+            val backgroundAlpha = (progress.value * (1f - dragFraction)).coerceIn(0f, 1f)
+
+            fun shiftedOrigin(page: Int): Rect? {
+                val base = originInViewport ?: return null
+                val stride = base.pageStridePx
+                val dx = if (stride > 0f) (page - base.index) * stride else 0f
+                return base.bounds.translate(dx, 0f)
+            }
+
+            fun handleDragEnd() {
+                if (closing) return
+                val offset = dragOffsetY
+                if (abs(offset) >= dismissThresholdPx) {
+                    closing = true
+                    scope.launch {
+                        if (!reduceMotion) {
+                            val target = (if (offset < 0f) -1f else 1f) * (viewportHeightPx + abs(offset))
+                            val anim = Animatable(offset)
+                            anim.animateTo(target, tween(180, easing = FastOutLinearInEasing)) {
+                                dragOffsetY = value
+                            }
+                        }
+                        onDismiss()
+                    }
+                } else {
+                    scope.launch {
+                        if (reduceMotion) {
+                            dragOffsetY = 0f
+                        } else {
+                            val anim = Animatable(offset)
+                            anim.animateTo(0f, tween(180, easing = FastOutSlowInEasing)) {
+                                dragOffsetY = value
+                            }
+                        }
+                    }
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = backgroundAlpha)),
+            ) {
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize(),
+                    beyondViewportPageCount = 1,
+                    userScrollEnabled = !closing && dragOffsetY == 0f,
+                ) { page ->
+                    val active = page == pagerState.currentPage
+                    GalleryPreviewPage(
+                        source = sources[page],
+                        position = page + 1,
+                        count = sources.size,
+                        load = load,
+                        transitionProgress = if (active) progress.value else 1f,
+                        originRect = if (active) shiftedOrigin(page) else null,
+                        dragOffsetY = if (active) dragOffsetY else 0f,
+                        gesturesEnabled = !closing && active,
+                        onRequestClose = { requestClose() },
+                        onDragOffset = { dragOffsetY = it },
+                        onDragEnd = { handleDragEnd() },
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
+                        .graphicsLayer { alpha = backgroundAlpha },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (sources.size > 1) {
+                        Text(
+                            text = "${pagerState.currentPage + 1} / ${sources.size}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White,
+                            modifier = Modifier.padding(start = 16.dp),
+                        )
+                    }
+                    Box(modifier = Modifier.weight(1f))
+                    IconButton(onClick = { requestClose() }) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = closeLabel,
+                            tint = Color.White,
+                        )
+                    }
+                }
+            }
+
+            LaunchedEffect(pagerState.currentPage) {
+                if (!closing) dragOffsetY = 0f
+            }
         }
     }
 }
@@ -98,14 +381,20 @@ fun DiaryImagePreview(
 /**
  * 全屏图片：支持双指缩放 / 拖动平移 / 双击在「适宽」与「原始大小」之间切换。
  *
- * 单指在 scale=1 时不消费事件，因此多图 pager 仍能左右翻页；一旦放大，单指
- * 用于平移，pager 不再抢手势。点按图片关闭（外层还有关闭按钮）。
+ * 单指在 scale=1 时用于上下拖动退出；横向手势仍交给外层 pager 翻页。
+ * 一旦放大，单指继续用于平移，不会误触退出。
  */
 @Composable
 private fun ZoomableImage(
     bitmap: ImageBitmap,
     contentDescription: String,
-    onDismiss: () -> Unit,
+    onTapDismiss: () -> Unit,
+    transitionProgress: Float = 1f,
+    originRect: Rect? = null,
+    dragOffsetY: Float = 0f,
+    gesturesEnabled: Boolean = true,
+    onDragOffset: (Float) -> Unit = {},
+    onDragEnd: () -> Unit = {},
 ) {
     var scale by remember(bitmap) { mutableFloatStateOf(1f) }
     var offset by remember(bitmap) { mutableStateOf(Offset.Zero) }
@@ -119,25 +408,43 @@ private fun ZoomableImage(
         )
         val naturalScale = if (fitScale < 1f) (1f / fitScale).coerceAtLeast(1f) else 1f
         val maxScale = max(4f, naturalScale * 1.5f)
+        val displayedWidth = (bitmap.width * fitScale).coerceAtLeast(1f)
+        val displayedHeight = (bitmap.height * fitScale).coerceAtLeast(1f)
+
+        // 0 = 缩略图矩形，1 = 全屏适宽；无 origin 时直接是 1。
+        val appearProgress = transitionProgress.coerceIn(0f, 1f)
+        val originScaleX = originRect?.let { it.width / displayedWidth } ?: 1f
+        val originScaleY = originRect?.let { it.height / displayedHeight } ?: 1f
+        val originCenter = originRect?.center ?: Offset(viewportWidth / 2f, viewportHeight / 2f)
+        val center = Offset(viewportWidth / 2f, viewportHeight / 2f)
+        val appearScaleX = lerpFloat(originScaleX, 1f, appearProgress)
+        val appearScaleY = lerpFloat(originScaleY, 1f, appearProgress)
+        val appearTranslationX = lerpFloat(originCenter.x - center.x, 0f, appearProgress)
+        val appearTranslationY = lerpFloat(originCenter.y - center.y, 0f, appearProgress)
 
         Image(
             bitmap = bitmap,
             contentDescription = contentDescription,
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(bitmap, viewportWidth, viewportHeight) {
+                .pointerInput(bitmap, viewportWidth, viewportHeight, gesturesEnabled) {
+                    if (!gesturesEnabled) return@pointerInput
                     detectTapGestures(
-                        onTap = { onDismiss() },
+                        onTap = { onTapDismiss() },
                         onDoubleTap = {
                             scale = if (scale > 1.01f) 1f else naturalScale
                             offset = Offset.Zero
                         },
                     )
                 }
-                .pointerInput(bitmap, viewportWidth, viewportHeight) {
+                .pointerInput(bitmap, viewportWidth, viewportHeight, gesturesEnabled) {
+                    if (!gesturesEnabled) return@pointerInput
                     awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false)
+                        val down = awaitFirstDown(requireUnconsumed = false)
                         var multiTouch = false
+                        var dismissDrag = false
+                        var totalDx = 0f
+                        var totalDy = 0f
                         do {
                             val event = awaitPointerEvent()
                             val pressed = event.changes.count { it.pressed }
@@ -148,11 +455,11 @@ private fun ZoomableImage(
                             val zoom = event.calculateZoom()
                             val pan = event.calculatePan()
                             if (multiTouch || scale > 1.01f) {
+                                dismissDrag = false
                                 val centroid = event.calculateCentroid(useCurrent = true)
                                 if (!centroid.x.isFinite() || !centroid.y.isFinite()) continue
                                 val newScale = (scale * zoom).coerceIn(1f, maxScale)
                                 val zoomChange = newScale / scale
-                                val center = Offset(viewportWidth / 2f, viewportHeight / 2f)
                                 offset = offset + pan - (centroid - center) * (zoomChange - 1f)
                                 scale = newScale
                                 offset = clampPreviewOffset(
@@ -164,20 +471,41 @@ private fun ZoomableImage(
                                     viewportHeight = viewportHeight,
                                 )
                                 event.changes.forEach { it.consume() }
+                            } else {
+                                val change = event.changes.firstOrNull { it.id == down.id }
+                                    ?: event.changes.firstOrNull()
+                                if (change != null) {
+                                    totalDx = change.position.x - down.position.x
+                                    totalDy = change.position.y - down.position.y
+                                    if (!dismissDrag &&
+                                        abs(totalDy) > viewConfiguration.touchSlop &&
+                                        abs(totalDy) > abs(totalDx)
+                                    ) {
+                                        dismissDrag = true
+                                    }
+                                    if (dismissDrag) {
+                                        onDragOffset(totalDy)
+                                        event.changes.forEach { it.consume() }
+                                    }
+                                }
                             }
                         } while (event.changes.any { it.pressed })
+                        if (dismissDrag) onDragEnd()
                     }
                 }
                 .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    translationX = offset.x
-                    translationY = offset.y
+                    scaleX = scale * appearScaleX
+                    scaleY = scale * appearScaleY
+                    translationX = offset.x + appearTranslationX
+                    translationY = offset.y + appearTranslationY + dragOffsetY
                 },
             contentScale = ContentScale.Fit,
         )
     }
 }
+
+private fun lerpFloat(start: Float, stop: Float, fraction: Float): Float =
+    start + (stop - start) * fraction
 
 /** 放大后把平移限制在图片范围内（fit 尺寸 × scale 与视口的差的一半）。 */
 private fun clampPreviewOffset(
@@ -200,82 +528,12 @@ private fun clampPreviewOffset(
 }
 
 /**
- * 多图卡的全屏预览：左右滑动翻页，点图片或右上角关闭。
- *
- * 图片按需加载（`load` 在 IO 上执行），因此打开预览不会一次性解码整组大图。
- */
-@Composable
-fun DiaryImageGalleryPreview(
-    sources: List<String>,
-    initialIndex: Int,
-    load: suspend (String) -> ImageBitmap?,
-    onDismiss: () -> Unit,
-) {
-    if (sources.isEmpty()) return
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false,
-        ),
-    ) {
-        FullscreenDialogEffect()
-        val pagerState = rememberPagerState(
-            initialPage = initialIndex.coerceIn(0, sources.lastIndex),
-            pageCount = { sources.size },
-        )
-        val closeLabel = stringResource(R.string.a11y_close)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black),
-        ) {
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.fillMaxSize(),
-                beyondViewportPageCount = 1,
-            ) { page ->
-                GalleryPreviewPage(
-                    source = sources[page],
-                    position = page + 1,
-                    count = sources.size,
-                    load = load,
-                    onDismiss = onDismiss,
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (sources.size > 1) {
-                    Text(
-                        text = "${pagerState.currentPage + 1} / ${sources.size}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Color.White,
-                        modifier = Modifier.padding(start = 16.dp),
-                    )
-                }
-                Box(modifier = Modifier.weight(1f))
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = closeLabel,
-                        tint = Color.White,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
  * 全屏预览：**真正占满屏幕**，包括状态栏、导航栏与刘海/挖孔区域。
  *
  * Compose 的 `Dialog` 默认会给系统栏让位；这里关掉 decor fits，把 dialog 窗口
  * 铺满 `MATCH_PARENT`，隐藏 system bars，并允许绘制进 display cutout。
- * Dialog 关闭时恢复系统栏（activity 的 bars 原本没有被隐藏）。
+ * 窗口背景保持透明（并去掉默认 dim）：收起 / 拖动时背后的日记缩略图仍可见，
+ * 背景淡出才不会是"从一块突然出现的黑幕上离开"。
  */
 @Composable
 private fun FullscreenDialogEffect() {
@@ -292,10 +550,12 @@ private fun FullscreenDialogEffect() {
         window.statusBarColor = Color.Transparent.toArgb()
         @Suppress("DEPRECATION")
         window.navigationBarColor = Color.Transparent.toArgb()
-        window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.BLACK))
+        window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
         window.attributes = window.attributes.apply {
             layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            dimAmount = 0f
+            flags = flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND.inv()
         }
         controller.hide(WindowInsetsCompat.Type.systemBars())
         controller.systemBarsBehavior =
@@ -322,7 +582,13 @@ private fun GalleryPreviewPage(
     position: Int,
     count: Int,
     load: suspend (String) -> ImageBitmap?,
-    onDismiss: () -> Unit,
+    transitionProgress: Float,
+    originRect: Rect?,
+    dragOffsetY: Float,
+    gesturesEnabled: Boolean,
+    onRequestClose: () -> Unit,
+    onDragOffset: (Float) -> Unit,
+    onDragEnd: () -> Unit,
 ) {
     var loading by remember(source) { mutableStateOf(true) }
     val bitmap by produceState<ImageBitmap?>(initialValue = null, source) {
@@ -335,7 +601,13 @@ private fun GalleryPreviewPage(
             ZoomableImage(
                 bitmap = shown,
                 contentDescription = stringResource(R.string.image_gallery_position, position, count),
-                onDismiss = onDismiss,
+                onTapDismiss = onRequestClose,
+                transitionProgress = transitionProgress,
+                originRect = originRect,
+                dragOffsetY = dragOffsetY,
+                gesturesEnabled = gesturesEnabled,
+                onDragOffset = onDragOffset,
+                onDragEnd = onDragEnd,
             )
         } else if (loading) {
             CircularProgressIndicator(color = Color.White)

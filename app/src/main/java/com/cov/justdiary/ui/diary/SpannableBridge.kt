@@ -44,9 +44,10 @@ object SpannableBridge {
         locationStyle: LocationCardStyle? = null,
         galleryStyle: GalleryStyle? = null,
         precisionLabelFor: (String) -> String = { it },
+        locationPendingLabel: String = "",
     ): SpannableStringBuilder = SpannableEncoder.toSpannable(
         lines, imageProvider, containerWidthPx, metricsFor, quoteStyle, markerStyle, imageStyle,
-        locationStyle, galleryStyle, precisionLabelFor,
+        locationStyle, galleryStyle, precisionLabelFor, locationPendingLabel,
     )
 
     /** `Spannable` → 行模型；实现在 [SpannableDecoder.fromSpannable]。 */

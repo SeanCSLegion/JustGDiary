@@ -195,6 +195,12 @@ class ImageShareRenderer(
 
             is ShareLayout.Op.Pin -> drawPin(canvas, op)
 
+            is ShareLayout.Op.OutlineRounded -> {
+                stroke.color = blend(op.color, op.alpha)
+                stroke.strokeWidth = op.strokeWidth.toFloat()
+                canvas.drawRoundRect(op.rect.toRectF(), op.radius.toFloat(), op.radius.toFloat(), stroke)
+            }
+
             is ShareLayout.Op.Image -> drawImage(canvas, op)
 
             is ShareLayout.Op.Checkbox -> drawCheckbox(canvas, op, palette)

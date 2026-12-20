@@ -86,6 +86,9 @@ internal const val PhantomSpanFlags = Spanned.SPAN_POINT_POINT
 interface EditorCardSpan {
     val card: DiaryCard
 
+    /** 非空表示这是「定位中」的临时地点卡（不持久化，id 与编辑器状态对应）。 */
+    val pendingLocationId: Long? get() = null
+
     /** 这一行的高度（px）；`LineHeightSpan` 会把它写进行盒。 */
     val heightPx: Int
 
@@ -712,6 +715,16 @@ class ImageGallerySpan(
     private val maxOffsetPx: Float =
         max(0f, card.images.size * stepPx - style.gapPx - style.widthPx)
 
+    /** 相邻两张图的水平步长（px），用于从缩略图位置展开预览。 */
+    internal val pageStridePx: Float get() = stepPx
+
+    /** 某张图在视图坐标系里的矩形（左/上分别由调用方给出）。 */
+    internal fun imageRectInView(index: Int, spanLeft: Float, cardTop: Float): RectF {
+        val left = spanLeft - offsetPx + index.coerceIn(0, card.images.lastIndex) * stepPx
+        val top = cardTop + style.verticalPaddingPx
+        return RectF(left, top, left + itemWidthPx, top + contentHeightPx.toFloat())
+    }
+
     private var offsetPx: Float = 0f
 
     override val heightPx: Int get() = style.heightPx
@@ -896,6 +909,14 @@ data class LocationCardStyle(
     val showChevron: Boolean,
     /** 是否在地址下方画显示精度；编辑态不画（点击循环 / 长按菜单里看当前档）。 */
     val showPrecisionLabel: Boolean = true,
+    /** 地址首行字号对应的行高（px）；与 Compose `bodyMedium` 的 20sp 基线对齐。 */
+    val lineHeightPx: Float = 20f,
+    /** 精度标签的行高（px）；与 `labelSmall` 的 16sp 基线对齐。 */
+    val labelLineHeightPx: Float = 16f,
+    /** 图钉与地址列之间的间距（px）；必须由 dp 换算，不能写死像素。 */
+    val iconTextGapPx: Int = 8,
+    /** 右侧箭头预留宽度（px）。 */
+    val chevronWidthPx: Int = 18,
 )
 
 /**
@@ -909,6 +930,7 @@ class LocationCardSpan(
     val address: String,
     val precisionLabel: String,
     private val style: LocationCardStyle,
+    override val pendingLocationId: Long? = null,
 ) : android.text.style.ReplacementSpan(), android.text.style.LineHeightSpan, EditorCardSpan {
 
     override val card: DiaryCard = DiaryCard.Location(location)
@@ -931,16 +953,21 @@ class LocationCardSpan(
     private val box = android.graphics.RectF()
 
     private val addressWidth: Int =
-        (style.widthPx - style.horizontalPaddingPx * 2 - style.iconSizePx - 8 - if (style.showChevron) 18 else 0)
+        (style.widthPx - style.horizontalPaddingPx * 2 - style.iconSizePx - style.iconTextGapPx -
+            if (style.showChevron) style.chevronWidthPx else 0)
             .coerceAtLeast(1)
     private val addressLayout: android.text.StaticLayout = run {
         textPaint.textSize = style.textSizePx
         textPaint.color = style.textColor
         val layoutText = address.ifEmpty { " " }
+        // StaticLayout 默认按字体墨迹高度排行；Compose 的 bodyMedium 用的是 20sp 行盒。
+        // 这里补上差值，让地址块高度与阅读/首页同一套 M3 行高。
+        val fontHeight = textPaint.fontMetrics.descent - textPaint.fontMetrics.ascent
+        val lineSpacingExtra = (style.lineHeightPx - fontHeight).coerceAtLeast(0f)
         android.text.StaticLayout.Builder
             .obtain(layoutText, 0, layoutText.length, textPaint, addressWidth)
             .setIncludePad(false)
-            .setLineSpacing(0f, 1f)
+            .setLineSpacing(lineSpacingExtra, 1f)
             .setMaxLines(2)
             .setEllipsize(android.text.TextUtils.TruncateAt.END)
             .build()
@@ -956,6 +983,21 @@ class LocationCardSpan(
     val cardHeightPx: Int = max(style.oneLineHeightPx, style.twoLineHeightPx)
 
     override val heightPx: Int get() = cardHeightPx
+
+    /** 地址列可用宽度（px）；测试用。 */
+    internal val textWidthPx: Int get() = addressWidth
+
+    /** 地址 +（可选）精度标签整体占的高度（px）。 */
+    internal val contentHeightPx: Float
+        get() = addressLayout.height.toFloat() +
+            if (style.showPrecisionLabel) style.labelLineHeightPx else 0f
+
+    /** 图钉与文字块共用的垂直中心：内容块在卡片里垂直居中，图钉跟随同一中心。 */
+    internal fun contentCenterY(cardTop: Float): Float {
+        val gap = ((cardHeightPx - contentHeightPx) / 2f)
+            .coerceAtLeast(style.verticalPaddingPx.toFloat())
+        return cardTop + gap + contentHeightPx / 2f
+    }
 
     override fun getSize(
         paint: android.graphics.Paint,
@@ -1004,17 +1046,12 @@ class LocationCardSpan(
 
         val iconSize = style.iconSizePx.toFloat()
         val iconLeft = left + style.horizontalPaddingPx
-        val iconCy = cardTop + style.verticalPaddingPx + iconSize / 2
+        // 图钉与「地址 + 精度标签」整体同一个垂直中心（单行 / 多行 / 无标签都同一条规则）。
+        val iconCy = contentCenterY(cardTop)
         drawPin(canvas, iconLeft, iconCy, iconSize)
 
-        val textLeft = iconLeft + iconSize + 8
-        // 没有精度标签时把地址在卡片里垂直居中，避免固定高度下下方留一块空。
-        val textTop = if (style.showPrecisionLabel || style.showChevron) {
-            cardTop + style.verticalPaddingPx
-        } else {
-            cardTop + ((cardHeightPx - addressLayout.height) / 2f)
-                .coerceAtLeast(style.verticalPaddingPx.toFloat())
-        }
+        val textLeft = iconLeft + iconSize + style.iconTextGapPx
+        val textTop = iconCy - contentHeightPx / 2f
         canvas.save()
         canvas.translate(textLeft, textTop)
         addressLayout.draw(canvas)
@@ -1023,13 +1060,16 @@ class LocationCardSpan(
         if (style.showPrecisionLabel) {
             labelPaint.textSize = style.labelSizePx
             labelPaint.color = style.labelColor
-            val labelBaseline = cardBottom - style.verticalPaddingPx - style.labelSizePx * 0.15f
+            val fm = labelPaint.fontMetrics
+            val labelTop = textTop + addressLayout.height
+            val labelBaseline = labelTop +
+                (style.labelLineHeightPx - (fm.descent - fm.ascent)) / 2f - fm.ascent
             canvas.drawText(precisionLabel, textLeft, labelBaseline, labelPaint)
         }
 
         if (style.showChevron) {
             val cx = right - style.horizontalPaddingPx
-            val cy = cardTop + cardHeightPx / 2
+            val cy = iconCy
             chevronPaint.color = style.chevronColor
             val half = style.labelSizePx * 0.42f
             canvas.drawLine(cx - half, cy - half, cx, cy, chevronPaint)
@@ -1057,7 +1097,9 @@ class LocationCardSpan(
 }
 
 /** 无绘制样式时的地点卡载体（纯文本测试 / 无主题场景）；解码只依赖它携带的地点数据。 */
-class LocationPayloadSpan(val location: com.cov.justdiary.model.ContentLocation) :
-    android.text.style.CharacterStyle() {
+class LocationPayloadSpan(
+    val location: com.cov.justdiary.model.ContentLocation,
+    val pendingLocationId: Long? = null,
+) : android.text.style.CharacterStyle() {
     override fun updateDrawState(tp: android.text.TextPaint) = Unit
 }

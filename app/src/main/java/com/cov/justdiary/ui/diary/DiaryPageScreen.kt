@@ -48,6 +48,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cov.justdiary.JustDiaryApplication
 import com.cov.justdiary.app.AppForeground
 import com.cov.justdiary.R
+import com.cov.justdiary.model.LocPrecision
+import com.cov.justdiary.ui.components.locPrecisionLabelFor
 import com.cov.justdiary.data.DiaryProgress
 import com.cov.justdiary.data.ShareLayout
 import com.cov.justdiary.data.DiaryTopBarState
@@ -149,7 +151,8 @@ fun DiaryPageScreen(
             locationPermissionLauncher.launch(locationPermissions)
         }
     }
-    val captureLocation: suspend () -> LocationCaptureResult = {
+    // 权限检查通过（且定位服务已开）才让编辑器放临时「定位中」卡。
+    val checkLocationAccess: suspend () -> LocationCaptureResult? = {
         if (!ensureLocationPermission()) {
             if (permissionDeniedPermanently) {
                 LocationCaptureResult.PermissionPermanentlyDenied
@@ -159,8 +162,11 @@ fun DiaryPageScreen(
         } else if (!container.locationService.isLocationEnabled()) {
             LocationCaptureResult.ServicesOff
         } else {
-            viewModel.captureLocationCard()
+            null
         }
+    }
+    val captureLocation: suspend () -> LocationCaptureResult = {
+        viewModel.captureLocationCard()
     }
     val openAppSettings: () -> Unit = {
         context.startActivity(
@@ -254,7 +260,9 @@ fun DiaryPageScreen(
         try {
             progress.collect { event -> backProgress = event.progress }
             committed = true
-            // 先把最新草稿同步落盘，再决定保留/舍弃 —— 否则 250ms 防抖窗口内的输入会丢。
+            // 返回和顶栏返回一致：先取消还在进行的定位并移除「定位中」占位，
+            // 再把最新草稿同步落盘，最后决定保留/舍弃 —— 250ms 防抖窗口内的输入也不能丢。
+            editorActions.cancelPendingLocation()
             editorActions.flushDraft()
             viewModel.handleBack(editorHasContent = editorDirty)
         } finally {
@@ -282,6 +290,9 @@ fun DiaryPageScreen(
     // 分享图里的文案全部在这里用 `DateFormats` 备好（跟随语言 / 12-24 小时制 / `auto_time` 与分享时间开关）：
     // 品牌行与页脚的「一页时光」是应用名，与 iOS 的 `EntryAbility_label` 同一个来源。
     val appLabel = stringResource(R.string.app_name)
+    val locationPrecisionLabels = LocPrecision.all.associateWith { precision ->
+        locPrecisionLabelFor(context, precision)
+    }
     val shareTextsFor: (String) -> ShareLayout.ShareTexts = { dayKey ->
         val date = com.cov.justdiary.model.DateUtil.parseDayKey(dayKey) ?: java.time.LocalDate.now()
         val firstTime = state.blocks.firstOrNull()?.startTimeUtc ?: 0L
@@ -298,6 +309,7 @@ fun DiaryPageScreen(
             },
             footerBrand = "$appLabel · JustDiary",
             dayKey = dayKey,
+            locationPrecisionLabels = locationPrecisionLabels,
         )
     }
     val shareNow: (DiaryPageState) -> Unit = { current ->
@@ -354,6 +366,8 @@ fun DiaryPageScreen(
                     DiaryTopBar(
                         state = topBarState,
                         onBack = {
+                            // 返回会取消还在进行的定位并移除临时占位；草稿本来就不含它。
+                            editorActions.cancelPendingLocation()
                             editorActions.flushDraft()
                             viewModel.handleBack(editorHasContent = editorActions.dirty)
                         },
@@ -457,6 +471,7 @@ fun DiaryPageScreen(
                     contentPadding = innerPadding,
                     autoTime = state.settings.autoTime,
                     startTimeLabel = formats.timeOf(java.time.Instant.ofEpochMilli(state.startTimeUtc)),
+                    onCheckLocationAccess = checkLocationAccess,
                     onCaptureLocation = captureLocation,
                     onLocationPrecisionChange = viewModel::setDefaultLocationPrecision,
                     onOpenAppSettings = openAppSettings,

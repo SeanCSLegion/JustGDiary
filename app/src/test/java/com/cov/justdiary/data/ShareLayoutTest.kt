@@ -23,7 +23,10 @@ class ShareLayoutTest {
     private val metrics = ShareLayout.InkRatioFontMetrics
     private val palette = ShareLayout.Palette.light()
 
-    private fun texts(startLine: String? = "8:40 开始写") = ShareLayout.ShareTexts(
+    private fun texts(
+        startLine: String? = "8:40 开始写",
+        locationLabels: Map<String, String> = emptyMap(),
+    ) = ShareLayout.ShareTexts(
         brand = "一页时光",
         year = "2026年",
         date = "9月8日",
@@ -31,13 +34,18 @@ class ShareLayoutTest {
         startLine = startLine,
         footerBrand = "一页时光 · JustDiary",
         dayKey = "2026-09-08",
+        locationPrecisionLabels = locationLabels,
     )
 
     private fun page(
         blocks: List<ShareLayout.ShareBlock>,
         showTime: Boolean = true,
+        locationLabels: Map<String, String> = emptyMap(),
     ) = ShareLayout.makePage(
-        texts = texts(startLine = if (showTime) "8:40 开始写" else null),
+        texts = texts(
+            startLine = if (showTime) "8:40 开始写" else null,
+            locationLabels = locationLabels,
+        ),
         blocks = blocks,
         showTime = showTime,
         palette = palette,
@@ -214,6 +222,38 @@ class ShareLayoutTest {
             .first { it.text == "深圳市 · 广东省 · 中国" }
         assertTrue("显示精度 = 城市", text.rect.width < ShareLayout.CONTENT)
         assertTrue("地点卡会画图钉", page.ops.any { it is ShareLayout.Op.Pin })
+    }
+
+    @Test
+    fun `share location card is a bordered card with pin centered on address and precision label`() {
+        val location = ContentLocation(
+            country = "中国",
+            displayPrecision = "city",
+            recordedPrecision = "exact",
+            recordedText = "深圳湾公园 · 滨海大道 · 深圳市 · 广东省 · 中国",
+            region1 = "广东省",
+            region2 = "深圳市",
+            placeName = "深圳湾公园",
+            thoroughfare = "滨海大道",
+        )
+        val page = page(
+            blocks = listOf(
+                ShareLayout.ShareBlock(
+                    time = 1_788_700_000_000,
+                    parts = listOf(ContentPart(style = ContentPartStyle.location, location = location)),
+                ),
+            ),
+            locationLabels = mapOf("city" to "City"),
+        )
+        val fill = page.ops.filterIsInstance<ShareLayout.Op.FillRounded>()
+            .first { it.rect.height >= ShareLayout.LOC_CARD_MIN_HEIGHT }
+        assertTrue(page.ops.any { it is ShareLayout.Op.OutlineRounded })
+        val pin = page.ops.filterIsInstance<ShareLayout.Op.Pin>().single()
+        assertEquals("图钉居中于地点卡内容块", fill.rect.y + fill.rect.height / 2.0, pin.cy, 1e-6)
+        val texts = page.ops.filterIsInstance<ShareLayout.Op.Text>()
+        val address = texts.first { it.text == "深圳市 · 广东省 · 中国" }
+        val label = texts.first { it.text == "City" }
+        assertEquals(address.rect.y + (label.rect.y + label.rect.height - address.rect.y) / 2.0, pin.cy, 1e-6)
     }
 
     @Test

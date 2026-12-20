@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,16 +17,38 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.model.ContentLocation
 import com.cov.justdiary.service.LocationCardRules
 import com.cov.justdiary.ui.components.AppIcons
 import com.cov.justdiary.ui.components.locPrecisionLabel
+import com.cov.justdiary.ui.theme.DynamicTypeMetrics
 import com.cov.justdiary.ui.theme.Radius
+
+/**
+ * 地点卡在阅读 / 首页 / 编辑器 / 分享图共用的视觉基线。
+ *
+ * 固定最小高度由正文的 M3 `bodyMedium` 动态字号倍率推导，编辑器的 Canvas span 用同一批
+ * 值（见 `EditorScreen.rememberLocationCardStyle`），因此单行、多行、无精度标签以及
+ * 1.0x / 2.0x 字号下，图钉与地址块始终以同一基准居中。
+ */
+object LocationCardMetrics {
+    val minHeight: Dp = 76.dp
+    val horizontalPadding: Dp = 12.dp
+    val verticalPadding: Dp = 10.dp
+    val iconSize: Dp = 18.dp
+    val iconTextGap: Dp = 8.dp
+
+    /** 卡片高度跟随 `bodyMedium`（14sp）的动态字号上限，与 Compose 排版同一倍率。 */
+    fun minHeightDp(fontScale: Float): Dp =
+        minHeight * DynamicTypeMetrics.effectiveMultiplier(14f, fontScale)
+}
 
 /**
  * 地点卡的只读渲染（阅读页）。
@@ -42,23 +65,28 @@ fun LocationCard(
     val precision = LocationCardRules.effectiveDisplayPrecision(location)
     val precisionText = locPrecisionLabel(precision)
     val description = stringResource(R.string.location_card_a11y, address, precisionText)
+    val fontScale = LocalDensity.current.fontScale
     Surface(
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = LocationCardMetrics.minHeightDp(fontScale))
             .clearAndSetSemantics { contentDescription = description },
         shape = RoundedCornerShape(Radius.field),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.padding(
+                horizontal = LocationCardMetrics.horizontalPadding,
+                vertical = LocationCardMetrics.verticalPadding,
+            ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(LocationCardMetrics.iconTextGap),
         ) {
             Icon(
                 imageVector = AppIcons.Place,
                 contentDescription = null,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(LocationCardMetrics.iconSize),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Column(modifier = Modifier.weight(1f)) {

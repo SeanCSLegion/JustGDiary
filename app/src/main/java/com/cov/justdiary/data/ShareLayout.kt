@@ -75,6 +75,14 @@ object ShareLayout {
     /** 地点卡的图钉列宽与图钉尺寸。 */
     const val LOC_MARKER_W: Double = 34.0
     const val LOC_PIN_SIZE: Double = 18.0
+    /** 地点卡的内边距、最小高度、圆角与文字行高（与 App 内 LocationCard 同一基线）。 */
+    const val LOC_CARD_PAD_H: Double = 18.0
+    const val LOC_CARD_PAD_V: Double = 14.0
+    const val LOC_CARD_MIN_HEIGHT: Double = 84.0
+    const val LOC_CARD_RADIUS: Double = 16.0
+    const val LOC_TEXT_LH: Double = 30.0
+    const val LOC_LABEL_FONT: Double = 17.0
+    const val LOC_LABEL_LH: Double = 24.0
     const val CHECKBOX_SIZE: Double = 30.0
     const val CHECKBOX_RADIUS: Double = 8.0
 
@@ -235,6 +243,15 @@ object ShareLayout {
         /** 地点卡图钉。 */
         data class Pin(val cx: Double, val cy: Double, val size: Double, val color: Long) : Op
 
+        /** 圆角描边（地点卡内层边框等）。 */
+        data class OutlineRounded(
+            val rect: Rect,
+            val radius: Double,
+            val color: Long,
+            val alpha: Double = 1.0,
+            val strokeWidth: Double = 1.5,
+        ) : Op
+
         data class Image(
             val src: String,
             val rect: Rect,
@@ -360,6 +377,8 @@ object ShareLayout {
         val footerBrand: String,
         /** 页脚右侧显示的日记日期。 */
         val dayKey: String,
+        /** 精度档 → 本地化标签；分享图里的地点卡与 App 内地点卡显示同一档文案。 */
+        val locationPrecisionLabels: Map<String, String> = emptyMap(),
     )
 
     /**
@@ -508,6 +527,7 @@ object ShareLayout {
                     palette = palette,
                     metrics = metrics,
                     imageSize = imageSize,
+                    locationPrecisionLabels = texts.locationPrecisionLabels,
                 )
             }
             val cardHeight = contentY - cardTop + CARD_PAD_V
@@ -576,6 +596,7 @@ object ShareLayout {
         palette: Palette,
         metrics: FontMetrics,
         imageSize: (String) -> Pair<Int, Int>? = { null },
+        locationPrecisionLabels: Map<String, String> = emptyMap(),
     ): Double {
         val text = ContentFlatten.flattenPart(part)
         return when (part.style) {
@@ -659,26 +680,54 @@ object ShareLayout {
 
             ContentPartStyle.location -> {
                 val card = part.location
-                val text = card?.let(LocationCardRules::shareText).orEmpty()
-                if (text.isEmpty()) {
+                val address = card?.let(LocationCardRules::shareText).orEmpty()
+                if (address.isEmpty()) {
                     0.0
                 } else {
-                    val textW = width - LOC_MARKER_W
-                    val h = textHeight(text, LOC_FONT, textW, 30.0, metrics)
+                    val precision = card?.let(LocationCardRules::effectiveDisplayPrecision).orEmpty()
+                    val label = locationPrecisionLabels[precision].orEmpty()
+                    val contentW = (width - LOC_CARD_PAD_H * 2 - LOC_MARKER_W).coerceAtLeast(1.0)
+                    val addressH = textHeight(address, LOC_FONT, contentW, LOC_TEXT_LH, metrics)
+                    val labelH = if (label.isNotEmpty()) LOC_LABEL_LH else 0.0
+                    val contentH = addressH + labelH
+                    val cardH = max(LOC_CARD_MIN_HEIGHT, contentH + LOC_CARD_PAD_V * 2)
+                    // 图钉与地址 / 精度标签作为整体垂直居中，和 App 内的 LocationCard 一致。
+                    val contentTop = y + (cardH - contentH) / 2.0
+                    val textX = x + LOC_CARD_PAD_H + LOC_MARKER_W
+                    ops += Op.FillRounded(
+                        rect = Rect(x, y, width, cardH),
+                        radius = LOC_CARD_RADIUS,
+                        color = palette.bgTop,
+                    )
+                    ops += Op.OutlineRounded(
+                        rect = Rect(x, y, width, cardH),
+                        radius = LOC_CARD_RADIUS,
+                        color = palette.cardBorder,
+                        alpha = palette.cardBorderAlpha,
+                    )
                     ops += Op.Pin(
-                        cx = x + LOC_MARKER_W / 2,
-                        cy = y + 12,
+                        cx = x + LOC_CARD_PAD_H + LOC_MARKER_W / 2,
+                        cy = contentTop + contentH / 2,
                         size = LOC_PIN_SIZE,
                         color = palette.accent,
                     )
                     ops += Op.Text(
-                        text = text,
-                        rect = Rect(x + LOC_MARKER_W, y, textW, h),
+                        text = address,
+                        rect = Rect(textX, contentTop, contentW, addressH),
                         font = LOC_FONT,
-                        lineHeight = 30.0,
-                        color = palette.sub,
+                        lineHeight = LOC_TEXT_LH,
+                        color = palette.text,
                     )
-                    h
+                    if (label.isNotEmpty()) {
+                        ops += Op.Text(
+                            text = label,
+                            rect = Rect(textX, contentTop + addressH, contentW, labelH),
+                            font = LOC_LABEL_FONT,
+                            lineHeight = LOC_LABEL_LH,
+                            color = palette.sub,
+                        )
+                    }
+                    cardH
                 }
             }
 

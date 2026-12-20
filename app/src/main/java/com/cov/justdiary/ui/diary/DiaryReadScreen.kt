@@ -33,6 +33,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -64,9 +65,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -654,7 +658,7 @@ private fun ReadImagePart(
     previewImageLoader: suspend (String) -> ImageBitmap?,
 ) {
     if (images.isEmpty()) return
-    var previewIndex by remember(images) { mutableStateOf<Int?>(null) }
+    var previewOrigin by remember(images) { mutableStateOf<ImagePreviewOrigin?>(null) }
     val displayLoader: suspend (String) -> ImageBitmap? = { src ->
         withContext(Dispatchers.IO) {
             imageLoader(
@@ -665,15 +669,16 @@ private fun ReadImagePart(
     DiaryImageCard(
         images = images,
         imageLoader = displayLoader,
-        onImageClick = { index -> previewIndex = index },
+        onImageClick = { origin -> previewOrigin = origin },
     )
-    val index = previewIndex
-    if (index != null) {
+    val origin = previewOrigin
+    if (origin != null) {
         DiaryImageGalleryPreview(
             sources = images.map { it.src },
-            initialIndex = index,
+            initialIndex = origin.index,
             load = { src -> previewImageLoader(src) ?: displayLoader(src) },
-            onDismiss = { previewIndex = null },
+            onDismiss = { previewOrigin = null },
+            origin = origin,
         )
     }
 }
@@ -696,6 +701,17 @@ fun DiarySearchBar(
     onSearchStep: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusRequester = remember { FocusRequester() }
+    // 提交 / 跳到命中后收起键盘，但保留搜索栏、关键词、命中位置和计数；
+    // 搜索栏仍然可以再次点按聚焦。直接释放这个输入框自己的焦点，避免某些
+    // 焦点组里 clearFocus 只清掉组而 TextField 仍持有焦点。
+    fun hideSearchKeyboard() {
+        keyboard?.hide()
+        focusRequester.freeFocus()
+        focusManager.clearFocus(force = true)
+    }
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -718,13 +734,14 @@ fun DiarySearchBar(
                 BasicTextField(
                     value = keyword,
                     onValueChange = onSearchChange,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                         color = MaterialTheme.colorScheme.onSurface,
                     ),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { hideSearchKeyboard() }),
                 )
                 if (keyword.isEmpty()) {
                     Text(
@@ -744,10 +761,22 @@ fun DiarySearchBar(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                IconButton(onClick = { onSearchStep(-1) }, enabled = hitCount > 0) {
+                IconButton(
+                    onClick = {
+                        hideSearchKeyboard()
+                        onSearchStep(-1)
+                    },
+                    enabled = hitCount > 0,
+                ) {
                     Icon(Icons.Filled.KeyboardArrowUp, contentDescription = PREV_MATCH_LABEL)
                 }
-                IconButton(onClick = { onSearchStep(1) }, enabled = hitCount > 0) {
+                IconButton(
+                    onClick = {
+                        hideSearchKeyboard()
+                        onSearchStep(1)
+                    },
+                    enabled = hitCount > 0,
+                ) {
                     Icon(Icons.Filled.KeyboardArrowDown, contentDescription = NEXT_MATCH_LABEL)
                 }
                 IconButton(onClick = { onSearchChange("") }) {

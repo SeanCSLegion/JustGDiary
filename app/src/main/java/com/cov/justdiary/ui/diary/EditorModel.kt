@@ -42,6 +42,12 @@ data class EditorLine(
      * 因此新增卡片类型不会改数据库，也不会破坏跨端备份。
      */
     val card: DiaryCard? = null,
+    /**
+     * 正在定位的临时地点卡。非空时这张卡只存在于编辑器内存中：
+     * 不写 `content_json`、不写草稿、不进入保存/备份，定位成功原位替换、失败或取消即移除。
+     * id 由 [EditorTextState.beginPendingLocation] 生成，用来确认异步结果对应的还是同一张卡。
+     */
+    val pendingLocationId: Long? = null,
 ) {
     /**
      * 兼容 2.0 早先的构造方式（`EditorLine(imageSrc = ...)` / `EditorLine(location = ...)`）。
@@ -94,6 +100,9 @@ data class EditorLine(
 
     /** 地点卡数据；图片行 / 文本行为 null。 */
     val location: ContentLocation? get() = (card as? DiaryCard.Location)?.location
+
+    /** 这张地点卡还在等定位结果，是只在编辑器内存里的临时占位。 */
+    val isPendingLocation: Boolean get() = pendingLocationId != null && card is DiaryCard.Location
 
     /** 图片卡里的全部图片；地点行 / 文本行为空。 */
     val images: List<CardImage> get() = (card as? DiaryCard.Images)?.images.orEmpty()
