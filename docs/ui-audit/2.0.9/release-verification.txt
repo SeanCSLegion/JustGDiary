@@ -3,8 +3,8 @@ APK: app/build/outputs/apk/release/app-release.apk
 versionName: 2.0.9
 versionCode: 23
 size: 4472914 bytes
-sha256: 0ebd0846950740fb59a569ebe3f372e48b51e3f2798f06855b5d8d363a919cd0
-AAB: app/build/outputs/bundle/release/app-release.aab (6544913 bytes, sha256 6dc70ebf17b6a30fcba2922b07a135f1aec9835ca61b184fe13cec88c4649b0d)
+sha256: be79d3c4b360f1b255a6a4dad910887c64bb0d36d5a66c77b870973ecfc2957d
+AAB: app/build/outputs/bundle/release/app-release.aab (6544917 bytes, sha256 40c9cb40a1b0b66f844955e15b0735c0183e68a98030054a3b36f72d6b2fbfa2)
 signing: same certificate as 2.0.7 / 2.0.8 (Signer #1 SHA-256 885ef7ddaba8f4c17680ca92263a63bd8440b3de96667b75e91c9ab8d3b9dcb9)
 verify: python3 tools/verify_release_apk.py -> APK verified: com.cov.justdiary 2.0.9 (versionCode 23), signed
 
@@ -27,6 +27,12 @@ Changes:
   - Dedicated write-limited RAM user JustDiaryPublisher created with
     JustDiaryUpdateMirrorPublisher: oss:PutObject + oss:GetObject on justdiary/*.
 
-Mirror publish: pending the publishRelease run for 2.0.9.
-Manual pass after publish: pending: install 2.0.8 → check update → confirm source
-对象存储镜像 → install 2.0.9 → export a backup with a backup passphrase and restore it.
+Mirror publish: PASS. ./gradlew publishRelease -PnotesFile=docs/release-notes/2.0.9.md
+uploaded the APK first (V4-signed GET verified 4,472,914 bytes and the sha256 above),
+created GitHub Release v2.0.9 (asset size/digest match), then uploaded update.json with
+Cache-Control: no-cache. The app's read-only RAM key also signed a GET of the final
+APK: HTTP 200, same size/sha256. The public manifest lists mirror + GitHub candidates
+at version 2.0.9 (23).
+
+Manual pass: pending: install 2.0.8 → check update → confirm source 对象存储镜像 → install
+2.0.9 → export a backup with a backup passphrase and restore it on the same/different data.
