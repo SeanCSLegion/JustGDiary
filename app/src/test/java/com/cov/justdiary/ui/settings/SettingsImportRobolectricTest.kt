@@ -2,6 +2,7 @@ package com.cov.justdiary.ui.settings
 
 import android.content.Context
 import android.net.Uri
+import androidx.lifecycle.viewModelScope
 import com.cov.justdiary.app.AppContainer
 import com.cov.justdiary.data.ImportMode
 import com.cov.justdiary.data.db.JustDiarySchema
@@ -11,6 +12,8 @@ import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.service.BackupService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -55,6 +58,9 @@ class SettingsImportRobolectricTest {
 
     @After
     fun tearDown() {
+        runBlocking {
+            viewModel.viewModelScope.coroutineContext[Job]?.cancelAndJoin()
+        }
         Dispatchers.resetMain()
         context.deleteDatabase(JustDiarySchema.DB_NAME)
         container.repository.imagesDir.deleteRecursively()

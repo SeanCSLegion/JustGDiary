@@ -1,6 +1,8 @@
 package com.cov.justdiary.ui.home
 
 import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.cov.justdiary.app.AppContainer
 import com.cov.justdiary.data.db.JustDiarySchema
 import com.cov.justdiary.model.AppSettings
@@ -8,6 +10,8 @@ import com.cov.justdiary.model.EditBlock
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -40,6 +44,7 @@ class HomeViewModelTest {
     private lateinit var context: Context
     private lateinit var container: AppContainer
     private val zone = ZoneId.systemDefault()
+    private val viewModels = mutableListOf<ViewModel>()
 
     @Before
     fun setUp() {
@@ -51,6 +56,14 @@ class HomeViewModelTest {
 
     @After
     fun tearDown() {
+        // HomeViewModel 的 AppForeground.tick 收集是页面级长任务；测试不结束它，
+        // 后续测试里的 TestDispatcher 会收到已结束作用域的恢复并报 UncaughtExceptionsBeforeTest。
+        runBlocking {
+            viewModels.forEach { vm ->
+                vm.viewModelScope.coroutineContext[Job]?.cancelAndJoin()
+            }
+        }
+        viewModels.clear()
         Dispatchers.resetMain()
         context.deleteDatabase(JustDiarySchema.DB_NAME)
     }
@@ -61,7 +74,7 @@ class HomeViewModelTest {
     @Test
     fun `today follows local midnight regardless of the legacy hour`() = runBlocking {
         var now = at(hour = 1)
-        val viewModel = HomeViewModel(container, now = { now })
+        val viewModel = HomeViewModel(container, now = { now }).also { viewModels += it }
 
         assertEquals("01:00 已进入自然日 11-13", "2026-11-13", viewModel.state.value.selectedKey)
 
@@ -85,7 +98,7 @@ class HomeViewModelTest {
                     else -> null
                 }
             },
-        )
+        ).also { viewModels += it }
 
         viewModel.select("A")
         viewModel.select("B")
@@ -103,7 +116,7 @@ class HomeViewModelTest {
 
     @Test
     fun `a day without a diary resolves to an empty list instead of null`() = runBlocking {
-        val viewModel = HomeViewModel(container, now = { at(hour = 12) })
+        val viewModel = HomeViewModel(container, now = { at(hour = 12) }).also { viewModels += it }
 
         withTimeout(5_000) {
             while (viewModel.state.value.dayBlocks == null) yield()

@@ -1,6 +1,8 @@
 package com.cov.justdiary.ui.diary
 
 import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.cov.justdiary.app.AppContainer
 import com.cov.justdiary.data.DiaryTopBarState
 import com.cov.justdiary.data.db.JustDiarySchema
@@ -10,6 +12,8 @@ import com.cov.justdiary.model.ContentPartStyle
 import com.cov.justdiary.model.DateUtil
 import com.cov.justdiary.service.EditorDraft
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -49,17 +53,26 @@ class DiaryPageStateTest {
     private lateinit var container: AppContainer
     private lateinit var viewModel: DiaryPageViewModel
     private val scheduler = TestCoroutineScheduler()
+    private val createdViewModels = mutableListOf<ViewModel>()
 
     @Before
     fun setUp() {
         context = RuntimeEnvironment.getApplication()
         Dispatchers.setMain(UnconfinedTestDispatcher(scheduler))
         container = AppContainer(context)
-        viewModel = DiaryPageViewModel(container)
+        viewModel = DiaryPageViewModel(container).also { createdViewModels += it }
     }
 
     @After
     fun tearDown() {
+        // ViewModel 的草稿清理 / 查询可能还在 IO 上；先取消并等它退出，
+        // 再归还 Main dispatcher，避免异常泄露到下一个测试类。
+        runBlocking {
+            createdViewModels.forEach { vm ->
+                vm.viewModelScope.coroutineContext[Job]?.cancelAndJoin()
+            }
+        }
+        createdViewModels.clear()
         Dispatchers.resetMain()
         context.deleteDatabase(JustDiarySchema.DB_NAME)
     }
@@ -529,7 +542,7 @@ class DiaryPageStateTest {
         assertEquals("首次进入应从草稿恢复", content, viewModel.state.value.editorDraft?.contentJson)
 
         // 模拟 Activity 重建 / 进程恢复：同一个容器、新的 ViewModel。
-        val recreated = DiaryPageViewModel(container)
+        val recreated = DiaryPageViewModel(container).also { createdViewModels += it }
         recreated.open(todayKey(), startInWrite = true)
         val state = runBlocking {
             withTimeout(10_000) { recreated.state.first { !it.isRead && it.loadToken > 0 } }
