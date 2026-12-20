@@ -1,0 +1,32 @@
+2.0.9 release verification — 2026-12-20
+APK: app/build/outputs/apk/release/app-release.apk
+versionName: 2.0.9
+versionCode: 23
+size: 4472914 bytes
+sha256: 0ebd0846950740fb59a569ebe3f372e48b51e3f2798f06855b5d8d363a919cd0
+AAB: app/build/outputs/bundle/release/app-release.aab (6544913 bytes, sha256 6dc70ebf17b6a30fcba2922b07a135f1aec9835ca61b184fe13cec88c4649b0d)
+signing: same certificate as 2.0.7 / 2.0.8 (Signer #1 SHA-256 885ef7ddaba8f4c17680ca92263a63bd8440b3de96667b75e91c9ab8d3b9dcb9)
+verify: python3 tools/verify_release_apk.py -> APK verified: com.cov.justdiary 2.0.9 (versionCode 23), signed
+
+Unit/Robolectric: 720 tests, 0 failures/errors
+Tools:
+  verify_sqlite_schema.py -> PASS
+  verify_backup_contract.sh -> PASS
+  verify_docs.py -> PASS
+  python3 -m unittest discover -s tools -p 'test_*.py' -> 4 tests PASS
+Build: :app:testDebugUnitTest / :app:assembleRelease / :app:bundleRelease -> PASS
+
+Changes:
+  - Optional encrypted mirror credential in .jdiary: manifest.encryptedMirrorCredentials,
+    PBKDF2-HMAC-SHA256 (210000 iterations) + AES-256-GCM with a user-chosen passphrase.
+    Export asks for passphrase only when a mirror credential exists. Import decrypts after
+    choosing import mode; blank skips credential restore, wrong passphrase fails the import.
+  - Release publishing is now one command (./gradlew publishRelease with a notes file, using
+    tools/publish_release.py): builds/tests, uploads signed APK, verifies signed GET,
+    creates GitHub Release, then uploads update.json last with Cache-Control: no-cache.
+  - Dedicated write-limited RAM user JustDiaryPublisher created with
+    JustDiaryUpdateMirrorPublisher: oss:PutObject + oss:GetObject on justdiary/*.
+
+Mirror publish: pending the publishRelease run for 2.0.9.
+Manual pass after publish: pending: install 2.0.8 → check update → confirm source
+对象存储镜像 → install 2.0.9 → export a backup with a backup passphrase and restore it.

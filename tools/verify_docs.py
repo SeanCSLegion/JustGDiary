@@ -44,6 +44,18 @@ def check_release_config() -> None:
         fail("docs/release.md omits release APK verification")
     if "make_update_manifest.py" not in release_doc:
         fail("docs/release.md omits update manifest generation")
+    for required in ("publishRelease", "tools/publish_release.py", "JustDiaryPublisher", ".env"):
+        if required not in release_doc:
+            fail(f"docs/release.md omits release publisher requirement: {required}")
+    for path in (
+        "tools/publish_release.py",
+        "tools/test_publish_release.py",
+        ".env.example",
+    ):
+        if not (ROOT / path).is_file():
+            fail(f"missing release publisher file: {path}")
+    if ".env" not in (ROOT / ".gitignore").read_text(encoding="utf-8"):
+        fail(".env must be gitignored")
 
 
 def check_updater_config() -> None:

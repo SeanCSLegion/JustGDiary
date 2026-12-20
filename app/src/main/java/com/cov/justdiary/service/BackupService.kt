@@ -48,6 +48,7 @@ class BackupService(
 ) {
 
     private val appContext: Context = context.applicationContext
+    private val mirrorCredentials = OssCredentialStore(appContext)
 
     private val json = Json {
         encodeDefaults = true
@@ -65,7 +66,10 @@ class BackupService(
      *
      * @param includeSettings 是否把设置写进 `settingsJson`（对应 iOS 的"仅数据 / 数据+设置"）。
      */
-    suspend fun exportBackup(includeSettings: Boolean): File = withContext(Dispatchers.IO) {
+    suspend fun exportBackup(
+        includeSettings: Boolean,
+        credentialPassphrase: String? = null,
+    ): File = withContext(Dispatchers.IO) {
         repository.ensureSearchIndex()
 
         val stamp = System.currentTimeMillis()
@@ -90,6 +94,13 @@ class BackupService(
                 images = imageRefs,
                 settingsJson = if (includeSettings) {
                     json.encodeToString(AppSettingsJson.from(settings.load()))
+                } else {
+                    ""
+                },
+                encryptedMirrorCredentials = if (includeSettings && !credentialPassphrase.isNullOrEmpty()) {
+                    mirrorCredentials.load()?.let {
+                        MirrorCredentialBackup.encrypt(it, credentialPassphrase)
+                    }.orEmpty()
                 } else {
                     ""
                 },
@@ -159,7 +170,11 @@ class BackupService(
      * 导入备份包。`mode` 决定已存在的日期是**整天跳过**还是**整天替换**
      * （没有块级合并 —— 与 iOS 一致）。
      */
-    suspend fun importBackup(backupFile: File, mode: ImportMode): BackupStats = withContext(Dispatchers.IO) {
+    suspend fun importBackup(
+        backupFile: File,
+        mode: ImportMode,
+        credentialPassphrase: String? = null,
+    ): BackupStats = withContext(Dispatchers.IO) {
         val stamp = System.currentTimeMillis()
         val workDir = File(appContext.cacheDir, "jdiary_import_$stamp").apply { mkdirs() }
         try {
@@ -168,6 +183,20 @@ class BackupService(
                 if (manifest.formatVersion != BackupManifest.FORMAT_VERSION) {
                     throw BackupException.InvalidVersion(manifest.formatVersion)
                 }
+                val restoredMirrorCredentials = manifest.encryptedMirrorCredentials
+                    .takeIf { it.isNotEmpty() }
+                    ?.let { envelope ->
+                        if (credentialPassphrase.isNullOrEmpty()) {
+                            null
+                        } else {
+                            runCatching { MirrorCredentialBackup.decrypt(envelope, credentialPassphrase) }
+                                .getOrElse {
+                                    throw BackupException.InvalidMirrorCredentials(
+                                        "备份口令不正确，或备份里的镜像凭证已损坏；未导入任何内容，请重新选择备份",
+                                    )
+                                }
+                        }
+                    }
 
                 val backupDb = File(workDir, "backup.db")
                 val dbExtracted = zip.extractTo(DATABASE_NAME, backupDb) ||
@@ -243,6 +272,14 @@ class BackupService(
                     }
                 }
 
+                if (restoredMirrorCredentials != null) {
+                    mirrorCredentials.save(
+                        restoredMirrorCredentials.accessKeyId,
+                        restoredMirrorCredentials.accessKeySecret,
+                    )
+                    stats = stats.copy(mirrorCredentialsRestored = true)
+                }
+
                 Log.backup.i(
                     "导入完成：+${stats.importedDays} 天 / ~${stats.skippedDays} 跳过 / " +
                         "${stats.overwrittenDays} 覆盖 / ${stats.importedBlocks} 片段 / ${stats.importedImages} 图",
@@ -253,6 +290,20 @@ class BackupService(
             workDir.deleteRecursively()
         }
     }
+
+    /**
+     * Whether the selected backup contains an encrypted mirror credential.
+     *
+     * Used by the settings UI to ask for the backup passphrase before importing;
+     * callers treat a malformed package as false and let normal import validation
+     * report the actual problem.
+     */
+    suspend fun hasEncryptedMirrorCredentials(backupFile: File): Boolean =
+        withContext(Dispatchers.IO) {
+            ZipArchive.open(backupFile).use { zip ->
+                readManifest(zip).encryptedMirrorCredentials.isNotEmpty()
+            }
+        }
 
     /**
      * 校验 manifest 里的图片映射。

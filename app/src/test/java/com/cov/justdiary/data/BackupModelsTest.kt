@@ -77,9 +77,17 @@ class BackupModelsTest {
             setOf(
                 "formatVersion", "appVersion", "exportedAt", "includeSettings",
                 "diaryCount", "blockCount", "imageCount", "images", "settingsJson",
+                "encryptedMirrorCredentials",
             ),
             keys,
         )
+    }
+
+    @Test
+    fun `old manifests without encrypted mirror credentials still parse`() {
+        val parsed = json.decodeFromString(BackupManifest.serializer(), manifest)
+
+        assertEquals("", parsed.encryptedMirrorCredentials)
     }
 
     @Test

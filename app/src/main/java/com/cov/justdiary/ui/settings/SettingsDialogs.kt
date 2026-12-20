@@ -17,11 +17,13 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
@@ -36,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.service.DateFormats
+import com.cov.justdiary.service.MirrorCredentialBackup
 
 /**
  * 设置页的对话框：选项、时刻、导入模式、忙碌遮罩与错误提示。
@@ -164,6 +167,116 @@ internal fun ImportModeDialog(onSkip: () -> Unit, onOverwrite: () -> Unit, onDis
 }
 
 /**
+ * Export-time choice: optionally protect the update-mirror credentials with a
+ * user-chosen backup passphrase. Leaving both fields empty exports without them.
+ */
+@Composable
+internal fun ExportBackupDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (String?) -> Unit,
+) {
+    var passphrase by remember { mutableStateOf("") }
+    var confirmation by remember { mutableStateOf("") }
+    val tooShort = passphrase.isNotEmpty() &&
+        passphrase.length < MirrorCredentialBackup.MIN_PASSPHRASE_LENGTH
+    val mismatch = passphrase.isNotEmpty() && passphrase != confirmation
+    val valid = passphrase.isEmpty() ||
+        (passphrase.length >= MirrorCredentialBackup.MIN_PASSPHRASE_LENGTH && passphrase == confirmation)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.backup_export_passphrase_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.backup_export_passphrase_msg))
+                OutlinedTextField(
+                    value = passphrase,
+                    onValueChange = {
+                        passphrase = it
+                        if (it.isEmpty()) confirmation = ""
+                    },
+                    label = { Text(stringResource(R.string.backup_export_passphrase_label)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    isError = tooShort,
+                    supportingText = if (tooShort) {
+                        { Text(stringResource(R.string.backup_export_passphrase_too_short)) }
+                    } else {
+                        null
+                    },
+                )
+                OutlinedTextField(
+                    value = confirmation,
+                    onValueChange = { confirmation = it },
+                    enabled = passphrase.isNotEmpty(),
+                    label = { Text(stringResource(R.string.backup_export_passphrase_confirm_label)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    isError = mismatch && confirmation.isNotEmpty(),
+                    supportingText = if (mismatch && confirmation.isNotEmpty()) {
+                        { Text(stringResource(R.string.backup_export_passphrase_mismatch)) }
+                    } else {
+                        null
+                    },
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(passphrase.takeIf { it.isNotEmpty() }) },
+                enabled = valid,
+            ) { Text(stringResource(R.string.backup_export_passphrase_action)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
+}
+
+/**
+ * Asked only when the selected `.jdiary` contains encrypted mirror credentials.
+ * Skipping still imports the diary and settings; only the credential is left alone.
+ */
+@Composable
+internal fun ImportCredentialPassphraseDialog(
+    onDismiss: () -> Unit,
+    onSkip: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var passphrase by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.backup_import_passphrase_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.backup_import_passphrase_msg))
+                OutlinedTextField(
+                    value = passphrase,
+                    onValueChange = { passphrase = it },
+                    label = { Text(stringResource(R.string.backup_import_passphrase_label)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(passphrase) },
+                enabled = passphrase.isNotBlank(),
+            ) { Text(stringResource(R.string.backup_import_passphrase_restore)) }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+                TextButton(onClick = onSkip) {
+                    Text(stringResource(R.string.backup_import_passphrase_skip))
+                }
+            }
+        },
+    )
+}
+
+/**
  * 导出 / 导入期间的进度遮罩。
  *
  * 用共享的 [com.cov.justdiary.ui.components.BusyOverlay]：带 scrim、**不可取消**
@@ -205,6 +318,10 @@ internal fun SettingsAlertDialog(alert: SettingsAlert, onDismiss: () -> Unit) {
                 if (stats.settingsRestored) {
                     append('\n')
                     append(stringResource(R.string.settings_settings_restored))
+                }
+                if (stats.mirrorCredentialsRestored) {
+                    append('\n')
+                    append(stringResource(R.string.settings_mirror_credentials_restored))
                 }
             }
         }

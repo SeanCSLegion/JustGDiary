@@ -10,6 +10,8 @@ import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.model.ContentFlatten
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.service.BackupService
+import com.cov.justdiary.service.OssCredentialStore
+import com.cov.justdiary.service.OssCredentials
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -24,6 +26,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,6 +65,7 @@ class SettingsImportRobolectricTest {
             viewModel.viewModelScope.coroutineContext[Job]?.cancelAndJoin()
         }
         Dispatchers.resetMain()
+        OssCredentialStore(context).clear()
         context.deleteDatabase(JustDiarySchema.DB_NAME)
         container.repository.imagesDir.deleteRecursively()
     }
@@ -123,6 +127,33 @@ class SettingsImportRobolectricTest {
         assertEquals(0, container.settings.load().dayStartHour)
         assertEquals("其它设置已经生效", AppSettings.THEME_DARK, container.settings.load().themeMode)
         assertEquals(AppSettings.WEEK_START_SUNDAY, container.settings.load().weekStart)
+    }
+
+    @Test
+    fun `an encrypted credential backup asks for its passphrase before importing`() = runBlocking {
+        addBlock(at(hour = 12), dayStartHour = 4, text = "带加密凭证的备份")
+        val credentialStore = OssCredentialStore(context)
+        val credentials = OssCredentials("test-id", "test-secret")
+        credentialStore.save(credentials.accessKeyId, credentials.accessKeySecret)
+        val backupFile = backupService.exportBackup(
+            includeSettings = true,
+            credentialPassphrase = "correct horse battery staple",
+        )
+        credentialStore.clear()
+
+        viewModel.stageImport(context, Uri.fromFile(backupFile))
+        val staged = await { it.pendingImport != null }
+        assertTrue(staged.pendingImportHasEncryptedCredentials)
+        assertTrue(staged.importModePromptVisible)
+
+        viewModel.onImportModeChosen(ImportMode.SKIP)
+        val prompt = await { it.importCredentialPromptVisible }
+        assertTrue(prompt.pendingImportHasEncryptedCredentials)
+
+        viewModel.submitImportCredentialPassphrase("correct horse battery staple")
+        val done = await { it.alert is SettingsAlert.ImportSucceeded }
+        assertTrue((done.alert as SettingsAlert.ImportSucceeded).stats.mirrorCredentialsRestored)
+        assertEquals(credentials, credentialStore.load())
     }
 
     private suspend fun await(predicate: (SettingsUiState) -> Boolean): SettingsUiState =

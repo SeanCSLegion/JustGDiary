@@ -1,8 +1,8 @@
 # 应用内更新：对象存储镜像下载源
 
-状态：**已通过对象存储镜像实测：2.0.7 → 2.0.8 更新成功**。关联 issue：[#31](https://github.com/SeanCSLegion/JustGDiary/issues/31)。
+状态：**对象存储镜像已实测通过；2.0.9 起加入加密凭证备份与一键发布**。关联 issue：[#31](https://github.com/SeanCSLegion/JustGDiary/issues/31)。
 
-本文记录应用内更新的对象存储镜像方案。更新器先读镜像里的 `update.json` 和 APK；镜像不可用时回退现有 GitHub API。阿里云默认公网域名禁止匿名下载 `.apk`，所以镜像 APK 的 GET 请求使用 OSS V4 `Authorization` 请求头签名，RAM 只读凭证在应用内填写，只保存在本机。GitHub Releases 保留为备用源。
+本文记录应用内更新的对象存储镜像方案。更新器先读镜像里的 `update.json` 和 APK；镜像不可用时回退现有 GitHub API。阿里云默认公网域名禁止匿名下载 `.apk`，所以镜像 APK 的 GET 请求使用 OSS V4 `Authorization` 请求头签名，RAM 只读凭证在应用内填写，默认只保存在本机（可用备份口令加密后随 `.jdiary` 备份）。GitHub Releases 保留为备用源。
 
 ## 背景与目标
 
@@ -33,7 +33,7 @@ justdiary.updateManifestUrl=https://<bucket>.<endpoint>/justdiary/update.json
 
 - `update.json` 仍然匿名读取（JSON 不受该限制）。
 - 把镜像 APK 地址交给下载任务后，用 `OssV4Signer` 生成 OSS V4 请求头：`x-oss-date`、`x-oss-content-sha256: UNSIGNED-PAYLOAD` 和 `Authorization: OSS4-HMAC-SHA256 ...`。签名的 canonical URI 包含 bucket 名。
-- AccessKey 不属于构建产物：在应用的“设置 → 关于 → 对象存储镜像凭证”中填写 AccessKey ID 和 AccessKey Secret，保存到应用私有 SharedPreferences（`update_mirror_auth`）。它不会写入 APK/GitHub、`local.properties`、`.jdiary` 备份或 Android Auto Backup。
+- AccessKey 不属于构建产物：在应用的“设置 → 关于 → 对象存储镜像凭证”中填写 AccessKey ID 和 AccessKey Secret，保存到应用私有 SharedPreferences（`update_mirror_auth`）。它不会写入 APK/GitHub、`local.properties` 或 Android Auto Backup。2.0.9 起可在导出 `.jdiary` 时设置备份口令，把凭证以 PBKDF2-HMAC-SHA256 派生密钥 + AES-256-GCM 加密后写进可选的 `manifest.encryptedMirrorCredentials`；口令不保存，留空不备份凭证。换机导入时输入口令即可恢复，忘记口令则该字段不可解。
 - 该凭证应来自一个**只读 RAM 子账号**：自定义策略只允许对 `justdiary/*` 执行 `oss:GetObject`，不要授予写入、删除、列举或其它桶的权限；不要使用主账号 AccessKey。若凭证泄露，可在 RAM 控制台禁用/轮换它。
 - 签名依赖手机时钟与 OSS 的时钟偏差；手机时间严重不准会导致 OSS 返回鉴权失败，此时下载会自动尝试候选列表里的 GitHub 地址。没有配置凭证或签名失败也走同样的回退：更新检查仍可读到公开的 JSON 清单，下载则回退 GitHub。
 - 只读密钥放在本机比写进公开 APK 安全，但仍不是“绝对安全”：能读取应用私有数据的人（如 root/调试备份）仍可能拿到它；把这个风险限制在只读子账号并设置费用告警。
@@ -97,26 +97,25 @@ justdiary/
 
 `ReleaseDownloadWorker` 会传递候选 URL 数组、`versionCode` 和更新源；它仍能读取旧版只带单个 `url` 的排队任务。实现见 [UpdateManifest.kt](../app/src/main/java/com/cov/justdiary/service/UpdateManifest.kt)、[UpdateSource.kt](../app/src/main/java/com/cov/justdiary/service/UpdateSource.kt)、[OssV4Signer.kt](../app/src/main/java/com/cov/justdiary/service/OssV4Signer.kt)、[OssCredentialStore.kt](../app/src/main/java/com/cov/justdiary/service/OssCredentialStore.kt)、[GitHubReleaseUpdater.kt](../app/src/main/java/com/cov/justdiary/service/GitHubReleaseUpdater.kt) 和 [ReleaseDownloadWorker.kt](../app/src/main/java/com/cov/justdiary/service/ReleaseDownloadWorker.kt)。
 
-## 发布流程
+## 发布流程与一键上传
 
-1. 递增 `version.properties`，构建 release APK，并运行 `python3 tools/verify_release_apk.py app/build/outputs/apk/release/app-release.apk` 验证签名和版本。
-2. 生成清单：
+**不要再用控制台手工上传，发布必须使用一键发布器。** 从 2.0.9 起，提交并推送版本号、release notes 与 `v<versionName>` tag 后，运行：
 
-   ```bash
-   python3 tools/make_update_manifest.py \
-     --base-url https://<bucket>.<endpoint>/justdiary \
-     --notes-file release-notes.md
-   ```
+```bash
+./gradlew publishRelease -PnotesFile=docs/release-notes/<versionName>.md
+```
 
-   默认读取 `app/build/outputs/apk/release/app-release.apk` 和 `version.properties`，写出 `app/build/outputs/update/update.json`。脚本会填入文件大小、SHA-256、镜像 URL 和 GitHub 备用 URL。`--base-url` 也可用 `JUSTDIARY_UPDATE_MIRROR_BASE` 环境变量提供。
+`publishRelease` 会运行单测与 release 构建，再调用 [`tools/publish_release.py`](../tools/publish_release.py)。发布器固定按以下顺序执行：
 
-3. 先把 APK 上传到对象存储的 `justdiary/apk/JustGDiary-<versionName>.apk`，并确认公开 URL 返回的大小和 SHA-256 与清单一致。
-4. 最后上传 `update.json` 到 `justdiary/update.json`，并把对象元数据的 `Cache-Control` 设为 `no-cache`。上传 APK 在前，清单在后；任一步失败时旧清单仍指向可用版本。
-5. 继续同步发布 GitHub Release，版本标签和资产名保持 `v<versionName>` / `JustGDiary-<versionName>.apk`，它作为清单里的备用 URL。
-6. 在当前已安装的旧版上点“检查更新”走完整流程；旧版不认识清单时，这一次必须先用 GitHub 或 USB 安装支持镜像的版本。
-7. 装好 2.0.7 后，在“设置 → 关于 → 对象存储镜像凭证”填入只读 RAM 的 AccessKey ID / Secret。下一次测试版本再上传 APK 和 `update.json` 并实测镜像下载。
+1. 用 `tools/verify_release_apk.py` 验证 APK；生成清单（`tools/make_update_manifest.py`）并校验版本、SHA-256、大小、镜像 URL 和 GitHub 备用 URL。
+2. **先上传 APK** 到 `justdiary/apk/JustGDiary-<versionName>.apk`；使用 V4 签名 GET 核对字节数与 SHA-256。
+3. 创建/更新 GitHub Release；核对资产大小与 digest。
+4. **最后上传 `update.json`** 到 `justdiary/update.json`，带 `Cache-Control: no-cache`；随后用公开 GET 与签名 GET 校验清单、来源和版本。清单一步失败时旧清单保持有效。
+5. 发布器要求干净的工作区、指向 `HEAD` 且已推送到 `origin` 的 tag，并从环境变量或已 gitignore 的根 `.env` 读取独立发布 RAM 凭据。Gradle 任务会先完成单测、assembleRelease、bundleRelease；脚本默认也会跑完整验证，`--skip-tests` / `--skip-build` 只用于重试同一产物。
 
-`docs/release.md` 保留签名和构建入口；本文件记录镜像相关的发布流程。
+发布凭据来自独立 RAM 用户 **`JustDiaryPublisher`**（不是 App 的只读下载凭证）：自定义策略只授予 `oss:PutObject` 与 `oss:GetObject`，资源限 `acs:oss:*:*:justdiary-updates-android/justdiary/*`。其 AccessKey 只放在发布机环境变量或根 `.env`（模板 `.env.example`），不要写入 APK/仓库/文档或发到聊天里。完整步骤、变量名和发布后检查见 [`docs/release.md`](release.md)。
+
+首次建好环境、在已安装旧版上确认一次“检查更新”的完整流程即可。后续每次发布都由 `publishRelease` 自动上传 APK 与说明；旧版不认识清单的情况下，这一次仍需先经 GitHub 或 USB 安装支持镜像的版本。
 
 ## 开通对象存储（阿里云 OSS 示例）
 
@@ -173,6 +172,7 @@ justdiary/
 - [x] 加入 OSS V4 `Authorization` 请求头签名；RAM 只读凭证在应用内填写、保存在应用私有存储，不写入 APK。
 - [x] 修复正文回车后末尾空行光标偏高：末段换行后的段距现在会计入 layout，光标落在段距之后。
 - [x] 修复回车并在新段输入后，既有的上一段字距/横向位置变化：非空段的度量 span 不再覆盖终止换行。
+- [x] 2.0.9 起支持用备份口令加密保存/恢复只读镜像凭证；一键发布脚本与 Gradle `publishRelease` 自动完成 APK、GitHub Release 与最后的清单上传。
 - [x] 更新 [release.md](release.md) 的发布说明。
 
 ### 仍需手动完成
@@ -184,5 +184,6 @@ justdiary/
 - [x] 安装 2.0.7，在“设置 → 关于 → 对象存储镜像凭证”填写只读 RAM AccessKey。
 - [x] 发布 2.0.8 测试版本并上传镜像 APK/清单。
 - [x] 在手机的 2.0.7 上通过对象存储镜像更新到 2.0.8，确认更新源显示为对象存储镜像。
+- [x] 创建只剩上传权限的 `JustDiaryPublisher` 发布 RAM 用户，并运行一键脚本发布 2.0.9。
 - [ ] 设置费用告警和余额告警，核对首月账单。
 - [ ] 验证：镜像清单不可用时回退 GitHub API；首个下载地址失败后尝试 GitHub 地址；SHA-256 或大小不符时拒绝安装；签名不符时拒绝安装；相同或更旧版本不提示更新；从上一版完整升级成功。

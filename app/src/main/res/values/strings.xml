@@ -76,7 +76,7 @@
     <string name="settings_storage_total">Total %1$s</string>
     <string name="settings_section_data">Data</string>
     <string name="settings_export">Export all entries</string>
-    <string name="settings_export_sub">Entries and settings in a .jdiary backup</string>
+    <string name="settings_export_sub">Entries, settings, and optional encrypted mirror credentials</string>
     <string name="settings_export_busy">Generating backup…</string>
     <string name="settings_export_failed_title">Export failed</string>
     <string name="settings_export_failed_msg">Something went wrong while generating or saving the backup. Please try again.</string>
@@ -94,6 +94,19 @@
     <string name="settings_import_failed_title">Import failed</string>
     <string name="settings_import_failed_msg">The backup file is invalid or the import failed. Please try again.</string>
     <string name="settings_settings_restored">App settings were restored as well.</string>
+    <string name="settings_mirror_credentials_restored">The object-storage mirror credentials were restored as well.</string>
+    <string name="backup_export_passphrase_title">Export mirror credentials</string>
+    <string name="backup_export_passphrase_msg">Set a backup passphrase to include the object-storage mirror credentials in this .jdiary file. They are encrypted with AES-GCM; the passphrase is not saved and cannot be recovered. Leave blank to export only entries and settings.</string>
+    <string name="backup_export_passphrase_label">Backup passphrase (8+ characters, optional)</string>
+    <string name="backup_export_passphrase_too_short">At least 8 characters</string>
+    <string name="backup_export_passphrase_confirm_label">Confirm passphrase</string>
+    <string name="backup_export_passphrase_mismatch">The passphrases do not match</string>
+    <string name="backup_export_passphrase_action">Choose save location</string>
+    <string name="backup_import_passphrase_title">Decrypt mirror credentials</string>
+    <string name="backup_import_passphrase_msg">This backup contains an encrypted object-storage mirror credential. Enter the backup passphrase used when exporting it to restore the credential; leave it blank to import only entries and settings.</string>
+    <string name="backup_import_passphrase_label">Backup passphrase</string>
+    <string name="backup_import_passphrase_restore">Restore credentials</string>
+    <string name="backup_import_passphrase_skip">Skip credentials</string>
 
     <string name="settings_section_about">About</string>
     <string name="settings_version">Version</string>
@@ -120,7 +133,7 @@
     <string name="update_mirror_auth_sub">Read-only RAM key for signing APK downloads; stored on this device</string>
     <string name="update_mirror_auth_configured">Configured</string>
     <string name="update_mirror_auth_not_configured">Not configured</string>
-    <string name="update_mirror_auth_hint">Use a RAM AccessKey that can only read justdiary/. Credentials are stored only in this app’s private storage and are not included in backups. If signing fails, the update falls back to GitHub.</string>
+    <string name="update_mirror_auth_hint">Use a RAM AccessKey that can only read justdiary/. It is kept in app-private storage; an export can include it encrypted with your backup passphrase. If signing fails, the update falls back to GitHub.</string>
     <string name="update_mirror_auth_key_id">AccessKey ID</string>
     <string name="update_mirror_auth_key_secret">AccessKey Secret</string>
     <string name="update_mirror_auth_save">Save</string>

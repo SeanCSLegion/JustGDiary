@@ -99,6 +99,8 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     val mirrorCredentialStore = remember(context) { OssCredentialStore(context.applicationContext) }
     var mirrorAuthConfigured by remember { mutableStateOf(mirrorCredentialStore.load() != null) }
     var mirrorAuthDialogVisible by remember { mutableStateOf(false) }
+    var exportPassphraseDialogVisible by remember { mutableStateOf(false) }
+    var pendingExportPassphrase by remember { mutableStateOf<String?>(null) }
     fun dismissDownloadResult() {
         terminalWorkId?.let { context.getSharedPreferences("release_download", android.content.Context.MODE_PRIVATE)
             .edit().putString("dismissed_work_id", it).apply() }
@@ -139,7 +141,15 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(MIME_BACKUP),
     ) { uri ->
-        if (uri != null) viewModel.exportTo(context, uri, includeSettings = true)
+        if (uri != null) {
+            viewModel.exportTo(
+                context,
+                uri,
+                includeSettings = true,
+                credentialPassphrase = pendingExportPassphrase,
+            )
+        }
+        pendingExportPassphrase = null
     }
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -208,6 +218,11 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         }
     }
 
+    // Importing an encrypted credential only changes the prefs file, not UiState.
+    LaunchedEffect(state.alert) {
+        mirrorAuthConfigured = mirrorCredentialStore.load() != null
+    }
+
     val formats = remember(state.settings.appLanguage) {
         DateFormats.forContext(context, state.settings.appLanguage)
     }
@@ -253,7 +268,12 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             mirrorAuthConfigured = mirrorAuthConfigured,
             onEditMirrorAuth = { mirrorAuthDialogVisible = true },
             onExport = {
-                exportLauncher.launch(defaultBackupFileName())
+                if (mirrorAuthConfigured) {
+                    exportPassphraseDialogVisible = true
+                } else {
+                    pendingExportPassphrase = null
+                    exportLauncher.launch(defaultBackupFileName())
+                }
             },
             onImport = { importLauncher.launch(arrayOf("*/*")) },
         )
@@ -277,6 +297,17 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 mirrorCredentialStore.clear()
                 mirrorAuthConfigured = false
                 mirrorAuthDialogVisible = false
+            },
+        )
+    }
+
+    if (exportPassphraseDialogVisible) {
+        ExportBackupDialog(
+            onDismiss = { exportPassphraseDialogVisible = false },
+            onConfirm = { passphrase ->
+                pendingExportPassphrase = passphrase
+                exportPassphraseDialogVisible = false
+                exportLauncher.launch(defaultBackupFileName())
             },
         )
     }
@@ -345,9 +376,16 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
 
     if (state.importModePromptVisible) {
         ImportModeDialog(
-            onSkip = { viewModel.runImport(ImportMode.SKIP) },
-            onOverwrite = { viewModel.runImport(ImportMode.OVERWRITE) },
+            onSkip = { viewModel.onImportModeChosen(ImportMode.SKIP) },
+            onOverwrite = { viewModel.onImportModeChosen(ImportMode.OVERWRITE) },
             onDismiss = viewModel::cancelImportPrompt,
+        )
+    }
+    if (state.importCredentialPromptVisible) {
+        ImportCredentialPassphraseDialog(
+            onDismiss = viewModel::cancelImportPrompt,
+            onSkip = { viewModel.submitImportCredentialPassphrase(null) },
+            onConfirm = viewModel::submitImportCredentialPassphrase,
         )
     }
 }

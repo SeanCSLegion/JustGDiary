@@ -5,9 +5,10 @@ import android.content.Context
 /**
  * Keeps the update-mirror AccessKey pair in app-private preferences.
  *
- * It is deliberately not part of AppSettings/backups and never written into the APK:
- * the repository's GitHub release APK is public. Users must create a dedicated
- * read-only RAM user and enter its key here after installing the app.
+ * It is never written into AppSettings or the APK: the repository's GitHub release APK
+ * is public. A user can optionally include it in a `.jdiary` backup as a passphrase-
+ * encrypted blob (see [BackupService] / [MirrorCredentialBackup]); it is not plaintext
+ * in the backup. Users create a dedicated read-only RAM user for this store.
  */
 internal class OssCredentialStore(context: Context) {
     private val preferences = context.applicationContext

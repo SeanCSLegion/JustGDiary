@@ -22,6 +22,14 @@ data class BackupManifest(
     val imageCount: Int,
     val images: List<BackupImageRef>,
     val settingsJson: String,
+    /**
+     * Optional passphrase-encrypted update-mirror credential pair.
+     *
+     * Empty for old backups and for exports that did not request credential backup.
+     * Old clients ignore this unknown field; newer clients still accept backups
+     * without it. See [com.cov.justdiary.service.MirrorCredentialBackup].
+     */
+    val encryptedMirrorCredentials: String = "",
 ) {
     companion object {
         /** 2.0 备份格式版本；导入时要求严格相等，1.x 备份明确拒绝。 */
@@ -49,6 +57,8 @@ data class BackupStats(
     val importedBlocks: Int = 0,
     val importedImages: Int = 0,
     val settingsRestored: Boolean = false,
+    /** True when this import successfully wrote credentials from the backup. */
+    val mirrorCredentialsRestored: Boolean = false,
     /**
      * 备份里解析出来的完整设置；`null` 表示包内没有设置或解析失败。
      *
@@ -86,4 +96,7 @@ sealed class BackupException(message: String) : Exception(message) {
         )
 
     class Database(message: String) : BackupException(message)
+
+    /** The backup's optional encrypted mirror credential could not be decrypted. */
+    class InvalidMirrorCredentials(message: String) : BackupException(message)
 }

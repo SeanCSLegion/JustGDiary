@@ -31,6 +31,9 @@ jobs:
       - name: Docs / release config verifier
         run: python3 tools/verify_docs.py
 
+      - name: Release publisher tests
+        run: python3 -m unittest discover -s tools -p 'test_*.py' -v
+
       - name: Upload test report on failure
         if: failure()
         uses: actions/upload-artifact@v7

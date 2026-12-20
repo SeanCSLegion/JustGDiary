@@ -7,3 +7,29 @@ plugins {
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.kotlin.serialization) apply false
 }
+
+// Canonical release publishing entry point. A normal `assembleRelease` only
+// builds locally; this task additionally uploads the signed APK, creates the
+// GitHub Release, and publishes update.json last. See docs/release.md.
+tasks.register<Exec>("publishRelease") {
+    group = "release"
+    description = "Run the release tests/build, then publish to OSS mirror and GitHub."
+    dependsOn(":app:testDebugUnitTest", ":app:assembleRelease", ":app:bundleRelease")
+    workingDir = rootDir
+    doFirst {
+        val notes = providers.gradleProperty("notesFile").orNull
+            ?: throw GradleException(
+                "Pass -PnotesFile=/path/to/release-notes.md after committing and pushing the v<version> tag.",
+            )
+        val notesFile = file(notes)
+        require(notesFile.isFile) { "Release notes file not found: $notesFile" }
+        commandLine(
+            "python3",
+            file("tools/publish_release.py").absolutePath,
+            "--notes-file",
+            notesFile.absolutePath,
+            "--skip-tests",
+            "--skip-build",
+        )
+    }
+}

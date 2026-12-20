@@ -1,6 +1,6 @@
 # JustGDiary
 
-JustGDiary 是一款本地优先的 Android 日记应用。当前版本为 **2.0.8 (versionCode 22)**，版本号以 [`version.properties`](version.properties) 为准。
+JustGDiary 是一款本地优先的 Android 日记应用。当前版本为 **2.0.9 (versionCode 23)**，版本号以 [`version.properties`](version.properties) 为准。
 
 ## 文档
 
@@ -35,4 +35,4 @@ JustGDiary 是一款本地优先的 Android 日记应用。当前版本为 **2.0
 python3 tools/verify_release_apk.py app/build/outputs/apk/release/app-release.apk
 ```
 
-Release 签名配置见 [docs/release.md](docs/release.md)。本地 SDK 路径和签名文件不得提交。
+正式发布不止构建：提交并推送 `v<版本>` tag 后，运行 `./gradlew publishRelease -PnotesFile=<release-notes.md>`，它会自动上传 OSS 镜像、GitHub Release，并在最后发布 `update.json`。发布凭据模板见 [`.env.example`](.env.example)。完整步骤见 [docs/release.md](docs/release.md)；本地 SDK 路径、签名文件和 `.env` 不得提交。

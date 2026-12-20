@@ -41,6 +41,10 @@ data class SettingsUiState(
     val alert: SettingsAlert? = null,
     /** 导入方式确认对话框是否展开（对应 iOS 的 `confirmationDialog`）。 */
     val importModePromptVisible: Boolean = false,
+    /** 选中的备份带有加密的镜像凭证，需要先输入备份口令。 */
+    val importCredentialPromptVisible: Boolean = false,
+    /** 选中的备份是否带有加密的镜像凭证（决定要不要显示口令框）。 */
+    val pendingImportHasEncryptedCredentials: Boolean = false,
     /** 已选好、等待用户选导入方式的备份文件。 */
     val pendingImport: File? = null,
     /** 版本号（"关于"卡片）。 */
@@ -130,6 +134,9 @@ class SettingsViewModel(
      * 现在把"读 old → transform → commit"整段放进同一把锁，后一个一定看到前一个的结果。
      */
     private val writeMutex = Mutex()
+    /** Only held in memory while the passphrase dialog is moving into the import. */
+    private var pendingImportPassphrase: String? = null
+    private var pendingImportMode: ImportMode? = null
 
     init {
         _state.value = _state.value.copy(
@@ -281,12 +288,17 @@ class SettingsViewModel(
      * iOS 是"先生成到临时目录，再 `ShareLink` 分享"；Android 走 SAF 的"创建文档"，
      * 因此这里生成后直接写进目标 Uri（少一次用户操作，行为等价）。
      */
-    fun exportTo(context: Context, target: Uri, includeSettings: Boolean) {
+    fun exportTo(
+        context: Context,
+        target: Uri,
+        includeSettings: Boolean,
+        credentialPassphrase: String? = null,
+    ) {
         if (_state.value.busy != null) return
         _state.value = _state.value.copy(busy = BusyKind.EXPORT)
         viewModelScope.launch {
             val result = runCatching {
-                val source = container.backupService.exportBackup(includeSettings)
+                val source = container.backupService.exportBackup(includeSettings, credentialPassphrase)
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(target, "wt")?.use { out ->
                         source.inputStream().use { it.copyTo(out) }
@@ -319,23 +331,73 @@ class SettingsViewModel(
                 _state.value = _state.value.copy(alert = SettingsAlert.ImportFailed())
                 return@launch
             }
-            _state.value = _state.value.copy(pendingImport = file, importModePromptVisible = true)
+            val hasEncryptedCredentials = withContext(Dispatchers.IO) {
+                runCatching { container.backupService.hasEncryptedMirrorCredentials(file) }.getOrDefault(false)
+            }
+            pendingImportPassphrase = null
+            pendingImportMode = null
+            _state.value = _state.value.copy(
+                pendingImport = file,
+                pendingImportHasEncryptedCredentials = hasEncryptedCredentials,
+                importModePromptVisible = true,
+                importCredentialPromptVisible = false,
+            )
         }
     }
 
     fun cancelImportPrompt() {
-        _state.value = _state.value.copy(importModePromptVisible = false, pendingImport = null)
+        pendingImportPassphrase = null
+        pendingImportMode = null
+        _state.value = _state.value.copy(
+            importModePromptVisible = false,
+            importCredentialPromptVisible = false,
+            pendingImportHasEncryptedCredentials = false,
+            pendingImport = null,
+        )
+    }
+
+    /** 选好导入方式；带凭证的备份先问备份口令，再继续导入。 */
+    fun onImportModeChosen(mode: ImportMode) {
+        if (!_state.value.importModePromptVisible) return
+        if (!_state.value.pendingImportHasEncryptedCredentials) {
+            runImport(mode)
+            return
+        }
+        pendingImportMode = mode
+        _state.value = _state.value.copy(
+            importModePromptVisible = false,
+            importCredentialPromptVisible = true,
+        )
+    }
+
+    /** 传 `null` 表示不解密（只导入日记与设置，不恢复镜像凭证）。 */
+    fun submitImportCredentialPassphrase(passphrase: String?) {
+        val mode = pendingImportMode ?: return
+        pendingImportPassphrase = passphrase?.takeIf { it.isNotBlank() }
+        pendingImportMode = null
+        _state.value = _state.value.copy(importCredentialPromptVisible = false)
+        runImport(mode)
     }
 
     /** 执行导入（对应 iOS `runImport(mode:)`）。 */
     fun runImport(mode: ImportMode) {
         val file = _state.value.pendingImport
-        _state.value = _state.value.copy(importModePromptVisible = false, pendingImport = null)
+        val credentialPassphrase = pendingImportPassphrase
+        pendingImportPassphrase = null
+        pendingImportMode = null
+        _state.value = _state.value.copy(
+            importModePromptVisible = false,
+            importCredentialPromptVisible = false,
+            pendingImportHasEncryptedCredentials = false,
+            pendingImport = null,
+        )
         if (file == null || _state.value.busy != null) return
         val old = settings.load()
         _state.value = _state.value.copy(busy = BusyKind.IMPORT)
         viewModelScope.launch {
-            val result = runCatching { container.backupService.importBackup(file, mode) }
+            val result = runCatching {
+                container.backupService.importBackup(file, mode, credentialPassphrase)
+            }
             file.delete()
             result.onSuccess { stats ->
                 runCatching {
