@@ -272,7 +272,7 @@ private fun TabContent(
                 onCustomize = viewModel::setCustomizing,
                 onToggleCard = viewModel::toggleCard,
                 onSetCardSize = viewModel::setCardSize,
-                onMoveCard = viewModel::moveCard,
+                onMoveCardTo = viewModel::moveCardTo,
                 onResetLayout = viewModel::resetLayout,
                 onRequestReset = viewModel::requestReset,
                 onDismissReset = viewModel::dismissReset,

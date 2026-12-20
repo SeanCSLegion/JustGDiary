@@ -134,7 +134,6 @@
     <string name="a11y_scroll_to_today">Back to today</string>
     <string name="footprint_title">Footprint</string>
     <string name="footprint_customize">Customize</string>
-    <string name="footprint_customize_title">Customize footprint cards</string>
     <string name="footprint_reset">Restore defaults</string>
     <string name="footprint_reset_title">Restore default layout?</string>
     <string name="footprint_reset_msg">Card order, sizes and visibility will be reset.</string>
@@ -177,8 +176,13 @@
     <string name="footprint_move_up">Move up</string>
     <string name="footprint_move_down">Move down</string>
     <string name="footprint_show_card">Show %1$s</string>
-    <string name="footprint_size">Size</string>
     <string name="footprint_size_value">%1$d×%2$d</string>
+    <string name="footprint_edit_title">Edit footprint</string>
+    <string name="footprint_done">Done</string>
+    <string name="footprint_edit_hint">Long-press a card to reorder · drag the corner to resize</string>
+    <string name="footprint_hidden_cards">Hidden cards</string>
+    <string name="footprint_hide_card">Hide %1$s</string>
+    <string name="footprint_size_action">Resize to %1$d×%2$d</string>
     <string name="search_title">Search</string>
     <string name="search_placeholder">Search diary content…</string>
     <string name="search_time_clear">Clear</string>

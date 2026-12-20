@@ -123,5 +123,23 @@ object FootprintLayoutDefaults {
         return layout.copy(cards = cards)
     }
 
+    /**
+     * 拖拽排序：把 [id] 移到 [targetId] 当前的槽位。
+     *
+     * 往原列表**目标的原下标**插入（不是交换）：向下拖时落在目标之后，向上拖时落在目标之前，
+     * 与「拖到某张卡上」的直觉一致。隐藏卡也留在 [cards] 里，只是不参与页面的可见顺序；
+     * 它们原本占的相对槽位不变，可见卡片在自己之间重排。
+     */
+    fun moveTo(layout: FootprintLayout, id: FootprintCardId, targetId: FootprintCardId): FootprintLayout {
+        if (id == targetId) return layout
+        val from = layout.cards.indexOfFirst { it.id == id }
+        val target = layout.cards.indexOfFirst { it.id == targetId }
+        if (from < 0 || target < 0) return layout
+        val cards = layout.cards.toMutableList()
+        val moving = cards.removeAt(from)
+        cards.add(target.coerceIn(0, cards.size), moving)
+        return layout.copy(cards = cards)
+    }
+
     fun reset(): FootprintLayout = DEFAULT
 }

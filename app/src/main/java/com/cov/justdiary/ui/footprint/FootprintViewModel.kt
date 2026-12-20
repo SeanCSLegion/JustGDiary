@@ -101,8 +101,9 @@ class FootprintViewModel(private val container: AppContainer) : ViewModel() {
         applyLayout(FootprintLayoutDefaults.setSize(_state.value.layout, id, width, height))
     }
 
-    fun moveCard(id: FootprintCardId, delta: Int) {
-        applyLayout(FootprintLayoutDefaults.move(_state.value.layout, id, delta))
+    /** 拖拽排序：把 [id] 放到 [targetId] 所在的槽位（松手时调用，立即落盘）。 */
+    fun moveCardTo(id: FootprintCardId, targetId: FootprintCardId) {
+        applyLayout(FootprintLayoutDefaults.moveTo(_state.value.layout, id, targetId))
     }
 
     fun requestReset() {

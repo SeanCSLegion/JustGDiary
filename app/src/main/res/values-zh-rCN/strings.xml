@@ -125,7 +125,6 @@
     <string name="a11y_scroll_to_today">回到今天</string>
     <string name="footprint_title">足迹</string>
     <string name="footprint_customize">自定义</string>
-    <string name="footprint_customize_title">自定义足迹卡片</string>
     <string name="footprint_reset">恢复默认</string>
     <string name="footprint_reset_title">恢复默认布局？</string>
     <string name="footprint_reset_msg">卡片顺序、尺寸和显隐都会恢复默认。</string>
@@ -168,8 +167,13 @@
     <string name="footprint_move_up">上移</string>
     <string name="footprint_move_down">下移</string>
     <string name="footprint_show_card">显示%1$s</string>
-    <string name="footprint_size">尺寸</string>
     <string name="footprint_size_value">%1$d×%2$d</string>
+    <string name="footprint_edit_title">编辑足迹</string>
+    <string name="footprint_done">完成</string>
+    <string name="footprint_edit_hint">长按卡片拖动排序 · 拖动右下角调整大小</string>
+    <string name="footprint_hidden_cards">已隐藏的卡片</string>
+    <string name="footprint_hide_card">隐藏%1$s</string>
+    <string name="footprint_size_action">改为 %1$d×%2$d</string>
     <string name="search_title">搜索</string>
     <string name="search_placeholder">搜索日记内容…</string>
     <string name="search_time_clear">清除</string>

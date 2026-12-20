@@ -100,6 +100,44 @@ class FootprintLayoutTest {
     }
 
     @Test
+    fun `moveTo drags a card into the target slot in either direction`() {
+        val layout = FootprintLayoutDefaults.DEFAULT
+        val down = FootprintLayoutDefaults.moveTo(layout, FootprintCardId.Overview, FootprintCardId.MonthlyBest)
+        assertEquals(
+            listOf(
+                FootprintCardId.Streak, FootprintCardId.MonthlyBest, FootprintCardId.Overview,
+                FootprintCardId.TimeOfDay, FootprintCardId.Weekday, FootprintCardId.Monthly,
+            ),
+            down.cards.map { it.id },
+        )
+        val up = FootprintLayoutDefaults.moveTo(layout, FootprintCardId.Monthly, FootprintCardId.Streak)
+        assertEquals(
+            listOf(
+                FootprintCardId.Overview, FootprintCardId.Monthly, FootprintCardId.Streak,
+                FootprintCardId.MonthlyBest, FootprintCardId.TimeOfDay, FootprintCardId.Weekday,
+            ),
+            up.cards.map { it.id },
+        )
+        assertEquals("自己拖到自己不变", layout, FootprintLayoutDefaults.moveTo(layout, FootprintCardId.Streak, FootprintCardId.Streak))
+    }
+
+    @Test
+    fun `moving to the next visible card steps over hidden cards`() {
+        val layout = FootprintLayoutDefaults.toggle(FootprintLayoutDefaults.DEFAULT, FootprintCardId.MonthlyBest)
+        val visible = layout.visibleCards()
+        val streak = visible.indexOfFirst { it.id == FootprintCardId.Streak }
+        val moved = FootprintLayoutDefaults.moveTo(layout, FootprintCardId.Streak, visible[streak + 1].id)
+        assertEquals(
+            "可见顺序里 Streak 的下一位是 TimeOfDay，不应与隐藏的 MonthlyBest 交换",
+            listOf(
+                FootprintCardId.Overview, FootprintCardId.TimeOfDay, FootprintCardId.Streak,
+                FootprintCardId.Weekday, FootprintCardId.Monthly,
+            ),
+            moved.visibleCards().map { it.id },
+        )
+    }
+
+    @Test
     fun `reset returns the documented default`() {
         val changed = FootprintLayoutDefaults.toggle(FootprintLayoutDefaults.DEFAULT, FootprintCardId.Monthly)
         assertEquals(FootprintLayoutDefaults.DEFAULT, FootprintLayoutDefaults.reset())
