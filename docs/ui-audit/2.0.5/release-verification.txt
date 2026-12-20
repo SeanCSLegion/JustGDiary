@@ -24,5 +24,5 @@ Manual pass (Pixel 10 Pro AVD, Android 16):
   - Footprint default cards pair into equal-height rows without holes; zero-data weekday summary no longer implies a weekday.
 Notes: physical-device TalkBack/permissions and true two-finger pinch remain for the user's manual pass.
 
-GitHub release: pending upload
-Asset: JustGDiary-2.0.5.apk (4,418,730 bytes, sha256 digest matches local build)
+GitHub release: https://github.com/SeanCSLegion/JustGDiary/releases/tag/v2.0.5
+Asset: JustGDiary-2.0.5.apk (4,418,730 bytes, sha256 digest matches local build; GitHub asset digest sha256:db81a4a4d4ffef0f2fe9b858ee2d6a8f5ee5c3cb4055ed9a7b4e5c7dba9d8e95)
