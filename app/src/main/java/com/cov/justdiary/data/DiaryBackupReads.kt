@@ -47,7 +47,9 @@ internal fun requireBackupSchema(backupDb: SQLiteDatabase) {
     val version = backupDb.rawQuery("PRAGMA user_version;", null).use {
         if (it.moveToFirst()) it.getInt(0) else 0
     }
-    if (version != JustDiarySchema.VERSION) {
+    // formatVersion=2 自 2.0 起的数据列与 content_json 格式相同；v5 备份仍可按同一
+    // 数据契约合并，不因为本机升级到 v6 就拒绝用户旧版本导出的合法备份。
+    if (version !in JustDiarySchema.SUPPORTED_BACKUP_SCHEMA_VERSIONS) {
         throw BackupException.InvalidVersion(version)
     }
     val tables = backupDb.rawQuery(

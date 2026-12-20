@@ -76,7 +76,7 @@ def main() -> int:
     check("没有任何地点列", not any(c.startswith(("loc_", "region", "recorded_loc", "place_", "thoroughfare")) for c in cols))
 
     indices = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='index'") if r[0].startswith("idx_")}
-    check("只有两个索引", indices == {"idx_block_diary", "idx_block_start"}, str(indices))
+    check("三个索引（v6 新增按天开始时间联合索引）", indices == {"idx_block_diary", "idx_block_start", "idx_block_diary_start"}, str(indices))
 
     # ---------------------------------------------------------------- 写入与派生列
     print("\n[写入与派生列]")

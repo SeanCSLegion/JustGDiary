@@ -302,7 +302,7 @@ def build(out_path):
     for stmt in DDL:
         con.execute(stmt)
     # 2.0 的 user_version；导入侧会严格校验，防止旧包被半导入。
-    con.execute("PRAGMA user_version = 5")
+    con.execute("PRAGMA user_version = 6")
 
     # ---- 日期：跨三年，且**刻意留下一些没有地点的日子**
     today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)

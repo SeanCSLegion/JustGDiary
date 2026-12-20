@@ -14,8 +14,11 @@ object JustDiarySchema {
 
     const val DB_NAME: String = "just_diary.db"
 
-    /** 2.0 的 `user_version`；1.5.8 是 4。旧库在 [JustDiaryOpenHelper] 里被清空重建。 */
-    const val VERSION: Int = 5
+    /** 当前 2.x schema 版本；1.5.8 是 4（1.x 仍按 clean break 清空重建）。 */
+    const val VERSION: Int = 6
+
+    /** 仍能按 2.0 数据契约读取/合并的 formatVersion=2 备份 schema 版本。 */
+    val SUPPORTED_BACKUP_SCHEMA_VERSIONS: IntRange = 5..VERSION
 
     const val TABLE_DIARY: String = "diary"
     const val TABLE_EDIT_BLOCK: String = "edit_block"
@@ -49,6 +52,8 @@ object JustDiarySchema {
     val CREATE_INDICES: List<String> = listOf(
         "CREATE INDEX IF NOT EXISTS idx_block_diary ON edit_block(diary_id);",
         "CREATE INDEX IF NOT EXISTS idx_block_start ON edit_block(start_time_utc);",
+        // v6：按天按开始时间读取片段的联合索引。
+        "CREATE INDEX IF NOT EXISTS idx_block_diary_start ON edit_block(diary_id, start_time_utc);",
     )
 
     // ------------------------------------------------------------------ FTS5

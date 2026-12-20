@@ -12,10 +12,10 @@ Composable 负责渲染状态和发出事件；ViewModel 协调界面状态；�
 
 ## 持久化格式
 
-- SQLite：`JustDiarySchema.VERSION = 5`。`diary` 保存日期、摘要和搜索文本；`edit_block` 保存时间、正文 JSON 和搜索文本；FTS5 可用时建立全文索引，不可用时搜索降级。日记标记由 `diary.day_key` 查询。
+- SQLite：`JustDiarySchema.VERSION = 6`（2.x 内从 v5 起逐版本、事务迁移并重建 FTS；缺步骤或失败整体回滚）。`diary` 保存日期、摘要和搜索文本；`edit_block` 保存时间、正文 JSON 和搜索文本；FTS5 可用时建立全文索引，不可用时搜索降级。日记标记由 `diary.day_key` 查询。
 - 正文：`ContentDocument.CURRENT_VERSION = 3`，文档由 `parts` 数组组成。段落样式、图片和地点卡存在 `content_json`；地点不存于独立数据库列。
 - 备份：`.jdiary` 是 ZIP，含 `manifest.json`、`db/just_diary.db` 和引用图片。当前只接受 `formatVersion = 2`，导入校验数据库与媒体引用后合并。
-- 2.x 不迁移 1.x 数据库、设置或备份；旧备份会明确拒绝。数据库升级路径必须与应用的保留数据策略一致，任何破坏性变更都要有明确说明与验证。
+- 2.x 不迁移 1.x 数据库、设置或备份；旧备份会明确拒绝。2.x 内的 schema 升级只允许走 `JustDiaryMigrations` 的逐版本事务步骤，保留日记、地点卡与媒体引用；v5/v6 的 formatVersion 2 备份都可合并。1.x clean break 与后续迁移分开处理。
 
 这些格式都是用户数据边界。调整 schema、正文编码或备份布局时，应检查读写、搜索、媒体清理、导入失败回滚和已有备份行为，并同步更新相关测试与本页。
 

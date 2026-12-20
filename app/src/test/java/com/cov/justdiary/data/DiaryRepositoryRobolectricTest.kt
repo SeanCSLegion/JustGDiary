@@ -97,7 +97,7 @@ class DiaryRepositoryRobolectricTest {
 
         val helper = JustDiaryOpenHelper(context)
         val db = helper.writableDatabase
-        assertEquals("clean break 后版本为 5", 5, db.version)
+        assertEquals("clean break 后版本为当前 schema", JustDiarySchema.VERSION, db.version)
         assertFalse(tablesOf(db).contains("diary_flag"))
         assertEquals(setOf("id", "diary_id", "start_time_utc", "content_json", "search_text", "created_utc", "updated_utc"), columnsOf(db, "edit_block"))
         assertEquals("旧日记不保留", 0, db.rawQuery("SELECT COUNT(*) FROM diary", null).use { if (it.moveToFirst()) it.getInt(0) else -1 })

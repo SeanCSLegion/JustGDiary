@@ -6,7 +6,7 @@
 
 JustGDiary 是本地存储、无账号和云同步的日记应用。当前版本从 [`version.properties`](../version.properties) 读取。应用支持中文与英文、跟随系统/浅色/深色主题、动态取色、提醒、全文搜索、写作统计和 `.jdiary` 手动备份。
 
-2.x 与 1.x 数据库和备份不兼容。升级不会迁移旧数据；旧备份会明确拒绝。2.x 数据库 schema 为 v5，正文 JSON 当前版本为 v3，备份 formatVersion 为 2。
+2.x 与 1.x 数据库和备份不兼容。1.x 升级不会迁移旧数据；旧备份会明确拒绝。2.x 数据库 schema 当前为 v6（2.x 内逐版本事务迁移，保留日记与媒体引用），正文 JSON 当前版本为 v3，备份 formatVersion 为 2（接受 schema v5/v6）。
 
 ## 导航与窗口
 

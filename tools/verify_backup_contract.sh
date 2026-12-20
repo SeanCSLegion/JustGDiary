@@ -39,7 +39,7 @@ manifest = json.loads((work / "manifest.json").read_text())
 assert manifest["formatVersion"] == 2, manifest
 db = sqlite3.connect(work / "db/just_diary.db")
 version = db.execute("PRAGMA user_version").fetchone()[0]
-assert version == 5, version
+assert version in (5, 6), version
 cols = [r[1] for r in db.execute("PRAGMA table_info(edit_block)")]
 assert cols == ["id", "diary_id", "start_time_utc", "content_json", "search_text", "created_utc", "updated_utc"], cols
 tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
