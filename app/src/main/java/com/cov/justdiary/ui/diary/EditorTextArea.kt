@@ -1208,7 +1208,8 @@ class EditorTextState(
         selection = selection.coerceTo(lines)
         // ③ 修补改了模型就必须**回写平台文本**：新行的 `• `/`☐ ` 前缀与段落样式都挂在
         //    `Spannable` 上，不写回去用户看不到标记（真机缺陷：回车后续项没有项目符号）。
-        //    只在真的改了东西时递增版本号，普通打字不会触发重写。
+        //    只在真的改了东西时递增版本号；普通打字只有「这一行还没有段落排版 span」时
+        //    才会请求回写一次（见 [needsBlockMetricsRewrite]），不会每个字都整篇重建。
         if (repaired != parsed) revision += 1
         // ④ 段落样式是**整行**的语义（iOS 同）：行尾新打的字也要落进这一段的 span 里。
         //    Android 的段落 span 用"起点包含、终点不包含"，在行尾插入时**不会**长过去，
@@ -1218,6 +1219,13 @@ class EditorTextState(
         //    否则会把候选打断。
         val inserted = insertedRange
         if (!composing && !inserted.isEmpty() && needsWholeLineRewrite(inserted)) revision += 1
+        // 「补段落排版」的这一条单独判组合区：不能在拼音候选还没上屏时 setText 把它打断。
+        // 这里直接读 spanned 里的组合范围（而不是 state.composing —— 它在 afterTextChanged
+        // 末尾才由 updateComposition 更新）。候选提交后范围为空，这一次就能补上排版。
+        if (!inserted.isEmpty() &&
+            SpannableBridge.compositionRange(spanned).isEmpty() &&
+            needsBlockMetricsRewrite(spanned, inserted)
+        ) revision += 1
         // ⑤ 平台把段落 span **并进了新插入的换行**（光标在行首敲回车时：字号 / 对齐 / 引用内缩 /
         //    列表缩进都会漏到上面那个空行上）—— 模型侧的归属修正在 `repairAfterEnter` 里做完了，
         //    平台的 span 必须按模型回写一次才会干净。判据自包含，所以不必在这里记"上一版光标在哪"。
@@ -1238,6 +1246,35 @@ class EditorTextState(
             // range.last + 1 = 插入段的右端（独占）
             if (range.last + 1 == contentEnd && line.blockStyle != ContentPartStyle.body) return true
             cursor = contentEnd + 1 // 终止换行
+        }
+        return false
+    }
+
+    /**
+     * 插入的文字是否落在**没有 `BlockMetricsSpan` 的段落**上。
+     *
+     * 普通正文的输入 / 回车不会修补模型，因此 [onUserText] 早先不会请求回写 —— 从头新建
+     * 的片段、以及新回车出来的段落就一直没有段落排版 span，只能退回平台默认的行高，
+     * 也没有 8dp 段后距。此时点一次列表 / 引用 / 待办会触发 `apply()` 把整篇重建，
+     * 所有正文段落突然变回 M3 行高 + 段距，看起来像是"使用样式改变了正文行间距"。
+     *
+     * 每段排好之后不再需要额外回写：行尾继续插入时旧的 `BlockMetricsSpan` 仍然覆盖这一行，
+     * 平台照样会把它交给 `LineHeightSpan`（大标题 / 引用的字号补丁仍由
+     * [needsWholeLineRewrite] 单独负责）。所以这里只在整行完全没有 span 时触发一次。
+     *
+     * 空行不判：文末空行的字号走 [SpannableBridge.tailDefaults] 的视图级兜底；
+     * 在空行上敲下第一个字后它不再是空行，下一次输入就会命中这里并回写。
+     */
+    private fun needsBlockMetricsRewrite(spanned: Spanned, inserted: IntRange): Boolean {
+        val first = EditorSelectionMap.locate(lines, inserted.first).lineIndex
+        val last = EditorSelectionMap.locate(lines, inserted.last).lineIndex
+        for (index in first..last) {
+            val line = lines.getOrNull(index) ?: continue
+            if (line.text.isEmpty() || line.isCard) continue
+            val start = EditorSelectionMap.flatOffset(lines, index, 0)
+            val end = (start + EditorSelectionMap.displayLength(line)).coerceAtMost(spanned.length)
+            if (start >= end) continue
+            if (spanned.getSpans(start, end, BlockMetricsSpan::class.java).isEmpty()) return true
         }
         return false
     }

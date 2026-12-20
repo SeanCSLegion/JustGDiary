@@ -510,9 +510,10 @@ class EditorStateTest {
      */
     @Test
     fun `typing at the end of a styled line rewrites the whole line`() {
+        val metrics = { _: String -> BlockMetrics(48, 72, 24) }
         listOf(ContentPartStyle.title, ContentPartStyle.heading, ContentPartStyle.quote).forEach { style ->
             val state = state(EditorLine(text = "标题", blockStyle = style))
-            val text = SpannableStringBuilder(SpannableBridge.toSpannable(state.lines))
+            val text = SpannableStringBuilder(SpannableBridge.toSpannable(state.lines, metricsFor = metrics))
             val before = state.revision
             state.typeAt(text, at = 2, insert = "续")
             assertTrue(
@@ -523,19 +524,91 @@ class EditorStateTest {
             assertEquals("标题续", state.lines.single().text)
         }
 
-        // 正文行不必回写（字号与行高就是默认的那一套）
+        // 正文行已有 BlockMetricsSpan：字号与行高 / 段距跟着这一行，不必整篇回写
         val body = state(EditorLine(text = "正文"))
-        val bodyText = SpannableStringBuilder(SpannableBridge.toSpannable(body.lines))
+        val bodyText = SpannableStringBuilder(SpannableBridge.toSpannable(body.lines, metricsFor = metrics))
         val before = body.revision
         body.typeAt(bodyText, at = 2, insert = "续")
-        assertEquals("正文行不需要额外回写", before, body.revision)
+        assertEquals("已有段落排版的正文行不需要额外回写", before, body.revision)
 
         // 在行中间插入：span 会自然包住新字符，也不回写
         val middle = state(EditorLine(text = "标题很长", blockStyle = ContentPartStyle.title))
-        val middleText = SpannableStringBuilder(SpannableBridge.toSpannable(middle.lines))
+        val middleText = SpannableStringBuilder(SpannableBridge.toSpannable(middle.lines, metricsFor = metrics))
         val middleBefore = middle.revision
         middle.typeAt(middleText, at = 2, insert = "续")
         assertEquals("行中间插入不需要额外回写", middleBefore, middle.revision)
+    }
+
+    @Test
+    fun `a body paragraph typed from scratch requests block metrics rewrite`() {
+        val metrics = { _: String -> BlockMetrics(48, 72, 24) }
+        val state = state(EditorLine(text = ""))
+        state.onSelectionChanged(EditorSelection(0, 0, 0))
+        val text = SpannableStringBuilder(SpannableBridge.toSpannable(state.lines, metricsFor = metrics))
+        val before = state.revision
+
+        state.typeAt(text, at = 0, insert = "正")
+
+        assertTrue("没有 BlockMetricsSpan 的正文输入必须请求回写", state.revision > before)
+        val rebuilt = SpannableBridge.toSpannable(state.lines, metricsFor = metrics)
+        assertTrue(rebuilt.getSpans(0, rebuilt.length, BlockMetricsSpan::class.java).isNotEmpty())
+    }
+
+    @Test
+    fun `typing inside an IME composition defers the metrics rewrite until the candidate commits`() {
+        val metrics = { _: String -> BlockMetrics(48, 72, 24) }
+        val state = state(EditorLine(text = ""))
+        state.onSelectionChanged(EditorSelection(0, 0, 0))
+        val text = SpannableStringBuilder(SpannableBridge.toSpannable(state.lines, metricsFor = metrics))
+
+        text.insert(0, "n")
+        android.view.inputmethod.BaseInputConnection.setComposingSpans(text)
+        state.onTextReplaced(0 until 1)
+        state.onUserText(text)
+        state.consumeInsertedRange()
+        assertEquals("组合区里不能回写 setText，否则会打断拼音候选", 0, state.revision)
+
+        // 候选提交：IME 先去掉组合 span，再把组合文本换成最终候选。
+        android.view.inputmethod.BaseInputConnection.removeComposingSpans(text)
+        text.replace(0, 1, "你")
+        state.onTextReplaced(0 until 1)
+        state.onUserText(text)
+        state.consumeInsertedRange()
+        assertTrue("候选提交后应补一次段落排版回写", state.revision > 0)
+    }
+
+    @Test
+    fun `typing into a new body paragraph restores block metrics`() {
+        val metrics = { _: String -> BlockMetrics(48, 72, 24) }
+        val state = state(EditorLine(text = "甲"))
+        state.onSelectionChanged(EditorSelection(0, 1, 1))
+        var text = SpannableStringBuilder(SpannableBridge.toSpannable(state.lines, metricsFor = metrics))
+        var revision = state.revision
+
+        fun syncAfterRewrite() {
+            if (state.revision != revision) {
+                text = SpannableStringBuilder(SpannableBridge.toSpannable(state.lines, metricsFor = metrics))
+                revision = state.revision
+            }
+        }
+
+        // 回车只产生一个空段落：空行的字号由视图级 tailDefaults 兜底，不需要（也不应因
+        // 这个空行本身）触发回写。
+        state.typeAt(text, at = text.length, insert = "\n")
+        syncAfterRewrite()
+        assertEquals(0, state.revision)
+
+        val before = state.revision
+        state.typeAt(text, at = text.length, insert = "乙")
+        assertTrue("新段落的第一个字必须请求回写，补上 BlockMetricsSpan", state.revision > before)
+        syncAfterRewrite()
+        val spans = text.getSpans(0, text.length, BlockMetricsSpan::class.java)
+        assertTrue("重建后两段都有段落排版 span（实际 ${spans.size} 个）", spans.size == 2)
+
+        // 行尾继续打字：该行已经有 span，不应每个字都触发整篇 setText。
+        val afterFirst = state.revision
+        state.typeAt(text, at = text.length, insert = "丙")
+        assertEquals("已有段落排版的正文行继续打字不回写", afterFirst, state.revision)
     }
 
     @Test

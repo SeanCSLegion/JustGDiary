@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.text.Layout
+import android.text.SpannableStringBuilder
 import android.text.StaticLayout
 import android.text.TextPaint
 import com.cov.justdiary.model.ContentPartStyle
@@ -224,6 +225,39 @@ class EditorMarkerRenderTest {
 
         assertEquals("单独一段：行高就是行高，文末不多出一段距离", lineHeight, one.height)
         assertEquals("两段之间恰好 = 行高 + 段距", lineHeight * 2 + gap, two.height)
+    }
+
+    @Test
+    fun `typing a new body paragraph keeps the paragraph gap immediately`() {
+        val state = EditorTextState(listOf(EditorLine(text = "甲")))
+        state.onSelectionChanged(EditorSelection(0, 1, 1))
+        val metricsFor = { _: String -> metrics }
+        var text = SpannableStringBuilder(SpannableBridge.toSpannable(state.lines, metricsFor = metricsFor))
+        var revision = state.revision
+        fun type(insert: String) {
+            val at = text.length
+            text.insert(at, insert)
+            state.onTextReplaced(at until at + insert.length)
+            state.onUserText(text)
+            state.consumeInsertedRange()
+            if (state.revision != revision) {
+                text = SpannableStringBuilder(
+                    SpannableBridge.toSpannable(state.lines, metricsFor = metricsFor),
+                )
+                revision = state.revision
+            }
+        }
+
+        type("\n")
+        type("乙")
+
+        val paint = TextPaint().apply { textSize = metrics.textSizePx.toFloat() }
+        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width).build()
+        assertEquals(
+            "普通输入回车后的两段也应立即是 行高 × 2 + 段距（不再等一次样式操作才回写）",
+            metrics.lineHeightPx * 2 + metrics.paragraphSpacingPx,
+            layout.height,
+        )
     }
 
     @Test
