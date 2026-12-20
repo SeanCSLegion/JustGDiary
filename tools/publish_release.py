@@ -172,8 +172,9 @@ def oss_headers(
     """Return OSS V4 signed headers for one GET/HEAD/PUT request.
 
     This mirrors `OssV4Signer.headersForGet` (same canonical-request shape,
-    including the two blank lines after canonical headers). PUT signs the
-    SHA-256 of the actual body; GET uses UNSIGNED-PAYLOAD as the Android app does.
+    including the two blank lines after canonical headers). Aliyun rejects any
+    x-oss-content-sha256 value other than UNSIGNED-PAYLOAD for this request
+    style, so HTTPS PUT also uses UNSIGNED-PAYLOAD (HTTP 400 otherwise).
     """
     method = method.upper()
     if method not in {"GET", "HEAD", "PUT"}:
@@ -186,9 +187,7 @@ def oss_headers(
     moment = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     date_time = moment.strftime("%Y%m%dT%H%M%SZ")
     date = moment.strftime("%Y%m%d")
-    payload_hash = (
-        UNSIGNED_PAYLOAD if method in {"GET", "HEAD"} else hashlib.sha256(payload or b"").hexdigest()
-    )
+    payload_hash = UNSIGNED_PAYLOAD
     canonical_headers = f"x-oss-content-sha256:{payload_hash}\nx-oss-date:{date_time}\n"
     canonical_uri = f"/{bucket}{path}"
     canonical_request = f"{method}\n{canonical_uri}\n\n{canonical_headers}\n\n{payload_hash}"

@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import sys
 import unittest
 from datetime import datetime, timezone
@@ -30,7 +29,7 @@ class PublishReleaseTest(unittest.TestCase):
             headers["Authorization"],
         )
 
-    def test_put_signs_the_actual_body_hash(self) -> None:
+    def test_put_uses_unsigned_payload_and_signs_the_method(self) -> None:
         body = b"hello update"
         headers = publisher.oss_headers(
             "PUT",
@@ -40,7 +39,7 @@ class PublishReleaseTest(unittest.TestCase):
             payload=body,
             now=datetime(2026, 12, 20, 9, 30, tzinfo=timezone.utc),
         )
-        self.assertEqual(hashlib.sha256(body).hexdigest(), headers["x-oss-content-sha256"])
+        self.assertEqual("UNSIGNED-PAYLOAD", headers["x-oss-content-sha256"])
         self.assertIn("Credential=test-access-key-id/", headers["Authorization"])
 
     def test_mirror_manifest_url_resolves_to_its_base(self) -> None:
