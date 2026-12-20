@@ -4,13 +4,17 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -22,7 +26,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -111,22 +118,35 @@ fun ShareSheetContent(
     val density = LocalDensity.current
     val previewWidthPx = with(density) { previewSize.dp.toPx().toInt() }
         .coerceAtLeast(SharePanelLayout.PREVIEW_MIN_DECODE_PX)
+    var decoding by remember(imageFile?.path) { mutableStateOf(imageFile != null) }
     // 分享图可能有 1000+ px 高，预览只需要 200dp 宽；放 IO 解码并按宽度采样，
     // 既不在组合期解码，也不把整张长图塞进内存。
     val image by produceState<ImageBitmap?>(initialValue = null, imageFile?.path, previewWidthPx) {
+        decoding = imageFile != null
         value = imageFile
             ?.takeIf { it.exists() }
             ?.let { file -> withContext(Dispatchers.IO) { loadBitmap(file, previewWidthPx) } }
+        decoding = false
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Spacing.page)
-            .padding(bottom = Spacing.page),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.card),
-    ) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        // 面板内容的可用高度：预览最多吃其中一部分，剩下的始终留给标题与操作按钮。
+        // 极端大字号 / 横屏下若仍放不下，整列可滚动，两个动作不会永远被挤出屏幕。
+        val availableHeightDp = if (constraints.hasBoundedHeight) {
+            maxHeight.value
+        } else {
+            SharePanelLayout.FALLBACK_SHEET_HEIGHT.toFloat()
+        }
+        val previewMaxHeightDp = SharePanelLayout.previewMaxHeightDp(availableHeightDp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.page)
+                .padding(bottom = Spacing.page),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.card),
+        ) {
         Text(
             text = stringResource(R.string.share_sheet_title),
             style = MaterialTheme.typography.titleMedium,
@@ -143,6 +163,7 @@ fun ShareSheetContent(
         // 预览就位、两个动作才可用 —— 渲染失败时面板会被关掉，所以这里不会停在"既没图也不在渲染"。
         val preview = imageFile?.let { file -> image?.let { bitmap -> file to bitmap } }
         if (preview == null) {
+            val previewFailed = imageFile != null && image == null && !decoding
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -150,9 +171,13 @@ fun ShareSheetContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                if (!previewFailed) {
+                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                }
                 Text(
-                    text = stringResource(R.string.share_rendering),
+                    text = stringResource(
+                        if (previewFailed) R.string.read_share_failed_msg else R.string.share_rendering,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = Spacing.rowIcon),
@@ -162,7 +187,8 @@ fun ShareSheetContent(
             ShareSheetPreview(
                 image = preview.second,
                 imageFile = preview.first,
-                widthDp = previewSize,
+                maxWidthDp = previewSize,
+                maxHeightDp = previewMaxHeightDp,
             )
         }
 
@@ -191,6 +217,7 @@ fun ShareSheetContent(
                 Text(stringResource(R.string.share_action_share_text))
             }
         }
+        }
     }
 }
 
@@ -199,9 +226,16 @@ fun ShareSheetContent(
 private fun ShareSheetPreview(
     image: ImageBitmap,
     imageFile: File,
-    widthDp: Int,
+    maxWidthDp: Int,
+    maxHeightDp: Int,
 ) {
     val previewDesc = stringResource(R.string.share_preview_desc)
+    val (previewWidthDp, previewHeightDp) = SharePanelLayout.previewSizeDp(
+        maxWidthDp = maxWidthDp,
+        maxHeightDp = maxHeightDp,
+        imageWidth = image.width,
+        imageHeight = image.height,
+    )
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.rowIcon),
@@ -214,7 +248,7 @@ private fun ShareSheetPreview(
         )
         Box(
             modifier = Modifier
-                .widthIn(max = widthDp.dp)
+                .size(width = previewWidthDp.dp, height = previewHeightDp.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .border(
                     width = 1.dp,
@@ -226,9 +260,10 @@ private fun ShareSheetPreview(
             Image(
                 bitmap = image,
                 contentDescription = null,
-                contentScale = ContentScale.FillWidth,
+                // 宽高都由同一比例算出；Fit 只做最终保护，绝不会拉伸变形。
+                contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxSize()
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
         }
@@ -243,8 +278,50 @@ object SharePanelLayout {
     /** 渲染中区块的最小高。 */
     const val PROGRESS_MIN_HEIGHT = 220
 
+    /** 预览可用高度不足时的下限；再小就只剩一条缝了。 */
+    const val PREVIEW_MIN_HEIGHT = 96
+
+    /** 没有有界高度约束（例如单测直接组合）时的面板兜底高度。 */
+    const val FALLBACK_SHEET_HEIGHT = 480
+
+    /** 预览最多占面板可用高度的比例；其余留给标题与操作。 */
+    const val PREVIEW_MAX_HEIGHT_RATIO = 0.45f
+
     /** 预览解码的最小宽度（低密度屏也别解得太糊）。 */
     const val PREVIEW_MIN_DECODE_PX = 480
+
+    /** 给定面板可用高度，预览允许的最大高度（dp）。 */
+    fun previewMaxHeightDp(availableHeightDp: Float): Int {
+        if (!availableHeightDp.isFinite() || availableHeightDp <= 0f) {
+            return (FALLBACK_SHEET_HEIGHT * PREVIEW_MAX_HEIGHT_RATIO).toInt()
+        }
+        return (availableHeightDp * PREVIEW_MAX_HEIGHT_RATIO).toInt()
+            .coerceAtLeast(PREVIEW_MIN_HEIGHT)
+    }
+
+    /**
+     * 完整长图在「最大宽 × 最大高」里的等比例适配尺寸（dp）。
+     * 约束同时命中宽与高；先按宽适配，若高度超限则以高度为准反推宽度。
+     */
+    fun previewSizeDp(
+        maxWidthDp: Int,
+        maxHeightDp: Int,
+        imageWidth: Int,
+        imageHeight: Int,
+    ): Pair<Int, Int> {
+        val maxW = maxWidthDp.coerceAtLeast(1)
+        val maxH = maxHeightDp.coerceAtLeast(1)
+        if (imageWidth <= 0 || imageHeight <= 0) return maxW to maxH
+        val ratio = imageWidth.toFloat() / imageHeight.toFloat()
+        var width = maxW.toFloat()
+        var height = width / ratio
+        if (height > maxH) {
+            height = maxH.toFloat()
+            width = height * ratio
+        }
+        return width.toInt().coerceAtLeast(1).coerceAtMost(maxW) to
+            height.toInt().coerceAtLeast(1).coerceAtMost(maxH)
+    }
 
     /**
      * 预览宽度：竖屏 200dp；宽屏（内容列 ≥ 548.5dp）跟着内容列走，但不超过长图自身的

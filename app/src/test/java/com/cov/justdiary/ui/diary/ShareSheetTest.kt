@@ -1,6 +1,7 @@
 package com.cov.justdiary.ui.diary
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.cov.justdiary.R
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -89,16 +91,66 @@ class ShareSheetTest {
     }
 
     @Test
+    fun `a very tall preview is bounded by both width and available height`() {
+        val (w, h) = SharePanelLayout.previewSizeDp(
+            maxWidthDp = 200,
+            maxHeightDp = 180,
+            imageWidth = 1440,
+            imageHeight = 6000,
+        )
+        assertEquals("受高度约束", 180, h)
+        assertTrue("不超出可用宽度", w <= 200)
+        assertTrue("长图窄而高而不是被截断", w >= 1 && h > w)
+        val expectedRatio = 1440f / 6000f
+        assertEquals(expectedRatio, w.toFloat() / h.toFloat(), 0.01f)
+    }
+
+    @Test
+    fun `a short preview is bounded by width only`() {
+        val (w, h) = SharePanelLayout.previewSizeDp(200, 300, 1440, 1080)
+        assertEquals(200, w)
+        assertEquals(150, h)
+    }
+
+    @Test
+    fun `even a very long rendered image keeps both actions visible and clickable`() {
+        var shareClicks = 0
+        var saveClicks = 0
+        val file = writeSharePng("2026-12-20", width = 4, height = 4000)
+        rule.setContent {
+            ShareSheetContent(
+                rendering = false,
+                imageFile = file,
+                plainText = "body",
+                onShare = { shareClicks++ },
+                onSaveToGallery = { saveClicks++ },
+            )
+        }
+        rule.waitUntil(5_000) {
+            rule.onAllNodesWithContentDescription(str(R.string.share_preview_desc))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText(str(R.string.share_action_share)).assertIsDisplayed().performClick()
+        rule.onNodeWithText(str(R.string.share_action_save)).assertIsDisplayed().performClick()
+        assertEquals(1, shareClicks)
+        assertEquals(1, saveClicks)
+    }
+
+    @Test
     fun `the share file name follows the spec`() {
         val file = writeSharePng("2026-09-08")
         assertEquals("JustDiary-2026-09-08.png", file.name)
     }
 
-    /** 在缓存目录里放一张 4 × 3 的真 PNG（面板会去解码它）。 */
-    private fun writeSharePng(dayKey: String): java.io.File {
+    /** 在缓存目录里放一张真 PNG（默认 4 × 3；可用宽高参数造超长图）。 */
+    private fun writeSharePng(
+        dayKey: String,
+        width: Int = 4,
+        height: Int = 3,
+    ): java.io.File {
         val dir = java.io.File(context.cacheDir, "share").apply { mkdirs() }
         val file = java.io.File(dir, "JustDiary-$dayKey.png")
-        val bitmap = android.graphics.Bitmap.createBitmap(4, 3, android.graphics.Bitmap.Config.ARGB_8888)
+        val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
         java.io.FileOutputStream(file).use {
             bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
         }
