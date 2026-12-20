@@ -124,7 +124,6 @@
     <string name="a11y_back_to_year">返回年历</string>
     <string name="a11y_scroll_to_today">回到今天</string>
     <string name="footprint_title">足迹</string>
-    <string name="footprint_subtitle">你的写作节奏</string>
     <string name="footprint_customize">自定义</string>
     <string name="footprint_customize_title">自定义足迹卡片</string>
     <string name="footprint_reset">恢复默认</string>

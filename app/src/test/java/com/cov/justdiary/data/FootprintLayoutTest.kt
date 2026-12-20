@@ -13,13 +13,34 @@ class FootprintLayoutTest {
         val layout = FootprintLayoutDefaults.DEFAULT
         assertEquals(
             listOf(
-                FootprintCardId.Overview, FootprintCardId.Streak, FootprintCardId.TimeOfDay,
-                FootprintCardId.Weekday, FootprintCardId.Monthly, FootprintCardId.MonthlyBest,
+                FootprintCardId.Overview, FootprintCardId.Streak, FootprintCardId.MonthlyBest,
+                FootprintCardId.TimeOfDay, FootprintCardId.Weekday, FootprintCardId.Monthly,
             ),
             layout.cards.map { it.id },
         )
         assertTrue(layout.visibleCards().isNotEmpty())
         assertEquals(6, layout.visibleCards().size)
+    }
+
+    @Test
+    fun `default cards pair equal heights so no row leaves a hole`() {
+        val rows = mutableListOf<MutableList<FootprintCardConfig>>()
+        var used = 0
+        var row = mutableListOf<FootprintCardConfig>()
+        FootprintLayoutDefaults.DEFAULT.cards.forEach { card ->
+            row += card
+            used += card.width
+            if (used == 4) {
+                rows += row
+                row = mutableListOf()
+                used = 0
+            }
+        }
+        assertEquals("默认布局必须恰好铺满 4 列", 0, used)
+        rows.forEach { items ->
+            assertEquals("同一行内高度一致", 1, items.map { it.height }.distinct().size)
+        }
+        assertEquals("最终没有孤立半行", 4, rows.last().sumOf { it.width })
     }
 
     @Test
@@ -73,7 +94,7 @@ class FootprintLayoutTest {
         assertEquals("越界移动不变", moved, FootprintLayoutDefaults.move(moved, FootprintCardId.Streak, -1))
         assertEquals(
             "向下移动一位",
-            FootprintCardId.TimeOfDay,
+            FootprintCardId.MonthlyBest,
             FootprintLayoutDefaults.move(layout, FootprintCardId.Streak, 1).cards[1].id,
         )
     }

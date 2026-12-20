@@ -66,21 +66,29 @@ internal fun footprintCardSummary(
     )
 
     FootprintCardId.TimeOfDay -> {
-        val index = stats.busiestHour
-        val size = if (config.width >= 4 && config.height >= 4) 1 else 3
-        val start = (index.coerceAtLeast(0) / size) * size
-        val count = stats.byHour.drop(start).take(size).sum()
-        stringResource(R.string.footprint_a11y_time, hourRange(start, size), count)
+        if (stats.byHour.none { it > 0 }) {
+            stringResource(R.string.footprint_empty_chart)
+        } else {
+            val index = stats.busiestHour
+            val size = if (config.width >= 4 && config.height >= 4) 1 else 3
+            val start = (index.coerceAtLeast(0) / size) * size
+            val count = stats.byHour.drop(start).take(size).sum()
+            stringResource(R.string.footprint_a11y_time, hourRange(start, size), count)
+        }
     }
 
     FootprintCardId.Weekday -> {
         val max = stats.byWeekday.maxOrNull() ?: 0
-        val index = stats.byWeekday.indexOf(max).coerceAtLeast(0)
-        stringResource(
-            R.string.footprint_a11y_weekday,
-            weekdayLabels(weekStart, locale).getOrElse(index) { "" },
-            max,
-        )
+        if (max <= 0) {
+            stringResource(R.string.footprint_empty_chart)
+        } else {
+            val index = stats.byWeekday.indexOf(max).coerceAtLeast(0)
+            stringResource(
+                R.string.footprint_a11y_weekday,
+                weekdayLabels(weekStart, locale).getOrElse(index) { "" },
+                max,
+            )
+        }
     }
 
     FootprintCardId.Monthly -> {
@@ -118,8 +126,8 @@ internal fun FootprintCardBody(
         FootprintCardId.Overview -> OverviewCard(config.height, stats, locale)
         FootprintCardId.Streak -> StreakCard(config.height, stats, progress)
         FootprintCardId.TimeOfDay -> TimeOfDayCard(config.height, config.width, stats, progress)
-        FootprintCardId.Weekday -> WeekdayCard(config.height, stats, weekStart, locale, progress)
-        FootprintCardId.Monthly -> MonthlyCard(config.height, stats, locale, progress)
+        FootprintCardId.Weekday -> WeekdayCard(config.height, config.width, stats, weekStart, locale, progress)
+        FootprintCardId.Monthly -> MonthlyCard(config.height, config.width, stats, locale, progress)
         FootprintCardId.MonthlyBest -> MonthlyBestCard(config.height, stats, locale)
     }
 }
@@ -299,6 +307,7 @@ private fun TimeOfDayCard(heightUnits: Int, widthUnits: Int, stats: WritingStats
 @Composable
 private fun WeekdayCard(
     heightUnits: Int,
+    widthUnits: Int,
     stats: WritingStats,
     weekStart: String,
     locale: Locale,
@@ -312,13 +321,19 @@ private fun WeekdayCard(
             labels = if (heightUnits >= 3) labels else List(7) { "" },
             modifier = Modifier.weight(1f),
             progress = progress,
-            showValues = heightUnits >= 4,
+            // 半宽卡（2 列）在放大字号下 7 组「数值 + 星期」会互相挤压；
+            // 只留图形与标签，数值仍由合并语义摘要提供。
+            showValues = heightUnits >= 4 && widthUnits >= 4,
             highlightMax = true,
         )
         if (heightUnits >= 4) {
             val index = stats.byWeekday.indexOf(max).coerceAtLeast(0)
             Text(
-                text = stringResource(R.string.footprint_weekday_most, labels.getOrElse(index) { "" }, max),
+                text = if (max <= 0) {
+                    stringResource(R.string.footprint_empty_chart)
+                } else {
+                    stringResource(R.string.footprint_weekday_most, labels.getOrElse(index) { "" }, max)
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp),
@@ -328,15 +343,22 @@ private fun WeekdayCard(
 }
 
 @Composable
-private fun MonthlyCard(heightUnits: Int, stats: WritingStats, locale: Locale, progress: Float) {
-    val months = if (heightUnits >= 4) stats.byMonth else stats.byMonth.takeLast(6)
+private fun MonthlyCard(
+    heightUnits: Int,
+    widthUnits: Int,
+    stats: WritingStats,
+    locale: Locale,
+    progress: Float,
+) {
+    // 半宽只画最近 6 个月，标签不挤在一起；默认整宽仍是 12 个月。
+    val months = if (heightUnits >= 4 && widthUnits >= 4) stats.byMonth else stats.byMonth.takeLast(6)
     Column(modifier = Modifier.fillMaxSize()) {
         VerticalBars(
             values = months.map { it.days },
             labels = months.map { monthLabel(it.month, locale) },
             modifier = Modifier.weight(1f),
             progress = progress,
-            showValues = heightUnits >= 4,
+            showValues = heightUnits >= 4 && widthUnits >= 4,
             highlightIndex = months.lastIndex,
         )
         if (heightUnits >= 4) {

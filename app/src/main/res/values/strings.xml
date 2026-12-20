@@ -133,7 +133,6 @@
     <string name="a11y_back_to_year">Back to year</string>
     <string name="a11y_scroll_to_today">Back to today</string>
     <string name="footprint_title">Footprint</string>
-    <string name="footprint_subtitle">Your writing rhythm</string>
     <string name="footprint_customize">Customize</string>
     <string name="footprint_customize_title">Customize footprint cards</string>
     <string name="footprint_reset">Restore defaults</string>

@@ -108,9 +108,9 @@ fun FootprintScreen(
     Column(modifier = modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
+                // 与其他顶层页面（搜索 / 设置）同一套 PageHeader：标题 + 尾部操作，无副标题。
                 PageHeader(
                     title = stringResource(R.string.footprint_title),
-                    subtitle = stringResource(R.string.footprint_subtitle),
                     trailing = {
                         IconButton(onClick = { onCustomize(true) }) {
                             Icon(

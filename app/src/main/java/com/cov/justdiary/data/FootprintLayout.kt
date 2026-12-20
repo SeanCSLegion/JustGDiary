@@ -39,12 +39,14 @@ object FootprintLayoutDefaults {
 
     val DEFAULT: FootprintLayout = FootprintLayout(
         cards = listOf(
+            // 默认顺序按 4 列网格成对排布：每一行内卡片高度一致，
+            // 不留孤立半行或大块空洞（两列短卡成对、两列高卡成对、整行卡独占）。
             FootprintCardConfig(FootprintCardId.Overview, width = 4, height = 2),
             FootprintCardConfig(FootprintCardId.Streak, width = 2, height = 2),
+            FootprintCardConfig(FootprintCardId.MonthlyBest, width = 2, height = 2),
             FootprintCardConfig(FootprintCardId.TimeOfDay, width = 2, height = 4),
             FootprintCardConfig(FootprintCardId.Weekday, width = 2, height = 4),
             FootprintCardConfig(FootprintCardId.Monthly, width = 4, height = 4),
-            FootprintCardConfig(FootprintCardId.MonthlyBest, width = 2, height = 2),
         ),
     )
 
@@ -64,9 +66,10 @@ object FootprintLayoutDefaults {
     fun defaultSize(id: FootprintCardId): Pair<Int, Int> = allowedSizes(id).first()
 
     fun sanitize(layout: FootprintLayout?): FootprintLayout {
+        if (layout == null) return DEFAULT
         val seen = mutableSetOf<FootprintCardId>()
         val cards = mutableListOf<FootprintCardConfig>()
-        layout?.cards?.forEach { raw ->
+        layout.cards.forEach { raw ->
             if (raw.id in seen) return@forEach
             seen += raw.id
             val allowed = allowedSizes(raw.id)
