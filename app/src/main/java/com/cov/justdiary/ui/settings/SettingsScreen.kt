@@ -42,6 +42,7 @@ import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.service.GitHubReleaseUpdater
 import com.cov.justdiary.service.ReleaseDownloadWorker
+import com.cov.justdiary.service.UpdateSource
 import com.cov.justdiary.ui.adaptive.LocalAdaptiveLayout
 import com.cov.justdiary.ui.components.PageHeader
 import com.cov.justdiary.ui.components.SectionTitle
@@ -52,8 +53,8 @@ import java.io.File
 private sealed interface UpdaterUiState {
     data object Idle : UpdaterUiState
     data object Checking : UpdaterUiState
-    data object Current : UpdaterUiState
-    data class Downloading(val percent: Int = 0) : UpdaterUiState
+    data class Current(val source: UpdateSource) : UpdaterUiState
+    data class Downloading(val percent: Int = 0, val source: UpdateSource? = null) : UpdaterUiState
     data class Available(val release: GitHubReleaseUpdater.Release) : UpdaterUiState
     data class Ready(val file: File, val release: GitHubReleaseUpdater.Release) : UpdaterUiState
     data class Failed(val message: String) : UpdaterUiState
@@ -176,19 +177,17 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     val size = work.progress.getLong(ReleaseDownloadWorker.KEY_SIZE, 0L)
                     val downloaded = work.progress.getLong(ReleaseDownloadWorker.KEY_DOWNLOADED, 0L)
                     val percent = if (size > 0) (downloaded * 100 / size).toInt().coerceIn(0, 100) else 0
-                    updaterState = UpdaterUiState.Downloading(percent)
+                    val progressSource = work.progress.getString(ReleaseDownloadWorker.KEY_SOURCE)?.let { name ->
+                        UpdateSource.entries.firstOrNull { it.name == name }
+                    }
+                    val previousSource = (updaterState as? UpdaterUiState.Downloading)?.source
+                    updaterState = UpdaterUiState.Downloading(percent, progressSource ?: previousSource)
                 }
                 WorkInfo.State.SUCCEEDED -> {
                     terminalWorkId = work.id.toString()
                     val path = work.outputData.getString(ReleaseDownloadWorker.KEY_FILE) ?: return@collect
-                    val release = GitHubReleaseUpdater.Release(
-                        tag = work.outputData.getString(ReleaseDownloadWorker.KEY_TAG).orEmpty(),
-                        versionName = work.outputData.getString(ReleaseDownloadWorker.KEY_VERSION).orEmpty(),
-                        notes = work.outputData.getString(ReleaseDownloadWorker.KEY_NOTES).orEmpty(),
-                        downloadUrl = work.outputData.getString(ReleaseDownloadWorker.KEY_URL).orEmpty(),
-                        expectedSize = work.outputData.getLong(ReleaseDownloadWorker.KEY_SIZE, 0L),
-                        sha256 = work.outputData.getString(ReleaseDownloadWorker.KEY_SHA256),
-                    )
+                    val release = runCatching { ReleaseDownloadWorker.releaseFrom(work.outputData) }
+                        .getOrNull() ?: return@collect
                     updaterState = UpdaterUiState.Ready(File(path), release)
                 }
                 WorkInfo.State.FAILED -> {
@@ -213,11 +212,19 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             viewModel = viewModel,
             updateEnabled = updaterState !is UpdaterUiState.Checking && updaterState !is UpdaterUiState.Downloading &&
                 updaterState !is UpdaterUiState.Available && updaterState !is UpdaterUiState.Ready,
-            updateStatus = when (updaterState) {
+            updateStatus = when (val update = updaterState) {
                 UpdaterUiState.Checking -> stringResource(R.string.update_checking)
-                is UpdaterUiState.Downloading -> stringResource(R.string.update_progress, (updaterState as UpdaterUiState.Downloading).percent)
-                UpdaterUiState.Current -> stringResource(R.string.update_current)
-                is UpdaterUiState.Available, is UpdaterUiState.Ready -> stringResource(R.string.update_available)
+                is UpdaterUiState.Downloading -> {
+                    val progress = stringResource(R.string.update_progress, update.percent)
+                    if (update.source == null) progress
+                    else "$progress · ${stringResource(R.string.update_source_line, updateSourceLabel(update.source))}"
+                }
+                is UpdaterUiState.Current ->
+                    "${stringResource(R.string.update_current)} · ${stringResource(R.string.update_source_line, updateSourceLabel(update.source))}"
+                is UpdaterUiState.Available ->
+                    "${stringResource(R.string.update_available)} · ${stringResource(R.string.update_source_line, updateSourceLabel(update.release.source))}"
+                is UpdaterUiState.Ready ->
+                    "${stringResource(R.string.update_available)} · ${stringResource(R.string.update_source_line, updateSourceLabel(update.release.source))}"
                 is UpdaterUiState.Failed -> stringResource(R.string.update_failed)
                 UpdaterUiState.Idle -> ""
             },
@@ -228,7 +235,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         .fold(
                             onSuccess = { result ->
                                 when (result) {
-                                    GitHubReleaseUpdater.CheckResult.UpToDate -> UpdaterUiState.Current
+                                    is GitHubReleaseUpdater.CheckResult.UpToDate -> UpdaterUiState.Current(result.source)
                                     is GitHubReleaseUpdater.CheckResult.Available -> UpdaterUiState.Available(result.release)
                                 }
                             },
@@ -253,14 +260,17 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             onDismissRequest = { updaterState = UpdaterUiState.Idle },
             title = { Text(stringResource(R.string.update_available_title, update.release.versionName)) },
             text = {
-                Text(
-                    if (update.release.notes.isBlank()) stringResource(R.string.update_release_notes_empty)
-                    else update.release.notes,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.update_source_line, updateSourceLabel(update.release.source)))
+                    Text(
+                        if (update.release.notes.isBlank()) stringResource(R.string.update_release_notes_empty)
+                        else update.release.notes,
+                    )
+                }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    updaterState = UpdaterUiState.Downloading()
+                    updaterState = UpdaterUiState.Downloading(source = update.release.source)
                     val request = OneTimeWorkRequestBuilder<ReleaseDownloadWorker>()
                         .setInputData(ReleaseDownloadWorker.input(update.release))
                         .build()
@@ -274,7 +284,15 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         is UpdaterUiState.Ready -> AlertDialog(
             onDismissRequest = ::dismissDownloadResult,
             title = { Text(stringResource(R.string.update_ready_title)) },
-            text = { Text(stringResource(R.string.update_ready_message, update.release.versionName)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.update_ready_message,
+                        update.release.versionName,
+                        updateSourceLabel(update.release.source),
+                    ),
+                )
+            },
             confirmButton = { TextButton(onClick = {
                 dismissDownloadResult()
                 if (context.packageManager.canRequestPackageInstalls()) {
@@ -307,6 +325,14 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         )
     }
 }
+
+@Composable
+private fun updateSourceLabel(source: UpdateSource): String = stringResource(
+    when (source) {
+        UpdateSource.MIRROR -> R.string.update_source_mirror
+        UpdateSource.GITHUB -> R.string.update_source_github
+    },
+)
 
 // ---------------------------------------------------------------------- 页面主体
 

@@ -109,10 +109,13 @@
     <string name="update_release_notes_empty">No release notes provided.</string>
     <string name="update_download_install">Download</string>
     <string name="update_ready_title">Download verified</string>
-    <string name="update_ready_message">Version %1$s is ready. Android will ask you to confirm installation.</string>
+    <string name="update_ready_message">Version %1$s is ready. Update source: %2$s. Android will ask you to confirm installation.</string>
     <string name="update_open_installer">Install update</string>
     <string name="update_install_permission_required">Allow this app to install unknown apps, then try again.</string>
     <string name="update_failed_title">Couldn’t update</string>
+    <string name="update_source_github">GitHub</string>
+    <string name="update_source_mirror">Object-storage mirror</string>
+    <string name="update_source_line">Update source: %1$s</string>
 
 
     <!-- ============================================================

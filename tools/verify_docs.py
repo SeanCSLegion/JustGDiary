@@ -42,6 +42,8 @@ def check_release_config() -> None:
         fail("missing version.properties")
     if "verify_release_apk.py" not in release_doc:
         fail("docs/release.md omits release APK verification")
+    if "make_update_manifest.py" not in release_doc:
+        fail("docs/release.md omits update manifest generation")
 
 
 def check_updater_config() -> None:
@@ -54,9 +56,19 @@ def check_updater_config() -> None:
         fail("app update is missing REQUEST_INSTALL_PACKAGES permission")
     if 'name="updates" path="updates/"' not in provider_paths:
         fail("FileProvider is missing the update cache path")
-    for marker in ("JustGDiary-$versionName.apk", 'APK_ASSET_NAME = "JustGDiary.apk"', "SHA-256", "longVersionCode", "packageName"):
+    for marker in (
+        "JustGDiary-$versionName.apk",
+        'APK_ASSET_NAME = "JustGDiary.apk"',
+        "SHA-256",
+        "longVersionCode",
+        "packageName",
+        "UPDATE_MANIFEST_URL",
+        "downloadUrls",
+    ):
         if marker not in updater:
             fail(f"app update is missing check: {marker}")
+    if not (ROOT / "app/src/main/java/com/cov/justdiary/service/UpdateManifest.kt").is_file():
+        fail("missing update manifest reader")
     if not (ROOT / "tools/verify_release_apk.py").is_file():
         fail("missing tools/verify_release_apk.py")
 

@@ -15,6 +15,19 @@ val versionProperties = Properties().apply {
 fun versionValue(name: String, fallback: String): String =
     versionProperties.getProperty(name)?.takeIf { it.isNotBlank() } ?: fallback
 
+// 应用内更新使用的对象存储清单地址（可选，不提交）。为空时跳过镜像，只走 GitHub API。
+// 本机可写入 local.properties 的 justdiary.updateManifestUrl，或使用对应环境变量。
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val updateManifestUrl = (
+    localProperties.getProperty("justdiary.updateManifestUrl")?.takeIf { it.isNotBlank() }
+        ?: System.getenv("JUSTDIARY_UPDATE_MANIFEST_URL")?.takeIf { it.isNotBlank() }
+    ).orEmpty().trim()
+fun quotedBuildConfigString(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
 // 正式签名只从 keystore.properties / 环境变量读。文件不存在时 release 仍可构建，
 // 但不会签名 —— CI 上如果没有配 secrets，`assembleRelease` 会产出 unsigned APK。
 val keystoreProperties = Properties().apply {
@@ -47,6 +60,7 @@ android {
         targetSdk = 36
         versionCode = versionValue("VERSION_CODE", "1").toInt()
         versionName = versionValue("VERSION_NAME", "1.0")
+        buildConfigField("String", "UPDATE_MANIFEST_URL", quotedBuildConfigString(updateManifestUrl))
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resourceConfigurations += listOf("en", "zh-rCN")

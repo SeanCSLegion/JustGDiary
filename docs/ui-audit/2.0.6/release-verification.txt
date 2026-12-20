@@ -1,0 +1,30 @@
+2.0.6 release verification — 2026-12-20
+APK: app/build/outputs/apk/release/app-release.apk
+versionName: 2.0.6
+versionCode: 20
+size: 4436046 bytes
+sha256: 8e079cd610109e15272272cf657c1e3b253affcfbc2f926eb2483fc08b5c6f63
+AAB: app/build/outputs/bundle/release/app-release.aab (6508920 bytes, sha256 8a34a4769382060118ba40677e77a8f1d7c924c07b0a8512eb56b8b6d3a7480a)
+signing: same certificate as 2.0.5 (Signer #1 SHA-256 885ef7ddaba8f4c17680ca92263a63bd8440b3de96667b75e91c9ab8d3b9dcb9)
+verify: python3 tools/verify_release_apk.py -> APK verified: com.cov.justdiary 2.0.6 (versionCode 20), signed
+
+Unit/Robolectric: 704 tests, 0 failures/errors
+Tools:
+  verify_sqlite_schema.py -> PASS
+  verify_backup_contract.sh -> PASS
+  verify_docs.py -> PASS
+Build: :app:assembleDebug / :app:testDebugUnitTest / :app:assembleRelease / :app:bundleRelease -> PASS
+Upgrade path: same signing cert as 2.0.5; no database or backup format change.
+
+Changes:
+  - Optional object-storage mirror: read update.json first, fall back to the GitHub API.
+  - APK download tries the ordered mirror/GitHub URLs, keeping the existing size, SHA-256,
+    package, version and signing-certificate checks.
+  - Show the update source in settings status, update dialog, download notification and
+    ready dialog; switch the displayed source when mirror download falls back to GitHub.
+
+Manual pass: pending. Install 2.0.6 over 2.0.5 through the old GitHub updater, then upload
+the mirror manifest for the next version and test the 2.0.6 -> next-version mirror update.
+
+GitHub release: pending upload
+Asset: JustGDiary-2.0.6.apk (4,436,046 bytes, sha256 digest matches local build)
