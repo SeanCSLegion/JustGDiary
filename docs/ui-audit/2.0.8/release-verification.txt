@@ -24,12 +24,13 @@ Changes:
   - This is the first release intended to exercise the signed Aliyun OSS mirror update
     from the installed 2.0.7.
 
-Mirror verification: the created read-only RAM key signed an OSS GET for the previously
-uploaded test object; response was HTTP 200 (4,436,046 bytes). The final 2.0.8 APK and
-update.json still need to be uploaded and the in-app update verified.
+Mirror verification: the created read-only RAM key signed an OSS GET for the final 2.0.8
+APK; response was HTTP 200 with 4,453,858 bytes and sha256 410968e0… matching the GitHub
+asset. update.json is public (200) with Cache-Control: no-cache and lists both mirror and
+GitHub candidates.
 
 Manual pass: pending. Update 2.0.7 -> 2.0.8 through the object-storage mirror and confirm
 the UI shows update source 对象存储镜像.
 
-GitHub release: pending upload
-Asset: JustGDiary-2.0.8.apk (4,453,858 bytes, sha256 digest matches local build)
+GitHub release: https://github.com/SeanCSLegion/JustGDiary/releases/tag/v2.0.8
+Asset: JustGDiary-2.0.8.apk (4,453,858 bytes, sha256 digest matches local build; GitHub asset digest sha256:410968e00c051ce66afa89719c7d5ffa1bc1888b38bdd9ad907deae7d8707488)
