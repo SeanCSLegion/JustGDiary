@@ -29,8 +29,8 @@ APK; response was HTTP 200 with 4,453,858 bytes and sha256 410968e0… matching 
 asset. update.json is public (200) with Cache-Control: no-cache and lists both mirror and
 GitHub candidates.
 
-Manual pass: pending. Update 2.0.7 -> 2.0.8 through the object-storage mirror and confirm
-the UI shows update source 对象存储镜像.
+Manual pass: passed. 2.0.7 updated to 2.0.8 through the object-storage mirror; the UI
+showed update source 对象存储镜像.
 
 GitHub release: https://github.com/SeanCSLegion/JustGDiary/releases/tag/v2.0.8
 Asset: JustGDiary-2.0.8.apk (4,453,858 bytes, sha256 digest matches local build; GitHub asset digest sha256:410968e00c051ce66afa89719c7d5ffa1bc1888b38bdd9ad907deae7d8707488)

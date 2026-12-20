@@ -1,6 +1,6 @@
 # 应用内更新：对象存储镜像下载源
 
-状态：**2.0.8 已发布，OSS 镜像 APK 与 update.json 已上传；等待在 2.0.7 上实测签名镜像更新**。关联 issue：[#31](https://github.com/SeanCSLegion/JustGDiary/issues/31)。
+状态：**已通过对象存储镜像实测：2.0.7 → 2.0.8 更新成功**。关联 issue：[#31](https://github.com/SeanCSLegion/JustGDiary/issues/31)。
 
 本文记录应用内更新的对象存储镜像方案。更新器先读镜像里的 `update.json` 和 APK；镜像不可用时回退现有 GitHub API。阿里云默认公网域名禁止匿名下载 `.apk`，所以镜像 APK 的 GET 请求使用 OSS V4 `Authorization` 请求头签名，RAM 只读凭证在应用内填写，只保存在本机。GitHub Releases 保留为备用源。
 
@@ -183,6 +183,6 @@ justdiary/
 - [x] 发布 2.0.7 到 GitHub Release，由旧版 2.0.6 通过 GitHub 更新。
 - [x] 安装 2.0.7，在“设置 → 关于 → 对象存储镜像凭证”填写只读 RAM AccessKey。
 - [x] 发布 2.0.8 测试版本并上传镜像 APK/清单。
-- [ ] 在手机的 2.0.7 上通过对象存储镜像更新到 2.0.8，确认更新源显示为对象存储镜像。
+- [x] 在手机的 2.0.7 上通过对象存储镜像更新到 2.0.8，确认更新源显示为对象存储镜像。
 - [ ] 设置费用告警和余额告警，核对首月账单。
 - [ ] 验证：镜像清单不可用时回退 GitHub API；首个下载地址失败后尝试 GitHub 地址；SHA-256 或大小不符时拒绝安装；签名不符时拒绝安装；相同或更旧版本不提示更新；从上一版完整升级成功。
