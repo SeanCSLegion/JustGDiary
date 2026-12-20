@@ -32,5 +32,5 @@ create a read-only RAM AccessKey and enter it in Settings -> About -> Object-sto
 mirror credentials. The next test version will publish an OSS manifest to verify the
 signed mirror download end to end.
 
-GitHub release: pending upload
-Asset: JustGDiary-2.0.7.apk (4,453,858 bytes, sha256 digest matches local build)
+GitHub release: https://github.com/SeanCSLegion/JustGDiary/releases/tag/v2.0.7
+Asset: JustGDiary-2.0.7.apk (4,453,858 bytes, sha256 digest matches local build; GitHub asset digest sha256:d93ef1cf11fdfb08b3011be5601933048bc0f450568b67b43a304c61b2d84c8b)
