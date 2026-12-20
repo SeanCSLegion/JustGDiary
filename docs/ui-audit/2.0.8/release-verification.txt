@@ -1,0 +1,35 @@
+2.0.8 release verification — 2026-12-20
+APK: app/build/outputs/apk/release/app-release.apk
+versionName: 2.0.8
+versionCode: 22
+size: 4453858 bytes
+sha256: 410968e00c051ce66afa89719c7d5ffa1bc1888b38bdd9ad907deae7d8707488
+AAB: app/build/outputs/bundle/release/app-release.aab (6523522 bytes, sha256 d3a855baa277e88e6a3d909153d0ede2239eb2fd2e27703c1d830db899b6e1e2)
+signing: same certificate as 2.0.6 / 2.0.7 (Signer #1 SHA-256 885ef7ddaba8f4c17680ca92263a63bd8440b3de96667b75e91c9ab8d3b9dcb9)
+verify: python3 tools/verify_release_apk.py -> APK verified: com.cov.justdiary 2.0.8 (versionCode 22), signed
+
+Unit/Robolectric: 712 tests, 0 failures/errors
+Tools:
+  verify_sqlite_schema.py -> PASS
+  verify_backup_contract.sh -> PASS
+  verify_docs.py -> PASS
+Build: :app:assembleDebug / :app:testDebugUnitTest / :app:assembleRelease / :app:bundleRelease -> PASS
+Upgrade path: same signing cert as 2.0.7; no database or backup format change.
+
+Changes:
+  - Fix horizontal spacing on the previous paragraph changing after pressing Enter and
+    typing in the new paragraph. BlockMetricsSpan no longer covers the terminating
+    newline of a non-empty paragraph, so that newline does not inherit letterSpacing
+    and alter the previous line's horizontal metrics.
+  - This is the first release intended to exercise the signed Aliyun OSS mirror update
+    from the installed 2.0.7.
+
+Mirror verification: the created read-only RAM key signed an OSS GET for the previously
+uploaded test object; response was HTTP 200 (4,436,046 bytes). The final 2.0.8 APK and
+update.json still need to be uploaded and the in-app update verified.
+
+Manual pass: pending. Update 2.0.7 -> 2.0.8 through the object-storage mirror and confirm
+the UI shows update source 对象存储镜像.
+
+GitHub release: pending upload
+Asset: JustGDiary-2.0.8.apk (4,453,858 bytes, sha256 digest matches local build)

@@ -283,6 +283,46 @@ class EditorMarkerRenderTest {
     }
 
     @Test
+    fun `typing a new body paragraph does not change the previous line horizontal spacing`() {
+        val spaced = metrics.copy(letterSpacingEm = 0.03125f)
+        val metricsFor = { _: String -> spaced }
+        val state = EditorTextState(listOf(EditorLine(text = "正文内容")))
+        state.onSelectionChanged(EditorSelection(0, 4, 4))
+        var text = SpannableStringBuilder(SpannableBridge.toSpannable(state.lines, metricsFor = metricsFor))
+        var revision = state.revision
+        val paint = TextPaint().apply { textSize = spaced.textSizePx.toFloat() }
+        fun glyphPositions(): List<Float> {
+            val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width).build()
+            return (0..4).map { layout.getPrimaryHorizontal(it) }
+        }
+        fun type(insert: String) {
+            val at = text.length
+            text.insert(at, insert)
+            state.onTextReplaced(at until at + insert.length)
+            state.onUserText(text)
+            state.consumeInsertedRange()
+            if (state.revision != revision) {
+                text = SpannableStringBuilder(SpannableBridge.toSpannable(state.lines, metricsFor = metricsFor))
+                revision = state.revision
+            }
+        }
+
+        val before = glyphPositions()
+        type("\n")
+        val afterEnter = glyphPositions()
+        type("乙")
+        val afterTyping = glyphPositions()
+
+        for (index in before.indices) {
+            assertEquals("回车本身不能改变上一段第 $index 个字符的横向位置", before[index], afterEnter[index], 0.01f)
+            assertEquals(
+                "在新一行打字触发回写后，上一段第 $index 个字符的横向位置也不能变",
+                before[index], afterTyping[index], 0.01f,
+            )
+        }
+    }
+
+    @Test
     fun `a quote line indents its text by the shared inset`() {
         val quoteStyle = QuoteStyle(
             backgroundColor = Color.rgb(0xEE, 0xEE, 0xEE),

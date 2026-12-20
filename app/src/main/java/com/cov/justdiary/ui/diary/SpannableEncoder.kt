@@ -262,7 +262,10 @@ fun toSpannable(
                         fontWeight = metrics.fontWeight,
                     ),
                     start,
-                    paragraphEnd,
+                    // 度量 span 的右端不能盖住非空段的终止换行：否则该换行会带上
+                    // `letterSpacing`，上一行最后一个字的 advance / 行宽会悄悄变宽。
+                    // 空段没有字符，仍由终止换行承载度量（否则空行的高度会丢）。
+                    if (end > start) end else paragraphEnd,
                     ParagraphSpanFlags,
                 )
             }
