@@ -1,0 +1,28 @@
+2.0.5 release verification — 2026-12-20
+APK: app/build/outputs/apk/release/app-release.apk
+versionName: 2.0.5
+versionCode: 19
+size: 4418730 bytes
+sha256: db81a4a4d4ffef0f2fe9b858ee2d6a8f5ee5c3cb4055ed9a7b4e5c7dba9d8e95
+AAB: app/build/outputs/bundle/release/app-release.aab (6490167 bytes, sha256 07de724f29229b3229009ebac290f7f3a63cdd40f5c276ec19688686d2f43c2d)
+signing: same certificate as 2.0.1 / 2.0.2 / 2.0.3 / 2.0.4 (Signer #1 SHA-256 885ef7ddaba8f4c17680ca92263a63bd8440b3de96667b75e91c9ab8d3b9dcb9)
+verify: python3 tools/verify_release_apk.py -> APK verified: com.cov.justdiary 2.0.5 (versionCode 19), signed
+
+Unit/Robolectric: 676 tests, 0 failures/errors
+Tools:
+  verify_sqlite_schema.py -> PASS
+  verify_backup_contract.sh -> PASS (formatVersion 2 accepts schema v5/v6 2.x backups)
+  verify_docs.py -> PASS
+Build: :app:assembleDebug / :app:testDebugUnitTest / :app:assembleRelease / :app:bundleRelease -> PASS
+Upgrade path: same signing cert as 2.0.4; schema v5 -> v6 runs explicit transactional migration, retaining diary, location cards and image references. Installed 2.0.5 over 2.0.4 on Pixel 10 Pro AVD; the existing diary entry persisted and the app launched without crashes.
+Manual pass (Pixel 10 Pro AVD, Android 16):
+  - Location pending card appears after permission approval, becomes the real card in place on success, disappears on system back without leaving draft/body content.
+  - Read / Home / Editor / share location cards align the pin with the address and precision label; editor card height stays fixed across content and font scales.
+  - Editor long-content scrolling stays within bounds; dragging a card past the bottom shows the damped overscroll and springs back on release.
+  - Fullscreen preview opens from the thumbnail rectangle, drag at fit scale fades the background and springs back below threshold / dismisses above it; zoomed preview ignores single-finger dismiss; system back returns cleanly.
+  - Share panel preview is bounded by available width and height and keeps Share / Save reachable.
+  - Footprint default cards pair into equal-height rows without holes; zero-data weekday summary no longer implies a weekday.
+Notes: physical-device TalkBack/permissions and true two-finger pinch remain for the user's manual pass.
+
+GitHub release: pending upload
+Asset: JustGDiary-2.0.5.apk (4,418,730 bytes, sha256 digest matches local build)
