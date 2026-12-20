@@ -327,11 +327,15 @@ fun PageHeader(
     subtitle: String? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    // 页头的最小高度把上下各 8dp 内边距也算进去：内容行至少 48dp（与尾部 IconButton
+    // 的触控高度一致）+ 16dp padding。否则有 48dp 尾部按钮的页面（足迹）会把整行撑到
+    // 64dp，而没有尾按钮的设置 / 搜索只有 52dp，标题的垂直位置就会差 6dp。
+    val verticalPadding = 8.dp
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = Spacing.hitTarget)
-            .padding(horizontal = Spacing.page, vertical = 8.dp),
+            .heightIn(min = Spacing.hitTarget + verticalPadding * 2)
+            .padding(horizontal = Spacing.page, vertical = verticalPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
