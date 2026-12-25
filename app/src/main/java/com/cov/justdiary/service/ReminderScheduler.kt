@@ -1,24 +1,11 @@
 package com.cov.justdiary.service
 
-import android.Manifest
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.os.Build
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.cov.justdiary.R
-import com.cov.justdiary.app.MainActivity
 import com.cov.justdiary.data.DiaryRepository
 import com.cov.justdiary.model.DateUtil
 import java.time.LocalDateTime
@@ -52,25 +39,11 @@ class ReminderScheduler(
 
     /** 通知渠道（API 26+ 必须建，重复调用是幂等的）。 */
     fun ensureChannel() {
-        val manager = appContext.getSystemService(NotificationManager::class.java) ?: return
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            appContext.getString(R.string.reminder_channel_name),
-            NotificationManager.IMPORTANCE_DEFAULT,
-        ).apply {
-            description = appContext.getString(R.string.reminder_channel_description)
-        }
-        manager.createNotificationChannel(channel)
+        ReminderNotifier.ensureChannel(appContext)
     }
 
     /** 是否已获得通知权限（API 33+ 需要运行时授权）。 */
-    fun canPostNotifications(): Boolean =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS) ==
-                PackageManager.PERMISSION_GRANTED
-        } else {
-            NotificationManagerCompat.from(appContext).areNotificationsEnabled()
-        }
+    fun canPostNotifications(): Boolean = ReminderNotifier.canPostNotifications(appContext)
 
     /**
      * 重排下一次提醒。对应 iOS 的 `rearm` / `ensureDailyReminder`：
@@ -82,12 +55,12 @@ class ReminderScheduler(
             cancelAll()
             return
         }
-        if (!canPostNotifications()) {
+        if (!ReminderNotifier.canPostNotifications(appContext)) {
             // 没有通知权限就不排了 —— 与 iOS 一致：权限在打开开关时申请，这里不弹窗
             Log.app.w("没有通知权限，跳过提醒排期")
             return
         }
-        ensureChannel()
+        ReminderNotifier.ensureChannel(appContext)
 
         val zone = ZoneId.systemDefault()
         val now = LocalDateTime.now(zone)
@@ -112,17 +85,14 @@ class ReminderScheduler(
 
     fun cancelAll() {
         WorkManager.getInstance(appContext).cancelUniqueWork(ReminderSchedule.IDENTIFIER)
-        NotificationManagerCompat.from(appContext).cancel(ReminderSchedule.IDENTIFIER.hashCode())
+        ReminderNotifier.cancel(appContext)
     }
 
     companion object {
-        const val CHANNEL_ID = "just_diary_reminder"
+        const val CHANNEL_ID = ReminderNotifier.CHANNEL_ID
         const val TAG = "daily_reminder"
     }
 }
-
-/** 通知 / 动作共用的 PendingIntent requestCode。 */
-private const val REQUEST_OPEN_TODAY = 7
 
 /**
  * 投递每日提醒的 Worker。
@@ -160,10 +130,8 @@ class DailyReminderWorker(
         val scheduler = (context as? com.cov.justdiary.JustDiaryApplication)?.container?.reminderScheduler
         scheduler?.ensureChannel()
 
-        runCatching {
-            NotificationManagerCompat.from(context)
-                .notify(ReminderSchedule.IDENTIFIER.hashCode(), buildReminderNotification(context))
-        }.onFailure { Log.app.w("投递提醒通知失败：${it.message}") }
+        runCatching { ReminderNotifier.notifyReminder(context) }
+            .onFailure { Log.app.w("投递提醒通知失败：${it.message}") }
     }
 }
 
@@ -174,25 +142,5 @@ class DailyReminderWorker(
  * 本地零点分界计算，跨午夜也正确。
  */
 internal fun buildReminderNotification(context: Context): android.app.Notification {
-    val appContext = context.applicationContext
-    val pending = PendingIntent.getActivity(
-        appContext,
-        REQUEST_OPEN_TODAY,
-        Intent(Intent.ACTION_VIEW, Uri.parse("justdiary://editor"), appContext, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
-    val writeLabel = appContext.getString(R.string.reminder_action_write)
-
-    return NotificationCompat.Builder(appContext, ReminderScheduler.CHANNEL_ID)
-        .setSmallIcon(R.drawable.ic_notification)
-        .setColor(ContextCompat.getColor(appContext, R.color.ic_launcher_background))
-        .setContentTitle(appContext.getString(R.string.reminder_title))
-        .setContentText(appContext.getString(R.string.reminder_content))
-        .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-        .setCategory(NotificationCompat.CATEGORY_REMINDER)
-        .setAutoCancel(true)
-        .setContentIntent(pending)
-        .addAction(R.drawable.ic_notification, writeLabel, pending)
-        .build()
+    return ReminderNotifier.buildReminderNotification(context)
 }
