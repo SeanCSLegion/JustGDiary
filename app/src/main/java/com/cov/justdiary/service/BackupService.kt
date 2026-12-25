@@ -179,7 +179,7 @@ class BackupService(
         val workDir = File(appContext.cacheDir, "jdiary_import_$stamp").apply { mkdirs() }
         try {
             ZipArchive.open(backupFile).use { zip ->
-                val manifest = readManifest(zip)
+                val manifest = BackupManifestReader.readManifest(zip, json)
                 if (manifest.formatVersion != BackupManifest.FORMAT_VERSION) {
                     throw BackupException.InvalidVersion(manifest.formatVersion)
                 }
@@ -204,58 +204,17 @@ class BackupService(
                 if (!dbExtracted) throw BackupException.InvalidManifest("备份包里没有数据库")
 
                 // 先校验 manifest 里的图片映射，任何可疑路径都整包拒绝。
-                val srcMap = validatedImageEntries(zip, manifest)
-                val copied = mutableMapOf<String, String>()
-                // 本次导入新落盘的图片。DB 事务失败时整批删掉，不留"半套图片"。
-                val createdImages = mutableListOf<File>()
-                var importedImages = 0
-
-                val copyImage: (String) -> String = { rawSrc ->
-                    if (!ImagePathUtil.isValidStoredSrc(rawSrc)) {
-                        throw BackupException.InvalidManifest("备份包含非法图片路径：$rawSrc")
-                    }
-                    val key = ImagePathUtil.normalizeSrcKey(rawSrc)
-                    copied[key] ?: run {
-                        val entryName = srcMap[key]
-                        var result = key
-                        if (entryName != null) {
-                            val ext = imageExtension(entryName)
-                            // 自增序号 + 存在性检查：同名旧文件绝不被覆盖（备份可重复导入）。
-                            var slot = importedImages + 1
-                            var target = File(imagesDir, "imp_${stamp}_$slot.$ext")
-                            while (target.exists()) {
-                                slot += 1
-                                target = File(imagesDir, "imp_${stamp}_$slot.$ext")
-                            }
-                            if (!ImagePathUtil.isInside(imagesDir, target)) {
-                                throw BackupException.InvalidManifest("图片目标路径越界：${target.name}")
-                            }
-                            // 先登记再解：`extractTo` 中途抛异常时也在这批清理名单里。
-                            createdImages += target
-                            if (zip.extractTo(entryName, target)) {
-                                importedImages += 1
-                                result = ImagePathUtil.IMAGE_DIR_PREFIX + target.name
-                                copied[key] = result
-                            } else {
-                                target.delete()
-                                createdImages.remove(target)
-                            }
-                        }
-                        result
-                    }
-                }
+                val srcMap = BackupManifestReader.validatedImageEntries(zip, manifest)
+                val imageImporter = BackupImageImporter(zip, srcMap, imagesDir, stamp)
 
                 val merged = try {
-                    repository.mergeBackupDatabase(backupDb.absolutePath, mode, copyImage)
+                    repository.mergeBackupDatabase(backupDb.absolutePath, mode, imageImporter::copyImage)
                 } catch (error: Throwable) {
                     // 整个 DB 合并在一个事务里，回滚后这些图片已经没有任何引用。
-                    createdImages.forEach { image ->
-                        runCatching { image.delete() }
-                            .onFailure { Log.backup.w("清理未提交的导入图片失败：${image.name}") }
-                    }
+                    imageImporter.rollbackCreatedImages()
                     throw error
                 }
-                var stats = merged.copy(importedImages = importedImages)
+                var stats = merged.copy(importedImages = imageImporter.importedImages)
 
                 if (manifest.settingsJson.isNotEmpty()) {
                     val current = settings.load()
@@ -301,78 +260,9 @@ class BackupService(
     suspend fun hasEncryptedMirrorCredentials(backupFile: File): Boolean =
         withContext(Dispatchers.IO) {
             ZipArchive.open(backupFile).use { zip ->
-                readManifest(zip).encryptedMirrorCredentials.isNotEmpty()
+                BackupManifestReader.readManifest(zip, json).encryptedMirrorCredentials.isNotEmpty()
             }
         }
-
-    /**
-     * 校验 manifest 里的图片映射。
-     *
-     * 规则：
-     * - `src` 归一后必须是 `images/<safe-name>`；
-     * - `file` 必须是 `images/<safe-name>`（允许旧布局的 `jdiary_export/` 前缀）；
-     * - 扩展名必须在白名单里（备份只可能有图片）；
-     * - 同一个 `src` 可以出现多次（导出时两个片段共用一张图会产生多条），取第一条。
-     *
-     * 返回 `src -> zip entry`（entry 取实际存在的那个；缺失图片允许，后续只指向原 key）。
-     */
-    private fun validatedImageEntries(
-        zip: ZipArchive.Reader,
-        manifest: BackupManifest,
-    ): Map<String, String> {
-        val result = LinkedHashMap<String, String>()
-        for (ref in manifest.images) {
-            val src = normalizedManifestSrc(ref.src)
-                ?: throw BackupException.InvalidManifest("备份包含非法图片 src：${ref.src}")
-            val entry = validatedImageEntry(ref.file)
-                ?: throw BackupException.InvalidManifest("备份包含非法图片路径：${ref.file}")
-            // 同一个 src 可能有多条（两个片段共用一张图），取第一条即可；
-            // 不能因此拒绝整包，否则本应用自己导出的包都导不回来。
-            result.putIfAbsent(src, zipEntryFor(zip, entry))
-        }
-        return result
-    }
-
-    /** manifest 的 `src` 允许省略 `images/` 前缀（旧包），但归一后必须安全。 */
-    private fun normalizedManifestSrc(raw: String): String? {
-        val candidate = if (raw.startsWith(ImagePathUtil.IMAGE_DIR_PREFIX)) {
-            raw
-        } else {
-            ImagePathUtil.IMAGE_DIR_PREFIX + raw
-        }
-        return candidate.takeIf(ImagePathUtil::isValidStoredSrc)
-    }
-
-    /** manifest 的 `file` 必须是 zip 内的 `images/<safe-name>`；允许旧布局前缀。 */
-    private fun validatedImageEntry(raw: String): String? {
-        val stripped = raw.removePrefix(LEGACY_PREFIX)
-        if (!stripped.startsWith(ImagePathUtil.IMAGE_DIR_PREFIX)) return null
-        val name = stripped.removePrefix(ImagePathUtil.IMAGE_DIR_PREFIX)
-        if (!ImagePathUtil.isSafeImageFileName(name)) return null
-        val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
-        if (ext !in IMAGE_EXTENSIONS) return null
-        return ImagePathUtil.IMAGE_DIR_PREFIX + name
-    }
-
-    /** 实际 zip entry：优先无前缀布局，再兼容 `jdiary_export/` 前缀。 */
-    private fun zipEntryFor(zip: ZipArchive.Reader, entry: String): String =
-        if (zip.contains(entry)) entry
-        else if (zip.contains(LEGACY_PREFIX + entry)) LEGACY_PREFIX + entry
-        else entry
-
-    private fun imageExtension(entry: String): String {
-        val ext = entry.substringAfterLast('.', "").lowercase(Locale.ROOT)
-        return if (ext in IMAGE_EXTENSIONS) ext else DEFAULT_IMAGE_EXT
-    }
-
-    private fun readManifest(zip: ZipArchive.Reader): BackupManifest {
-        val bytes = zip.readBytes(MANIFEST_NAME)
-            ?: zip.readBytes("$LEGACY_PREFIX$MANIFEST_NAME")
-            ?: throw BackupException.InvalidManifest()
-        return runCatching {
-            json.decodeFromString(BackupManifest.serializer(), bytes.decodeToString())
-        }.getOrElse { throw BackupException.InvalidManifest("manifest.json 解析失败：${it.message}") }
-    }
 
     // ------------------------------------------------------------------ 工具
 
@@ -385,11 +275,11 @@ class BackupService(
         SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
 
     companion object {
-        const val MANIFEST_NAME: String = "manifest.json"
+        const val MANIFEST_NAME: String = BackupManifestReader.MANIFEST_NAME
         const val DATABASE_NAME: String = "db/just_diary.db"
-        const val LEGACY_PREFIX: String = "jdiary_export/"
-        const val DEFAULT_IMAGE_EXT: String = "jpg"
-        val IMAGE_EXTENSIONS: Set<String> = setOf("jpg", "jpeg", "png", "webp", "heic", "heif")
+        const val LEGACY_PREFIX: String = BackupManifestReader.LEGACY_PREFIX
+        const val DEFAULT_IMAGE_EXT: String = BackupManifestReader.DEFAULT_IMAGE_EXT
+        val IMAGE_EXTENSIONS: Set<String> = BackupManifestReader.IMAGE_EXTENSIONS
         const val DEFAULT_APP_VERSION: String = "1.0"
         const val BACKUP_EXTENSION: String = "jdiary"
         const val BACKUP_MIME: String = "application/octet-stream"
