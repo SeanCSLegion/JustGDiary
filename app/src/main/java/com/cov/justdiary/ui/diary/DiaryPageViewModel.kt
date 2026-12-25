@@ -15,8 +15,6 @@ import com.cov.justdiary.service.LocationFix
 import com.cov.justdiary.service.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,12 +50,22 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(DiaryPageState())
     val state: StateFlow<DiaryPageState> = _state.asStateFlow()
 
-    private val drafts = container.editorDrafts
-    private var draftSaveJob: Job? = null
-    private var pendingDraft: EditorDraft? = null
-    private var pendingDraftKey: String? = null
+    private val draftController by lazy {
+        DiaryDraftController(
+            container = container,
+            scope = viewModelScope,
+            state = { _state.value },
+            update = { _state.value = it },
+        )
+    }
 
-    private var searchJob: Job? = null
+    private val searchController by lazy {
+        DiarySearchController(
+            scope = viewModelScope,
+            state = { _state.value },
+            update = { _state.value = it },
+        )
+    }
 
     private val shareController by lazy {
         DiaryPageShareController(
@@ -116,91 +124,21 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
 
     // ------------------------------------------------------------------ 草稿
 
-    /** `dayKey#blockId` / `dayKey#new`；只用于落盘键，不进 UI。 */
-    private fun draftKey(dayKey: String, blockId: Long?): String =
-        "${dayKey.ifEmpty { "-" }}#${blockId ?: "new"}"
-
-    private fun draftKeyFor(state: DiaryPageState = _state.value): String {
-        val blockId = state.editingIndex?.let { state.blocks.getOrNull(it)?.id }
-        return draftKey(state.actualDayKey.ifEmpty { state.dayKey }, blockId)
-    }
-
-    /**
-     * 进入编辑时读草稿；已有片段且草稿与库内容完全一致时，视为“保存过的旧草稿”清掉。
-     */
-    private fun loadDraftFor(dayKey: String, blockId: Long?): EditorDraft? {
-        val key = draftKey(dayKey, blockId)
-        val draft = drafts.load(key) ?: return null
-        if (draft.contentJson.isBlank()) {
-            drafts.clear(key)
-            return null
-        }
-        if (blockId != null) {
-            val block = _state.value.blocks.firstOrNull { it.id == blockId }
-            val cached = _state.value.partsByBlock[blockId]
-            val same = block != null && runCatching {
-                (cached ?: ContentFlatten.parseContent(block.contentJson)) ==
-                    ContentFlatten.parseContent(draft.contentJson)
-            }.getOrDefault(false)
-            if (same) {
-                drafts.clear(key)
-                return null
-            }
-        }
-        return draft
-    }
-
     /**
      * 编辑器每次（防抖后）上报最新内容。先更新内存里的待写草稿，再在 IO 上落盘；
      * 配置变更时 ViewModel 不销毁，进程被杀时由 [flushEditorDraft] 兜底。
      */
     fun onEditorDraftChanged(draft: EditorDraft) {
-        if (_state.value.isRead || _state.value.selectMode) return
-        val key = draftKeyFor()
-        pendingDraft = draft
-        pendingDraftKey = key
-        _state.value = _state.value.copy(editorDraft = draft)
-        draftSaveJob?.cancel()
-        draftSaveJob = viewModelScope.launch(Dispatchers.IO) {
-            delay(DRAFT_SAVE_DEBOUNCE_MS)
-            drafts.save(key, draft)
-        }
+        draftController.onEditorDraftChanged(draft)
     }
 
     /** Activity 进入后台前把内存里的最新草稿同步落盘（进程随时可能被回收）。 */
     fun flushEditorDraft() {
-        val draft = pendingDraft ?: return
-        val key = pendingDraftKey ?: return
-        draftSaveJob?.cancel()
-        drafts.save(key, draft)
-    }
-
-    /** 保存 / 放弃 / 空内容退出时清掉当前草稿。 */
-    private fun clearEditorDraft(key: String = draftKeyFor()) {
-        draftSaveJob?.cancel()
-        draftSaveJob = null
-        pendingDraft = null
-        pendingDraftKey = null
-        drafts.clear(key)
-        viewModelScope.launch(Dispatchers.IO) {
-            runCatching {
-                val protected = drafts.referencedImageSources()
-                container.repository.cleanupOrphanImages(protected)
-            }.onFailure { Log.db.w("放弃草稿后清理孤儿图片失败：${it.message}") }
-        }
-        if (_state.value.editorDraft != null) {
-            _state.value = _state.value.copy(editorDraft = null)
-        }
+        draftController.flushEditorDraft()
     }
 
     override fun onCleared() {
-        draftSaveJob?.cancel()
-        // 兜底：极端情况下 ON_STOP 没跑到；写文件很小，阻塞一下换不丢稿。
-        runCatching {
-            val draft = pendingDraft
-            val key = pendingDraftKey
-            if (draft != null && key != null) drafts.save(key, draft)
-        }
+        draftController.onCleared()
         super.onCleared()
     }
     /**
@@ -240,7 +178,7 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
             selectMode = if (showRead) false else _state.value.selectMode,
             selectedIds = if (showRead) emptySet() else _state.value.selectedIds,
         )
-        if (showRead) recomputeHits()
+        if (showRead) searchController.recomputeHits()
     }
 
     // ------------------------------------------------------------------ 模式切换
@@ -251,7 +189,7 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
             _state.value = _state.value.copy(alert = DiaryPageAlert.HistoryNoAdd)
             return
         }
-        val draft = loadDraftFor(_state.value.actualDayKey, null)
+        val draft = draftController.loadDraftFor(_state.value.actualDayKey, null)
         _state.value = _state.value.copy(
             loadParts = emptyList(),
             editorDraft = draft,
@@ -275,7 +213,7 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
         }
         val block = current.blocks[index]
         val parts = current.partsByBlock[block.id] ?: ContentFlatten.parseContent(block.contentJson)
-        val draft = loadDraftFor(current.actualDayKey, block.id)
+        val draft = draftController.loadDraftFor(current.actualDayKey, block.id)
         _state.value = current.copy(
             editingIndex = index,
             loadParts = parts,
@@ -386,22 +324,19 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
      * [exitDiscardDraft] 二选一。
      */
     fun showRead() {
-        clearEditorDraft()
+        draftController.clearEditorDraft()
         leaveEditor()
     }
 
     /** 返回二选一：保留草稿，回到阅读态。再次进入编辑器时草稿会被恢复。 */
     fun exitKeepDraft() {
-        draftSaveJob?.cancel()
-        pendingDraft?.let { draft ->
-            pendingDraftKey?.let { key -> drafts.save(key, draft) }
-        }
+        draftController.savePendingDraft()
         leaveEditor()
     }
 
     /** 返回二选一：舍弃草稿，回到阅读态。 */
     fun exitDiscardDraft() {
-        clearEditorDraft()
+        draftController.clearEditorDraft()
         leaveEditor()
     }
 
@@ -434,7 +369,7 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
         val current = _state.value
         if (payload.parts.isEmpty()) {
             // 空内容 = 什么都没写：新建时直接退出，编辑已有片段时回到阅读态
-            clearEditorDraft()
+            draftController.clearEditorDraft()
             if (current.isEditingExistingBlock || current.blocks.isNotEmpty()) {
                 _state.value = current.copy(isRead = true, editingIndex = null)
             } else {
@@ -454,7 +389,7 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
                     _state.value = _state.value.copy(alert = DiaryPageAlert.SaveFailed)
                     return@launch
                 }
-                clearEditorDraft()
+                draftController.clearEditorDraft()
                 reload()
             }
             return
@@ -535,7 +470,7 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
                 actualDayKey = dayKey,
                 todayKey = DateUtil.dayKeyForUtc(System.currentTimeMillis(), dayStartHour),
             )
-            clearEditorDraft()
+            draftController.clearEditorDraft()
             reload()
         }
     }
@@ -565,73 +500,20 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
     // ------------------------------------------------------------------ 页内搜索
 
     fun setSearchVisible(visible: Boolean) {
-        _state.value = _state.value.copy(
-            showSearch = visible,
-            searchText = if (visible) _state.value.searchText else "",
-            hits = if (visible) _state.value.hits else emptyList(),
-            hitIndex = 0,
-        )
+        searchController.setSearchVisible(visible)
     }
 
     /** 输入变化 → 150ms 防抖后算命中（与 iOS 一致）。 */
     fun onSearchTextChange(value: String) {
-        _state.value = _state.value.copy(searchText = value)
-        searchJob?.cancel()
-        searchJob = viewModelScope.launch {
-            delay(SEARCH_DEBOUNCE_MS)
-            recomputeHits()
-        }
+        searchController.onSearchTextChange(value)
     }
 
     fun stepHit(delta: Int) {
-        val hits = _state.value.hits
-        if (hits.isEmpty()) return
-        val index = ((_state.value.hitIndex + delta) % hits.size + hits.size) % hits.size
-        _state.value = _state.value.copy(hitIndex = index, scrollTargetBlockId = hits[index].blockId)
+        searchController.stepHit(delta)
     }
 
     fun consumeScrollTarget() {
-        _state.value = _state.value.copy(scrollTargetBlockId = null)
-    }
-
-    /**
-     * 重算命中。**与阅读页的高亮共用 [DiarySearch.findMatches]**（规范 §2.7：
-     * iOS 那种"计数一套、高亮另一套"会让跨 chunk 的关键词只计数不高亮）。
-     *
-     * 命中数变化后下标要收回界内：删掉片段 / 改关键词后，`hitIndex` 可能指着旧位置。
-     */
-    private suspend fun recomputeHits() {
-        val snapshot = _state.value
-        val keyword = snapshot.searchText
-        if (keyword.isBlank()) {
-            _state.value = _state.value.copy(hits = emptyList(), hitIndex = 0, scrollTargetBlockId = null)
-            return
-        }
-        // JSON 解析 + findMatches 放 Default；长日记不会再在每次防抖后卡主线程 1–2 帧。
-        val blocks = snapshot.blocks
-        val found = withContext(Dispatchers.Default) {
-            buildList {
-                for (block in blocks) {
-                    val parts = snapshot.partsByBlock[block.id]
-                        ?: ContentFlatten.parseContent(block.contentJson)
-                    DiarySearch.findMatches(parts, keyword).forEach { match ->
-                        add(
-                            DiaryPageSearchHit(
-                                blockId = block.id,
-                                partIndex = match.partIndex,
-                                itemIndex = match.itemIndex,
-                                start = match.start,
-                                end = match.end,
-                            ),
-                        )
-                    }
-                }
-            }
-        }
-        // 计算期间用户又改了词：这一轮结果已经过期，直接丢弃（与搜索 Job 取消同义）。
-        if (_state.value.searchText != keyword) return
-        val index = _state.value.hitIndex.coerceIn(0, (found.size - 1).coerceAtLeast(0))
-        _state.value = _state.value.copy(hits = found, hitIndex = index)
+        searchController.consumeScrollTarget()
     }
 
     // ------------------------------------------------------------------ 地点卡
