@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-25（Asia/Shanghai）
-- 持久化前当前 HEAD：`e5118cb refactor: extract diary draft and search controllers`
-- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）与 U3 第一阶段（`e5118cb`）均已完成并提交。本文件由单独的 `chore: update refactor state` 提交持久化。
+- 持久化前当前 HEAD：`1e595c4 refactor: extract diary location capture coordinator`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）与 U3 两个阶段（`e5118cb` / `1e595c4`）均已完成并提交。本文件由单独的 `chore: update refactor state` 提交持久化。
 
 ## 目标与禁止事项
 
@@ -37,6 +37,7 @@
 | U2 第一阶段：SettingsViewModel 备份协调器拆分 | `7ba39fa refactor: extract settings backup coordinator` | 新增 `SettingsBackupCoordinator.kt`；修改 `SettingsViewModel.kt`；导出、stageImport、runImport、导入提示状态、临时候选文件、passphrase / mode 保存、导入后清理、applyImported 或 rearm 移入 coordinator；公开方法、状态/事件流、busy 规则、writeMutex / update、权限探测与测试未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（16s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`SettingsImportRobolectricTest` 3 tests、`SettingsEffectsTest` 12 tests、`StartupErrorRobolectricTest` 2 tests 通过 | 无 |
 | U2 第二阶段：SettingsViewModel 状态探测拆分 | `94a884c refactor: extract settings status probe` | 新增 `SettingsStatusProbe.kt`；修改 `SettingsViewModel.kt`；定位权限、通知权限、storage 探测、locationDeniedOnce 与权限回调移入 probe；公开方法、状态/事件流、refresh 时机、storage 统计项、update / writeMutex、设置写入路径与测试未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（16s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`SettingsImportRobolectricTest` 3 tests、`SettingsEffectsTest` 12 tests、`StartupErrorRobolectricTest` 2 tests 通过 | 无 |
 | U3 第一阶段：DiaryPageViewModel 草稿 / 搜索控制器拆分 | `e5118cb refactor: extract diary draft and search controllers` | 新增 `DiaryDraftController.kt`、`DiarySearchController.kt`；修改 `DiaryPageViewModel.kt`；草稿状态 / job / draftKey / loadDraftFor / clear / 250ms 去抖与清理移入 draft controller，搜索 job / 150ms 去抖 / hit 状态 / 旧结果丢弃移入 search controller；沿用 state / update 注入；公开方法、DiaryPageState 字段与测试未改 | 2/2 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（20s / 16s，先拆 draft 后拆 search 各一次）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`DiaryPageStateTest` 22 tests 通过 | 无 |
+| U3 第二阶段：DiaryPageViewModel 地点捕获协调器拆分 | `1e595c4 refactor: extract diary location capture coordinator` | 新增 `DiaryLocationCaptureCoordinator.kt`；修改 `DiaryPageViewModel.kt`；地点捕获的 locationService 调用、PlacemarkText 到地点卡构造、14 秒 withTimeoutOrNull 外包络与 LocationCaptureResult 生成移入 coordinator；公开方法、DiaryPageState 字段、LocationService 内部与测试未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（20s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`DiaryPageStateTest` 22 tests、`LocationCardRulesTest` 13 tests 通过 | 无 |
 
 ### 检查点与更早历史
 
@@ -99,7 +100,15 @@
   - `DiaryDraftController.kt`：同包 `internal class`，承接 `pendingDraft` / 草稿 job、`draftKey` / `draftKeyFor`、`loadDraftFor`、`clearEditorDraft`、250ms 去抖、`flushEditorDraft`、退出保留与 `onCleared` 清理；沿用 `state` / `update` 注入。
   - `DiarySearchController.kt`：同包 `internal class`，承接搜索 job、150ms 去抖、`setSearchVisible` / `onSearchTextChange` / `stepHit` / `consumeScrollTarget`、`recomputeHits` 与旧结果丢弃；沿用 `state` / `update` 注入。
   - `DiaryPageViewModel.kt`：公开方法签名、状态流与 `DiaryPageState` 字段未改，草稿与搜索入口委托给两个 controller；`clearEditorDraft` 仍在 `editingIndex` 清零前调用；保存 / 编辑 / 多选 / 跨日确认状态机以及 `pendingSave`、`editingIndex`、`reload`、`open(startInWrite)` 的职责未改。
-  - 未改 `DiaryPageShareController`、地点捕获、图片导入和分享逻辑；`flushEditorDraft` 仍未新增调用点，`setDefaultLocationPrecision` 的现有行为未改；测试未改。
+  - 未改 `DiaryPageShareController`、图片导入和分享逻辑；`flushEditorDraft` 仍未新增调用点，`setDefaultLocationPrecision` 的现有行为未改；测试未改。
+- U3 第一阶段已完成。
+
+## U3 第二阶段完成情况
+
+- `1e595c4 refactor: extract diary location capture coordinator` 已提交。
+  - `DiaryLocationCaptureCoordinator.kt`：同包 `internal class`，承接 `captureLocationCard` 的 locationService 调用（权限 / 定位开关 / currentLocation / reverseGeocode / isPrecise）、PlacemarkText 到地点卡构造、14 秒 `withTimeoutOrNull` 外包络与 `LocationCaptureResult` 生成。
+  - `DiaryPageViewModel.kt`：`captureLocationCard` 公开签名与 `DiaryPageState` 字段未变，委托给 coordinator；`setDefaultLocationPrecision` 仍直接 `settings.save`，`importImage` 与分享入口未改；未改 `DiaryDraftController` / `DiarySearchController`、保存 / 编辑 / 多选 / 跨日确认状态机与测试。
+  - `LocationService` 内部（先查缓存、currentLocation、反向地理编码重试 / 超时 / 返回 null）未改；`LocationCaptureResult` 接口未改。
 - 本轮到此停止，不执行其他候选。
 
 ## 解耦分析报告候选状态
@@ -121,6 +130,7 @@
 | U2 第一阶段 | 从 `SettingsViewModel` 拆出同包 `SettingsBackupCoordinator`，承接导出 / 导入会话 | **已做** — `7ba39fa` |
 | U2 第二阶段 | 从 `SettingsViewModel` 拆出同包 `SettingsStatusProbe`，承接权限 / 存储探测 | **已做** — `94a884c` |
 | U3 第一阶段 | 从 `DiaryPageViewModel` 拆出同包 `DiaryDraftController` 与 `DiarySearchController` | **已做** — `e5118cb` |
+| U3 第二阶段 | 从 `DiaryPageViewModel` 拆出同包 `DiaryLocationCaptureCoordinator`，承接地点捕获 | **已做** — `1e595c4` |
 | X1–X6 | 不能碰的边界；其中 X1 为 Worker 依赖注入拆分 | **不做** |
 | S1、S2 | 中风险 | **未做**（未获授权） |
 | S7、U5、U6、U7、U9 | 需人工确认 | **未做**（待人工确认） |
@@ -129,7 +139,7 @@
 ## 下一步准备做的候选
 
 - 当前没有已获授权的自动下一步候选。
-- U3 第一阶段已完成；本轮到此停止，不启动其他候选。
+- U3 第二阶段已完成；本轮到此停止，不启动其他候选。
 - 原解耦分析报告已丢失，无法确认原计划的下一候选；重新生成报告或用户明确指定前，不启动任何新候选。
 - 边界仍有效：X1–X6 不能碰；S1、S2 中风险；S7、U5、U6、U7、U9 需人工确认。
 
