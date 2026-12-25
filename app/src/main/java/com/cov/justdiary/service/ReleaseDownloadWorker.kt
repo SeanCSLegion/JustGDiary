@@ -15,13 +15,12 @@ import androidx.work.WorkerParameters
 import com.cov.justdiary.R
 import com.cov.justdiary.app.MainActivity
 import com.cov.justdiary.app.LaunchIntent
-import java.io.File
 
 /** Long-running, uniquely enqueued release download that survives UI and Activity recreation. */
 class ReleaseDownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val release = runCatching { releaseFrom(inputData) }
-            .getOrElse { return Result.failure(workDataOfError(it)) }
+        val release = runCatching { ReleaseWorkData.releaseFrom(inputData) }
+            .getOrElse { return Result.failure(ReleaseWorkData.workDataOfError(it)) }
         ensureChannel()
         setForeground(notificationInfo(0, 0, source = release.source))
         var activeSource: UpdateSource? = release.source
@@ -30,32 +29,24 @@ class ReleaseDownloadWorker(context: Context, params: WorkerParameters) : Corout
                 release = release,
                 onProgress = { downloaded, total ->
                     val percent = if (total > 0) (downloaded * 100 / total).toInt().coerceIn(0, 100) else 0
-                    setProgress(progressData(activeSource, downloaded, total))
+                    setProgress(ReleaseWorkData.progressData(activeSource, downloaded, total))
                     setForeground(notificationInfo(percent, downloaded, total, activeSource))
                 },
                 onSource = { source ->
                     activeSource = source
-                    setProgress(progressData(source, 0, 0))
+                    setProgress(ReleaseWorkData.progressData(source, 0, 0))
                     setForeground(notificationInfo(0, 0, source = source))
                 },
             )
             Result.success(
-                baseData(release.copy(source = downloaded.source))
-                    .putString(KEY_FILE, downloaded.file.absolutePath)
-                    .build(),
+                ReleaseWorkData.successData(release.copy(source = downloaded.source), downloaded.file),
             )
-        }.getOrElse { error -> Result.failure(workDataOfError(error)) }
+        }.getOrElse { error -> Result.failure(ReleaseWorkData.workDataOfError(error)) }
     }
 
     private fun ensureChannel() {
         val manager = applicationContext.getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, applicationContext.getString(R.string.update_channel_name), NotificationManager.IMPORTANCE_LOW))
-    }
-
-    private fun progressData(source: UpdateSource?, downloaded: Long, total: Long): Data {
-        val builder = Data.Builder().putLong(KEY_DOWNLOADED, downloaded).putLong(KEY_SIZE, total)
-        if (source != null) builder.putString(KEY_SOURCE, source.name)
-        return builder.build()
     }
 
     private fun notificationInfo(
@@ -103,52 +94,25 @@ class ReleaseDownloadWorker(context: Context, params: WorkerParameters) : Corout
 
     private fun formatBytes(value: Long): String = if (value < 1024) "$value B" else "%.1f MB".format(value / 1024.0 / 1024.0)
 
-    private fun workDataOfError(error: Throwable) = Data.Builder().putString(KEY_ERROR, error.message ?: "APK verification failed").build()
-
     companion object {
         const val UNIQUE_WORK = "release-apk-download"
         const val CHANNEL_ID = "release_downloads"
         const val NOTIFICATION_ID = 7301
-        const val KEY_TAG = "tag"
-        const val KEY_VERSION = "version"
-        const val KEY_VERSION_CODE = "version_code"
-        const val KEY_SOURCE = "source"
-        const val KEY_NOTES = "notes"
-        const val KEY_URL = "url"
-        const val KEY_URLS = "urls"
-        const val KEY_SIZE = "size"
-        const val KEY_SHA256 = "sha256"
-        const val KEY_FILE = "file"
-        const val KEY_ERROR = "error"
-        const val KEY_DOWNLOADED = "downloaded"
+        const val KEY_TAG = ReleaseWorkData.KEY_TAG
+        const val KEY_VERSION = ReleaseWorkData.KEY_VERSION
+        const val KEY_VERSION_CODE = ReleaseWorkData.KEY_VERSION_CODE
+        const val KEY_SOURCE = ReleaseWorkData.KEY_SOURCE
+        const val KEY_NOTES = ReleaseWorkData.KEY_NOTES
+        const val KEY_URL = ReleaseWorkData.KEY_URL
+        const val KEY_URLS = ReleaseWorkData.KEY_URLS
+        const val KEY_SIZE = ReleaseWorkData.KEY_SIZE
+        const val KEY_SHA256 = ReleaseWorkData.KEY_SHA256
+        const val KEY_FILE = ReleaseWorkData.KEY_FILE
+        const val KEY_ERROR = ReleaseWorkData.KEY_ERROR
+        const val KEY_DOWNLOADED = ReleaseWorkData.KEY_DOWNLOADED
 
-        fun input(release: GitHubReleaseUpdater.Release): Data = baseData(release).build()
+        fun input(release: GitHubReleaseUpdater.Release): Data = ReleaseWorkData.input(release)
 
-        private fun baseData(release: GitHubReleaseUpdater.Release): Data.Builder = Data.Builder()
-            .putString(KEY_TAG, release.tag).putString(KEY_VERSION, release.versionName)
-            .putString(KEY_NOTES, release.notes).putString(KEY_URL, release.downloadUrls.firstOrNull())
-            .putStringArray(KEY_URLS, release.downloadUrls.toTypedArray())
-            .putLong(KEY_VERSION_CODE, release.versionCode ?: 0L)
-            .putString(KEY_SOURCE, release.source.name)
-            .putLong(KEY_SIZE, release.expectedSize).putString(KEY_SHA256, release.sha256)
-
-        /** Reads both current URL lists and pre-mirror work items that only carry KEY_URL. */
-        fun releaseFrom(data: Data): GitHubReleaseUpdater.Release {
-            val urls = data.getStringArray(KEY_URLS)?.filter { it.isNotBlank() }.orEmpty()
-                .ifEmpty { listOfNotNull(data.getString(KEY_URL)?.takeIf { it.isNotBlank() }) }
-            require(urls.isNotEmpty()) { "Missing download URL" }
-            return GitHubReleaseUpdater.Release(
-                tag = data.getString(KEY_TAG) ?: error("Missing release tag"),
-                versionName = data.getString(KEY_VERSION) ?: error("Missing version"),
-                notes = data.getString(KEY_NOTES).orEmpty(),
-                downloadUrls = urls,
-                expectedSize = data.getLong(KEY_SIZE, 0L),
-                sha256 = data.getString(KEY_SHA256),
-                source = data.getString(KEY_SOURCE)?.let { name ->
-                    UpdateSource.entries.firstOrNull { it.name == name }
-                } ?: UpdateSource.GITHUB,
-                versionCode = data.getLong(KEY_VERSION_CODE, 0L).takeIf { it > 0 },
-            )
-        }
+        fun releaseFrom(data: Data): GitHubReleaseUpdater.Release = ReleaseWorkData.releaseFrom(data)
     }
 }
