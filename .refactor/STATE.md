@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-25（Asia/Shanghai）
-- 持久化前当前 HEAD：`dd2e7dd refactor: split AppSettingsApplier collaborators`
-- S5 已提交；S6 codec 第一阶段（`8ebafde`）、S6 第二阶段（`9c6581d`）与 S8（`dd2e7dd`）均已完成并提交。本文件由单独的 `chore: update refactor state` 提交持久化。
+- 持久化前当前 HEAD：`f3f40ce chore: update refactor state`
+- S5 已提交；S6 codec 第一阶段（`8ebafde`）、S6 第二阶段（`9c6581d`）与 S8（`dd2e7dd`）均已完成并提交；S3 第二阶段本轮尝试失败，已回滚并标记“需人工审查”。本文件由单独的 `chore: update refactor state` 提交持久化。
 
 ## 目标与禁止事项
 
@@ -60,8 +60,15 @@
   - `AppInfo.kt`：同包 `internal class`，承接 appVersion 的 PackageManager 读取。
   - `AppSettingsApplier.kt`：保留原有公开入口并委托给上述协作者；bootstrap 顺序、commit / applyImported 语义、语言与 night mode 顺序、rearm 失败处理与 appVersion 空串回退未改。
   - 未改 `SettingsViewModel`、`SettingsStore`、`RootScreen`、`AppContainer` 装配与测试。
-  - 注：原 `bootstrap()` 中 `reminderScheduler.ensureChannel()` 并未包 `runCatching`（原行为即上抛），按原样保留，未新增 catch。
-- 本轮到此停止，不执行其他候选。
+  - **待人工确认**：S8 的 `AppSettingsApplier.bootstrap` 里，`reminderScheduler.ensureChannel()` 的异常在重构前就向外抛；本轮保持原样，没有加 catch。
+- S8 已完成并提交。
+
+## 需人工审查
+
+- **S3 第二阶段：导出打包 `BackupPackageWriter` 拆分** — 本轮尝试失败，已用 git 回滚，未提交业务代码。
+  - `:app:assembleDebug :app:testDebugUnitTest` 在 `:app:compileDebugKotlin` 失败：`e: file:///Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/service/BackupPackageWriter.kt:74:5 Missing return statement.`（`NO_RETURN_IN_FUNCTION_WITH_BLOCK_BODY`），`BUILD FAILED in 704ms`。
+  - 原因：迁移 `exportBackup` 的表达式体 `withContext(Dispatchers.IO) { … outFile }` 为块体 `suspend fun write(...): File { try { … outFile } finally { … } }` 时缺少 `return`；按“失败立即回滚、不尝试修复”的约定未修复。
+  - 回滚：`BackupService.kt` 已恢复到 `f3f40ce`，新增的 `BackupPackageWriter.kt` 已删除；当前工作区仅保留 `.refactor/STATE.md` 更新。
 
 ## 解耦分析报告候选状态
 
@@ -73,11 +80,12 @@
 | S4 第一阶段 | UpdateManifest 的 Release DTO、URL 信任策略、`firstSuccessfulSource` 重试 helper 外移 | **已做** — `471cad7` |
 | S4 第二阶段 | 本轮未获授权 | **未做**（本轮明确不继续） |
 | S3 第一阶段 | `BackupManifestReader`、`BackupImageImporter` 提取 | **已做** — `7345594` |
-| S3 后续：导出打包 `BackupPackageWriter` 拆分 | 本轮明确不做 | **不做**（本轮范围外） |
+| S3 第二阶段：导出打包 `BackupPackageWriter` 拆分 | 本轮已尝试；抽取后 `:app:compileDebugKotlin` 失败（`BackupPackageWriter.kt:74:5 Missing return statement.`），已用 git 回滚、未提交 | **需人工审查** |
 | S5 | `ReminderNotifier` 通知适配器拆分；X1（Worker 依赖注入拆分）保持原样 | **已做** — `2bb41eb` |
 | S6 codec 第一阶段 | `ReleaseWorkData` Data 编解码外移 | **已做** — `8ebafde` |
 | S6 第二阶段：`ReleaseDownloadNotification` 拆分 | 通知适配外移 | **已做** — `9c6581d` |
 | S8 | 拆 `AppSettingsApplier`：AppBootstrap / PlatformAppearance / SettingsEffectExecutor / AppInfo | **已做** — `dd2e7dd` |
+| S8 遗留：`ensureChannel` 异常传播 | `AppSettingsApplier.bootstrap` 中 `reminderScheduler.ensureChannel()` 的异常在重构前即向外抛，本轮保持原样、未加 catch | **待人工确认** |
 | X1–X6 | 不能碰的边界；其中 X1 为 Worker 依赖注入拆分 | **不做** |
 | S1、S2 | 中风险 | **未做**（未获授权） |
 | S7、U5、U6、U7、U9 | 需人工确认 | **未做**（待人工确认） |
@@ -86,7 +94,7 @@
 ## 下一步准备做的候选
 
 - 当前没有已获授权的自动下一步候选。
-- S8 已完成；本轮到此停止，不启动其他候选。
+- S3 第二阶段已回滚并标记“需人工审查”；本轮到此停止，不启动其他候选。
 - 原解耦分析报告已丢失，无法确认原计划的下一候选；重新生成报告或用户明确指定前，不启动任何新候选。
 - 边界仍有效：X1–X6 不能碰；S1、S2 中风险；S7、U5、U6、U7、U9 需人工确认。
 
