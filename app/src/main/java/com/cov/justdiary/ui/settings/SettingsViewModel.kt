@@ -13,7 +13,6 @@ import com.cov.justdiary.data.ImportMode
 import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.service.Log
 import com.cov.justdiary.service.StorageUsage
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +21,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -117,8 +115,6 @@ class SettingsViewModel(
 
     private val applier = container.appSettingsApplier
     private val settings = container.settings
-    private val repository = container.repository
-    private val locationService = container.locationService
 
     private val _state = MutableStateFlow(SettingsUiState())
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
@@ -135,6 +131,11 @@ class SettingsViewModel(
      */
     private val writeMutex = Mutex()
     private val backupCoordinator = SettingsBackupCoordinator(
+        container = container,
+        state = _state,
+        scope = { viewModelScope },
+    )
+    private val statusProbe = SettingsStatusProbe(
         container = container,
         state = _state,
         scope = { viewModelScope },
@@ -179,9 +180,6 @@ class SettingsViewModel(
         _state.value = _state.value.copy(settings = settings.load())
     }
 
-    /** 用户是否已经拒绝过一次定位权限（用于区分"未申请"与"永久拒绝"）。 */
-    private var locationDeniedOnce: Boolean = settings.locationPermissionDenied
-
     /**
      * 重新探测定位/通知权限状态。
      *
@@ -189,29 +187,7 @@ class SettingsViewModel(
      * 与"永久拒绝"，而插入地点的 Snackbar 会用 Activity 的 rationale 做更细的判断。
      */
     suspend fun refreshStatus() {
-        val permission = when {
-            !locationService.isAuthorized() ->
-                if (locationDeniedOnce) LocationPermissionState.DENIED else LocationPermissionState.NONE
-
-            !locationService.isLocationEnabled() -> LocationPermissionState.SERVICES_OFF
-            locationService.isPrecise() -> LocationPermissionState.EXACT
-            else -> LocationPermissionState.FUZZY
-        }
-        if (locationService.isAuthorized()) {
-            locationDeniedOnce = false
-            settings.locationPermissionDenied = false
-        }
-        val granted = container.reminderScheduler.canPostNotifications()
-        val storage = runCatching {
-            withContext(Dispatchers.IO) {
-                StorageUsage.measure(container.appContext, repository.imagesDir)
-            }
-        }.getOrDefault(StorageUsage())
-        _state.value = _state.value.copy(
-            locationPermission = permission,
-            notificationsGranted = granted,
-            storage = storage,
-        )
+        statusProbe.refreshStatus()
     }
 
     // ------------------------------------------------------------------ 各设置项
@@ -264,22 +240,11 @@ class SettingsViewModel(
     }
 
     fun onLocationPermissionResult(granted: Boolean) {
-        locationDeniedOnce = !granted
-        settings.locationPermissionDenied = !granted
-        viewModelScope.launch {
-            // 界面会在下一次 onResume 时用实时 rationale 再刷新一次；这里先按"还能再问"处理。
-            refreshStatus()
-            if (!granted) Log.location.w("用户未授予定位权限")
-        }
+        statusProbe.onLocationPermissionResult(granted)
     }
 
     fun onNotificationPermissionResult(granted: Boolean) {
-        viewModelScope.launch {
-            refreshStatus()
-            if (granted) {
-                container.reminderScheduler.rearm()
-            }
-        }
+        statusProbe.onNotificationPermissionResult(granted)
     }
 
     // ------------------------------------------------------------------ 备份
