@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-25（Asia/Shanghai）
-- 持久化前当前 HEAD：`f3f40ce chore: update refactor state`
-- S5 已提交；S6 codec 第一阶段（`8ebafde`）、S6 第二阶段（`9c6581d`）与 S8（`dd2e7dd`）均已完成并提交；S3 第二阶段本轮尝试失败，已回滚并标记“需人工审查”。本文件由单独的 `chore: update refactor state` 提交持久化。
+- 持久化前当前 HEAD：`202ceec refactor: extract backup package writer`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）与 S8（`dd2e7dd`）均已完成并提交。本文件由单独的 `chore: update refactor state` 提交持久化。
 
 ## 目标与禁止事项
 
@@ -33,6 +33,7 @@
 | S6 codec 第一阶段：ReleaseDownloadWorker Data 编解码外移 | `8ebafde refactor: extract release download work data codec` | 新增 `ReleaseWorkData.kt`；修改 `ReleaseDownloadWorker.kt`；保留 `KEY_*` 常量别名与 `input` / `releaseFrom` 委托入口 | 2/2 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（17s / 15s）；提交前追加 `--rerun-tasks` 复验 **BUILD SUCCESSFUL**（31s）；最终 83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`ReleaseDownloadWorkerDataTest` 2 tests 通过 | 无 |
 | S6 第二阶段：ReleaseDownloadWorker 通知适配外移 | `9c6581d refactor: extract release download notification` | 新增 `ReleaseDownloadNotification.kt`；修改 `ReleaseDownloadWorker.kt`；通知渠道、前台通知构建、`PendingIntent`、通知 id、资源文案与字节格式化移入 notifier；保留 `CHANNEL_ID` / `NOTIFICATION_ID` 别名与执行流程 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（18s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`ReleaseDownloadWorkerDataTest` 2 tests 通过 | 无 |
 | S8：AppSettingsApplier 协作者拆分 | `dd2e7dd refactor: split AppSettingsApplier collaborators` | 新增 `AppBootstrap.kt`、`PlatformAppearance.kt`、`SettingsEffectExecutor.kt`、`AppInfo.kt`；修改 `AppSettingsApplier.kt`；保留全部公开入口并委托；bootstrap 顺序/错误策略、commit / applyImported 语义、`SettingsEffects` 纯规则未改；未改 `SettingsViewModel`、`SettingsStore`、`RootScreen`、`AppContainer` 装配与测试 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（16s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`StartupErrorRobolectricTest` 2 tests、`SettingsImportRobolectricTest` 3 tests、`SettingsEffectsTest` 12 tests 通过 | 无 |
+| S3 第二阶段：导出打包 `BackupPackageWriter` 拆分 | `202ceec refactor: extract backup package writer` | 新增 `BackupPackageWriter.kt`；修改 `BackupService.kt`；导出时的临时目录创建与清理、快照数据库调用、图片收集、manifest 生成、ZIP 写入与时间戳文件名移入 writer；`exportBackup` 保留原入口、先 `ensureSearchIndex` 并委托；导入路径未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（19s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`BackupServiceRobolectricTest` 8 tests、`BackupSecurityRobolectricTest` 3 tests、`MirrorCredentialBackupServiceTest` 2 tests 通过 | 无 |
 
 ### 检查点与更早历史
 
@@ -63,12 +64,14 @@
   - **待人工确认**：S8 的 `AppSettingsApplier.bootstrap` 里，`reminderScheduler.ensureChannel()` 的异常在重构前就向外抛；本轮保持原样，没有加 catch。
 - S8 已完成并提交。
 
-## 需人工审查
+## S3 第二阶段完成情况
 
-- **S3 第二阶段：导出打包 `BackupPackageWriter` 拆分** — 本轮尝试失败，已用 git 回滚，未提交业务代码。
-  - `:app:assembleDebug :app:testDebugUnitTest` 在 `:app:compileDebugKotlin` 失败：`e: file:///Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/service/BackupPackageWriter.kt:74:5 Missing return statement.`（`NO_RETURN_IN_FUNCTION_WITH_BLOCK_BODY`），`BUILD FAILED in 704ms`。
-  - 原因：迁移 `exportBackup` 的表达式体 `withContext(Dispatchers.IO) { … outFile }` 为块体 `suspend fun write(...): File { try { … outFile } finally { … } }` 时缺少 `return`；按“失败立即回滚、不尝试修复”的约定未修复。
-  - 回滚：`BackupService.kt` 已恢复到 `f3f40ce`，新增的 `BackupPackageWriter.kt` 已删除；当前工作区仅保留 `.refactor/STATE.md` 更新。
+- `202ceec refactor: extract backup package writer` 已提交。
+  - `BackupPackageWriter.kt`：新增同包 `internal class`，承接导出时的临时目录创建与清理、`snapshotDatabaseTo` 调用、图片收集、manifest 生成、ZIP 写入、`appVersionName` 与时间戳文件名。
+  - `BackupService.kt`：`exportBackup` 保留原入口；`withContext(Dispatchers.IO)` 内先 `repository.ensureSearchIndex()`，再委托 `packageWriter.write(includeSettings, credentialPassphrase)`；`importBackup`、`hasEncryptedMirrorCredentials`、图片导入、manifest 读取、凭证解密与 `mirrorCredentials.save` 未改。
+  - 返回文件仍为 `cacheDir/JustDiary_<时间戳>.jdiary`；临时目录 `jdiary_export_<stamp>` 在 `finally` 清理；单张图片失败仍只记日志；`includeSettings` 与 `credentialPassphrase` 语义、manifest 与 ZIP 结构未改。
+- 历史：首次尝试因 `BackupPackageWriter.kt` 块体缺少 `return` 在 `:app:compileDebugKotlin` 失败并已回滚，`0d96a27` 标记“需人工审查”；人工确认后本轮按授权重试一次，`return try { … } finally { … }` 修复后通过。
+- 本轮到此停止，不执行其他候选。
 
 ## 解耦分析报告候选状态
 
@@ -80,7 +83,7 @@
 | S4 第一阶段 | UpdateManifest 的 Release DTO、URL 信任策略、`firstSuccessfulSource` 重试 helper 外移 | **已做** — `471cad7` |
 | S4 第二阶段 | 本轮未获授权 | **未做**（本轮明确不继续） |
 | S3 第一阶段 | `BackupManifestReader`、`BackupImageImporter` 提取 | **已做** — `7345594` |
-| S3 第二阶段：导出打包 `BackupPackageWriter` 拆分 | 本轮已尝试；抽取后 `:app:compileDebugKotlin` 失败（`BackupPackageWriter.kt:74:5 Missing return statement.`），已用 git 回滚、未提交 | **需人工审查** |
+| S3 第二阶段：导出打包 `BackupPackageWriter` 拆分 | 导出打包外移至 `BackupPackageWriter`；`exportBackup` 保留入口并先 `ensureSearchIndex` | **已做** — `202ceec` |
 | S5 | `ReminderNotifier` 通知适配器拆分；X1（Worker 依赖注入拆分）保持原样 | **已做** — `2bb41eb` |
 | S6 codec 第一阶段 | `ReleaseWorkData` Data 编解码外移 | **已做** — `8ebafde` |
 | S6 第二阶段：`ReleaseDownloadNotification` 拆分 | 通知适配外移 | **已做** — `9c6581d` |
@@ -94,7 +97,7 @@
 ## 下一步准备做的候选
 
 - 当前没有已获授权的自动下一步候选。
-- S3 第二阶段已回滚并标记“需人工审查”；本轮到此停止，不启动其他候选。
+- S3 第二阶段已完成；本轮到此停止，不启动其他候选。
 - 原解耦分析报告已丢失，无法确认原计划的下一候选；重新生成报告或用户明确指定前，不启动任何新候选。
 - 边界仍有效：X1–X6 不能碰；S1、S2 中风险；S7、U5、U6、U7、U9 需人工确认。
 
