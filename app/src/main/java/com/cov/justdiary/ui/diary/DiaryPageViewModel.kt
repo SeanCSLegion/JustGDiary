@@ -10,8 +10,6 @@ import com.cov.justdiary.model.ContentFlatten
 import com.cov.justdiary.model.DateUtil
 import com.cov.justdiary.service.EditorDraft
 import com.cov.justdiary.service.LocationCaptureResult
-import com.cov.justdiary.service.LocationCardRules
-import com.cov.justdiary.service.LocationFix
 import com.cov.justdiary.service.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -20,7 +18,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * 日记页状态。对应 iOS `ViewModels/DiaryViewModel.swift`（534 行，本页是全 app 最重的一块）。
@@ -65,6 +62,10 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
             state = { _state.value },
             update = { _state.value = it },
         )
+    }
+
+    private val locationCaptureCoordinator by lazy {
+        DiaryLocationCaptureCoordinator(container)
     }
 
     private val shareController by lazy {
@@ -523,28 +524,7 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
      * 构造卡片。任何一步失败都返回结构化结果，不插入半张卡。
      */
     suspend fun captureLocationCard(): LocationCaptureResult =
-        withTimeoutOrNull(CAPTURE_TOTAL_TIMEOUT_MS) {
-            if (!container.locationService.isAuthorized()) {
-                return@withTimeoutOrNull LocationCaptureResult.PermissionDenied
-            }
-            if (!container.locationService.isLocationEnabled()) {
-                return@withTimeoutOrNull LocationCaptureResult.ServicesOff
-            }
-            val settings = container.settings.load()
-            val fix = container.locationService.currentLocation()
-                ?: return@withTimeoutOrNull LocationCaptureResult.Failed
-            val placemark = container.locationService.reverseGeocode(
-                LocationFix(fix.latitude, fix.longitude),
-                settings.appLanguage,
-            ) ?: return@withTimeoutOrNull LocationCaptureResult.Failed
-            val card = LocationCardRules.build(
-                fix = fix,
-                placemark = placemark,
-                precise = container.locationService.isPrecise(),
-                preferred = settings.defaultLocPrecision,
-            ) ?: return@withTimeoutOrNull LocationCaptureResult.Failed
-            LocationCaptureResult.Success(card)
-        } ?: LocationCaptureResult.Failed
+        locationCaptureCoordinator.captureLocationCard()
 
     /** 用户在卡片菜单里选了某一档：只写 `default_loc_precision`，不动任何已记录事实。 */
     fun setDefaultLocationPrecision(precision: String) {
