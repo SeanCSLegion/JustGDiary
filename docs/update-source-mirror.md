@@ -82,8 +82,10 @@ justdiary/
 - `apks` 至少一项，按优先级排列；每一项的 `url`、`size`、`sha256` 都必须有，且大小、哈希在所有候选中一致。
 - URL 必须是 HTTPS，host 只能是清单所在 host、`github.com` 或 `objects.githubusercontent.com`；不接受带用户信息的 URL。
 - `sha256` 是 64 位十六进制；`size` 必须不超过 100 MB。
-- APK 路径包含版本号且不复用；`update.json` 的固定路径要设置 `Cache-Control: no-cache`，带版本号的 APK 可长期缓存。
-- 清单不是可信根：最终以 APK 的签名证书为准。
+
+发布约定：APK 路径包含版本号且不复用；`update.json` 的固定路径要设置 `Cache-Control: no-cache`，带版本号的 APK 可长期缓存。
+
+安全边界：清单不是可信根，最终以 APK 的签名证书为准。
 
 ## App 流程
 
@@ -107,10 +109,10 @@ justdiary/
 
 `publishRelease` 会运行单测与 release 构建，再调用 [`tools/publish_release.py`](../tools/publish_release.py)。发布器固定按以下顺序执行：
 
-1. 用 `tools/verify_release_apk.py` 验证 APK；生成清单（`tools/make_update_manifest.py`）并校验版本、SHA-256、大小、镜像 URL 和 GitHub 备用 URL。
+1. 用 `tools/verify_release_apk.py` 验证 APK；生成清单（`tools/make_update_manifest.py`），核对版本、tag 与首个镜像 URL；SHA-256 和大小在后续上传校验时按 APK 字节核对。
 2. **先上传 APK** 到 `justdiary/apk/JustGDiary-<versionName>.apk`；使用 V4 签名 GET 核对字节数与 SHA-256。
 3. 创建/更新 GitHub Release；核对资产大小与 digest。
-4. **最后上传 `update.json`** 到 `justdiary/update.json`，带 `Cache-Control: no-cache`；随后用公开 GET 与签名 GET 校验清单、来源和版本。清单一步失败时旧清单保持有效。
+4. **最后上传 `update.json`** 到 `justdiary/update.json`，带 `Cache-Control: no-cache`；随后用公开 GET 校验清单哈希、`Cache-Control` 与版本。清单一步失败时旧清单保持有效。
 5. 发布器要求干净的工作区、指向 `HEAD` 且已推送到 `origin` 的 tag，并从环境变量或已 gitignore 的根 `.env` 读取独立发布 RAM 凭据。Gradle 任务会先完成单测、assembleRelease、bundleRelease；脚本默认也会跑完整验证，`--skip-tests` / `--skip-build` 只用于重试同一产物。
 
 发布凭据来自独立 RAM 用户 **`JustDiaryPublisher`**（不是 App 的只读下载凭证）：自定义策略只授予 `oss:PutObject` 与 `oss:GetObject`，资源限 `acs:oss:*:*:justdiary-updates-android/justdiary/*`。其 AccessKey 只放在发布机环境变量或根 `.env`（模板 `.env.example`），不要写入 APK/仓库/文档或发到聊天里。完整步骤、变量名和发布后检查见 [`docs/release.md`](release.md)。
@@ -128,7 +130,7 @@ justdiary/
    - 读写权限选**公共读**，不要选公共读写。
    - 创建后到 Bucket 的权限控制里确认**阻止公共访问已关闭**。2025 年 10 月后新建的部分 Bucket 默认开启它，只把 ACL 设为公共读会被拦截。
    - 不需要自定义域名、CDN、传输加速或来源（Referer）防盗链；镜像走默认 HTTPS 外网域名即可。某些地域的默认域名在浏览器中会强制下载，这不影响应用通过 HTTPS 获取字节。
-3. 在 Bucket 内建立 `justdiary/` 和 `justdiary/apk/`，按上面的顺序上传文件。用控制台即可完成；不要在这里放 AccessKey。
+3. 在 Bucket 内建立 `justdiary/` 和 `justdiary/apk/` 路径前缀；不要在这里放 AccessKey。
 4. 在 Bucket 概览里确认默认访问域名，网页中的一个对象 URL 形式为 `https://<bucket>.<oss-cn-region>.aliyuncs.com/justdiary/update.json`。把该 URL 填到本机 `local.properties` 的 `justdiary.updateManifestUrl`，重新构建并安装新版本。
 5. 在访问控制 RAM 中创建只用于下载签名的子账号（开启 OpenAPI 调用访问），添加一条只读策略并创建 AccessKey。把 AccessKey ID / Secret 填到应用“设置 → 关于 → 对象存储镜像凭证”，不要发到聊天里，也不要提交到仓库。策略示例：
 
@@ -160,31 +162,8 @@ justdiary/
 
 ## 待办事项
 
-### 已完成：应用侧与工具
-
-- [x] 增加 `update.json` 数据模型、字段校验和可信 URL 检查（[UpdateManifest.kt](../app/src/main/java/com/cov/justdiary/service/UpdateManifest.kt)）。
-- [x] 检查更新先读镜像清单，失败回退 GitHub API；清单路径按 `versionCode` 判断新旧。
-- [x] 下载任务支持有序候选 URL，失败切换下一个；下载和安装前继续校验大小、SHA-256、包名、版本和签名。
-- [x] 把镜像 URL、候选 URL 列表和 `versionCode` 接入 Worker / 设置页恢复；保留旧队列数据兼容。
-- [x] 增加清单解析、URL 白名单、候选切换和取消行为的单测。
-- [x] 增加本地清单生成脚本 `tools/make_update_manifest.py`。
-- [x] 在更新状态、对话框、下载通知和完成提示中显示更新源；镜像失败切换 GitHub 时同步更新来源。
-- [x] 加入 OSS V4 `Authorization` 请求头签名；RAM 只读凭证在应用内填写、保存在应用私有存储，不写入 APK。
-- [x] 修复正文回车后末尾空行光标偏高：末段换行后的段距现在会计入 layout，光标落在段距之后。
-- [x] 修复回车并在新段输入后，既有的上一段字距/横向位置变化：非空段的度量 span 不再覆盖终止换行。
-- [x] 2.0.9 起支持用备份口令加密保存/恢复只读镜像凭证；一键发布脚本与 Gradle `publishRelease` 自动完成 APK、GitHub Release 与最后的清单上传。
-- [x] 更新 [release.md](release.md) 的发布说明。
-
 ### 仍需手动完成
 
-- [x] 开通对象存储、创建 bucket 并确认匿名只读、禁止匿名写入、关闭阻止公共访问。
-- [x] 上传 2.0.8 APK 和 `update.json`，设置清单的 `Cache-Control: no-cache`。
-- [x] 在本机 `local.properties` 填入 `justdiary.updateManifestUrl`。
-- [x] 发布 2.0.7 到 GitHub Release，由旧版 2.0.6 通过 GitHub 更新。
-- [x] 安装 2.0.7，在“设置 → 关于 → 对象存储镜像凭证”填写只读 RAM AccessKey。
-- [x] 发布 2.0.8 测试版本并上传镜像 APK/清单。
-- [x] 在手机的 2.0.7 上通过对象存储镜像更新到 2.0.8，确认更新源显示为对象存储镜像。
-- [x] 创建只剩上传权限的 `JustDiaryPublisher` 发布 RAM 用户，并运行一键脚本发布 2.0.9。
 - [ ] 在手机上从 2.0.8 检查更新到 2.0.9，并导出/导入一次带备份口令的 `.jdiary` 验证凭证恢复。
 - [ ] 设置费用告警和余额告警，核对首月账单。
 - [ ] 验证：镜像清单不可用时回退 GitHub API；首个下载地址失败后尝试 GitHub 地址；SHA-256 或大小不符时拒绝安装；签名不符时拒绝安装；相同或更旧版本不提示更新；从上一版完整升级成功。
