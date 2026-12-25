@@ -134,9 +134,11 @@ class SettingsViewModel(
      * 现在把"读 old → transform → commit"整段放进同一把锁，后一个一定看到前一个的结果。
      */
     private val writeMutex = Mutex()
-    /** Only held in memory while the passphrase dialog is moving into the import. */
-    private var pendingImportPassphrase: String? = null
-    private var pendingImportMode: ImportMode? = null
+    private val backupCoordinator = SettingsBackupCoordinator(
+        container = container,
+        state = _state,
+        scope = { viewModelScope },
+    )
 
     init {
         _state.value = _state.value.copy(
@@ -294,149 +296,35 @@ class SettingsViewModel(
         includeSettings: Boolean,
         credentialPassphrase: String? = null,
     ) {
-        if (_state.value.busy != null) return
-        _state.value = _state.value.copy(busy = BusyKind.EXPORT)
-        viewModelScope.launch {
-            val result = runCatching {
-                val source = container.backupService.exportBackup(includeSettings, credentialPassphrase)
-                withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(target, "wt")?.use { out ->
-                        source.inputStream().use { it.copyTo(out) }
-                    } ?: error("无法写入所选位置")
-                }
-                source.delete()
-            }
-            _state.value = _state.value.copy(
-                busy = null,
-                alert = if (result.isFailure) SettingsAlert.ExportFailed else _state.value.alert,
-            )
-            result.onFailure { Log.backup.e("导出失败：${it.message}") }
-        }
+        backupCoordinator.exportTo(context, target, includeSettings, credentialPassphrase)
     }
 
     /** 用户从 SAF 选完文件：先把内容拷进缓存，再弹"导入方式"。 */
     fun stageImport(context: Context, source: Uri) {
-        if (_state.value.busy != null) return
-        viewModelScope.launch {
-            val file = withContext(Dispatchers.IO) {
-                runCatching {
-                    val target = File(context.cacheDir, "jdiary_import_${System.currentTimeMillis()}.jdiary")
-                    context.contentResolver.openInputStream(source)?.use { input ->
-                        target.outputStream().use { input.copyTo(it) }
-                    } ?: error("无法读取所选文件")
-                    target
-                }.getOrNull()
-            }
-            if (file == null) {
-                _state.value = _state.value.copy(alert = SettingsAlert.ImportFailed())
-                return@launch
-            }
-            val hasEncryptedCredentials = withContext(Dispatchers.IO) {
-                runCatching { container.backupService.hasEncryptedMirrorCredentials(file) }.getOrDefault(false)
-            }
-            pendingImportPassphrase = null
-            pendingImportMode = null
-            _state.value = _state.value.copy(
-                pendingImport = file,
-                pendingImportHasEncryptedCredentials = hasEncryptedCredentials,
-                importModePromptVisible = true,
-                importCredentialPromptVisible = false,
-            )
-        }
+        backupCoordinator.stageImport(context, source)
     }
 
     fun cancelImportPrompt() {
-        pendingImportPassphrase = null
-        pendingImportMode = null
-        _state.value = _state.value.copy(
-            importModePromptVisible = false,
-            importCredentialPromptVisible = false,
-            pendingImportHasEncryptedCredentials = false,
-            pendingImport = null,
-        )
+        backupCoordinator.cancelImportPrompt()
     }
 
     /** 选好导入方式；带凭证的备份先问备份口令，再继续导入。 */
     fun onImportModeChosen(mode: ImportMode) {
-        if (!_state.value.importModePromptVisible) return
-        if (!_state.value.pendingImportHasEncryptedCredentials) {
-            runImport(mode)
-            return
-        }
-        pendingImportMode = mode
-        _state.value = _state.value.copy(
-            importModePromptVisible = false,
-            importCredentialPromptVisible = true,
-        )
+        backupCoordinator.onImportModeChosen(mode)
     }
 
     /** 传 `null` 表示不解密（只导入日记与设置，不恢复镜像凭证）。 */
     fun submitImportCredentialPassphrase(passphrase: String?) {
-        val mode = pendingImportMode ?: return
-        pendingImportPassphrase = passphrase?.takeIf { it.isNotBlank() }
-        pendingImportMode = null
-        _state.value = _state.value.copy(importCredentialPromptVisible = false)
-        runImport(mode)
+        backupCoordinator.submitImportCredentialPassphrase(passphrase)
     }
 
     /** 执行导入（对应 iOS `runImport(mode:)`）。 */
     fun runImport(mode: ImportMode) {
-        val file = _state.value.pendingImport
-        val credentialPassphrase = pendingImportPassphrase
-        pendingImportPassphrase = null
-        pendingImportMode = null
-        _state.value = _state.value.copy(
-            importModePromptVisible = false,
-            importCredentialPromptVisible = false,
-            pendingImportHasEncryptedCredentials = false,
-            pendingImport = null,
-        )
-        if (file == null || _state.value.busy != null) return
-        val old = settings.load()
-        _state.value = _state.value.copy(busy = BusyKind.IMPORT)
-        viewModelScope.launch {
-            val result = runCatching {
-                container.backupService.importBackup(file, mode, credentialPassphrase)
-            }
-            file.delete()
-            result.onSuccess { stats ->
-                runCatching {
-                    val protected = withContext(Dispatchers.IO) { container.editorDrafts.referencedImageSources() }
-                    repository.cleanupOrphanImages(protected)
-                }.onFailure { Log.db.w("恢复后清理孤儿图片失败：${it.message}") }
-                val restored = stats.restoredSettings
-                if (restored == null) {
-                    container.reminderScheduler.rearm()
-                    _state.value = _state.value.copy(
-                        busy = null,
-                        settings = settings.load(),
-                        alert = SettingsAlert.ImportSucceeded(stats),
-                    )
-                    return@onSuccess
-                }
-
-                runCatching { applier.applyImported(old, restored) }
-                    .onFailure { Log.app.e("导入后应用设置失败：${it.message}") }
-                _state.value = _state.value.copy(settings = settings.load())
-
-                _state.value = _state.value.copy(
-                    busy = null,
-                    settings = settings.load(),
-                    alert = SettingsAlert.ImportSucceeded(stats),
-                )
-            }
-            result.onFailure { error ->
-                Log.backup.e("导入失败：${error.message}")
-                _state.value = _state.value.copy(
-                    busy = null,
-                    alert = SettingsAlert.ImportFailed(error.message),
-                )
-            }
-        }
+        backupCoordinator.runImport(mode)
     }
 
     fun consumeAlert() {
-        _state.value = _state.value.copy(alert = null)
+        backupCoordinator.consumeAlert()
     }
 
     // ------------------------------------------------------------------ 内部
