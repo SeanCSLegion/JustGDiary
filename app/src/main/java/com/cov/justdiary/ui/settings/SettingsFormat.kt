@@ -1,7 +1,5 @@
 package com.cov.justdiary.ui.settings
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
@@ -62,7 +60,6 @@ internal object SettingsIcons {
     val remindTime: ImageVector = AppIcons.Schedule
     val notificationPermission: ImageVector = AppIcons.Notifications
     val storage: ImageVector = AppIcons.FormatSize
-    val cleanup: ImageVector = Icons.Filled.Delete
     val export: ImageVector = AppIcons.Upload
     val import: ImageVector = AppIcons.Download
     val about: ImageVector = AppIcons.Info

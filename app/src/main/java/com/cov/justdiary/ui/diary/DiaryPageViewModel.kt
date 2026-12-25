@@ -427,10 +427,6 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
         _state.value = _state.value.copy(alert = null, pendingDeleteIds = emptyList())
     }
 
-    fun consumeShareImage() {
-        _state.value = _state.value.copy(shareImageFile = null)
-    }
-
     // ------------------------------------------------------------------ 保存
 
     /** 编辑器点了保存。`payload.parts` 已经是编辑器的最终内容。 */

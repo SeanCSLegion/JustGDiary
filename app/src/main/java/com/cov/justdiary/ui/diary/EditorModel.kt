@@ -49,50 +49,6 @@ data class EditorLine(
      */
     val pendingLocationId: Long? = null,
 ) {
-    /**
-     * 兼容 2.0 早先的构造方式（`EditorLine(imageSrc = ...)` / `EditorLine(location = ...)`）。
-     *
-     * 卡片模型统一到 [card] 之后，调用点应优先用 `DiaryCard.Images` / `DiaryCard.Location`；
-     * 这两个构造函数只为人流中的旧调用与测试保留，参数会被归一成同一张卡片。
-     */
-    constructor(
-        text: String = "",
-        blockStyle: String = ContentPartStyle.body,
-        align: String? = null,
-        spans: List<TextRun> = emptyList(),
-        marker: MarkerKind? = null,
-        done: Boolean = false,
-        imageSrc: String,
-        imageWidth: Double? = null,
-        imageHeight: Double? = null,
-    ) : this(
-        text = text,
-        blockStyle = blockStyle,
-        align = align,
-        spans = spans,
-        marker = marker,
-        done = done,
-        card = DiaryCard.Images(listOf(CardImage(imageSrc, imageWidth, imageHeight))),
-    )
-
-    constructor(
-        text: String = "",
-        blockStyle: String = ContentPartStyle.body,
-        align: String? = null,
-        spans: List<TextRun> = emptyList(),
-        marker: MarkerKind? = null,
-        done: Boolean = false,
-        location: ContentLocation,
-    ) : this(
-        text = text,
-        blockStyle = blockStyle,
-        align = align,
-        spans = spans,
-        marker = marker,
-        done = done,
-        card = DiaryCard.Location(location),
-    )
-
     /** 是不是卡片行（地点或图片）。 */
     val isCard: Boolean get() = card != null
     val isImage: Boolean get() = card is DiaryCard.Images
@@ -109,8 +65,6 @@ data class EditorLine(
 
     /** 单张图片的便捷入口（多图卡取第一张；仅供旧的单图显示路径使用）。 */
     val imageSrc: String? get() = images.firstOrNull()?.src
-    val imageWidth: Double? get() = images.firstOrNull()?.width
-    val imageHeight: Double? get() = images.firstOrNull()?.height
     val isListItem: Boolean get() = marker == MarkerKind.Bullet
     val isTodoItem: Boolean get() = marker == MarkerKind.Todo
 

@@ -83,11 +83,6 @@ class SearchViewModel(private val container: AppContainer) : ViewModel() {
         runSearchNow(reset = true)
     }
 
-    fun clearKeywordInput() {
-        apply(_state.value.ui.copy(keyword = ""))
-        runSearchNow(reset = true)
-    }
-
     fun setTimeKind(kind: TimeRangeKind) {
         apply(
             _state.value.ui.copy(
@@ -110,25 +105,8 @@ class SearchViewModel(private val container: AppContainer) : ViewModel() {
         runSearchNow(reset = true)
     }
 
-    fun clearTimeFilter() {
-        apply(_state.value.ui.copy(timeKind = TimeRangeKind.All, customRange = null))
-        runSearchNow(reset = true)
-    }
-
     fun clearAll() {
         apply(SearchFilters.clearAll(_state.value.ui))
-        runSearchNow(reset = true)
-    }
-
-    /** 点掉"生效条件"里的某一类（关键词 / 时间）。 */
-    fun clearFilter(kind: SearchFilterItem.Kind) {
-        val ui = _state.value.ui
-        apply(
-            when (kind) {
-                SearchFilterItem.Kind.Keyword -> ui.copy(keyword = "", keywords = emptyList())
-                SearchFilterItem.Kind.Time -> ui.copy(timeKind = TimeRangeKind.All, customRange = null)
-            },
-        )
         runSearchNow(reset = true)
     }
 

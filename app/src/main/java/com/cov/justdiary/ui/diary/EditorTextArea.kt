@@ -1570,9 +1570,6 @@ class EditorTextState(
         revision += 1
     }
 
-    @Deprecated("Use deleteCard", ReplaceWith("deleteCard(index)"))
-    fun deleteLocation(index: Int) = deleteCard(index)
-
     /** 光标在行首、上一行是卡片：抹掉卡片本身（而不是把占位字符并进文字）。 */
     fun deleteCardBeforeCaret(): Boolean {
         if (!selection.isCollapsed || selection.start != 0) return false
@@ -1666,11 +1663,6 @@ class EditorTextState(
      */
     val centerEnabled: Boolean get() = EditorModel.centerAllowed(lines, lineRange)
 }
-
-/** 工具栏可用的 `remember` 包装。 */
-@Composable
-fun rememberEditorTextState(initialLines: List<EditorLine>): EditorTextState =
-    remember { EditorTextState(initialLines) }
 
 internal fun EditorSelection.coerceTo(lines: List<EditorLine>): EditorSelection =
     EditorSelectionMap.normalize(this, lines)

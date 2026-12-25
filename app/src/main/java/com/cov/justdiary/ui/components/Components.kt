@@ -484,15 +484,3 @@ internal fun locPrecisionLabelRes(precision: String): Int = when (precision) {
     LocPrecision.none -> R.string.settings_share_loc_hidden
     else -> R.string.loc_precision_none
 }
-
-/**
- * 内容最大宽度约束（阅读 ≤660dp、编辑 ≤620dp、卡片流每列 ≤480dp）。
- *
- * 手机竖屏/横屏用不到，但一旦接宽屏（M8 之后）这三条是硬约束
- * （见方案 §6.1 引用的 `docs/adaptive-layout-plan.md`）。
- */
-object ContentWidth {
-    val reading = 660.dp
-    val editing = 620.dp
-    val cardColumn = 480.dp
-}

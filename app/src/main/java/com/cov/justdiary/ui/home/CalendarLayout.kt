@@ -668,22 +668,6 @@ object CalendarLayout {
     // ------------------------------------------------------------------ morph：年 ↔ 月
 
     /**
-     * 年 ↔ 月 morph 在进度 `progress`（**0 = 月历起点、1 = 年历终点**）时的全部插值量。
-     *
-     * 对应 `MorphViews.YearMonthMorphView`：`t = 1 - progress` 之后所有量都是 `t` 的纯函数。
-     */
-    data class YearMonthMorphState(
-        val t: Float,
-        val grid: Rect,
-        val metrics: DayMetrics,
-        val lunarAlpha: Float,
-        val dividerAlpha: Float,
-        val yearOpacity: Float,
-        val yearScale: Float,
-        val sourceMiniTitleOpacity: Float,
-    )
-
-    /**
      * 年层在月↔年 morph 中的不透明度（**唯一来源**）。
      *
      * 月层用 `1 - 它` 作为自己的不透明度 —— 两条曲线在整段区间内**和为 1**，
@@ -691,49 +675,6 @@ object CalendarLayout {
      * （用户："月视图到年视图的动画速率还需调一下，动画没有对齐。"）
      */
     fun yearLayerOpacity(progress: Float): Float = clamp01((clamp01(progress) - 0.25f) / 0.75f)
-
-    fun yearMonthMorph(
-        progress: Float,
-        miniGrid: Rect,
-        fullGrid: Rect,
-        showLunar: Boolean,
-    ): YearMonthMorphState {
-        val p = clamp01(progress)
-        val t = clamp01(1f - p)
-
-        // 网格先插值，再**强制**按 7 列 6 行重新分格 —— 这样格子尺寸始终自洽
-        val grid = lerpRect(miniGrid, fullGrid, t)
-        val cellW = grid.w / 7f
-        val cellH = grid.h / MONTH_ROWS
-
-        val lunarAlpha = if (showLunar) clamp01((t - 0.5f) / 0.5f) else 0f
-        val dividerAlpha = clamp01((t - 0.55f) / 0.45f)
-
-        return YearMonthMorphState(
-            t = t,
-            grid = grid,
-            metrics = DayMetrics(
-                cellW = cellW,
-                cellH = cellH,
-                // 字号在两个端点之间插值：迷你月很小，月格按 cellH 推导
-                dayFont = lerp(
-                    miniDayFont(cellW, cellH),
-                    monthPaneMetrics(cellW, cellH, showLunar).dayFont,
-                    t,
-                ),
-                lunarFont = lerp(MINI_LUNAR_FONT, monthPaneMetrics(cellW, cellH, showLunar).lunarFont, t),
-                lunarAlpha = lunarAlpha,
-                dividerAlpha = dividerAlpha,
-            ),
-            lunarAlpha = lunarAlpha,
-            dividerAlpha = dividerAlpha,
-            // 从 p=0.25 就开始淡入（原来 0.45）：月层的淡出是 1-p，两者必须在整段区间里
-            // 至少有一层可见，否则 morph 前段会露出空白
-            yearOpacity = yearLayerOpacity(p),
-            yearScale = 1f + (1f - p) * 0.6f,
-            sourceMiniTitleOpacity = clamp01((p - 0.7f) / 0.3f),
-        )
-    }
 
     // ------------------------------------------------- morph：年 ↔ 月（网格重排）
 

@@ -254,21 +254,6 @@ object DynamicTypeMetrics {
         return (designSize.value * calendarMultiplier(scale) / scale).sp
     }
 
-    /**
-     * 按**官方字号**解析绘制用的 `sp`：给 M3 的排版角色用。
-     *
-     * [TypeSize] 是本项目自己的内容梯级（编辑器段落、日历、自绘文本）；
-     * 而 `MaterialTheme.typography` 的 15 个角色必须**保持 M3 官方字号**
-     * （titleLarge 22 / bodyLarge 16 / labelLarge 14 …），否则 M3 组件
-     * （顶栏标题、对话框、输入框、按钮、标签页）会渲染成非官方尺寸。
-     *
-     * 规则与 [effectiveSp] 相同：`fontScale = 1` 时返回官方值本身，
-     * 放大时按该档上限封顶（梯级永不倒挂），并先除掉 Compose 的自动缩放。
-     */
-    fun effectiveSpForSize(designSize: Float, fontScale: Float): TextUnit {
-        val scale = if (fontScale.isFinite() && fontScale > 0f) fontScale else 1f
-        return (designSize * effectiveMultiplier(designSize, scale) / scale).sp
-    }
 }
 
 /** iOS `UIFont.TextStyle` 里本设计用到的子集。 */

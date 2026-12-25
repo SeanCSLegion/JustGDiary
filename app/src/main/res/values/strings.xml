@@ -227,7 +227,6 @@
     <string name="search_no_result">No matching entries</string>
     <string name="search_time_custom">Custom</string>
     <string name="search_time_title">Custom range</string>
-    <string name="search_time_label">Time range</string>
     <string name="search_time_from">From</string>
     <string name="search_time_to">To</string>
     <string name="search_time_apply">Apply</string>
@@ -300,8 +299,6 @@
     <string name="share_sheet_meta">%1$s · %2$d × %3$d</string>
     <string name="delete">Delete</string>
     <string name="editor_save_exit">Save &amp; exit</string>
-    <string name="a11y_expand">Expand</string>
-    <string name="a11y_collapse">Collapse</string>
     <string name="ok">OK</string>
     <string name="share_chooser_title">Share entry</string>
     <string name="date_month_short">%1$d</string>

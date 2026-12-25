@@ -233,7 +233,6 @@ fun MonthFlow(
     // 几何变了（旋转 / 密度 / 周起始）→ 回到当前月的静止位置（iOS 的 `flowOffset = nil`）。
     // ⚠️ `resetMonthKey` **不能**当 key：滚动过程中它会跟着顶部月份变，
     // 那样每跨一个月就会把流硬拨回该月起点。
-    val latestResetMonth by rememberUpdatedState(resetMonthKey)
     //
     // ⚠️ **启动时会组合两次**：首帧视口高度与最终不同，`rowH` 会 101dp → 95dp。
     // `MonthFlowLayout` 的 `block.top` 是"前面所有块的行数 × rowH"累加出来的，rowH 一变

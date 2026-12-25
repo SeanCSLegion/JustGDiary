@@ -92,8 +92,6 @@ fun YearCanvas(
     val onPrimary = MaterialTheme.colorScheme.onPrimary
     val onSurface = MaterialTheme.colorScheme.onSurface
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
-    val cardBg = MaterialTheme.colorScheme.surfaceContainerLow
-    val cardBgSelected = MaterialTheme.colorScheme.surfaceContainerHigh
     val hasDiaryLabel = stringResource(R.string.index_has_diary)
     val noDiaryLabel = stringResource(R.string.index_no_diary)
     // 哪几个月有日记：只算一次（12 张卡片共用一个集合）

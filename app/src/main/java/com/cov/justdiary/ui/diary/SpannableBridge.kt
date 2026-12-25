@@ -143,18 +143,6 @@ object SpannableBridge {
         return EditorModel.isBlankLine(tail) && tail.align == EditorModel.ALIGN_CENTER
     }
 
-    /**
-     * 便捷入口：直接从 `content_json` 的段落建可编辑 `Spannable`。
-     *
-     * 名字与 [toSpannable] 区分开，否则两个 `List` 参数的函数在 JVM 上签名相同。
-     */
-    fun toSpannableFromParts(parts: List<com.cov.justdiary.model.ContentPart>): SpannableStringBuilder =
-        toSpannable(EditorModel.partsToLines(parts))
-
-    /** 便捷入口：可编辑 `Spannable` → `content_json` 的段落。 */
-    fun toParts(text: Spanned): List<com.cov.justdiary.model.ContentPart> =
-        EditorModel.linesToParts(fromSpannable(text))
-
     /** 可编辑文本里图片的占位字符（对应 iOS 的 attachment 位置）。 */
     const val IMAGE_PLACEHOLDER = "\uFFFC"
 
