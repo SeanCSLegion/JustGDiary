@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-25（Asia/Shanghai）
-- 持久化前当前 HEAD：`94a884c refactor: extract settings status probe`
-- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）与 U2 两个阶段（`7ba39fa` / `94a884c`）均已完成并提交。本文件由单独的 `chore: update refactor state` 提交持久化。
+- 持久化前当前 HEAD：`e5118cb refactor: extract diary draft and search controllers`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）与 U3 第一阶段（`e5118cb`）均已完成并提交。本文件由单独的 `chore: update refactor state` 提交持久化。
 
 ## 目标与禁止事项
 
@@ -36,6 +36,7 @@
 | S3 第二阶段：导出打包 `BackupPackageWriter` 拆分 | `202ceec refactor: extract backup package writer` | 新增 `BackupPackageWriter.kt`；修改 `BackupService.kt`；导出时的临时目录创建与清理、快照数据库调用、图片收集、manifest 生成、ZIP 写入与时间戳文件名移入 writer；`exportBackup` 保留原入口、先 `ensureSearchIndex` 并委托；导入路径未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（19s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`BackupServiceRobolectricTest` 8 tests、`BackupSecurityRobolectricTest` 3 tests、`MirrorCredentialBackupServiceTest` 2 tests 通过 | 无 |
 | U2 第一阶段：SettingsViewModel 备份协调器拆分 | `7ba39fa refactor: extract settings backup coordinator` | 新增 `SettingsBackupCoordinator.kt`；修改 `SettingsViewModel.kt`；导出、stageImport、runImport、导入提示状态、临时候选文件、passphrase / mode 保存、导入后清理、applyImported 或 rearm 移入 coordinator；公开方法、状态/事件流、busy 规则、writeMutex / update、权限探测与测试未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（16s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`SettingsImportRobolectricTest` 3 tests、`SettingsEffectsTest` 12 tests、`StartupErrorRobolectricTest` 2 tests 通过 | 无 |
 | U2 第二阶段：SettingsViewModel 状态探测拆分 | `94a884c refactor: extract settings status probe` | 新增 `SettingsStatusProbe.kt`；修改 `SettingsViewModel.kt`；定位权限、通知权限、storage 探测、locationDeniedOnce 与权限回调移入 probe；公开方法、状态/事件流、refresh 时机、storage 统计项、update / writeMutex、设置写入路径与测试未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（16s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`SettingsImportRobolectricTest` 3 tests、`SettingsEffectsTest` 12 tests、`StartupErrorRobolectricTest` 2 tests 通过 | 无 |
+| U3 第一阶段：DiaryPageViewModel 草稿 / 搜索控制器拆分 | `e5118cb refactor: extract diary draft and search controllers` | 新增 `DiaryDraftController.kt`、`DiarySearchController.kt`；修改 `DiaryPageViewModel.kt`；草稿状态 / job / draftKey / loadDraftFor / clear / 250ms 去抖与清理移入 draft controller，搜索 job / 150ms 去抖 / hit 状态 / 旧结果丢弃移入 search controller；沿用 state / update 注入；公开方法、DiaryPageState 字段与测试未改 | 2/2 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（20s / 16s，先拆 draft 后拆 search 各一次）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`DiaryPageStateTest` 22 tests 通过 | 无 |
 
 ### 检查点与更早历史
 
@@ -90,6 +91,15 @@
   - `SettingsStatusProbe.kt`：同包 `internal class`，承接 `refreshStatus`、定位权限 / 通知权限 / storage 探测、`locationDeniedOnce`、`onLocationPermissionResult` 与 `onNotificationPermissionResult`。
   - `SettingsViewModel.kt`：公开方法签名、状态流与事件流保持不变；`refreshStatus` 与权限回调委托给 probe；`bootstrap` / `onForeground` 的调用时机、`SettingsUiState` 字段与 storage 统计项未变。
   - `update` 与 `writeMutex` 仍在 ViewModel 核心，未扩大保护范围；`SettingsBackupCoordinator`、设置写入路径与测试未改。
+- U2 第二阶段已完成。
+
+## U3 第一阶段完成情况
+
+- `e5118cb refactor: extract diary draft and search controllers` 已提交。
+  - `DiaryDraftController.kt`：同包 `internal class`，承接 `pendingDraft` / 草稿 job、`draftKey` / `draftKeyFor`、`loadDraftFor`、`clearEditorDraft`、250ms 去抖、`flushEditorDraft`、退出保留与 `onCleared` 清理；沿用 `state` / `update` 注入。
+  - `DiarySearchController.kt`：同包 `internal class`，承接搜索 job、150ms 去抖、`setSearchVisible` / `onSearchTextChange` / `stepHit` / `consumeScrollTarget`、`recomputeHits` 与旧结果丢弃；沿用 `state` / `update` 注入。
+  - `DiaryPageViewModel.kt`：公开方法签名、状态流与 `DiaryPageState` 字段未改，草稿与搜索入口委托给两个 controller；`clearEditorDraft` 仍在 `editingIndex` 清零前调用；保存 / 编辑 / 多选 / 跨日确认状态机以及 `pendingSave`、`editingIndex`、`reload`、`open(startInWrite)` 的职责未改。
+  - 未改 `DiaryPageShareController`、地点捕获、图片导入和分享逻辑；`flushEditorDraft` 仍未新增调用点，`setDefaultLocationPrecision` 的现有行为未改；测试未改。
 - 本轮到此停止，不执行其他候选。
 
 ## 解耦分析报告候选状态
@@ -110,15 +120,16 @@
 | S8 遗留：`ensureChannel` 异常传播 | `AppSettingsApplier.bootstrap` 中 `reminderScheduler.ensureChannel()` 的异常在重构前即向外抛，本轮保持原样、未加 catch | **待人工确认** |
 | U2 第一阶段 | 从 `SettingsViewModel` 拆出同包 `SettingsBackupCoordinator`，承接导出 / 导入会话 | **已做** — `7ba39fa` |
 | U2 第二阶段 | 从 `SettingsViewModel` 拆出同包 `SettingsStatusProbe`，承接权限 / 存储探测 | **已做** — `94a884c` |
+| U3 第一阶段 | 从 `DiaryPageViewModel` 拆出同包 `DiaryDraftController` 与 `DiarySearchController` | **已做** — `e5118cb` |
 | X1–X6 | 不能碰的边界；其中 X1 为 Worker 依赖注入拆分 | **不做** |
 | S1、S2 | 中风险 | **未做**（未获授权） |
 | S7、U5、U6、U7、U9 | 需人工确认 | **未做**（待人工确认） |
-| U1、U3、U8 等 | 仅在范围/禁止提示中出现过编号，报告正文已丢失，无法确认具体内容 | **未做**（状态以重新生成的报告为准） |
+| U1、U8 等 | 仅在范围/禁止提示中出现过编号，报告正文已丢失，无法确认具体内容 | **未做**（状态以重新生成的报告为准） |
 
 ## 下一步准备做的候选
 
 - 当前没有已获授权的自动下一步候选。
-- U2 第二阶段已完成；本轮到此停止，不启动其他候选。
+- U3 第一阶段已完成；本轮到此停止，不启动其他候选。
 - 原解耦分析报告已丢失，无法确认原计划的下一候选；重新生成报告或用户明确指定前，不启动任何新候选。
 - 边界仍有效：X1–X6 不能碰；S1、S2 中风险；S7、U5、U6、U7、U9 需人工确认。
 
