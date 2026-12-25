@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-25（Asia/Shanghai）
-- 持久化前当前 HEAD：`9c6581d refactor: extract release download notification`
-- S5 已提交；S6 codec 第一阶段（`8ebafde`）与 S6 第二阶段（`9c6581d`）均已完成并提交。本文件由单独的 `chore: update refactor state` 提交持久化。
+- 持久化前当前 HEAD：`dd2e7dd refactor: split AppSettingsApplier collaborators`
+- S5 已提交；S6 codec 第一阶段（`8ebafde`）、S6 第二阶段（`9c6581d`）与 S8（`dd2e7dd`）均已完成并提交。本文件由单独的 `chore: update refactor state` 提交持久化。
 
 ## 目标与禁止事项
 
@@ -32,6 +32,7 @@
 | S5：Reminder 通知适配器 | `2bb41eb refactor: extract reminder notifier` | 新增 `ReminderNotifier.kt`；修改 `ReminderScheduler.kt`；保留 `ReminderScheduler` 兼容委托、`CHANNEL_ID` 别名与顶层 `buildReminderNotification` 入口；`ReminderSchedule` 未改 | 3/3 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（16s / 16s / 14s）；最终 83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`ReminderNotificationRobolectricTest` 3 tests 与 `ReminderScheduleTest` 11 tests 通过 | 无 |
 | S6 codec 第一阶段：ReleaseDownloadWorker Data 编解码外移 | `8ebafde refactor: extract release download work data codec` | 新增 `ReleaseWorkData.kt`；修改 `ReleaseDownloadWorker.kt`；保留 `KEY_*` 常量别名与 `input` / `releaseFrom` 委托入口 | 2/2 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（17s / 15s）；提交前追加 `--rerun-tasks` 复验 **BUILD SUCCESSFUL**（31s）；最终 83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`ReleaseDownloadWorkerDataTest` 2 tests 通过 | 无 |
 | S6 第二阶段：ReleaseDownloadWorker 通知适配外移 | `9c6581d refactor: extract release download notification` | 新增 `ReleaseDownloadNotification.kt`；修改 `ReleaseDownloadWorker.kt`；通知渠道、前台通知构建、`PendingIntent`、通知 id、资源文案与字节格式化移入 notifier；保留 `CHANNEL_ID` / `NOTIFICATION_ID` 别名与执行流程 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（18s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`ReleaseDownloadWorkerDataTest` 2 tests 通过 | 无 |
+| S8：AppSettingsApplier 协作者拆分 | `dd2e7dd refactor: split AppSettingsApplier collaborators` | 新增 `AppBootstrap.kt`、`PlatformAppearance.kt`、`SettingsEffectExecutor.kt`、`AppInfo.kt`；修改 `AppSettingsApplier.kt`；保留全部公开入口并委托；bootstrap 顺序/错误策略、commit / applyImported 语义、`SettingsEffects` 纯规则未改；未改 `SettingsViewModel`、`SettingsStore`、`RootScreen`、`AppContainer` 装配与测试 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（16s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`StartupErrorRobolectricTest` 2 tests、`SettingsImportRobolectricTest` 3 tests、`SettingsEffectsTest` 12 tests 通过 | 无 |
 
 ### 检查点与更早历史
 
@@ -47,8 +48,20 @@
   - `ReleaseDownloadNotification.kt`：新增同包 `internal object`，承接通知渠道创建、前台通知 / `ForegroundInfo` 构建、`PendingIntent`、通知 id、资源文案与字节格式化。
   - `ReleaseDownloadWorker.kt`：只保留解码、调用 updater、写 output 与 `setForeground` 的执行流程；保留 `CHANNEL_ID` / `NOTIFICATION_ID` 常量别名。
   - 通知渠道 id、通知 id、标题正文、图标、`PendingIntent` 与 `EXTRA_OPEN_SETTINGS` 深链、进度通知字段、`FOREGROUND_SERVICE_TYPE_DATA_SYNC`、`setForeground` 位置与 `runCatching` 范围、`KEY_*`、`UNIQUE_WORK`、`ExistingWorkPolicy.KEEP` 均未改；测试未改。
-- S6 两个阶段均已完成并提交；本轮到此停止，不执行 S8 或其他候选。
+- S6 两个阶段均已完成并提交。
 - `.refactor/STATE.md` 的完成记录由 `chore: update refactor state` 单独提交，不包含任何业务代码。
+
+## S8 完成情况
+
+- `dd2e7dd refactor: split AppSettingsApplier collaborators` 已提交。
+  - `AppBootstrap.kt`：同包 `internal class`，承接 bootstrap 启动顺序与错误策略。
+  - `PlatformAppearance.kt`：同包 `internal class`，承接 AppCompat night mode 与 locale 适配。
+  - `SettingsEffectExecutor.kt`：同包 `internal class`，承接 commit 与 applyImported 的副作用执行；两者差异保持，不调用 `effectsOf` 合并。
+  - `AppInfo.kt`：同包 `internal class`，承接 appVersion 的 PackageManager 读取。
+  - `AppSettingsApplier.kt`：保留原有公开入口并委托给上述协作者；bootstrap 顺序、commit / applyImported 语义、语言与 night mode 顺序、rearm 失败处理与 appVersion 空串回退未改。
+  - 未改 `SettingsViewModel`、`SettingsStore`、`RootScreen`、`AppContainer` 装配与测试。
+  - 注：原 `bootstrap()` 中 `reminderScheduler.ensureChannel()` 并未包 `runCatching`（原行为即上抛），按原样保留，未新增 catch。
+- 本轮到此停止，不执行其他候选。
 
 ## 解耦分析报告候选状态
 
@@ -64,15 +77,16 @@
 | S5 | `ReminderNotifier` 通知适配器拆分；X1（Worker 依赖注入拆分）保持原样 | **已做** — `2bb41eb` |
 | S6 codec 第一阶段 | `ReleaseWorkData` Data 编解码外移 | **已做** — `8ebafde` |
 | S6 第二阶段：`ReleaseDownloadNotification` 拆分 | 通知适配外移 | **已做** — `9c6581d` |
+| S8 | 拆 `AppSettingsApplier`：AppBootstrap / PlatformAppearance / SettingsEffectExecutor / AppInfo | **已做** — `dd2e7dd` |
 | X1–X6 | 不能碰的边界；其中 X1 为 Worker 依赖注入拆分 | **不做** |
 | S1、S2 | 中风险 | **未做**（未获授权） |
 | S7、U5、U6、U7、U9 | 需人工确认 | **未做**（待人工确认） |
-| U1–U3、U8、S8 等 | 仅在范围/禁止提示中出现过编号，报告正文已丢失，无法确认具体内容 | **未做**（状态以重新生成的报告为准） |
+| U1–U3、U8 等 | 仅在范围/禁止提示中出现过编号，报告正文已丢失，无法确认具体内容 | **未做**（状态以重新生成的报告为准） |
 
 ## 下一步准备做的候选
 
 - 当前没有已获授权的自动下一步候选。
-- S6 两个阶段均已完成；本轮不启动 S8 或其他候选。
+- S8 已完成；本轮到此停止，不启动其他候选。
 - 原解耦分析报告已丢失，无法确认原计划的下一候选；重新生成报告或用户明确指定前，不启动任何新候选。
 - 边界仍有效：X1–X6 不能碰；S1、S2 中风险；S7、U5、U6、U7、U9 需人工确认。
 
