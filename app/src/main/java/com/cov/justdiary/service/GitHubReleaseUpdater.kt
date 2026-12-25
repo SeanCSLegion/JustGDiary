@@ -28,16 +28,7 @@ class GitHubReleaseUpdater(
 ) {
     private val credentialStore = OssCredentialStore(context)
 
-    data class Release(
-        val tag: String,
-        val versionName: String,
-        val notes: String,
-        val downloadUrls: List<String>,
-        val expectedSize: Long,
-        val sha256: String?,
-        val source: UpdateSource,
-        val versionCode: Long? = null,
-    )
+    typealias Release = com.cov.justdiary.service.Release
 
     data class DownloadResult(val file: File, val source: UpdateSource)
 
@@ -81,7 +72,7 @@ class GitHubReleaseUpdater(
     }
 
     private fun fetchManifestRelease(manifestUrl: String): Release {
-        UpdateManifest.allowedDownloadHosts(manifestUrl) // validate before opening a connection
+        UpdateUrlPolicy.allowedDownloadHosts(manifestUrl) // validate before opening a connection
         val connection = (URL(manifestUrl).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 20_000
@@ -124,7 +115,7 @@ class GitHubReleaseUpdater(
                 ?.firstOrNull { it["name"]?.jsonPrimitive?.content?.lowercase(Locale.ROOT) in assetNames }
                 ?: error("Release APK asset 'JustGDiary-$versionName.apk' is missing")
             val url = asset["browser_download_url"]?.jsonPrimitive?.content ?: error("Release APK URL is missing")
-            UpdateManifest.requireTrustedGitHubDownloadUrl(url)
+            UpdateUrlPolicy.requireTrustedGitHubDownloadUrl(url)
             return Release(
                 tag = tag,
                 versionName = versionName,
@@ -147,8 +138,8 @@ class GitHubReleaseUpdater(
     ): DownloadResult = withContext(Dispatchers.IO) {
         val urls = release.downloadUrls.distinct()
         val (source, file) = firstSuccessfulSource(urls) { url ->
-            UpdateManifest.requireTrustedDownloadUrl(url, manifestUrl)
-            val source = UpdateManifest.sourceFor(url)
+            UpdateUrlPolicy.requireTrustedDownloadUrl(url, manifestUrl)
+            val source = UpdateUrlPolicy.sourceFor(url)
             onSource(source)
             source to downloadFrom(url, release, onProgress)
         }
@@ -171,7 +162,7 @@ class GitHubReleaseUpdater(
             setRequestProperty("User-Agent", USER_AGENT)
         }
         try {
-            if (UpdateManifest.sourceFor(url) == UpdateSource.MIRROR) {
+            if (UpdateUrlPolicy.sourceFor(url) == UpdateSource.MIRROR) {
                 credentialStore.load()?.let { credentials ->
                     OssV4Signer.headersForGet(url, credentials).forEach { (name, value) ->
                         connection.setRequestProperty(name, value)
@@ -263,7 +254,6 @@ class GitHubReleaseUpdater(
 
     companion object {
         const val APK_ASSET_NAME = "JustGDiary.apk"
-        internal const val MAX_APK_BYTES = 100L * 1024 * 1024
         private const val RELEASE_API = "https://api.github.com/repos/SeanCSLegion/JustGDiary/releases/latest"
         private const val USER_AGENT = "JustGDiary-Android-Updater"
     }

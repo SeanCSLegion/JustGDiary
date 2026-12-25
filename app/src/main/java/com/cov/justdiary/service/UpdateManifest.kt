@@ -1,8 +1,6 @@
 package com.cov.justdiary.service
 
-import java.net.URI
 import java.util.Locale
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -21,10 +19,9 @@ internal object UpdateManifest {
 
     private val VERSION_NAME = Regex("\\d+(?:\\.\\d+){0,2}")
     private val SHA256 = Regex("[0-9a-f]{64}")
-    private val GITHUB_HOSTS = setOf("github.com", "objects.githubusercontent.com")
 
-    fun parse(raw: String, manifestUrl: String): GitHubReleaseUpdater.Release {
-        val hosts = allowedDownloadHosts(manifestUrl)
+    fun parse(raw: String, manifestUrl: String): Release {
+        val hosts = UpdateUrlPolicy.allowedDownloadHosts(manifestUrl)
         val json = Json.parseToJsonElement(raw).jsonObject
         require(json.long("schema") == SCHEMA_VERSION.toLong()) { "Unsupported update manifest schema" }
         val versionName = json.text("versionName")
@@ -42,9 +39,9 @@ internal object UpdateManifest {
         val apks = entries.map { element ->
             val entry = element.jsonObject
             val url = entry.text("url")
-            requireTrustedDownloadUrl(url, hosts)
+            UpdateUrlPolicy.requireTrustedDownloadUrl(url, hosts)
             val size = entry.long("size")
-            require(size in 1..GitHubReleaseUpdater.MAX_APK_BYTES) { "Update manifest APK size is invalid" }
+            require(size in 1..MAX_APK_BYTES) { "Update manifest APK size is invalid" }
             val sha256 = entry.text("sha256").lowercase(Locale.ROOT)
             require(SHA256.matches(sha256)) { "Update manifest SHA-256 is invalid" }
             Apk(url, size, sha256)
@@ -52,7 +49,7 @@ internal object UpdateManifest {
         require(apks.map { it.sha256 }.distinct().size == 1) { "Update manifest APK hashes disagree" }
         require(apks.map { it.size }.distinct().size == 1) { "Update manifest APK sizes disagree" }
 
-        return GitHubReleaseUpdater.Release(
+        return Release(
             tag = tag,
             versionName = versionName,
             notes = notes,
@@ -64,42 +61,18 @@ internal object UpdateManifest {
         )
     }
 
-    fun allowedDownloadHosts(manifestUrl: String): Set<String> {
-        val uri = parseHttpsUri(manifestUrl, "Update manifest URL")
-        return GITHUB_HOSTS + uri.host.lowercase(Locale.ROOT)
-    }
+    fun allowedDownloadHosts(manifestUrl: String): Set<String> =
+        UpdateUrlPolicy.allowedDownloadHosts(manifestUrl)
 
     fun requireTrustedDownloadUrl(url: String, manifestUrl: String?) {
-        val hosts = if (manifestUrl == null) GITHUB_HOSTS else allowedDownloadHosts(manifestUrl)
-        requireTrustedDownloadUrl(url, hosts)
+        UpdateUrlPolicy.requireTrustedDownloadUrl(url, manifestUrl)
     }
 
     fun requireTrustedGitHubDownloadUrl(url: String) {
-        requireTrustedDownloadUrl(url, GITHUB_HOSTS)
+        UpdateUrlPolicy.requireTrustedGitHubDownloadUrl(url)
     }
 
-    fun sourceFor(url: String): UpdateSource {
-        val uri = parseHttpsUri(url, "Update URL")
-        return if (uri.host?.lowercase(Locale.ROOT) in GITHUB_HOSTS) UpdateSource.GITHUB else UpdateSource.MIRROR
-    }
-
-    private fun requireTrustedDownloadUrl(url: String, allowedHosts: Set<String>) {
-        val uri = parseHttpsUri(url, "Update URL")
-        val host = uri.host?.lowercase(Locale.ROOT) ?: error("Update URL host is missing")
-        require(host in allowedHosts) { "Update URL host is not trusted: $host" }
-    }
-
-    private fun parseHttpsUri(value: String, label: String): URI {
-        val uri = try {
-            URI(value)
-        } catch (error: Exception) {
-            throw IllegalArgumentException("$label is invalid", error)
-        }
-        require(uri.scheme.equals("https", ignoreCase = true)) { "$label must use HTTPS" }
-        require(uri.userInfo == null) { "$label must not include user info" }
-        require(!uri.host.isNullOrBlank()) { "$label host is missing" }
-        return uri
-    }
+    fun sourceFor(url: String): UpdateSource = UpdateUrlPolicy.sourceFor(url)
 
     private fun JsonObject.text(name: String): String {
         val value = this[name] as? JsonPrimitive ?: error("Update manifest field is missing: $name")
@@ -114,26 +87,4 @@ internal object UpdateManifest {
     }
 
     private data class Apk(val url: String, val size: Long, val sha256: String)
-}
-
-/** Tries download sources in priority order; cancellation is never treated as a retryable failure. */
-internal suspend fun <T> firstSuccessfulSource(
-    sources: List<String>,
-    attempt: suspend (String) -> T,
-): T {
-    require(sources.isNotEmpty()) { "Release has no download URL" }
-    var lastError: Exception? = null
-    for (source in sources) {
-        try {
-            return attempt(source)
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            lastError = error
-        }
-    }
-    throw IllegalStateException(
-        "APK download failed from all ${sources.size} source(s): ${lastError?.message ?: "unknown error"}",
-        lastError,
-    )
 }
