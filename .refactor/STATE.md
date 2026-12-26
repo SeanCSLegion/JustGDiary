@@ -1,8 +1,14 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-26（Asia/Shanghai）
-- 本次状态更新前 HEAD：`8bdd88b docs: add design system audit`
-- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”，B1 准备见“性能优化大阶段 — B1 准备（已完成，未实施）”，B1 原子性修复见“性能优化大阶段 — B1 原子性修复（已完成）”，B1 实施见“性能优化大阶段 — B1 实施（已完成）”，收尾一致性审计见“收尾一致性审计（只读，已完成）”，收尾决定与最终注释清理见“收尾决定与最终注释清理（已完成）”。本文件通常由单独的 `chore: update refactor state` 提交持久化；`b7b4927`、`4ffd487`、`3950372` 三个 docs 报告提交也同期更新了本文件。3.0 准备第一阶段的 A1 见“3.0 准备第一阶段 — A1（已完成）”（`8bf6150`），A2（2.0.10 发布）见“3.0 准备第二阶段 — A2（已完成）”（`d95ef62` / `9d63063`），路线图见 `.refactor/ROADMAP-3.0.md`；后续 GitHub Actions 文档链接修复见“GitHub Actions 文档链接修复（已完成）”（`75ecc9f`）；3.0 设计地基的 B1 设计系统审计见“3.0 设计地基 — B1 设计系统审计（已完成）”（`8bdd88b`）；B2–B6 与 C 尚未开始。
+- 本次状态更新前 HEAD：`d0e4b11 test: add Compose screenshot testing pilot`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”，B1 准备见“性能优化大阶段 — B1 准备（已完成，未实施）”，B1 原子性修复见“性能优化大阶段 — B1 原子性修复（已完成）”，B1 实施见“性能优化大阶段 — B1 实施（已完成）”，收尾一致性审计见“收尾一致性审计（只读，已完成）”，收尾决定与最终注释清理见“收尾决定与最终注释清理（已完成）”。本文件通常由单独的 `chore: update refactor state` 提交持久化；`b7b4927`、`4ffd487`、`3950372` 三个 docs 报告提交也同期更新了本文件。3.0 准备第一阶段的 A1 见“3.0 准备第一阶段 — A1（已完成）”（`8bf6150`），A2（2.0.10 发布）见“3.0 准备第二阶段 — A2（已完成）”（`d95ef62` / `9d63063`），路线图见 `.refactor/ROADMAP-3.0.md`；后续 GitHub Actions 文档链接修复见“GitHub Actions 文档链接修复（已完成）”（`75ecc9f`）；3.0 设计地基的 B1 设计系统审计见“3.0 设计地基 — B1 设计系统审计（已完成）”（`8bdd88b`）；3.0 设计地基的 B2 试点见“3.0 设计地基 — B2 试点：Compose Preview Screenshot Testing（试点完成，扩展待做）”（`d0e4b11`）；B2 扩展与 B3–B6、C 尚未开始。
+
+## 长期约定 — 真机测试（2026-12-26 用户确认）
+
+- 真机测试由用户在方便时主动提供结果；**未提供时不阻塞进度，也不视为失败**。自动流程不等待真机反馈，不把真机验证当作门槛。
+- 在用户明确报告通过之前，`release-verification.txt` 的 `Manual pass` 保持 **pending**，不得写成已通过。
+- 后续所有阶段（B2–B6、发布验证与后续 release）均按此规则处理。
 
 ## 目标与禁止事项
 
@@ -240,7 +246,8 @@
 - 原解耦分析报告已丢失，无法确认原计划的下一候选；重新生成报告或用户明确指定前，不启动任何新候选。
 - 边界记录仍有效：X1–X6 未改；S1、S2 已完成；S7、U5、U6、U7、U9 需人工确认。
 - 收尾一致性审计（只读）已完成（`.refactor/final-audit.md`，`78160fa`）；本轮未启动任何候选、未修复任何问题；未处理项与需人工决定事项见该报告 §6，等待人工决定。
-- 3.0 设计地基 B1（只读审计）已完成（报告 `.refactor/design-system-audit.md`，`8bdd88b`）；B2–B6 未开始，等待用户指示，不自动推进。
+- 3.0 设计地基 B1（只读审计）已完成（报告 `.refactor/design-system-audit.md`，`8bdd88b`）；B2 试点也已完成（见下）；B2 扩展与 B3–B6 未开始，等待用户指示，不自动推进。
+- 3.0 设计地基 B2 试点（静态截图基线）已完成：官方 Compose Preview Screenshot Testing 在 material3 1.4.0 / AGP 9.5.3 上跑通（2 个 `@PreviewTest`：light/dark，reference PNG 已入库，2 tests 通过，762 单测保持全绿）；**扩展待做、CI 未改**；B3 未开始。
 
 ## 不能碰的边界
 
@@ -254,8 +261,8 @@
 - `.refactor/diagnosis.md`：只读清理诊断报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
 - `.refactor/decoupling-report.md`：解耦分析报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
 - `.refactor/final-audit.md`：收尾一致性审计报告（`78160fa docs: add final refactor audit`）。
-- `.refactor/ROADMAP-3.0.md`：3.0 三阶段路线图（A. 2.0 收尾 / B. 3.0 设计地基 / C. 3.0 设计实施）；A1、A2、B1 已完成（A1 `8bf6150`；A2 2.0.10 发布 `d95ef62` / `9d63063`；B1 设计系统审计 `8bdd88b`），B2–B6/C 未开始。
-- `.refactor/design-system-audit.md`：B1 3.0 设计系统审计（`8bdd88b docs: add design system audit`）；覆盖主题、硬编码、动效、组件、自适应、页面地图、无障碍、测试与预览、token 建议、material3 升级评估；B2 推荐见报告 §8/§11。
+- `.refactor/ROADMAP-3.0.md`：3.0 三阶段路线图（A. 2.0 收尾 / B. 3.0 设计地基 / C. 3.0 设计实施）；A1、A2、B1 已完成，B2 试点完成（扩展待做）（A1 `8bf6150`；A2 2.0.10 发布 `d95ef62` / `9d63063`；B1 设计系统审计 `8bdd88b`；B2 试点 `d0e4b11`），B2 扩展与 B3–B6/C 未开始。
+- `.refactor/design-system-audit.md`：B1 3.0 设计系统审计（`8bdd88b docs: add design system audit`） + §13 B2 试点结果（`d0e4b11 test: add Compose screenshot testing pilot`）；覆盖主题、硬编码、动效、组件、自适应、页面地图、无障碍、测试与预览、token 建议、material3 升级评估；B2 推荐见报告 §8/§11，试点结果见 §13。
 - `.refactor/performance-baseline.md`：性能基线报告（只读测量、环境、已测项与未测项、候选瓶颈清单）+ §8 E1 确认性 profiling + §9 E1 方案 A + §10 B1 准备、§10.6 原子性修复 + §11 B1 实施结果与 D2 实测；修改过本报告的提交：`b7477fe`、`2c0b736`、`b7b4927`、`4ffd487`、`f814b75`、`3950372`、`e8144f1`；相关代码/测试提交（未改本报告）：`8626b25`、`daf0ae6`、`5b900f2`、`0f9a672`。
 
 ## 性能优化大阶段
@@ -409,3 +416,22 @@
 - 路线图：`.refactor/ROADMAP-3.0.md` 的 B 阶段已补为 B1–B6，B1 已勾选完成，B2–B6 未开始；C 未开始。
 - 验证：`python3 tools/verify_docs.py` PASS（含新规则：Markdown 链接只用仓库相对路径）；`python3 -m unittest discover -s tools -p 'test_*.py'` 4 tests OK；`git diff --check` exit 0。本轮**未运行 Gradle / 单测 / 模拟器**；报告中的测试数字是源码计数 + 本机已有缓存（不是本轮重跑），运行时判断均标注未验证。
 - 本轮到此停止：B1 完成；等待用户对 B2 方案与后续步骤的指示，不自动进入 B2–B6。
+
+## 3.0 设计地基 — B2 试点：Compose Preview Screenshot Testing（试点完成，扩展待做）
+
+- 2026-12-26：按用户指示执行 **B2 试点**（建立官方 Compose Preview Screenshot Testing 的静态视觉基线）；**未开始 B3**，未升级 material3 / Compose BOM / Compose（仍 1.4.0 / 2026.09.00）。提交 `d0e4b11 test: add Compose screenshot testing pilot`（构建配置 + preview + 2 张 reference PNG + `.refactor/design-system-audit.md` §13 与 ROADMAP B2 状态）；随后单独的 `chore: update refactor state` 提交本文件。
+- 前置：开工确认 HEAD `1252e67`、工作区干净；按要求先在本文件写入“长期约定 — 真机测试”（真机由用户方便时主动提供，未提供不阻塞、不视为失败；未明确报告通过前 `release-verification.txt` 的 Manual pass 保持 pending）。
+- 构建配置：`gradle.properties:11-13` 启用 `android.experimental.enableScreenshotTest=true` / `android.experimental.testSuiteSupport=true`；`gradle/libs.versions.toml:20` `screenshotValidation = "0.0.1-alpha18"`、`:59` 新增 `screenshot-validation-api`；`app/build.gradle.kts:115-125` 增加 `testOptions.screenshotTests.create("screenshotTest")`（engine `0.0.1-alpha18`，`targetVariants.add("debug")`，依赖 ui-tooling + screenshot-validation-api）。未加 Gradle 插件 id / 第三方截图库，未改 CI。
+- 预览：新增 `app/src/screenshotTest/kotlin/com/cov/justdiary/ui/screenshot/DesignSystemSmokePreview.kt`（113 行）；2 个 `@PreviewTest`：`DesignSystemSmokeLightPreview` / `DesignSystemSmokeDarkPreview`，统一 `widthDp=360, heightDp=640, locale="en-rUS", fontScale=1f, dynamicColor=false, showBackground=true`，`uiMode` NO/YES；真实 `JustDiaryTheme` + `PageHeader`/`CountBadge`/`DiaryCard`/`SectionTitle`/`EmptyState`/Button；无 ViewModel/DB/网络/权限；未改生产 composable。
+- 实际任务与结果（`JAVA_HOME='/Applications/Android Studio.app/Contents/jbr/Contents/Home'`）：
+  - `./gradlew tasks --all --console=plain` → 找到 `:app:updateDebugScreenshotTestDefaultTestSuite` / `:app:testDebugScreenshotTestDefaultTestSuite`（BUILD SUCCESSFUL in 6s）。
+  - `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite --console=plain` → **BUILD SUCCESSFUL in 6m 9s**（32 tasks: 30 executed, 2 from cache）；生成 2 张 reference PNG（990×1760 RGBA）。
+  - `./gradlew :app:testDebugScreenshotTestDefaultTestSuite --console=plain` → **BUILD SUCCESSFUL in 4s**（32 tasks: 1 executed, 31 up-to-date）；XML 2 tests / 0 failures / 0 errors / 0 skipped。
+  - 同 validate 任务追加 `--rerun-tasks` → **BUILD SUCCESSFUL in 10s**（32 tasks: 32 executed）；2 tests 全过；reference PNG SHA-256 与运行前一致（light `8eb8f3…`、dark `8cb026…`）。
+  - `./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain` → **BUILD SUCCESSFUL in 45s**；**88 suites / 762 tests / 0 failures / 0 errors / 0 skipped**（XML 汇总）。
+  - `./gradlew :app:dependencies --configuration debugRuntimeClasspath` → material3 **1.4.0**、compose-bom **2026.09.00**（未变）。
+- Reference PNG（入库）：`app/src/screenshotTestDefaultDebug/reference/com/cov/justdiary/ui/screenshot/DesignSystemSmokePreviewKt/DesignSystemSmokeLightPreview_design_system_smoke_light_a1028d05_0.png`（116,506 B，sha256 `8eb8f3127b5597cd72f14a67d29fdf7a22c7b5e6057cae41e72355adbd90ec28`）与 `.../DesignSystemSmokeDarkPreview_design_system_smoke_dark_92470e5d_0.png`（116,995 B，sha256 `8cb026c1a115906491be12b50f49ef0cebf3db93ae4279d013147fb87c7ffdd1`）。
+- 观察到的 warning（未阻断）：AGP experimental flag warning；update/validate 时 `DesignSystemSmokeDarkPreview` 的 layoutlib `NoSuchFieldException: mCallbacksByType` 警告（连续三次均出现但不影响通过/稳定性）；既有编译 warning 未变，无新增 error。
+- 状态：**B2 试点完成，扩展待做**（未标 B2 全部完成）：未扩到 6–10 个 preview、未覆盖 fontScale/宽度矩阵/更多屏，**CI 未改**（`.github/workflows/**` 无 diff）；高对比/reduce motion/真机等留 B6。B3 未开始。详见 `.refactor/design-system-audit.md` §13 与 `.refactor/ROADMAP-3.0.md` B2。
+- 本轮未改生产业务代码/资源/测试断言；改动文件：`gradle.properties`、`gradle/libs.versions.toml`、`app/build.gradle.kts`、新增 preview 源集与 2 张 ref PNG、`.refactor/design-system-audit.md`、`.refactor/ROADMAP-3.0.md`、`.refactor/STATE.md`。
+- 验证：`python3 tools/verify_docs.py` PASS；`git diff --check` exit 0；工作区在提交后干净。CI 未动。
