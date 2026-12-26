@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -32,7 +33,9 @@ import androidx.compose.ui.unit.sp
  * 是**绘制规则**，在编辑器渲染里单独处理（与 iOS 一致），不混进通用排版。
  */
 fun justDiaryTypography(fontScale: Float): Typography {
-    val base = Typography()
+    // 必须走带 fontFamily 的 30 角色构造（默认字体）：无参 `Typography()` 会命中 15 角色
+    // 重载，把 15 个 *Emphasized 字段全部别名成普通角色（weight 400），重音就丢了。
+    val base = Typography(fontFamily = FontFamily.Default)
 
     /**
      * 保留 M3 官方的字号与字重，只把**字号**按本项目的逐档上限重算。
@@ -72,7 +75,8 @@ fun justDiaryTypography(fontScale: Float): Typography {
         labelMedium = base.labelMedium.scaledRole(),
         labelSmall = base.labelSmall.scaledRole(),
         // 1.5.0 新增的 15 个 emphasized 角色同样必须经过 scaledRole()；
-        // 保留 Typography() 的默认值会让它们绕开 DynamicTypeMetrics 的逐档封顶。
+        // base 用 30 角色构造拿到官方 emphasized 字重（medium/bold），再按同一套
+        // DynamicTypeMetrics 逐档封顶缩放（字号与普通角色相同，只差字重）。
         displayLargeEmphasized = base.displayLargeEmphasized.scaledRole(),
         displayMediumEmphasized = base.displayMediumEmphasized.scaledRole(),
         displaySmallEmphasized = base.displaySmallEmphasized.scaledRole(),

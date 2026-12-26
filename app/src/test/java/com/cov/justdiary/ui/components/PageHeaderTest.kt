@@ -6,12 +6,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.cov.justdiary.model.AppSettings
+import com.cov.justdiary.ui.theme.JustDiaryTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -73,5 +78,34 @@ class PageHeaderTest {
         rule.onNodeWithText("General").assert(isHeading())
         // 副标题只是补充说明，不抢 heading 层级。
         rule.onNodeWithText("Subtitle").assert(!isHeading())
+    }
+
+    @Test
+    fun `page header title uses emphasized headline and subtitle stays regular`() {
+        val titleLayouts = mutableListOf<TextLayoutResult>()
+        val subtitleLayouts = mutableListOf<TextLayoutResult>()
+
+        rule.setContent {
+            JustDiaryTheme(
+                themeMode = AppSettings.THEME_LIGHT,
+                dynamicColor = false,
+            ) {
+                PageHeader(title = "Settings", subtitle = "Subtitle")
+            }
+        }
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Settings").fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult].action!!.invoke(titleLayouts)
+        rule.onNodeWithText("Subtitle").fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult].action!!.invoke(subtitleLayouts)
+
+        val titleStyle = titleLayouts.single().layoutInput.style
+        val subtitleStyle = subtitleLayouts.single().layoutInput.style
+        assertEquals(FontWeight.Medium, titleStyle.fontWeight)
+        assertEquals(28f, titleStyle.fontSize.value, 0.01f)
+        assertEquals(36f, titleStyle.lineHeight.value, 0.01f)
+        assertEquals(FontWeight.Normal, subtitleStyle.fontWeight)
+        assertEquals(14f, subtitleStyle.fontSize.value, 0.01f)
     }
 }

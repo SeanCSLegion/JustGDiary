@@ -5,7 +5,8 @@ import android.os.Build
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -34,19 +35,29 @@ val LocalIncreasedContrast = staticCompositionLocalOf { false }
  */
 val LocalReduceMotion = staticCompositionLocalOf { false }
 
-/** 动态取色不可用（或用户关闭）时的回落色板：只覆写品牌相关的语义角色，其余用 M3 基线。 */
-private val FallbackLightScheme = lightColorScheme(
+/**
+ * 动态取色不可用（或用户关闭）时的回落色板。
+ *
+ * 除原本的品牌 primary 四角色外，`secondaryContainer` / `onSecondaryContainer` 也复用同一套
+ * 品牌蓝 tonal（`PrimaryContainer` / `OnPrimaryContainer` 及 dark 对应），避免关闭动态色时
+ * 选中 chip、IconBadge、格式栏 active 等落到 M3 基线紫。其余角色仍为 M3 基线。
+ */
+internal val FallbackLightScheme = lightColorScheme(
     primary = BrandLightPrimary,
     onPrimary = BrandLightOnPrimary,
     primaryContainer = BrandLightPrimaryContainer,
     onPrimaryContainer = BrandLightOnPrimaryContainer,
+    secondaryContainer = BrandLightPrimaryContainer,
+    onSecondaryContainer = BrandLightOnPrimaryContainer,
 )
 
-private val FallbackDarkScheme = darkColorScheme(
+internal val FallbackDarkScheme = darkColorScheme(
     primary = BrandDarkPrimary,
     onPrimary = BrandDarkOnPrimary,
     primaryContainer = BrandDarkPrimaryContainer,
     onPrimaryContainer = BrandDarkOnPrimaryContainer,
+    secondaryContainer = BrandDarkPrimaryContainer,
+    onSecondaryContainer = BrandDarkOnPrimaryContainer,
 )
 
 /**
@@ -55,6 +66,11 @@ private val FallbackDarkScheme = darkColorScheme(
  * @param themeMode 应用内主题设置（`light` / `dark` / `system`），对应 iOS 的 `theme_mode`。
  * @param dynamicColor **Material You 动态取色，默认开启**（Q4 已确认）。开启且系统支持时
  *   取壁纸色；关闭或系统不支持时回落到固定品牌色板（`FallbackLightScheme` / `FallbackDarkScheme`）。
+ *
+ * 入口使用 **显式四参** 的 [MaterialExpressiveTheme]：`colorScheme`（dynamic / fallback + dark）、
+ * `shapes`、`typography`、`motionScheme = MotionScheme.standard()` 全部显式传入。**不得省略
+ * `colorScheme`**——它的缺省是 `expressiveLightColorScheme()` + `MotionScheme.expressive()`，
+ * 会丢掉 dynamic color、深色、[JustDiaryShapes] 与 [justDiaryTypography]。
  *
  * 排版按当前系统字体缩放构造（[justDiaryTypography]），因此字号会按各档上限分别增长，
  * 且**默认字号下与设计完全一致**。
@@ -85,8 +101,9 @@ fun JustDiaryTheme(
         LocalReduceMotion provides isReduceMotionEnabled(context),
         LocalJustDiaryColors provides justDiaryColors,
     ) {
-        MaterialTheme(
+        MaterialExpressiveTheme(
             colorScheme = colorScheme,
+            motionScheme = MotionScheme.standard(),
             shapes = JustDiaryShapes,
             typography = justDiaryTypography(fontScale),
             content = content,

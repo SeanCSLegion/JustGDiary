@@ -1,16 +1,23 @@
 package com.cov.justdiary.ui.theme
 
 import android.animation.ValueAnimator
+import android.content.Context
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.cov.justdiary.model.AppSettings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertSame
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +38,7 @@ class ThemeTokenWiringTest {
         var providedScheme: ColorScheme? = null
         var providedColors: JustDiaryColors? = null
         var providedTypography: Typography? = null
+        var providedMotionScheme: MotionScheme? = null
         var increasedContrast = false
         var fontScale = 1f
 
@@ -43,6 +51,7 @@ class ThemeTokenWiringTest {
                 providedScheme = MaterialTheme.colorScheme
                 providedColors = LocalJustDiaryColors.current
                 providedTypography = MaterialTheme.typography
+                providedMotionScheme = MaterialTheme.motionScheme
                 increasedContrast = LocalIncreasedContrast.current
                 fontScale = LocalDensity.current.fontScale
             }
@@ -54,8 +63,76 @@ class ThemeTokenWiringTest {
         assertEquals(JustDiaryShapes, providedShapes)
         assertEquals(JustDiaryColors.from(scheme, increasedContrast), providedColors)
         assertEquals(justDiaryTypography(fontScale), typography)
+        assertSame(MotionScheme.standard(), providedMotionScheme)
         assertEquals(22f, typography.titleLargeEmphasized.fontSize.value, 1e-3f)
         assertEquals(16f, typography.bodyLargeEmphasized.fontSize.value, 1e-3f)
+    }
+
+    @Test
+    fun `just diary theme uses the standard motion scheme by default`() {
+        var providedMotionScheme: MotionScheme? = null
+
+        rule.setContent {
+            JustDiaryTheme(themeMode = AppSettings.THEME_LIGHT, dynamicColor = false) {
+                providedMotionScheme = MaterialTheme.motionScheme
+            }
+        }
+        rule.waitForIdle()
+
+        assertSame(MotionScheme.standard(), providedMotionScheme)
+        assertNotEquals(MotionScheme.expressive(), providedMotionScheme)
+    }
+
+    @Test
+    fun `explicit light and dark fallback schemes survive the expressive theme entry`() {
+        var light: ColorScheme? = null
+        var dark: ColorScheme? = null
+
+        rule.setContent {
+            JustDiaryTheme(themeMode = AppSettings.THEME_LIGHT, dynamicColor = false) {
+                light = MaterialTheme.colorScheme
+            }
+            JustDiaryTheme(themeMode = AppSettings.THEME_DARK, dynamicColor = false) {
+                dark = MaterialTheme.colorScheme
+            }
+        }
+        rule.waitForIdle()
+
+        val capturedLight = checkNotNull(light)
+        val capturedDark = checkNotNull(dark)
+        assertEquals(FallbackLightScheme, capturedLight)
+        assertEquals(FallbackDarkScheme, capturedDark)
+        assertEquals(BrandLightPrimaryContainer, capturedLight.secondaryContainer)
+        assertEquals(BrandLightOnPrimaryContainer, capturedLight.onSecondaryContainer)
+        assertEquals(BrandDarkPrimaryContainer, capturedDark.secondaryContainer)
+        assertEquals(BrandDarkOnPrimaryContainer, capturedDark.onSecondaryContainer)
+        assertNotEquals(capturedLight, capturedDark)
+    }
+
+    @Test
+    fun `dynamic light and dark color schemes are kept when dynamic color is on`() {
+        var context: Context? = null
+        var light: ColorScheme? = null
+        var dark: ColorScheme? = null
+
+        rule.setContent {
+            context = LocalContext.current
+            JustDiaryTheme(themeMode = AppSettings.THEME_LIGHT, dynamicColor = true) {
+                light = MaterialTheme.colorScheme
+            }
+            JustDiaryTheme(themeMode = AppSettings.THEME_DARK, dynamicColor = true) {
+                dark = MaterialTheme.colorScheme
+            }
+        }
+        rule.waitForIdle()
+
+        val ctx = context!!
+        // ColorScheme 没有数据类 equals；用 toString 比较全部角色（同时锁住 dynamic 没丢）。
+        assertEquals(dynamicLightColorScheme(ctx).toString(), light.toString())
+        assertEquals(dynamicDarkColorScheme(ctx).toString(), dark.toString())
+        assertNotEquals(FallbackLightScheme, light)
+        assertNotEquals(FallbackDarkScheme, dark)
+        assertNotEquals(light, dark)
     }
 
     @Test

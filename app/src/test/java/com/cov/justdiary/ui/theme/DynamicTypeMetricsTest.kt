@@ -1,6 +1,7 @@
 package com.cov.justdiary.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.font.FontWeight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -258,6 +259,19 @@ class DynamicTypeMetricsTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun `emphasized roles keep their official weight instead of aliasing the base roles`() {
+        val type = justDiaryTypography(1f)
+        // 无参 Typography() 会命中 15 角色重载，把 emphasized 全部别名成普通角色；
+        // 必须走带 fontFamily 的 30 角色构造，才能拿到 medium/bold 的官方 emphasized 字重。
+        assertEquals(FontWeight.Normal, type.headlineMedium.fontWeight)
+        assertEquals(FontWeight.Medium, type.headlineMediumEmphasized.fontWeight)
+        assertEquals(FontWeight.Normal, type.displaySmall.fontWeight)
+        assertEquals(FontWeight.Medium, type.displaySmallEmphasized.fontWeight)
+        assertEquals(28f, type.headlineMediumEmphasized.fontSize.value, 1e-3f)
+        assertEquals(36f, type.headlineMediumEmphasized.lineHeight.value, 1e-3f)
     }
 
     @Test

@@ -368,10 +368,11 @@ fun PageHeader(
             Text(
                 text = title,
                 modifier = Modifier.semantics { heading() },
-                // 页面标题 = M3 `headlineMedium`（28 / 36，设计规范 §2.2）。
+                // 页面标题 = M3 `headlineMedium` 的 Emphasized 角色（28 / 36，只从 regular
+                // 变 medium 字重；字号、行高不变）。这是 C2 确认的 3.0 表达点白名单之一。
                 // 原来用的 `headlineLarge` 是 32sp —— 那是首页「九月 / 2026年」的高度，
                 // 用在搜索/足迹/设置上会比设计稿重一档。
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineMediumEmphasized,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             if (subtitle != null) {
