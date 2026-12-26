@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-25（Asia/Shanghai）
-- 持久化前当前 HEAD：`ec741c7 refactor: extract mirror credentials controller`
-- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）与 U1 两个阶段（`400dfd0` / `ec741c7`）均已完成并提交。本文件由单独的 `chore: update refactor state` 提交持久化。
+- 持久化前当前 HEAD：`509ab82 refactor: extract diary share ui adapter`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）与 U8 第一阶段（`509ab82`）均已完成并提交。本文件由单独的 `chore: update refactor state` 提交持久化。
 
 ## 目标与禁止事项
 
@@ -40,6 +40,7 @@
 | U3 第二阶段：DiaryPageViewModel 地点捕获协调器拆分 | `1e595c4 refactor: extract diary location capture coordinator` | 新增 `DiaryLocationCaptureCoordinator.kt`；修改 `DiaryPageViewModel.kt`；地点捕获的 locationService 调用、PlacemarkText 到地点卡构造、14 秒 withTimeoutOrNull 外包络与 LocationCaptureResult 生成移入 coordinator；公开方法、DiaryPageState 字段、LocationService 内部与测试未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（20s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`DiaryPageStateTest` 22 tests、`LocationCardRulesTest` 13 tests 通过 | 无 |
 | U1 第一阶段：SettingsScreen 更新控制器拆分 | `400dfd0 refactor: extract settings update controller` | 新增 `SettingsUpdateController.kt`；修改 `SettingsScreen.kt`；更新器状态机（`UpdaterUiState`）、updater 实例、WorkManager 观察与入队、terminalWorkId、dismissed_work_id prefs 移入 controller；安装 launcher 与 pendingInstallerFile 留在 Screen；公开签名、UI 文案与测试未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（17s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped | 无 |
 | U1 第二阶段：SettingsScreen 镜像凭证控制器拆分 | `ec741c7 refactor: extract mirror credentials controller` | 新增 `MirrorCredentialsController.kt`；修改 `SettingsScreen.kt`；OssCredentialStore 的 load / save / clear 与 mirrorAuthConfigured 状态移入 controller；界面保留镜像对话框与 Compose UI，仍只在 state.alert 变化时刷新 configured；OssCredentialStore 未改、X6 未动、测试未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（14s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped | 无 |
+| U8 第一阶段：DiaryPageScreen 分享 UI 适配器拆分 | `509ab82 refactor: extract diary share ui adapter` | 新增 `DiaryShareUiAdapter.kt`；修改 `DiaryPageScreen.kt`；分享文本拼装、DiaryText 格式化、剪贴板、分享 Intent 与 Snackbar 消息映射移入 adapter；Screen 保留 Compose UI 与回调接线；shareNow 顺序、纯函数线程安全、dayKey 差异与关闭时序未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（17s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`DiaryTextTest` 4 tests、`DiaryPageStateTest` 22 tests 通过 | 无 |
 
 ### 检查点与更早历史
 
@@ -127,6 +128,14 @@
   - `MirrorCredentialsController.kt`：同包 `internal class`，封装 `OssCredentialStore` 的 `load` / `save` / `clear` 与 `mirrorAuthConfigured` 状态；`refresh()` 仅在 `state.alert` 的 `LaunchedEffect` 中调用。
   - `SettingsScreen.kt`：保留镜像设置对话框与相关 Compose UI；`initial` 走 controller.load，保存 / 清除走 controller 的对应方法；`mirrorAuthConfigured` 仍只在 state.alert 变化时重读（首次由 controller 初始状态读取）。
   - `OssCredentialStore` 未改；未统一 `GitHubReleaseUpdater` / `BackupService` 的访问（X6 未动）；`SettingsUpdateController`、`SettingsViewModel`、`SettingsBackupCoordinator`、`SettingsStatusProbe` 未改；测试未改。
+- U1 第二阶段已完成。
+
+## U8 第一阶段完成情况
+
+- `509ab82 refactor: extract diary share ui adapter` 已提交。
+  - `DiaryShareUiAdapter.kt`：同包 `internal class`，承接 `shareTextsFor` 分享文案拼装、`timeLabel`、`DiaryText.format` 的 `plainText`（`diaryPlainText`）、剪贴板 `copyText`、`ShareIntents` 图片 / 文本分享与 Snackbar 消息映射。
+  - `DiaryPageScreen.kt`：保留 Compose UI、`ShareSheet`、`SnackbarHost`、`SnackbarHostState` 与回调接线；`shareNow` 仍先 `openSharePanel()` 再 `shareDiary`；`shareTextsFor` / `timeLabel` 仍为纯函数；Snackbar 仍等待 `showSnackbar` 返回后 `consumeMessage`；图片用 `actualDayKey`、纯文本用 `state.dayKey` 的差异与关闭时序未改。
+  - 未拆定位权限门 / `ActivityResultLauncher`（U8 第二阶段），未改 `EditorActions`、`DiaryPageViewModel`、`DiaryPageShareController` 与测试。
 - 本轮到此停止，不执行其他候选。
 
 ## 解耦分析报告候选状态
@@ -151,15 +160,16 @@
 | U3 第二阶段 | 从 `DiaryPageViewModel` 拆出同包 `DiaryLocationCaptureCoordinator`，承接地点捕获 | **已做** — `1e595c4` |
 | U1 第一阶段 | 从 `SettingsScreen` 拆出同包 `SettingsUpdateController`，承接更新状态机与 WorkManager 观察 | **已做** — `400dfd0` |
 | U1 第二阶段 | 从 `SettingsScreen` 拆出同包 `MirrorCredentialsController`，封装 OssCredentialStore 读写与 mirrorAuthConfigured 状态 | **已做** — `ec741c7` |
+| U8 第一阶段 | 从 `DiaryPageScreen` 拆出同包 `DiaryShareUiAdapter`，承接分享文案 / 剪贴板 / 分享 Intent / Snackbar 映射 | **已做** — `509ab82` |
 | X1–X6 | 不能碰的边界；其中 X1 为 Worker 依赖注入拆分 | **不做** |
 | S1、S2 | 中风险 | **未做**（未获授权） |
 | S7、U5、U6、U7、U9 | 需人工确认 | **未做**（待人工确认） |
-| U8 等 | 仅在范围/禁止提示中出现过编号，报告正文已丢失，无法确认具体内容 | **未做**（状态以重新生成的报告为准） |
+| 其他 | 仅在范围/禁止提示中出现过编号，报告正文已丢失，无法确认具体内容 | **未做**（状态以重新生成的报告为准） |
 
 ## 下一步准备做的候选
 
 - 当前没有已获授权的自动下一步候选。
-- U1 第二阶段已完成；本轮到此停止，不启动其他候选。
+- U8 第一阶段已完成；本轮到此停止，不启动其他候选。
 - 原解耦分析报告已丢失，无法确认原计划的下一候选；重新生成报告或用户明确指定前，不启动任何新候选。
 - 边界仍有效：X1–X6 不能碰；S1、S2 中风险；S7、U5、U6、U7、U9 需人工确认。
 
