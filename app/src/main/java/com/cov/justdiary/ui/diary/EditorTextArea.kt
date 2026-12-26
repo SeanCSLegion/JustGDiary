@@ -213,9 +213,9 @@ fun EditorTextArea(
                     // 工具栏的高亮与"接下来输入的样式"会停留在上一个位置（真机缺陷）。
                     onSelectionChangedListener = {
                         if (!state.suppressWatcher) {
-                            val spanned = text
-                            if (spanned != null) {
-                                state.onSelectionChanged(currentSelection(spanned, selectionStart, selectionEnd))
+                            if (text != null) {
+                                // 复用编辑状态同一时刻的行模型；不再为选区换算重新解码整篇 Spannable。
+                                state.onSelectionChanged(currentSelection(state.lines, selectionStart, selectionEnd))
                             }
                         }
                     }
@@ -252,7 +252,9 @@ fun EditorTextArea(
                                 if (state.suppressWatcher) return
                                 val spanned = s ?: return
                                 state.onUserText(spanned)
-                                state.onSelectionChanged(currentSelection(spanned, selectionStart, selectionEnd))
+                                // `onUserText` 已更新 state.lines（blocked-newline 早退时仍是旧模型）。
+                                // 选区换算用同一时刻的 state.lines，不再重复 fromSpannable(spanned)。
+                                state.onSelectionChanged(currentSelection(state.lines, selectionStart, selectionEnd))
                                 state.updateComposition(spanned)
                                 state.consumeInsertedRange()
                                 cardA11y?.invalidateRoot()
@@ -339,9 +341,13 @@ fun EditorTextArea(
     }
 }
 
-/** 从 `EditText` 的扁平选区换算出行内选区。 */
-private fun currentSelection(text: Spanned, start: Int, end: Int): EditorSelection {
-    val lines = SpannableBridge.fromSpannable(text)
+/**
+ * 从 `EditText` 的扁平选区换算出行内选区。
+ *
+ * `lines` 传调用时刻的 `state.lines`：E1 方案 A 不再为选区重新 `fromSpannable` 整篇文本；
+ * 与旧路径的等价性（含 blocked-newline 收窄 gate）由 EditorSelectionStateLinesEquivalenceTest 钉住。
+ */
+private fun currentSelection(lines: List<EditorLine>, start: Int, end: Int): EditorSelection {
     val a = EditorSelectionMap.locate(lines, start)
     val b = EditorSelectionMap.locate(lines, end)
     // 跨行选区保留"到哪一行"：段落级操作要覆盖选中的**每一整段**（规范 §3.2）

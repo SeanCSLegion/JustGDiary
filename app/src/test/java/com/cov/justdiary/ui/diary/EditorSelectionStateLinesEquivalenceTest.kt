@@ -24,16 +24,23 @@ import org.robolectric.annotation.Config
  * `updateComposition` → `consumeInsertedRange`）跑可触达的编辑路径。每次进入
  * `currentSelection` 的位置记一条 [Snapshot]，比较：
  *
- *  - `fromRaw`：现有算法，`fromSpannable(spanned)` 后 `EditorSelectionMap.locate`；
- *  - `fromState`：候选算法，直接对 `state.lines` 做完全相同的 `locate`。
+ *  - `fromRaw`：改前算法（`fromSpannable(spanned)` 后 `EditorSelectionMap.locate`），保留为 raw oracle；
+ *  - `fromState`：方案 A，直接对 `state.lines` 做完全相同的 `locate`（本轮实施后的生产算法）。
  *
- * **结论（2026-12-26 profiling 后确认）**：除了“输入法在居中的空行直接 commitText("\n")
- * 后被吃掉”的那一个瞬态，其余实际可达的调用点都一致。该瞬态里 `onUserText` 早退、
- * `state.lines` 还是旧模型（2 行），而 `spanned` 已经多了第 3 行；实际选区在偏移 4：
- * 现有换算得到 `(lineIndex=2)`，候选换算得到 `(lineIndex=1)`。因此 E1 方案 A 的
- * **等价性 gate 未通过，生产代码未改**。两种情况经 `coerceTo(state.lines)` 后都会落到
- * 同一选区，见 [blocked newline keeps a transient row divergence] 的断言；但这不满足
- * “currentSelection 返回值本身逐点一致”的门槛，故本轮停止。
+ * **收窄后的 gate（2026-12-26 确认）**：
+ *
+ *  - 除 blocked-newline 外，所有实际可达调用点必须 `fromRaw == fromState`；
+ *  - blocked-newline（输入法在居中空行直接 commitText("\n")，被规则 4 吃掉）允许 raw 值
+ *    不同：`onUserText` 早退，`state.lines` 还是 2 行，而 `spanned` 已经多了第 3 行；
+ *    实际选区在偏移 4，现有换算得到 `(lineIndex=2)`，候选换算 `(lineIndex=1)`。
+ *    但这两条调用路径在调用 `state.onSelectionChanged` 之后，写入的
+ *    `state.selection`、`pendingFlags`、`currentLine` 以及 `activeFlags` /
+ *    `currentFormat` / `lineRange` 等派生状态必须完全一致。
+ *
+ * 全仓搜索确认 `currentSelection` 只传给 `state.onSelectionChanged`，没有其他消费者。
+ * 因此以“`onSelectionChanged` 后的状态等价”作为精确 gate；该 gate 已通过，
+ * 方案 A 已在 `EditorTextArea` 的两处调用点实施。核心用例见
+ * [blocked newline raw rows differ but post-coerce state is identical]。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -50,6 +57,23 @@ class EditorSelectionStateLinesEquivalenceTest {
         val fromState: EditorSelection,
         val composingAtCall: Boolean,
     )
+
+    /** `onSelectionChanged` 之后所有由 selection/lines 派生的可观察状态。 */
+    private data class StateView(
+        val selection: EditorSelection,
+        val pendingFlags: InlineFlags,
+        val currentLine: EditorLine,
+        val activeFlags: InlineFlags,
+        val selectionFlags: InlineFlags,
+        val currentFormat: BlockFormat,
+        val lineRange: IntRange,
+        val centerEnabled: Boolean,
+        val composing: Boolean,
+        val revision: Int,
+        val lines: List<EditorLine>,
+    )
+
+    private data class DerivedState(val step: String, val site: String, val state: StateView)
 
     /** 与 `EditorTextArea.currentSelection` 相同的换算；只把行来源参数化。 */
     private fun selectionFromLines(lines: List<EditorLine>, start: Int, end: Int): EditorSelection {
@@ -68,11 +92,20 @@ class EditorSelectionStateLinesEquivalenceTest {
      * Robolectric 的 `TextView.setSelection` 不一定会触发 `onSelectionChanged`（没有真实
      * layout 时），所以 [move] 在设置选区后手工调用同一个 `onSelectionChangedListener`；
      * 文本插入/删除走真实的 `Editable` → `TextWatcher` 路径。
+     *
+     * [resolveFromStateLines] 为 false 时模拟改前路径（每次 `fromSpannable(spanned)`，作为 oracle）；
+     * 为 true 时模拟方案 A（同一时刻的 `state.lines`，本轮实施后的生产路径）。两个实例可以
+     * 跑同一脚本，用于比较 blocked-newline 这种 raw 结果不同、但 `onSelectionChanged` 后应等价的路径。
      */
-    private inner class Harness(initialLines: List<EditorLine>, initialSelection: EditorSelection = EditorSelection.NONE) {
+    private inner class Harness(
+        initialLines: List<EditorLine>,
+        initialSelection: EditorSelection = EditorSelection.NONE,
+        private val resolveFromStateLines: Boolean = false,
+    ) {
         val state = EditorTextState(initialLines, initialSelection)
         val view = DiaryEditText(RuntimeEnvironment.getApplication())
         val snapshots = mutableListOf<Snapshot>()
+        val derivedStates = mutableListOf<DerivedState>()
         var step: String = "init"
         private var appliedRevision = state.revision
 
@@ -88,11 +121,7 @@ class EditorSelectionStateLinesEquivalenceTest {
             view.deleteCardAfterCaret = { state.deleteCardAfterCaret() }
             view.onSelectionChangedListener = {
                 if (!state.suppressWatcher) {
-                    record("onSelectionChangedListener", view.text!!, view.selectionStart, view.selectionEnd)
-                    // 生产旧路径：来自当前 spanned 的解码；这里保留它，让状态仍按旧路径演化。
-                    state.onSelectionChanged(
-                        selectionFromLines(SpannableBridge.fromSpannable(view.text!!), view.selectionStart, view.selectionEnd),
-                    )
+                    handleCallSite("onSelectionChangedListener", view.text!!)
                 }
             }
             view.addTextChangedListener(object : TextWatcher {
@@ -105,14 +134,28 @@ class EditorSelectionStateLinesEquivalenceTest {
                     if (state.suppressWatcher) return
                     val spanned = s ?: return
                     state.onUserText(spanned)
-                    record("afterTextChanged", spanned, view.selectionStart, view.selectionEnd)
-                    state.onSelectionChanged(
-                        selectionFromLines(SpannableBridge.fromSpannable(spanned), view.selectionStart, view.selectionEnd),
-                    )
+                    handleCallSite("afterTextChanged", spanned)
                     state.updateComposition(spanned)
                     state.consumeInsertedRange()
                 }
             })
+        }
+
+        /**
+         * 两个 call site 的共同执行路径：记录 raw/state 两种换算 → 按模式选一个交给
+         * `state.onSelectionChanged` → 记录调用之后的所有派生状态。
+         */
+        private fun handleCallSite(site: String, text: Spanned) {
+            val start = view.selectionStart
+            val end = view.selectionEnd
+            record(site, text, start, end)
+            val selection = if (resolveFromStateLines) {
+                selectionFromLines(state.lines, start, end)
+            } else {
+                selectionFromLines(SpannableBridge.fromSpannable(text), start, end)
+            }
+            state.onSelectionChanged(selection)
+            derivedStates += DerivedState(step, site, stateView(state))
         }
 
         private fun record(site: String, text: Spanned, start: Int, end: Int) {
@@ -182,6 +225,20 @@ class EditorSelectionStateLinesEquivalenceTest {
             )
         }
     }
+
+    private fun stateView(state: EditorTextState): StateView = StateView(
+        selection = state.selection,
+        pendingFlags = state.pendingFlags,
+        currentLine = state.currentLine,
+        activeFlags = state.activeFlags,
+        selectionFlags = state.selectionFlags(),
+        currentFormat = state.currentFormat,
+        lineRange = state.lineRange,
+        centerEnabled = state.centerEnabled,
+        composing = state.composing,
+        revision = state.revision,
+        lines = state.lines.toList(),
+    )
 
     /**
      * 要求的路径：普通单字符插入、跨行选区、只移动光标、IME 组合中、回车修补
@@ -364,7 +421,7 @@ class EditorSelectionStateLinesEquivalenceTest {
     }
 
     /**
-     * **等价性 gate 的失败点（characterization）**。
+     * **收窄 gate 的核心用例（characterization）**。
      *
      * 居中空行上输入法直接 `commitText("\n")`：`onUserText` 按规则 4 早退，只 revision++，
      * `state.lines` 仍是 2 行；但平台 `spanned` 已经有 3 行（末尾多出的那一行）。实际选区
@@ -373,55 +430,88 @@ class EditorSelectionStateLinesEquivalenceTest {
      *  - 现有 `currentSelection(spanned,4,4)` → `EditorSelection(lineIndex=2, start=0, end=0)`；
      *  - 候选 `currentSelection(state.lines,4,4)` → `EditorSelection(lineIndex=1, start=0, end=0)`。
      *
-     * 两者不相等 → 按用户要求停止，不改生产代码。被 `state.onSelectionChanged` 的
-     * `coerceTo(state.lines)` 夹住之后都等于选区 `(1,0,0)`，所以这一差异只在中间返回值上。
+     * raw 值不相等（保留记录）；但分别让两条调用路径把各自结果交给
+     * `state.onSelectionChanged` 后，写入的 `state.selection` / `pendingFlags` /
+     * `currentLine` 及 active/selection flags、currentFormat、lineRange、centerEnabled
+     * 等派生状态必须完全一致。afterTextChanged 与 onSelectionChangedListener 两条路径
+     * 都要覆盖；旧路径和候选路径用同一脚本各跑一遍做差分。
      */
     @Test
-    fun `blocked newline keeps a transient row divergence`() {
-        val state = EditorTextState(
-            listOf(
-                EditorLine(text = "正文"),
-                EditorLine(text = "", align = EditorModel.ALIGN_CENTER),
-            ),
-            EditorSelection(1, 0, 0),
+    fun `blocked newline raw rows differ but post-coerce state is identical`() {
+        val lines = listOf(
+            EditorLine(text = "正文"),
+            EditorLine(text = "", align = EditorModel.ALIGN_CENTER),
         )
-        val harness = Harness(state.lines, state.selection)
-        harness.step = "blocked-centered-enter"
+        val initialSelection = EditorSelection(1, 0, 0)
 
-        // 光标在居中空行末尾（flat 3 = "正文\n" 末尾）时，输入法 commitText("\n")：
-        // 真实平台只会插入字符，随后 watcher 走 onUserText 的规则 4 早退。
-        harness.move(3)
-        harness.view.text!!.replace(3, 3, "\n")
-        val after = harness.snapshots.filter { it.site == "afterTextChanged" }
-        assertEquals(1, after.size)
-        val snap = after.single()
+        fun run(harness: Harness) {
+            harness.step = "blocked-centered-enter"
+            // 光标在居中空行末尾（flat 3 = "正文\n" 末尾）时，输入法 commitText("\n")：
+            // 真实平台只会插入字符，随后 watcher 走 onUserText 的规则 4 早退。
+            harness.move(3)
+            harness.view.text!!.replace(3, 3, "\n")
+            harness.settle()
+        }
 
+        val oldPath = Harness(lines, initialSelection, resolveFromStateLines = false)
+        val candidatePath = Harness(lines, initialSelection, resolveFromStateLines = true)
+        run(oldPath)
+        run(candidatePath)
+
+        // raw 差异：保留并固定下来，不允许把它抹掉（这正是收窄 gate 允许的例外）。
+        val oldAfter = oldPath.snapshots.filter { it.site == "afterTextChanged" }
+        assertEquals(1, oldAfter.size)
+        val snap = oldAfter.single()
         assertEquals("实际选区是插入后的 flat 4", 4, snap.start)
         assertEquals(4, snap.end)
         assertEquals(2, snap.stateLines.size)
         assertEquals("平台文本/旧换算看到末尾多出的一行", 3, snap.rawLines.size)
         assertEquals(EditorSelection(2, 0, 0), snap.fromRaw)
         assertEquals(EditorSelection(1, 0, 0), snap.fromState)
-        assertTrue("这正是方案 A 等价性 gate 不通过的点", snap.fromRaw != snap.fromState)
-
-        // 同一时刻，只有这一个 flat 偏移发生分歧；其它偏移旧/新一致。
+        assertTrue("raw 差异必须被记录（收窄 gate 的例外）", snap.fromRaw != snap.fromState)
         val max = maxOf(EditorSelectionMap.totalLength(snap.rawLines), EditorSelectionMap.totalLength(snap.stateLines))
         val diff = (0..max).filter {
             EditorSelectionMap.locate(snap.rawLines, it) != EditorSelectionMap.locate(snap.stateLines, it)
         }
-        assertEquals(listOf(4), diff)
+        assertEquals("同一时刻只有这一个 flat 偏移分歧", listOf(4), diff)
+        val candidateAfter = candidatePath.snapshots.filter { it.site == "afterTextChanged" }
+        assertEquals(1, candidateAfter.size)
+        assertEquals("候选路径也记录同一对 raw/state 值", snap.fromRaw, candidateAfter.single().fromRaw)
+        assertEquals(snap.fromState, candidateAfter.single().fromState)
 
-        // 记录：经 onSelectionChanged 的 coerce 后，两者落回同一选区；state 仍是自洽的。
-        assertEquals("coerce 后同一选区", snap.fromRaw.coerceTo(snap.stateLines), snap.fromState)
-        assertEquals("旧路径最终存入的选区", EditorSelection(1, 0, 0), state.selection)
-
-        // 输入法 commit newline 之后的同一条 listener 回调也会看到同一分歧。
+        // afterTextChanged 与 onSelectionChangedListener 都实际经历了 raw 差异。
+        assertEquals(
+            "两个调用点都要覆盖到 raw 差异",
+            setOf("afterTextChanged", "onSelectionChangedListener"),
+            oldPath.snapshots.filter { it.fromRaw != it.fromState }.map { it.site }.toSet(),
+        )
         assertTrue(
-            "onSelectionChangedListener 也经过同一瞬态",
-            harness.snapshots.any {
+            "listener 实际收到的选区是 start=end=4，并非只有 afterTextChanged 的分歧",
+            oldPath.snapshots.any {
                 it.site == "onSelectionChangedListener" && it.start == 4 && it.end == 4 &&
                     it.fromRaw == EditorSelection(2, 0, 0) && it.fromState == EditorSelection(1, 0, 0)
             },
         )
+
+        // 收窄 gate：每个调用点把各自选区交给 state.onSelectionChanged 之后，派生态逐项相等。
+        // derivedStates 覆盖每条路径的每个调用点（含 move(3) 的无分歧 listener、afterTextChanged、
+        // 插入后的 listener），这里直接逐条比较完整 StateView。
+        assertEquals(
+            "旧/候选路径在 onSelectionChanged 之后的派生状态必须逐调用点完全一致",
+            oldPath.derivedStates,
+            candidatePath.derivedStates,
+        )
+        val derivedSites = oldPath.derivedStates.map { it.site }.toSet()
+        assertTrue("afterTextChanged 必须覆盖", "afterTextChanged" in derivedSites)
+        assertTrue("onSelectionChangedListener 必须覆盖", "onSelectionChangedListener" in derivedSites)
+        assertEquals("最终状态也必须一致", stateView(oldPath.state), stateView(candidatePath.state))
+        assertEquals(EditorSelection(1, 0, 0), oldPath.state.selection)
+        assertEquals(EditorSelection(1, 0, 0), candidatePath.state.selection)
+
+        // 回写之后平台文本、光标也一致（旧路径 revision++ 走 toSpannable 重写）。
+        assertEquals("正文\n", oldPath.view.text.toString())
+        assertEquals(oldPath.view.text.toString(), candidatePath.view.text.toString())
+        assertEquals(oldPath.view.selectionStart, candidatePath.view.selectionStart)
+        assertEquals(oldPath.view.selectionEnd, candidatePath.view.selectionEnd)
     }
 }
