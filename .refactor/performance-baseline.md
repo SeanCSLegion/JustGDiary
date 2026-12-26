@@ -1,0 +1,314 @@
+# JustGDiary 性能基线报告（只读）
+
+- 测量日期：2026-12-26（Asia/Shanghai）
+- 仓库起点：`HEAD = bb84398b9cf923ef51baf3e2c634690e6d144a6d`（`chore: update refactor state`），`git status --porcelain` 为空
+- 本轮范围：只读性能基线测量 + 候选瓶颈识别。**未修改任何代码、配置、依赖或测试。**除本文件外没有写仓库文件。
+- 原始日志与临时测量装置：`/tmp/jdperf/`（不入库、不是项目测试）；其中 UIAutomator 测量源码在 `/tmp/jdperf/uiauto/src/com/cov/perf/`。
+- 所有设备数字均来自 **debug APK + 无窗口 Pixel 10 Pro 模拟器（软件 GPU）**，不代表 release / 真机。不要把它们当作真机性能承诺。
+- 下文的 P95 一律用 nearest-rank；n=3 或 5 时 P95 就是最大值。所有“收益”都是定性范围，不是本轮实测收益。
+
+## 1. 起始确认
+
+- `.refactor/STATE.md` 已读：解耦阶段（U1–U4、U8、S1–S6、S8 等）完成；下一步无自动候选。
+- `git log -5`：`bb84398 chore: update refactor state` → `d9f0ca6 refactor: extract diary backup snapshot` → `a0d6b5b chore: update refactor state` → `3cb087c refactor: extract diary backup merger` → `dfcb17e chore: update refactor state`。
+- `git rev-parse HEAD` = `bb84398b9cf923ef51baf3e2c634690e6d144a6d`；`git status --porcelain=v1` 为空。
+- 全轮只执行构建、测试、adb/模拟器、只读 SQL 查询和 `/tmp` 下脚本；没有编辑源码、gradle、Manifest、资源、测试。结束时（写本报告前）HEAD 仍为 `bb84398`、`git diff --stat` 为空；写报告后 `git status` 仅多出 `.refactor/performance-baseline.md` 一个未跟踪文档。
+
+## 2. 项目里已有的性能测量入口
+
+| 入口 | 位置 / 用法 | 说明 |
+|---|---|---|
+| 唯一时间型性能测试 | [`WritingStatsPerformanceTest.kt`](/Users/cov/JustGDiary/app/src/test/java/com/cov/justdiary/data/WritingStatsPerformanceTest.kt#L18) | 纯 JVM；10,000 个 block 的 `WritingStatsAggregator.aggregate`；用 `System.nanoTime()` 打印 `WritingStatsAggregator 10k blocks: Nms`，断言 <2000ms。运行：`JAVA_HOME=... ./gradlew :app:testDebugUnitTest --tests com.cov.justdiary.data.WritingStatsPerformanceTest` |
+| 首页 morph 逐帧日志（仅 debug） | [`DebugFlags.kt`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/app/DebugFlags.kt#L17) / [`HomeScreen.kt`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/home/HomeScreen.kt#L320) | `adb shell am start -n com.cov.justdiary/.app.MainActivity --ez morph-log true`；`-e slow-morph true` / `SLOW_MORPH=1` 可 3s 慢放。`logcat -s JustDiary.app` 输出帧数、平均帧时长、最长帧、逐帧间隔、触发→首帧。只覆盖首页 morph（月/周/年），不是通用 FrameMetrics。release 会强制关闭。 |
+| Compose 编译报告 | [`app/build.gradle.kts`](/Users/cov/JustGDiary/app/build.gradle.kts#L142) | `composeCompiler` 已配置 `reportsDestination=.../compose-reports`、`metricsDestination=.../compose-metrics`；`./gradlew :app:assembleDebug` 可生成 skippability/重组报告。本轮没有依赖它做结论。 |
+| Instrumented 测试 | [`app/src/androidTest`](/Users/cov/JustGDiary/app/src/androidTest/java/com/cov/justdiary) | 4 个文件、7 个测试（LaunchIntent / MainActivity / DiaryRepository / EditorDraftStore）。运行：`JAVA_HOME=... ./gradlew :app:connectedDebugAndroidTest`。**不是 benchmark**。 |
+| Robolectric 单测 | [`app/src/test`](/Users/cov/JustGDiary/app/src/test/java/com/cov/justdiary) | 85 个 suite（STATE.md 记录 739 tests）；可按 test XML 的 `time` 计时，但包含 Robolectric 初始化/执行顺序噪声（见 §5.8）。运行：`./gradlew :app:testDebugUnitTest --tests ...` |
+| Baseline Profile | 无源文件；`app/build/intermediates/merged_art_profile/release/mergeReleaseArtProfile/baseline-prof.txt` | 4,131 行，`com/cov/justdiary` 规则 **0 行**（纯库聚合）；release APK 有 `assets/dexopt/baseline.prof` 9,379B 与 `.profm` 1,179B；debug APK 没有 profile。仓库里**没有** `baseline-prof.txt` 源文件、没有 BaselineProfileGenerator。 |
+| Macrobenchmark / benchmark 模块 | **不存在** | `settings.gradle.kts` 只 `include(":app")`；依赖里无 `androidx.benchmark`；仓库仅有 `.gitignore:57` 的 `/benchmark/build/` 残留。 |
+| CI 性能任务 | [`.github/workflows/android.yml`](/Users/cov/JustGDiary/.github/workflows/android.yml) | 只有 unit（`assembleDebug + testDebugUnitTest`）和 instrumented（API 35 emulator）任务；无 benchmark/perf 任务。 |
+| 其它 | — | `tools/verify_*`、`publish_release.py` 是正确性/发版工具；未发现其他性能入口。 |
+
+### 2.1 现有唯一性能测试的基线（JVM，5 次）
+
+命令：`JAVA_HOME='/Applications/Android Studio.app/Contents/jbr/Contents/Home' ./gradlew :app:testDebugUnitTest --tests 'com.cov.justdiary.data.WritingStatsPerformanceTest' --rerun --console=plain`，读 `app/build/test-results/testDebugUnitTest/TEST-...xml` 的 `system-out`。
+
+| run | 打印值（10k blocks aggregation） | test XML time |
+|---|---|---|
+| 1 | 89 ms | 0.172 s |
+| 2 | 89 ms | 0.169 s |
+| 3 | 87 ms | 0.166 s |
+| 4 | 87 ms | 0.166 s |
+| 5 | 85 ms | 0.164 s |
+
+- 中位数 **87 ms**；P95 **89 ms**；范围 85–89 ms。断言上限 2000 ms，当前余量充足。
+- 环境：macOS arm64（Apple M4，16GB），模拟器已关闭；Gradle 9.7.1，Android Studio JBR（JDK 25），纯 JVM 测试。
+- 说明：该测试的计时只包 `System.nanoTime()` 包围的聚合函数，不含 JUnit/setup；同一 Gradle daemon 下每次测试 worker 独立。
+
+### 2.2 环境可行性结论
+
+| 能力 | 结果 |
+|---|---|
+| Android SDK | 可用：`$HOME/Library/Android/sdk`（platform `android-37.0`、build-tools `36.0.0`、platform-tools adb `37.0.3`、emulator `37.3.10`）；`ANDROID_HOME`/`ANDROID_SDK_ROOT` 未设，但 `local.properties` 的 `sdk.dir` 生效。 |
+| JAVA_HOME | 环境变量未设，`/usr/bin/java` 报 “Unable to locate a Java Runtime”。设置 `JAVA_HOME='/Applications/Android Studio.app/Contents/jbr/Contents/Home'` 后 Gradle 正常（JBR，openjdk 25.0.4.1）。所有 gradle 命令都带此值。 |
+| adb | 不在 PATH；用 `/Users/cov/Library/Android/sdk/platform-tools/adb`。 |
+| 设备/模拟器 | 无真机；AVD `Pixel_10_Pro` 可冷启动（日志 `Boot completed in 10888 ms`）。API 37（`ro.build.version.release=17`），ABI arm64-v8a，1280×2856 @480dpi，60.0Hz，4 核/4GB，**GPU = SwiftShader/ANGLE 软件渲染（lavapipe）**。模拟器第一次启动快照 `default_boot` 加载失败，实际是 cold boot。 |
+| 动画设置 | `window_animation_scale=1.0`、`transition_animation_scale=1.0`、`animator_duration_scale=null`（默认 1.0）；屏幕常亮、无 keyguard。 |
+| 安装包 | `./gradlew :app:assembleDebug` 成功（up-to-date，678ms）；安装 debug APK，`versionName=2.0.9` / `versionCode=23` / `com.cov.justdiary`；minSdk 33 / target 36。 |
+| FTS5 | **不可用**：启动日志 `SQLiteLog ... no such module: fts5`、`FTS5 不可用，搜索将退化为 LIKE`。本机所有搜索基线都是 LIKE 路径。 |
+| Instrumented 测试 | 可运行：`connectedDebugAndroidTest` **BUILD SUCCESSFUL in 9s**，7 tests / 0 failures（`TEST-Pixel_10_Pro(AVD) - 17.xml`）。其中 MainActivity 启动测试 2.371s，其余 0.002–0.041s。 |
+| Robolectric 计时 | 可运行；4 个选定 suite / 38 tests ×3 次全部通过；单测时间可读但不稳定（§5.8）。 |
+| Instrumented benchmark / Macrobenchmark | **不可运行**：项目没有 benchmark/macrobenchmark 模块或依赖；本轮不能加依赖/改构建配置，因此无法用 `StartupTimingMetric`/`FrameTimingMetric`。 |
+| UIAutomator 临时测量 | 可用：SDK 自带 legacy `uiautomator.jar` 在 API 37 缺 `android.test.base` 类；把 `platforms/android-37.0/optional/android.test.base.jar` 一并打进 `/tmp` 的临时 jar 后可 `adb shell uiautomator runtest`。本轮 Search/Editor/Share/Update 端到端计时用它；**不属于项目测试**。 |
+| 应用内更新下载 | **无法触发**：当前 `update.json` 为 2.0.9 / versionCode 23，与已装版本相同 → 检查返回 “You have the latest version”，没有 Download 按钮。 |
+| 物理设备 / 硬件 GPU | 无。 |
+
+### 2.3 本轮使用的数据集（模拟器内，可重建但未入库）
+
+| 代号 | 规模 | 来源 |
+|---|---|---|
+| D0 | 0 篇 / 0 block | 清应用数据后的空库 |
+| D1 | 88 天 / 143 block / 6 唯一图（70 个 image 引用） | 仓库 `app/src/test/resources/testdata/JustDiary_test.jdiary` 经 UI 导入 |
+| D2 | 3,088 天 / 3,642 block / DB 4.8MB / 6 图 | D1 + 通过 sqlite3 导入的合成数据（2,998 个日常条目、1 个大文本日 2023-06-15、1 个小文本日 2023-06-14）。大文本日：55,830 字符 / 224 parts / content_json 62,410 字符。合成脚本与 SQL 在 `/tmp/jdperf/make_seed.py`、`/tmp/jdperf/seed.sql`。 |
+
+说明：D1/D2 不是用户真实数据；随机文本、中文/英文混排均受控。用 D2 的多数测量是“可控大样本”，不是自然使用分布。大文本日的 55,830 字符和 224 parts 是刻意压力规模。
+
+## 3. 已测基线
+
+所有设备测量环境：Pixel 10 Pro AVD（API 37，arm64，1280×2856，60Hz，SwiftShader；debug APK 2.0.9/23）。命令中的 `ADB=$HOME/Library/Android/sdk/platform-tools/adb`，`JAVA_HOME='/Applications/Android Studio.app/Contents/jbr/Contents/Home'`。
+
+### 3.1 冷启动（D0 / D2）
+
+**方法**：每次先 `adb shell am force-stop com.cov.justdiary`，sleep 2s，然后 `adb shell am start -W -n com.cov.justdiary/.app.MainActivity`；取 `am start -W` 的 `TotalTime`（其 `LaunchState: COLD`），并用 `logcat` 的 `ActivityTaskManager: Displayed ...` 交叉核对（逐次与 TotalTime 差 0–1ms）。一次 warmup 丢弃。屏幕保持唤醒；动画比例默认 1.0。
+
+| 场景 | 全部 5/3 次 TotalTime (ms) | 中位数 | P95 |
+|---|---|---|---|
+| D0 空库、稳态（5 次） | 1130 / 1189 / 1105 / 1131 / 1207 | **1131** | 1207 |
+| D2 3,088 天（5 次） | 1159 / 1251 / 1178 / 1192 / 1272 | **1192** | 1272 |
+| `pm clear` 后首次启动（3 次，D0，含首次建库与提醒提示） | 1205 / 1419 / 1183 | **1205** | 1419 |
+
+- D0 WaitTime 中位 1132ms；D2 1196ms；首次 1213ms（与 TotalTime 相差 ≤7ms）。
+- D0→D2 只差 +61ms 中位（两组 5 次分布重叠）；**不能据此归因**于数据规模/索引导入。冷启动只到“首帧 displayed”，不含首页数据全部落位/可滚动。
+- 该值是 debug + 软件 GPU + 模拟器冷启，不覆盖 release/R8、真机；无 Macrobenchmark `StartupTimingMetric`。
+
+### 3.2 首页 / 日历动画
+
+**3.2.1 月↔周 / 月↔年 morph（D2，`--ez morph-log true`，5 个完整循环）**
+
+方法：`am start -W ... --ez morph-log true` → 等待首页；每个方向 5 次：月态点日期进周态、BACK 回月态、点左上角 `2026` 进年态、BACK 回月态；每次后从 `adb logcat -d` 的 `JustDiary.app` 取 `morph 结束` / `morph 关键点`。屏幕报告 60.0Hz；`morphLog` 自身有逐帧数组/日志开销，且 debug。数据来自 D2（含日历标记）；空库 D0 结果相近。
+
+| 方向 | 帧数（5 次） | fps（5 次） | fps 中位 | 触发→首帧 中位 | 总墙钟（5 次） | 中位 / P95 | 最长帧 中位 |
+|---|---|---|---|---|---|---|---|
+| 月→周 | 18, 18, 20, 20, 19（中位 19） | 26.7, 29.2, 30.9, 30.3, 29.8 | **29.8** | 41 ms | 728, 682, 698, 697, 671 | **697** / 728 | 66 ms（最大 99） |
+| 周→月 | 19, 21, 21, 20, 21（中位 21） | 32.8, 34.1, 34.0, 33.9, 34.4 | **34.0** | 49 ms | 658, 684, 668, 642, 661 | **661** / 684 | 66 ms |
+| 月→年 | 20, 22, 22, 21, 22（中位 22） | 33.4, 34.3, 34.3, 34.8, 34.8 | **34.3** | 22 ms | 650, 671, 668, 636, 654 | **654** / 671 | 66 ms |
+| 年→月 | 20, 21, 21, 21, 21（中位 21） | 32.4, 33.6, 32.5, 33.4, 33.0 | **33.0** | 27 ms | 658, 653, 680, 664, 662 | **662** / 680 | 66 ms |
+
+- “总墙钟”= `morph 关键点` 的触发→动画结束；包括点击/注入到动画启动的重组延迟。“帧数”= `morph 结束` 的 `withFrameNanos` 计数；平均帧间隔 = 32.4–37.5ms（中位 29–34ms）。目标动画 600ms，实际墙钟 654–697ms。
+- 这是 60Hz 屏幕上的软件渲染结果，远低于 60fps；**不能**外推真机。首个完整循环的月→周 26.7fps 未明显区别于后续；月→年首轮 33.4fps 与后续 34.3–34.8 接近（历史注释里的“首次年历排版 230–390ms”本轮没有独立复现，见候选 H2）。
+- 只测 `morph-log` 帧数/墙钟，无 `FrameTimingMetric` 或 jank 分类。
+
+**3.2.2 连续月历流滚动（D2，`dumpsys gfxinfo`，5 次）**
+
+方法（每次）：点 “Today” 复位 → sleep 4s → `adb shell dumpsys gfxinfo com.cov.justdiary reset` → `adb shell input swipe 640 2000 640 900 250` → sleep 3s → `adb shell dumpsys gfxinfo com.cov.justdiary`。下面是一次滑动的全部帧统计（modern janky）。
+
+| run | 总帧 | Janky % | p50 | p90 | p95 | p99 | Slow UI | Slow draw | deadline missed |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 55 | 43.64% | 46 | 61 | 69 | 77 | 11 | 22 | 24 |
+| 2 | 40 | 47.50% | 36 | 48 | 65 | 73 | 7 | 17 | 19 |
+| 3 | 54 | 44.44% | 48 | 61 | 69 | 69 | 12 | 23 | 24 |
+| 4 | 56 | 44.64% | 44 | 65 | 69 | 69 | 15 | 24 | 25 |
+| 5 | 57 | 40.35% | 46 | 61 | 65 | 69 | 16 | 22 | 23 |
+
+- 中位：总帧 55；Janky 44.44%；p50 46ms / p90 61ms / p95 69ms / p99 69ms；Slow UI 12；Slow draw 22；deadline missed 24。5 次均 `Number Missed Vsync: 0`。
+- 解读（只限本环境）：60Hz 下 p50 46ms、p95 69ms，说明每次滑动约 55 帧里有 44% 超过 deadline；`Slow issue draw commands`（22）约为 `Slow UI thread`（12）的 2 倍——**软件 GPU 的绘制/提交更像主要成本**，UI 线程也并非零。需要硬件 GPU + Perfetto 才能区分 app 绘制 vs SwiftShader。
+- 空库 D0 同样 5 次也测过（中位：54 帧、44.44% janky、p50 46、p95 69），与 D2 基本相同。
+
+### 3.3 编辑器大文本输入（D2，UIAutomator 临时 harness，3 次/组）
+
+**方法**：临时 jar 进程 force-stop → `am start -a android.intent.action.VIEW -d 'justdiary://editor?dayKey=<day>' -n com.cov.justdiary/.app.MainActivity` → 等阅读页 marker 出现 → 500ms → 点 block 进入编辑器 → 等 `android.widget.EditText` 出现 → 1.5s 稳定 → 记 `getText()` 长度 → `dumpsys gfxinfo reset` → 单次 `input text` 注入 120 个小写 ASCII 字母（`abcdefghij`×12）→ 1.5s 后读回长度/`dumpsys gfxinfo`。测试关闭前已允许 “Edit or delete past entries”；只读内容区可编辑。命令示例：`adb shell uiautomator runtest perf.jar -c com.cov.perf.EditorPerfTest -e dayKey 2023-06-15 -e marker longer -e label big -e runs 3`（harness 源码 `/tmp/jdperf/uiauto/src/com/cov/perf/EditorPerfTest.java`）。
+
+| 指标 | 大文本（55,830 字符 / 224 parts，2023-06-15） | 小文本（约 90 字符，2023-06-14） |
+|---|---|---|
+| 阅读页就绪（深链→marker，3 次，中位） | 2213 / 2474 / 2750 → **2474 ms** | 2152 / 2551 / 2494 → **2494 ms** |
+| 点 block → EditText 出现（3 次，中位） | 1735 / 1699 / 1716 → **1716 ms** | 1715 / 1683 / 1665 → **1683 ms** |
+| `input text` 120 字符（3 次，中位） | 10039 / 10070 / 10096 → **10070 ms** | 3155 / 1930 / 2410 → **2410 ms** |
+| 注入后 1.5s 读回已落地字符数（应 120） | 91 / 105 / 102 | 120 / 120 / 120 |
+| 打字窗口 gfxinfo 总帧 | 92 / 105 / 100（中位 100） | 67 / 60 / 74（中位 67） |
+| 打字窗口 Janky % | 100 / 100 / 100 | 100 / 98.33 / 94.59 |
+| 打字窗口 p50 / p95 | 117 / 101 / 101（中位 **101 ms**）；150 / 113 / 150（中位 **150 ms**） | 81 / 61 / 65（中位 **65 ms**）；121 / 93 / 89（中位 **93 ms**） |
+| Slow UI thread / Slow draw / deadline missed（中位） | 75 / 95 / 100 | 43 / 67 / 67 |
+
+- 进入编辑器本身（点击→EditText）大/小文本几乎一样（约 1.7s）；大小文本的差距主要出现在**输入期间**：120 字符命令中位 10.07s vs 2.41s（约 4.2 倍），尽管输入命令包含 `input text` 进程/注入固定开销（小文本 120 字也要 2.4s，说明 adb 注入与软件渲染本身就很重）。
+- 大文本组 `getText` 长度 56,424→56,620，随后每次 run 的 beforeLen 正好接上次 afterLen（draft 自动保存恢复）；所以后两轮初始长度略有增加。**1.5s 后仍只落地 91–105/120 字符**：可能是仍在排队、也可能丢键，本轮无法区分；下一轮 force-stop 前没有继续等待。这是复测时必须先消除的测量歧义（真实 IME / 等待更长 / 统计实际输入事件）。
+- 没有测中文 IME 组合输入（`input text` 中文会抛 NPE `InputShellCommand.sendText`）；没有方法级 trace，不能把 4.2× 差异完全归因给 `fromSpannable`，但与该候选一致。
+- 阅读页 ~2.47s 中大部分是冷启动 + 深链路由；单看 openMs 不能说明大文本排版成本（EditText 出现时内容可能还没全部 layout）。
+
+### 3.4 搜索查询（D2，LIKE 路径；3,088 天 / 3,642 block / DB 4.8MB）
+
+**背景**：本模拟器 SQLite 没有 FTS5，`SearchSql.build(ftsEnabled=false)` 退化为 `1=0 OR d.search_text LIKE '%term%' ESCAPE '\'`。搜索默认 All time（`0000-01-01..9999-12-31`），`SEARCH_LIMIT=200`（查询 201 条判断 hasMore）。关键词 `benchmark` 命中 299 篇、`needle` 29 篇、`quota` 149 篇、`zzznomatch` 0 篇。
+
+**3.4.1 SQLite 核心 SQL 计时（设备 `sqlite3`，`.timer on`，每关键词 5 次）**
+
+命令：`adb shell "run-as com.cov.justdiary sqlite3 databases/just_diary.db" < /tmp/jdperf/search_timing.sql`；SQL 逐字采用 `SearchSql` 的 LIKE 分支（COUNT 一次 + LIST 一次，带 OFF/BY 排序与 LIMIT 201）。这是 sqlite3 CLI 的 Run Time，不含 Kotlin cursor→对象映射、fallback snippet 正则、Compose。
+
+| 关键词 | 命中 | COUNT 中位 | LIST 中位 | COUNT+LIST 中位（5 次全值） |
+|---|---|---|---|---|
+| benchmark | 299 | 7 ms | 5 ms | **12 ms**（14, 12, 12, 12, 12） |
+| needle | 29 | 8 ms | 8 ms | **16 ms**（16, 16, 16, 15, 16） |
+| quota | 149 | 7 ms | 8 ms | **15 ms**（15, 15, 15, 15, 14） |
+| zzznomatch | 0 | 7 ms | 7 ms | **14 ms**（16, 14, 15, 14, 14） |
+
+**3.4.2 搜索页端到端（UIAutomator，3 次或 8 次/关键词）**
+
+方法：每条 run force-stop → 冷启动 → 点搜索 tab → 点输入框 → `input text <keyword>` → 在按 Enter 前记 `t0` → `pressEnter` → 用 `UiObject.exists()` 轮询 `days found` / `No matching entries` → `tFound`。`exists()` 空轮询开销实测 0–2ms（`PollOverheadTest`），`pressEnter` 自身 41–75ms。harness 源码 `/tmp/jdperf/uiauto/src/com/cov/perf/SearchPerfTest.java`。
+
+| 关键词 | 命中 | 各次 `searchUptimeMs` (ms) | 中位 | P95 |
+|---|---|---|---|---|
+| benchmark（8 次 = 3+5 两批） | 299 | 545, 212, 548, 429, 656, 619, 171, 174 | **487** | 656 |
+| needle（5 次） | 29 | 520, 163, 247, 268, 597 | **268** | 597 |
+| zzznomatch（3 次） | 0 | 500, 474, 545 | **500** | 545 |
+
+- 结果文案校验：benchmark 8/8 显示 “299 days found”，needle 5/5 “29 days found”，zzznomatch 3/3 “No matching entries”。
+- 输入阶段 `typeMs`（`input text` 命令）也波动很大：benchmark 392–671ms；因此输入与查询的端到端等待不能只归给 SQL。
+- **观察**：SQL 只有 12–16ms；端到端 163–656ms，且 0 命中（500ms）与 299 命中（487ms）几乎相同。这个环境里查询结果条数对总时间的影响不显著，UI 流程/Compose 渲染/模拟器调度占主导。要确认需 CPU/Perfetto trace 或更细的 App 内打点（本轮未加）。
+
+### 3.5 备份导出与导入（D1 / D2）
+
+测量方法：设备端 `date +%s%3N` 在 `input tap` 前记录 T0；终点取 `logcat -v epoch` 的 `JustDiary.backup: 导出完成/导入完成` 或宿主机 `stat -c "%y"` 的文件 mtime（设备时间 +0800）。T0 包含按键注入延迟，EOF 日志包含协程调度；导出 mtime 更接近“文件真正写完、用户可离开”。均为 UI 走通 export/import 全流程，不是直接调用服务。
+
+**3.5.1 导出**
+
+流程：Settings 的 Data → Export all entries（未配置镜像凭证，无 passphrase 弹窗）→ DocumentsUI Save → 点 SAVE 为 T0。输出文件大小、zip 条目与 manifest 用宿主机 `unzip` 读取（导出文件已拉回 `/tmp/jdperf/backup/exported/`）。
+
+| 数据集 | 各次 T0→`导出完成` 日志 (ms) | 中位 | P95 | T0→文件 mtime (ms) | 中位 | P95 | 包大小 |
+|---|---|---|---|---|---|---|---|
+| D1：88 天 / 143 block / 6 唯一图 | 279, 225, 181 | **225** | 279 | 334, 279, 220 | **279** | 334 | 353,472 / 353,472 / 353,473 B |
+| D2：3,088 天 / 3,642 block / 4.8MB DB | 559, 426, 450 | **450** | 559 | 749, 452, 500 | **500** | 749 | 734,425 B（3 次相同） |
+
+- D1 的 `log→mtime`（写成 zip 后复制到 SAF 目标）三次 55 / 54 / 39ms（中位 54ms）。D2 的 749ms 那次含更大的写入/调度抖动。
+- **D1 导出包结构实测**：72 个 entry = manifest + db + **70 个 images entry**；manifest `diaryCount=88, blockCount=143, imageCount=70`；但 70 个 image entry 只来自 **6 个唯一源图**（如 `imp_..._1.jpg` → `..._1_1.jpg` → `..._1_1_2.jpg` …）。这是候选 B3 的直接证据；包 353KB 中图片数据被 deflate 压得很小（测试 JPEG 本身高度可压，32KB→4.6KB；真实照片不会如此），所以包体/时间代价在真实照片上会更大。
+- D1 zip 内 `db/just_diary.db` 原始 167,936B / 压缩后 16,013B；D2 导出三次均为 734,425B。D2 的 DB 4.8MB（WAL checkpoint 后）；导出包大小受文本/DB 可压缩性影响，不等于 DB 大小。
+
+**3.5.2 导入**
+
+流程：Settings → Import backup → DocumentsUI 选 `JustDiary_test.jdiary`（位于 Downloads）→ “Import mode” 对话框 → T0 = 点 “Overwrite existing” / “Skip existing” 前设备时间 → 轮询 `导入完成` 日志；随后读回 “Import complete” 对话框确认统计。
+
+| 数据集 / 模式 | 各次 T0→`导入完成` (ms) | 中位 | P95 | 结果统计 |
+|---|---|---|---|---|
+| D1，Overwrite 88 天（3 次） | 262, 274, 166 | **262** | 274 | +0 / ~0 skip / 88 overwritten / 143 block / 6 图 |
+| D2，Overwrite 88 天（3 次） | 792, 609, 541 | **609** | 792 | +0 / 0 / 88 overwritten / 143 block / 6 图 |
+| D2，Skip 88 天（3 次，**0 天导入**） | 349, 396, 377 | **377** | 396 | +0 / ~88 skip / 0 / 0 block / 0 图 |
+| D1 空库，Skip（1 次，仅作参考，不作 3 次基线） | 417 | — | — | +88 / 0 / 0 / 143 block / 6 图 |
+
+- D2 Skip 的 0 天导入仍要 377ms 中位：与 `DiaryBackupMerger` 在 merge 末尾**无条件** `rebuildSearchIndex`（遍历全库 3,642 block、normalize/flatten、RECOMPUTE、FTS 分支）一致。D1 导入日志里能直接看到 `搜索索引重建完成：143 个片段，fts=false` 在 `导入完成` 前 2–52ms 出现；D2 的本轮日志只保存了 `导入完成` 一行，未单独留存重建行。D1 Overwrite 262ms→D2 Overwrite 609ms 的差也与全库重建规模扩大一致（未能单独拆分 merge vs rebuild 的精确占比）。
+- 所有 D2 Overwrite 的第三次 run 起点是已打开的 Import mode dialog（T0 仍是点按钮前）；与其它两次定义一致。
+- 测量不清楚的地方：T0 含点击注入；`导入完成` 日志早于 `Import complete` 对话框绘制/统计字符串生成。因此这是“到完成日志”的下界，不是屏幕可见完成。
+
+### 3.6 图片分享渲染（D2，UIAutomator 临时 harness，3 次/组）
+
+方法：深链到指定日 → 阅读页 “Share”按钮（content-desc）→ `t0` → 轮询到预览元信息文本出现（`JustDiary-<day>.png · 720 × <h>`）。`shareMs` = 点击 Share → 分享面板预览元信息可见（**含**面板弹出/动画、IO 上的 `ImageShareRenderer.renderToFile`、预览 Bitmap 解码、Compose 组合），不是纯 renderer 时间。测两组：`2026-12-15`（4 block、3 个 image 引用 / 2 个唯一图、约 1.8k 中文字符）和 `2023-06-14`（约 90 字符、无图）作对照。harness 源码 `/tmp/jdperf/uiauto/src/com/cov/perf/SharePerfTest.java`。
+
+| 指标 | 2026-12-15（3 图引用 / 2 唯一图） | 2023-06-14（短文本，无图） |
+|---|---|---|
+| shareMs 各次 (ms) | 1218 / 1266 / 1224 | 1167 / 1274 / 1203 |
+| 中位 / P95 | **1224** / 1266 | **1203** / 1274 |
+| 预览元信息 | `JustDiary-2026-12-15.png · 720 × 4101` | `JustDiary-2023-06-14.png · 720 × 729` |
+| gfxinfo 总帧 | 41 / 41 / 40（中位 41） | 41 / 42 / 46（中位 42） |
+| Janky % | 95.12 / 95.12 / 95.00 | 87.80 / 85.71 / 84.78 |
+| p50 / p95 (ms) | 57 / 150（中位） | 46 / 150（中位） |
+| Slow UI / Slow draw / missed deadline（中位） | 28 / 36 / 39 | 21 / 35 / 36 |
+
+- 页高 4101 vs 729（5.6 倍）时 shareMs 几乎相同（1224 vs 1203ms）。**本轮环境无法把“固定面板动画/预览解码”与“高度相关渲染”分开**；这个数据不能证明 PNG 编码是主瓶颈，也不能证明不是。需要 method trace/Perfetto/内存分析；当前项目也**没有 ImageShareRenderer 测试**。
+- 读取到预览说明生成成功；未测 “Save to Photos”、系统分享 chooser 以及很长的文本日（大文本 2023-06-15）分享。
+
+### 3.7 更新检查（3 次）
+
+方法（UIAutomator，`/tmp/jdperf/uiauto/src/com/cov/perf/UpdateCheckPerfTest.java`）：force-stop → `am start -n com.cov.justdiary/.app.MainActivity --ez open_settings true` → 等 Settings → 下滚 3 次 → 点 content-desc 含 “Check for updates” 的 Version 行 → 轮询结果文本。`resultMs` = 点版本行前 → 结果文案出现。
+
+| 次数 | resultMs (ms) | 结果 |
+|---|---|---|
+| 1 | 1084 | `Version · You have the latest version · Update source: Object-storage mirror` |
+| 2 | 850 | 同上 |
+| 3 | 863 | 同上 |
+
+- 中位 **863 ms**；P95 **1084 ms**。当前本机 `update.json`（1 次 host GET 0.136s，2,287B）为 versionName 2.0.9 / versionCode 23，与安装的 2.0.9/23 相同；检查 3/3 成功。Settings 页冷启动到可滚动约 1.99s（非结果时间）。这主要包含网络 + UI；没有 app 内耗时日志，不能用它归因代码。
+- **更新下载：无法建立基线，需要设备或工具。**当前 UI 不会出现 `Download`（版本已最新）；无法触发 `GitHubReleaseUpdater.download`/`ReleaseDownloadWorker`。没有改 `update.json`、安装降级包或注入更新源。主机 `curl` 仅作旁证，不是 app 内基线：同一 GitHub APK URL（4,472,914 B）`curl -L` 三次 15.14 / 5.92 / 4.56s（中位 5.92s）；镜像 APK URL 匿名 GET 返回 400（需要应用凭据/签名）。该旁证说明网络时间可能占主导，但不能验证“每 8KiB 进度回调/WorkManager 写”的 app 开销。
+
+### 3.8 Robolectric 单测计时（仅作能力证明，不作绝对基线）
+
+`./gradlew :app:testDebugUnitTest --tests com.cov.justdiary.data.BackupServiceRobolectricTest --tests ...DiarySearchIndexContractTest --tests ...DiaryBackupMergeContractTest --tests ...DiaryRepositoryRobolectricTest --rerun` ×3：38 tests 全过；Gradle 时间约 6s / 4s / 4s；test XML 总时间 5.92 / 3.93 / 3.93s。
+
+- 单 test 时间极不稳定：`BackupServiceRobolectricTest.images referenced by a block are packed and restored` 三次 **2.785 / 2.792 / 4.758s**，同文件其它 test 0.02–0.11s；而 12-26 17:37 的全量单测中同一 test 只有 0.030s。原因看起来是 Robolectric 首次类初始化/执行顺序被记到第一个 test 上，**不是**图片备份真的慢。因此这些数不能作为性能基线；仅说明“可以跑 Robolectric 计时”，需要时应对同一用例先 warm 或测多次取低分位。
+- 参考中位数（仅供相对比较）：`imports the generated showcase package with every style intact` ≈0.100s；`export writes the format 2 layout...` ≈0.022s；`search falls back to LIKE when FTS is unavailable` ≈0.012s；`search stops at the page limit and reports hasMore...` ≈0.024s。
+
+## 4. 未测项 / 无法建立基线的区域
+
+| 未测项 | 状态与原因 | 需要的设备或工具 |
+|---|---|---|
+| FTS5 搜索路径（FTS MATCH/snippet/索引重建 FTS 分支） | **无法建立基线，需要设备或工具。**模拟器 SQLite 不支持 FTS5（`no such module: fts5`），本轮所有搜索基线是 LIKE 降级路径。 | 支持 FTS5 的 Android 设备/系统镜像，或可启用 FTS 的测试环境 |
+| App 内更新下载（下载、校验、WorkManager 进度、通知） | **无法建立基线，需要设备或工具。**当前更新清单 2.0.9/23 与安装版本相同，无 Download 入口；无法在不改更新源/不安装降级包的前提下触发下载。 | 受控更新源（更高 versionCode 的 update.json + 同签名 APK）与网络拦截/测试环境；或 WorkManager 测试基础设施 |
+| 真机 / 硬件 GPU 的启动、帧率、动画 | **无法建立基线，需要设备或工具。**所有帧率来自 60Hz AVD + SwiftShader 软件渲染，不能代表真机，也不能与代码注释里的历史真机数字对比。 | 真机/硬件 GPU 模拟器 + Macrobenchmark + FrameTimingMetric/Perfetto |
+| Macrobenchmark 冷启动/暖启动、Baseline Profile 效果 | **无法建立基线，需要工具。**无 benchmark/macrobenchmark 模块，无 app baseline profile 源；release 仅库 profile（0 条 app 规则）。 | 新增 macrobenchmark/baselineprofile 模块（本轮禁止加依赖） |
+| ImageShareRenderer 分段耗时（makePage / draw / PNG compress / preview decode）与峰值内存 | **无法建立基线，需要工具。**只有端到端 shareMs；无 renderer 单测，未隔离各阶段，未测内存。 | Perfetto / method trace / 内存分析或专用 instrumentation；未授权改代码 |
+| 编辑器中文真实 IME 组合输入 | **无法建立基线，需要设备或工具。**`adb shell input text` 中文直接抛 NPE；本轮输入是 ASCII 注入，`input text` 自身开销大。 | 真机/模拟器真实中文 IME + 输入延迟测法/Perfetto |
+| 真实照片/大图、PBKDF2 镜像凭证导出导入、FTS 可用时的导入重建 | 未测。fixture 是 6 张 32–42KB 的合成 JPEG（高压缩）；未配置镜像凭证，未走 passphrase；FTS=false。 | 真实照片 fixture、已配置凭据的隔离环境、FTS5 设备 |
+| Release / R8 构建的启动与动画 | 未测。本轮仅 debug APK；release 未重新安装/测量。 | release 构建 + 真机 + Macrobenchmark |
+| 首次进入年历（冷进程、`MorphTextLayouts.shared` 未命中）的单帧耗时 | 未单独隔离。本轮 5 循环中 cycle1 月→年 33.4fps 与后续 34.3–34.8fps 相近，未复现历史注释的 230–390ms。 | 冷进程逐帧 trace / FrameTimingMetric；区分点击首帧与动画段 |
+| 真实数据分布 / 更大规模（1 万天、多个长日记） | 未测；D2 是 3,088 天合成数据（4.8MB）。 | 可复现的数据生成器 + 真机/模拟器 measurement harness |
+
+## 5. 候选瓶颈清单
+
+> 说明：下表的收益是**代码路径/结构判断**，不是本轮实测收益；“本轮线索”才是测得的事实。没有基线证据的候选不能直接当作已验证瓶颈。所有候选的最终确认都需要 §4 的测量；本轮不改代码。
+
+### 5.1 优先复核（有本轮实测线索，或收益/风险较高）
+
+| ID | 候选机制与位置 | 本轮线索 | 预期收益 | 风险 | 行为等价验证（现有 + 建议补） | 确认所需测量 |
+|---|---|---|---|---|---|---|
+| **E1** | 编辑器每键：`afterTextChanged` 全篇 `fromSpannable` + `currentSelection` 再全篇解析，随后全列表修补/全行扫描。见 [`EditorTextArea.kt:251`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/diary/EditorTextArea.kt#L251)、[`:343`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/diary/EditorTextArea.kt#L343)、[`EditorTextState.kt:87`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/diary/EditorTextState.kt#L87)、[`SpannableDecoder.kt`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/diary/SpannableDecoder.kt) | 120 字符输入：大文本 10.07s vs 小文本 2.41s（约 4.2×）；打字窗口 p50 101/65ms、p95 150/93ms，Slow UI 75/43；大文本仅 91–105/120 字符在 1.5s 内落地 | 高 | 规则 3/4/5、列表续项、引用/标题续行、纯文本/span 泄漏修复、IME 组合/revision 回写都很敏感；会改“每键”语义 | `EditorStateTest`（spannable round-trip、整行重写、rule 4 两条输入路径）、`EditorSelectionTest`、`EditorModelTest`、`DiaryRepositoryRobolectricTest` 编辑器往返；补大文档（多行/多 run/列表/引用）golden 文本+模型+revision 等价 | 大文本逐键 Perfetto/method trace、分配计数（`fromSpannable`/`currentSelection` 次数）；真实 IME |
+| **B1** | 导入后**无条件全库 rebuildSearchIndex**（`DiaryBackupMerger` 末尾），包括全 SKIP；FTS 循环不受事务包裹。见 [`DiaryBackupMerger.kt:117`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/data/DiaryBackupMerger.kt#L117)、[`DiarySearchIndex.kt:32`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/data/DiarySearchIndex.kt#L32)、[`DiarySearchIndex.kt:53`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/data/DiarySearchIndex.kt#L53) | D2（3,642 block）**0 天导入、88 天全 skip 仍 377ms 中位**；D2 overwrite 609ms vs D1 overwrite 262ms；`搜索索引重建完成` 日志在完成前出现 | 高（导入 1 次性，库越大越明显） | rebuild 兼做 `normalizeContent` 与 `search_index_version` 写入；merge 内嵌事务/回滚/version 时点；FTS 路径在本环境无法测 | `DiarySearchIndexContractTest`（merge path rebuilds index…、ensure…、rebuild…）、`DiaryBackupMergeContractTest`、`BackupServiceRobolectricTest.generated package days are searchable after import`；补“全 SKIP/空导入不重建/仅增量”的逐行等价与 FTS 分支用例 | 分段 nanoTime/Perfetto（validate→merge→rebuild）；D2 全 SKIP 与不同规模；FTS5 设备 |
+| **U1** | 下载循环**每 8KiB** 调 `onProgress` → Worker 每次 `setProgress` + `setForeground`（WorkManager DB 写+通知重建）。见 [`GitHubReleaseUpdater.kt:179`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/service/GitHubReleaseUpdater.kt#L179)、[`ReleaseDownloadWorker.kt:19`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/service/ReleaseDownloadWorker.kt#L19)、[`ReleaseDownloadNotification.kt:25`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/service/ReleaseDownloadNotification.kt#L25) | **无法测**（见 §4）。按 `update.json` 的 4,472,914B / 8,192B ≈ 546 次回调（代码推算，未实测） | 高（若能下载） | 首次前台通知、最终 100%、切源时 progress 归零、终态 progress/successData、取消语义；WorkManager/KEEP 契约 | `ReleaseDownloadWorkerDataTest`、`UpdateManifestTest`、`UpdateSourceFallbackTest`；需补 onProgress 次数/进度单调/终态/切源/失败清理（可能需 WorkManager 测试设施） | 受控更新源 + onProgress 计数 + Perfetto/DB 观察；对照 4MB 流 |
+| **H1** | 周↔月 morph 在组合期读 `weekProgress.value`（3 处），使整棵 HomeScreen 子树每帧重组；同文件注释已描述 `yearProgress` 的同类问题。见 [`HomeScreen.kt:891`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/home/HomeScreen.kt#L891)、[`:926`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/home/HomeScreen.kt#L926)、[`:1069`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/home/HomeScreen.kt#L1069)、注释 [`:183-190`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/home/HomeScreen.kt#L183-L190) | 月→周 29.8fps 是四个方向最低，但仍无法与年 morph 33–34fps 分开；本轮未测重组次数 | 中–高（仅周 morph） | 图层交班/顶栏判据（每帧恰一层、无空白帧）、端点像素一致、预测性返回 | `HomeCalendarNavigationTest.top bar follows…`/`layer handoff predicates`、`CalendarMorphTest`、`MonthBlockWindowTest`、`CalendarLayoutTest`；补 Robolectric 重组计数（仿 `MonthBlockWindowTest`）、端点像素 parity | 重组计数（Layout Inspector / 测试钩子）+ Perfetto；必要时临时重测 morph-log |
+| **SH1** | 分享长图：整页 ARGB_8888 位图 + `Bitmap.compress(PNG,100)` + 预览再整张 decode。见 [`ImageShareRenderer.kt:108`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/service/ImageShareRenderer.kt#L108)、[`:131`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/service/ImageShareRenderer.kt#L131)、[`ShareSheet.kt:124`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/diary/ShareSheet.kt#L124)、[`DiaryPageShareController.kt:99`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/diary/DiaryPageShareController.kt#L99) | 端到端 shareMs 中位 1224ms（720×4101）与 1203ms（720×729）几乎相同，Janky 95%/86%，Slow UI 28/21、Slow draw 36/35；没有纯渲染耗时 | 高（大图/长文时；**但本轮未证明**） | PNG 文件名/MIME/相册格式是契约；预览降采样影响清晰度；改绘制/编码必须像素等价，当前无 renderer 测试 | `ShareLayoutTest`（canvas constants/换行等）、`ShareSheetTest`（预览/分享/保存）、`MediaStoreRobolectricTest`；需新增 device 像素快照（720×4101/729 等）、文件名/MIME、内存断言 | method trace/Perfetto 拆 makePage/draw/compress/preview decode；`dumpsys meminfo`/Memory Profiler；大文本长图 |
+| **B3** | 导出按引用次数复制图片、不按 src 去重；所有 >512B entry 一律 deflate（JPEG 也压）。见 [`BackupPackageWriter.kt:77`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/service/BackupPackageWriter.kt#L77)、[`:100`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/service/BackupPackageWriter.kt#L100)、[`ZipArchive.kt:79`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/service/ZipArchive.kt#L79) | D1 导出包 72 entry：**70 个 image entry 只对应 6 个唯一源图**；D1 353,472B、D2 734,425B；导出 225/450ms 中位 | 中（图多/真实照片时线性放大） | manifest.images 条数/顺序、导入首次映射语义；去重后 manifest 兼容 iOS；压缩方式影响包体/CRC；现有测试可能依赖 imageCount | `ZipArchiveTest`（store/deflate/CRC）、`BackupServiceRobolectricTest.images referenced by a block…`、`BackupSecurityRobolectricTest`；需补“两个 block 共享同一 src”的导出/导入等价（当前 70 引用会产出 70 entry） | 导出分段计时 + zip entry/大小；真实照片 fixture；导入结果逐字节对照 |
+| **E2** | 主线程全篇 `linesToParts`/JSON：组合期 `dirty=hasChanges`、250ms draft `snapshotFlow`、返回/ON_STOP `onFlushDraft`，另有 `appendItem` 的 `last.items + item`。见 [`EditorScreen.kt:222`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/diary/EditorScreen.kt#L222)、[`:982`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/diary/EditorScreen.kt#L982)、[`EditorPartsCodec.kt:26`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/diary/EditorPartsCodec.kt#L26)、[`DiaryDraftController.kt:62`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/diary/DiaryDraftController.kt#L62) | 未隔离；输入期间 p50 101ms 与 E1 重叠，不能区分 | 中 | 脏标记/草稿/保存语义、runs/align/空行/临时定位卡过滤、退出恢复、双去抖时点 | `DiaryPageStateTest` draft 恢复/清除、`EditorDraftStoreTest`、`DiaryRepositoryRobolectricTest` 往返；补 virtual-time 去抖/取消/落盘次数与 `hasChanges` 等价 | CPU/allocation trace；`linesToParts`/serialize 分段；大文本 dirty 检查次数 |
+| **Q1** | LIKE 兜底 + `EXISTS(FTS) OR LIKE`；COUNT 与 LIST 各全扫一次；无 FTS 时 fallback snippet 正则。见 [`SearchSql.kt:43`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/data/SearchSql.kt#L43)、[`:96`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/data/SearchSql.kt#L96)、[`DiaryRepository.kt:233`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/data/DiaryRepository.kt#L233)、[`SearchUtil.kt:118`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/service/SearchUtil.kt#L118) | D2：SQL COUNT+LIST 12–16ms；端到端 268–500ms；0 命中与 299 命中时间相近 → SQL 不是当前主要耗时 | 中–高（大库/LIKE 设备；当前 3,088 天不显著） | total/hasMore/排序/snippet/高亮/LIKE 转义/大小写、FTS 与 LIKE 双路径必须完全一致 | `SearchSqlTest`、`DiarySearchIndexContractTest`（LIKE/search totals/page limit）、`DiaryRepositoryRobolectricTest.search finds…`；补中/英/引号/通配符黄金查询集（id/total/snippet 全等） | 更大数据 + FTS5 设备；`EXPLAIN QUERY PLAN`；App 内分段计时（SQL vs mapping vs Compose） |
+| **Q2** | 页内搜索：每次输入立即重组并对已组合块逐块 `findMatches`，150ms 后又对全部 blocks 重算；高亮每次 `matches.filter`。见 [`DiarySearchController.kt:36`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/diary/DiarySearchController.kt#L36)、[`:62`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/diary/DiarySearchController.kt#L62)、[`ReadLayout.kt:285`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/diary/ReadLayout.kt#L285)、[`DiaryPageScreen.kt:301`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/diary/DiaryPageScreen.kt#L301) | 本轮的搜索是搜索 tab（非日记页内搜索），未测此路径 | 中（长日记 + 高频词） | 次数/高亮必须同源（`DiaryPageStateTest.search hits come from same function…`）、currentHit/跨项合并、大小写 | `ReadLayoutTest`（matches 排序/多词合并/高亮同源）、`DiarySearchBarKeyboardTest`、`DiaryPageStateTest`；补 controller characterization + 大文档逐键调用/耗时 | 逐键 trace、`findMatches`/`highlights` 调用计数；大日记 fixture |
+| **S1** | 启动 IO 链：`bootstrap` 里 `prepare`→`ensureSearchIndex`（可能与 prepare 重复）→`cleanupOrphanImages`（`SELECT_ALL_BLOCKS` + 每块 parse）→`rearm`，全部排在首页查询前；`repository` 单线程 IO。见 [`AppBootstrap.kt:23`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/app/AppBootstrap.kt#L23)、[`DiaryRepository.kt:60`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/data/DiaryRepository.kt#L60)、[`DiaryImageFiles.kt:22`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/data/DiaryImageFiles.kt#L22) | D0 1131→D2 1192ms（+61ms，噪声内）；未做 startup trace | 中–高（数据大/索引过期时） | 草稿图保护、旧图清理语义、索引版本写入、启动错误态；不能漏删 | `DiaryRepositoryRobolectricTest.orphan cleanup protects referenced and draft images`、`DiarySearchIndexContractTest.ensure…`、`StartupErrorRobolectricTest`；补启动调用序/查询次数与首页最终数据等价 | Perfetto/StrictMode 启动 trace；大库、索引过期库、多图库；对比首帧与数据可用时间 |
+| **S2** | 首页冷启动三次 `reload`：VM init + 首帧 `LaunchedEffect(dataVersion=0)` + `refreshSettings`；前两次 flags 查询白做。见 [`HomeViewModel.kt:63`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/home/HomeViewModel.kt#L63)、[`:78`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/home/HomeViewModel.kt#L78)、[`:87`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/home/HomeViewModel.kt#L87)、[`RootScreen.kt:225`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/root/RootScreen.kt#L225) | 未隔离；冷启动 baseline 无调用计数 | 中 | 从日记页返回 dataVersion 刷新、设置变更刷新、旧 generation 丢弃 | `HomeViewModelTest.a late load cannot overwrite…`、`a day without a diary…`；补首帧仓库调用计数/最终 state 等价 | 启动 trace/仓库调用计数 + 首页数据可用时间 |
+| **S3** | 主线程启动工作/预初始化：`EditorDraftStore.clearStale()` 主线程 listFiles；WorkManager 自动初始化（AndroidX Startup）；`MainActivity` 与 bootstrap 各 `rearm` 一次，并各做一次 storage 扫描。见 [`JustDiaryApplication.kt:22`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/JustDiaryApplication.kt#L22)、[`EditorDraftStore.kt:111`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/service/EditorDraftStore.kt#L111)、[`MainActivity.kt:171`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/app/MainActivity.kt#L171)、[`SettingsStatusProbe.kt:35`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/settings/SettingsStatusProbe.kt#L35) | 未测主线程耗时；冷启动基线无法归因 | 中 | 提醒排期/渠道、storage 统计、草稿清理、WorkManager 初始化时机；删掉或延后会改变可见行为时间 | `EditorDraftStoreTest.stale drafts are removed`、`ReminderScheduleTest`、`SettingsEffectsTest`、`StartupErrorRobolectricTest`；补冷启动调用序/主线程 I/O 断言 | Perfetto/StrictMode 主线程 trace；冷启动 spans；WorkManager 初始化耗时 |
+| **H2** | 年历首次挂载：12 张迷你月全量文本测量，`MorphTextLayouts.shared` 冷表；首帧 Canvas 全部 miss。见 [`HomeCalendarLayers.kt:78`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/home/HomeCalendarLayers.kt#L78)、[`CalendarCanvas.kt:84`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/home/CalendarCanvas.kt#L84)、[`MorphTextLayouts.kt:43`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/home/MorphTextLayouts.kt#L43) | 本轮 cycle1 月→年 33.4fps，与后续 34.3–34.8 接近；未复现代码注释的历史 230–390ms | 高（若复现；一次性） | 预热不能改变命中/语义；morph 端点像素一致；透明层冲突 | `CalendarYearGeometryTest`、`CalendarMorphTest.year month grid…`、`CalendarLayoutTest`；补 cache miss/hit 像素+布局等价、测量次数断言 | 冷进程首次进年视图 per-frame trace / `morph-log` + `MorphTextLayouts` 计数；真机 |
+| **SH2** | 分享文字两遍换行：`makePage` 一遍 `textHeight`，`drawText` 再 `wrappedLines`；真机 `paintMetrics.width` 每次 `Typeface.create+measureText`。见 [`ShareLayout.kt:150`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/data/ShareLayout.kt#L150)、[`:833`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/data/ShareLayout.kt#L833)、[`ImageShareRenderer.kt:216`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/service/ImageShareRenderer.kt#L216) | 未隔离；shareMs 不随页高变化，文字测量不一定主导 | 中（长文分享） | 换行必须逐字一致（贪心/禁则/宽度）；`Paint` 与测试 `InkRatioFontMetrics` 不等价；bold 选型不要顺手改 | `ShareLayoutTest`（wrapping greedy、text height、all styles、image height）；补 counting FontMetrics 的 width 次数/lines golden + 真机像素 | JVM microbench 长文本 makePage/wrappedLines 次数与时间；Perfetto 看 measureText |
+| **SH3** | 分享图片以 1600px 解码而绘制宽仅 548px；HARDWARE bitmap 还要 `softwareCopy()`，且不复用/recycle。见 [`ImageShareRenderer.kt:105`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/service/ImageShareRenderer.kt#L105)、[`:235`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/service/ImageShareRenderer.kt#L235)、[`:368`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/service/ImageShareRenderer.kt#L368)、[`MediaStore.kt:91`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/service/MediaStore.kt#L91) | 未单独测；只有端到端 shareMs 与包结构 | 中（多图/大图日，潜在内存峰值） | 视觉锐度/方向/allocator 影响缓存；改 targetSize 可能画面不同；不能污染预览缓存语义 | `MediaStoreRobolectricTest`（方向/失败清理）、`ShareLayoutTest.image height…`；补分享时 Bitmap 宽高/config、同图 548px 渲染像素对比、多图日峰值内存 | 分享前后 `dumpsys meminfo`、Perfetto ImageDecoder/Bitmap.copy、不同 targetSize 对照 |
+| **E3** | `DiaryEditText.onDraw` 每帧 `quoteRanges()` 全量 `getSpans/filter/map/sortedBy`。见 [`DiaryEditText.kt:371`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/diary/DiaryEditText.kt#L371)、[`SpannableBridge.kt:81`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/diary/SpannableBridge.kt#L81) | 未隔离；大文本逐键 p50 101ms 可能有贡献 | 中（长文多引用段） | 引用底覆盖/滚动/折行/尾行、绘制顺序、光标 | `EditorQuoteRenderTest`、`EditReadPixelParityTest`、`EditorMarkerRenderTest`；补多引用段大文本每帧调用/耗时 + 像素对照 | 逐帧 trace / onDraw 采样；多引用段 fixture |
+| **B2** | 导入每块 content_json 多次 parse/normalize/flatten（约 6 次）。见 [`DiaryBackupReads.kt:29`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/data/DiaryBackupReads.kt#L29)、[`DiaryBackupMerger.kt:78`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/data/DiaryBackupMerger.kt#L78)、[`DiarySearchIndex.kt:40`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/data/DiarySearchIndex.kt#L40) | 未拆分；D2 overwrite 609ms 中与 B1 混在一起 | 中 | 逐字节等价（ContentFormat golden）、坏 JSON 容错、未知字段、多图/共享图 | `ContentFormatTest`、`BackupServiceRobolectricTest`、`DiaryBackupMergeContractTest`、`BackupSecurityRobolectricTest`；补解析次数计数 + 导入后 DB 逐行等价 | Perfetto / 解析计数；单 block parse 微基准 |
+| **B4** | 导入成功后无条件 `cleanupOrphanImages`（全表 parse）；旧图清理每张一次 `content_json LIKE` 全表扫。见 [`SettingsBackupCoordinator.kt:134`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/settings/SettingsBackupCoordinator.kt#L134)、[`DiaryImageFiles.kt:22`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/data/DiaryImageFiles.kt#L22)、[`:64`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/data/DiaryImageFiles.kt#L64) | 未测；D2 导入 609ms 含此部分 | 中（多图/大库） | 草稿图保护、旧图删除条件、不能误删仍引用图 | `DiaryRepositoryRobolectricTest.orphan cleanup…`、`DiaryBackupMergeContractTest`（旧图提交后删除）；补全表扫描次数/多图等价 | 分段 trace；多图/大库 fixture |
+| **U2** | 下载进度 Flow 每次发射都读 SharedPreferences 并触发 SettingsScreen 重组。见 [`SettingsUpdateController.kt:46`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/settings/SettingsUpdateController.kt#L46)、[`SettingsScreen.kt:79`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/settings/SettingsScreen.kt#L79) | **无法测**（同 U1） | 中（与 U1 叠加） | 进度看起来卡住、Ready/Failed 及时、来源标签、dismissed 语义 | 无 controller 测试；需补 WorkInfo 序列下终态/来源等价 | WorkManager 测试设施 + Compose 重组计数 + Perfetto UI 帧 |
+| **H3** | 年↔月 morph 每帧分配：`displayedWeeks` 复制列表、每行 `inMonthColumns` 新 List、每格 `dayKeyOf`/`copy`/`MorphTextLayouts.layout` 拼 String key。见 [`YearMonthMorph.kt:268`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/home/YearMonthMorph.kt#L268)、[`:309`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/home/YearMonthMorph.kt#L309)、[`:593`](/Users/cov/JustGDiary/app/src/main/java/com/cov/justdiary/ui/home/YearMonthMorph.kt#L593) | 未单独测；年 morph 33–34fps | 低–中 | 像素逐格等价（裁尾行、插值、量化） | `CalendarGridTest.displayed weeks trim…`、`CalendarLayoutTest.day drawing geometry…`、`CalendarMorphTest`；补像素 parity + 分配量 | 分配采样/Perfetto；先确认它是主因 |
+| **H4** | 月历流滚动 jank 归因：p50 46ms / p95 69ms，44% janky；Slow draw 22 > Slow UI 12 | 本轮直接测到；60Hz + SwiftShader，无法归因 app 绘制 vs 软件 GPU | **待归因**，不预设收益 | 不能基于模拟器结果贸然改 Canvas/绘制契约（`MonthFlowCanvas`/`MonthFlow` 注释有性能契约） | `MonthBlockWindowTest`、`MonthFlowLayoutTest`、`CalendarLayoutTest`、`HomeCalendarNavigationTest` | 真机/硬件 GPU 上 gfxinfo/FrameTimingMetric + Perfetto；`FrameTimingMetric` 区分 UI/GPU |
+| **S4** | 没有 app 自有 baseline profile / Macrobenchmark：release 4,131 行库规则中 app 规则 0；无 generator | 本轮检查；无 measured effect | 中（长期启动优化机会） | 需要新增构建模块/依赖（本轮禁）；baseline 生成与 CI 维护成本；不能靠 profile 掩盖代码问题 | 现有全部单测/connected 回归 + Macrobenchmark `StartupTimingMetric`（冷/暖、多次取中位/P95） | 先建立 release 真机 Macrobenchmark 基线，再评估 profile |
+| **U3** | 下载后 `requireValidApk` 的 ZipFile + PackageManager + 已装签名查询，每次候选源一次 | 未测（同 U1） | 低（相对网络/回调） | 安全边界：包名/版本/签名校验不可删；失败文案/异常 | 无 GitHubReleaseUpdater 网络/校验单测；需真实签名/改包名/版本/签名/旧版本用例 | 真机分段 trace；先确认占比 |
+| **H5** | 其它首页/年历细项（次要）：`YearMonthMorph` 的每帧 `copy`/String key；`CalendarGrid` List 复制；`HomeScreen` 的 `dayContent` lambda 重建 | 未单独测 | 低–中 | 同 H3/H1 像素/交班 | 同上 | 先有 trace 再考虑 |
+
+**已排除 / 不应误判为瓶颈（来自只读审查）**：`MonthBlockWindow` 的循环形状、`blockModifier` 的 remember、`Modifier.offset{}`/`graphicsLayer` 延迟读取、`visibleRows`/`topIndex` 的 `derivedStateOf`、`MorphTextLayouts.shared` 量化、`HIDDEN_ALPHA=0.004`、`MonthFlowPhysics` 日志门控，均是既有性能契约；`VACUUM INTO`、CRC/长度校验、64KB 流式 buffer、PBKDF2 210,000 次、`GitHubReleaseUpdater` 的 SHA-256 增量校验与签名校验是正确性/安全成本，不宜为性能删除；更新检查耗时由网络主导（manifest 15s/20s timeout 是故意设置）；`app` 全量 lazy 初始化、`SettingsStore` 缓存、`prepare()` 在线程外调度，属于正确设计。
+
+## 6. 建议的下一轮测量顺序（只列测量，不改代码）
+
+1. 真机/硬件 GPU + Macrobenchmark 模块作为正式验收基线（启动、首页 morph/滚动、编辑器输入、分享渲染）。
+2. 先用 Perfetto/method trace 确认 **E1（编辑每键）**、**B1（全 SKIP 导入仍重建索引）**、**H1（周 morph 重组）**、**SH1（分享固定开销 vs 渲染）** 的占比；这些已有本轮线索，但仍缺少归因。
+3. 在受控更新源上验证 **U1**（onProgress 次数/下载墙钟/通知更新），否则该候选只能停留在静态判断。
+4. 在 FTS5 可用设备上单独复测 **Q1/Q2/B1** 的 FTS 分支；本报告的搜索基线只覆盖 LIKE。
+5. 建立报告/日志对比口径：所有设备测量需注明 debug/release、GPU、刷新率、数据集，不能把本轮 emulator 数字与历史注释中的真机数字混用。
+
+## 7. 原始证据位置
+
+- 冷启动：`/tmp/jdperf/coldstart-empty/`、`/tmp/jdperf/coldstart-first/`、`/tmp/jdperf/coldstart-populated/`
+- morph：`/tmp/jdperf/morph-cycles-populated/`（另有 `/tmp/jdperf/morph-cycles/` 为空库）
+- 滚动：`/tmp/jdperf/scroll-populated/`（另有 `/tmp/jdperf/scroll/` 为空库）
+- 搜索：`/tmp/jdperf/search/`（`search_timing.sql/.out`、`uiauto-*.log`、`poll-overhead.log`）
+- 编辑器：`/tmp/jdperf/editor/uiauto-editor-big.log`、`uiauto-editor-small.log`
+- 分享：`/tmp/jdperf/share/uiauto-share-1.log`、`uiauto-share-small.log`
+- 更新：`/tmp/jdperf/update/uiauto-update-1.log`、`/tmp/jdperf/update-manifest.json`
+- 备份：`/tmp/jdperf/backup/`（import/export 日志、导出的 `.jdiary` 在 `/tmp/jdperf/backup/exported/`）
+- JVM / Robolectric：`/tmp/jdperf/writingstats/`、`/tmp/jdperf/robolectric/`
+- Connected test：`/tmp/jdperf/connected-test.log`、`app/build/outputs/androidTest-results/connected/debug/TEST-Pixel_10_Pro(AVD) - 17.xml`
+- 临时 UIAutomator 源码与 jar：`/tmp/jdperf/uiauto/src/com/cov/perf/`、`/tmp/jdperf/uiauto/perf.jar`；应用的 DB 快照：`/tmp/jdperf/app-state-snapshot/`
