@@ -19,6 +19,7 @@ This repository contains the Android app. Treat the current Kotlin source, resou
 4. Preserve the `com.cov.justdiary` application ID, current backup contract and monotonically increasing release `versionCode`. Make database migrations explicit and test destructive or data-moving behavior.
 5. Add only referenced resources. Do not commit generated output, IDE state, signing material, `local.properties` or machine-specific Gradle configuration.
 6. Update maintained documentation when behavior, architecture, build instructions or release requirements change. Keep comments tied to current code; remove obsolete issue IDs, milestones and dead document links.
+7. Write Markdown links (including `.refactor/` records) as repository-relative paths, never machine-specific absolute paths such as `/Users/...`; `python3 tools/verify_docs.py` checks every `.md` file.
 
 ## Build and release
 

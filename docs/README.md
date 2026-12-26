@@ -8,3 +8,7 @@
 - [对象存储镜像下载源](update-source-mirror.md)：更新镜像的 OSS V4 签名、配置、发布、成本与待办。
 
 历史设计草案、迁移过程记录和逐轮 UI 截图不作为当前实现说明；Git 历史保留其变更记录。
+
+## 文档约定
+
+- Markdown 链接（含 `.refactor/` 记录）一律使用仓库相对路径，不写 `/Users/...` 这类本机绝对路径；`python3 tools/verify_docs.py` 会检查所有 `.md` 文件。

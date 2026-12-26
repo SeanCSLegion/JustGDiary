@@ -1,7 +1,7 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-26（Asia/Shanghai）
-- 本次状态更新前 HEAD：`75ecc9f fix(ci): make performance baseline links repo-relative`
+- 本次状态更新前 HEAD：`c996492 chore: update refactor state`
 - S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”，B1 准备见“性能优化大阶段 — B1 准备（已完成，未实施）”，B1 原子性修复见“性能优化大阶段 — B1 原子性修复（已完成）”，B1 实施见“性能优化大阶段 — B1 实施（已完成）”，收尾一致性审计见“收尾一致性审计（只读，已完成）”，收尾决定与最终注释清理见“收尾决定与最终注释清理（已完成）”。本文件通常由单独的 `chore: update refactor state` 提交持久化；`b7b4927`、`4ffd487`、`3950372` 三个 docs 报告提交也同期更新了本文件。3.0 准备第一阶段的 A1 见“3.0 准备第一阶段 — A1（已完成）”（`8bf6150`），A2（2.0.10 发布）见“3.0 准备第二阶段 — A2（已完成）”（`d95ef62` / `9d63063`），路线图见 `.refactor/ROADMAP-3.0.md`；后续 GitHub Actions 文档链接修复见“GitHub Actions 文档链接修复（已完成）”（`75ecc9f`）；B/C 尚未开始。
 
 ## 目标与禁止事项
@@ -395,3 +395,4 @@
 - 根因：`.refactor/performance-baseline.md` 的 Markdown 链接写成本机绝对路径 `/Users/cov/JustGDiary/...`；本地 `verify_docs.py` 因该路径恰好存在而通过，GitHub runner 上不存在。
 - 修复：76 个链接统一改为相对仓库根（`../app/...`、`../.github/...` 等）；`tools/verify_docs.py` 增加对绝对本地路径链接的校验（`links to a machine-specific absolute path`），让同类问题能在本地被发现。未改生产代码、测试、依赖或发布产物。
 - 验证：`python3 tools/verify_docs.py` PASS；临时构造绝对路径链接时按预期失败；在不含 `.env` 的临时副本（不同路径）跑 `verify_docs.py` PASS；`python3 -m unittest discover -s tools -p 'test_*.py'` 4 tests OK。提交 `75ecc9f fix(ci): make performance baseline links repo-relative` 已推送；GitHub Actions run `51953088920`：**success**（Build + JVM tests 42s；Instrumented tests API 35 2m55s）。
+- 约定已写入维护文档，避免再犯：`AGENTS.md` 的 Change rules 第 7 条与 `docs/README.md` 的“文档约定”。随后 `chore: update refactor state` 提交本记录并推送；CI run `51953519435`：**success**。
