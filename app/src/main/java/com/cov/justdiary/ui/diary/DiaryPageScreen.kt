@@ -1,15 +1,5 @@
 package com.cov.justdiary.ui.diary
 
-import android.Manifest
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.app.ActivityCompat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
@@ -59,9 +49,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import com.cov.justdiary.ui.theme.isDarkTheme
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.runtime.mutableFloatStateOf
-import kotlinx.coroutines.CancellableContinuation
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
 
 /**
  * 日记页宿主：**一个页面、两种形态**。对应 iOS `Views/Diary/DiaryPageView.swift`。
@@ -124,60 +111,9 @@ fun DiaryPageScreen(
     // 编辑器的把手：顶栏动作与返回键都要用它，因此放在页面级（随 loadToken 重建）。
     val editorActions = remember(state.loadToken) { EditorActions() }
 
-    // 插入地点时的权限申请：Android 必须从 Activity 的结果通道发起，因此放在宿主。
-    // 编辑器调用 suspend 的 captureLocation 时，如果未授权就在这里挂起，等用户选择后继续。
-    val locationPermissions = remember(container) { container.locationService.requiredPermissions() }
-    var permissionContinuation by remember { mutableStateOf<CancellableContinuation<Boolean>?>(null) }
-    var permissionDeniedPermanently by remember { mutableStateOf(false) }
-    val activity = remember(context) { context.findActivity() }
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) { result ->
-        val granted = result.values.any { it }
-        permissionDeniedPermanently = !granted && activity != null &&
-            !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.ACCESS_FINE_LOCATION) &&
-            !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.ACCESS_COARSE_LOCATION)
-        val continuation = permissionContinuation
-        permissionContinuation = null
-        if (continuation?.isActive == true) continuation.resume(granted)
-    }
-    suspend fun ensureLocationPermission(): Boolean {
-        if (container.locationService.isAuthorized()) return true
-        return suspendCancellableCoroutine { continuation ->
-            permissionContinuation = continuation
-            continuation.invokeOnCancellation {
-                if (permissionContinuation === continuation) permissionContinuation = null
-            }
-            locationPermissionLauncher.launch(locationPermissions)
-        }
-    }
-    // 权限检查通过（且定位服务已开）才让编辑器放临时「定位中」卡。
-    val checkLocationAccess: suspend () -> LocationCaptureResult? = {
-        if (!ensureLocationPermission()) {
-            if (permissionDeniedPermanently) {
-                LocationCaptureResult.PermissionPermanentlyDenied
-            } else {
-                LocationCaptureResult.PermissionDenied
-            }
-        } else if (!container.locationService.isLocationEnabled()) {
-            LocationCaptureResult.ServicesOff
-        } else {
-            null
-        }
-    }
+    val locationPermissionGate = rememberLocationPermissionGate(container)
     val captureLocation: suspend () -> LocationCaptureResult = {
         viewModel.captureLocationCard()
-    }
-    val openAppSettings: () -> Unit = {
-        context.startActivity(
-            Intent(
-                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", context.packageName, null),
-            ),
-        )
-    }
-    val openLocationSettings: () -> Unit = {
-        context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
     }
 
     LaunchedEffect(dayKey) {
@@ -441,11 +377,11 @@ fun DiaryPageScreen(
                     contentPadding = innerPadding,
                     autoTime = state.settings.autoTime,
                     startTimeLabel = formats.timeOf(java.time.Instant.ofEpochMilli(state.startTimeUtc)),
-                    onCheckLocationAccess = checkLocationAccess,
+                    onCheckLocationAccess = locationPermissionGate.checkLocationAccess,
                     onCaptureLocation = captureLocation,
                     onLocationPrecisionChange = viewModel::setDefaultLocationPrecision,
-                    onOpenAppSettings = openAppSettings,
-                    onOpenLocationSettings = openLocationSettings,
+                    onOpenAppSettings = locationPermissionGate.openAppSettings,
+                    onOpenLocationSettings = locationPermissionGate.openLocationSettings,
                     onSave = viewModel::save,
                     onImportImage = { uri ->
                         viewModel.importImage(uri)?.let { src ->
@@ -628,16 +564,6 @@ private fun DiaryAlertDialog(
     )
 }
 
-
-/** 从 Context 链里找 Activity（权限 rationale 需要它）。 */
-private fun Context.findActivity(): Activity? {
-    var current: Context? = this
-    while (current is ContextWrapper) {
-        if (current is Activity) return current
-        current = current.baseContext
-    }
-    return current as? Activity
-}
 
 /** 顶栏高度（一次性提示要落在它下面）。与 `DiaryTopBar` 的 64dp 一致。 */
 private val DiaryTopBarHeight = 64.dp
