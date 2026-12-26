@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-26（Asia/Shanghai）
-- 本次状态更新前 HEAD：`c996492 chore: update refactor state`
-- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”，B1 准备见“性能优化大阶段 — B1 准备（已完成，未实施）”，B1 原子性修复见“性能优化大阶段 — B1 原子性修复（已完成）”，B1 实施见“性能优化大阶段 — B1 实施（已完成）”，收尾一致性审计见“收尾一致性审计（只读，已完成）”，收尾决定与最终注释清理见“收尾决定与最终注释清理（已完成）”。本文件通常由单独的 `chore: update refactor state` 提交持久化；`b7b4927`、`4ffd487`、`3950372` 三个 docs 报告提交也同期更新了本文件。3.0 准备第一阶段的 A1 见“3.0 准备第一阶段 — A1（已完成）”（`8bf6150`），A2（2.0.10 发布）见“3.0 准备第二阶段 — A2（已完成）”（`d95ef62` / `9d63063`），路线图见 `.refactor/ROADMAP-3.0.md`；后续 GitHub Actions 文档链接修复见“GitHub Actions 文档链接修复（已完成）”（`75ecc9f`）；B/C 尚未开始。
+- 本次状态更新前 HEAD：`8bdd88b docs: add design system audit`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”，B1 准备见“性能优化大阶段 — B1 准备（已完成，未实施）”，B1 原子性修复见“性能优化大阶段 — B1 原子性修复（已完成）”，B1 实施见“性能优化大阶段 — B1 实施（已完成）”，收尾一致性审计见“收尾一致性审计（只读，已完成）”，收尾决定与最终注释清理见“收尾决定与最终注释清理（已完成）”。本文件通常由单独的 `chore: update refactor state` 提交持久化；`b7b4927`、`4ffd487`、`3950372` 三个 docs 报告提交也同期更新了本文件。3.0 准备第一阶段的 A1 见“3.0 准备第一阶段 — A1（已完成）”（`8bf6150`），A2（2.0.10 发布）见“3.0 准备第二阶段 — A2（已完成）”（`d95ef62` / `9d63063`），路线图见 `.refactor/ROADMAP-3.0.md`；后续 GitHub Actions 文档链接修复见“GitHub Actions 文档链接修复（已完成）”（`75ecc9f`）；3.0 设计地基的 B1 设计系统审计见“3.0 设计地基 — B1 设计系统审计（已完成）”（`8bdd88b`）；B2–B6 与 C 尚未开始。
 
 ## 目标与禁止事项
 
@@ -240,6 +240,7 @@
 - 原解耦分析报告已丢失，无法确认原计划的下一候选；重新生成报告或用户明确指定前，不启动任何新候选。
 - 边界记录仍有效：X1–X6 未改；S1、S2 已完成；S7、U5、U6、U7、U9 需人工确认。
 - 收尾一致性审计（只读）已完成（`.refactor/final-audit.md`，`78160fa`）；本轮未启动任何候选、未修复任何问题；未处理项与需人工决定事项见该报告 §6，等待人工决定。
+- 3.0 设计地基 B1（只读审计）已完成（报告 `.refactor/design-system-audit.md`，`8bdd88b`）；B2–B6 未开始，等待用户指示，不自动推进。
 
 ## 不能碰的边界
 
@@ -253,7 +254,8 @@
 - `.refactor/diagnosis.md`：只读清理诊断报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
 - `.refactor/decoupling-report.md`：解耦分析报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
 - `.refactor/final-audit.md`：收尾一致性审计报告（`78160fa docs: add final refactor audit`）。
-- `.refactor/ROADMAP-3.0.md`：3.0 三阶段路线图（A. 2.0 收尾 / B. 3.0 设计地基 / C. 3.0 设计实施）；A1、A2 已完成（A1 `8bf6150`；A2 2.0.10 发布 `d95ef62` / `9d63063`），B/C 未开始。
+- `.refactor/ROADMAP-3.0.md`：3.0 三阶段路线图（A. 2.0 收尾 / B. 3.0 设计地基 / C. 3.0 设计实施）；A1、A2、B1 已完成（A1 `8bf6150`；A2 2.0.10 发布 `d95ef62` / `9d63063`；B1 设计系统审计 `8bdd88b`），B2–B6/C 未开始。
+- `.refactor/design-system-audit.md`：B1 3.0 设计系统审计（`8bdd88b docs: add design system audit`）；覆盖主题、硬编码、动效、组件、自适应、页面地图、无障碍、测试与预览、token 建议、material3 升级评估；B2 推荐见报告 §8/§11。
 - `.refactor/performance-baseline.md`：性能基线报告（只读测量、环境、已测项与未测项、候选瓶颈清单）+ §8 E1 确认性 profiling + §9 E1 方案 A + §10 B1 准备、§10.6 原子性修复 + §11 B1 实施结果与 D2 实测；修改过本报告的提交：`b7477fe`、`2c0b736`、`b7b4927`、`4ffd487`、`f814b75`、`3950372`、`e8144f1`；相关代码/测试提交（未改本报告）：`8626b25`、`daf0ae6`、`5b900f2`、`0f9a672`。
 
 ## 性能优化大阶段
@@ -396,3 +398,14 @@
 - 修复：76 个链接统一改为相对仓库根（`../app/...`、`../.github/...` 等）；`tools/verify_docs.py` 增加对绝对本地路径链接的校验（`links to a machine-specific absolute path`），让同类问题能在本地被发现。未改生产代码、测试、依赖或发布产物。
 - 验证：`python3 tools/verify_docs.py` PASS；临时构造绝对路径链接时按预期失败；在不含 `.env` 的临时副本（不同路径）跑 `verify_docs.py` PASS；`python3 -m unittest discover -s tools -p 'test_*.py'` 4 tests OK。提交 `75ecc9f fix(ci): make performance baseline links repo-relative` 已推送；GitHub Actions run `51953088920`：**success**（Build + JVM tests 42s；Instrumented tests API 35 2m55s）。
 - 约定已写入维护文档，避免再犯：`AGENTS.md` 的 Change rules 第 7 条与 `docs/README.md` 的“文档约定”。随后 `chore: update refactor state` 提交本记录并推送；CI run `51953519435`：**success**。
+
+## 3.0 设计地基 — B1 设计系统审计（已完成）
+
+- 2026-12-26：按用户指示只做 **B1：3.0 设计系统审计**；只读调查，**未修改业务代码、依赖、资源或测试**。只新增 `.refactor/design-system-audit.md`，并更新 `.refactor/ROADMAP-3.0.md`（B 阶段拆为 B1–B6，标 B1 完成）与本文件（`chore: update refactor state`）。报告提交 `8bdd88b docs: add design system audit`（2 文件：审计报告 + ROADMAP）；本次 STATE 更新是随后单独的 `chore: update refactor state`。
+- 基线：审计开始时 HEAD `9fd1c9a`、工作区干净（已确认 `git log -3` / `git status`）。审计期间外部新增 `75ecc9f` / `c996492` / `b1f56c0`（只改 `.refactor/`、`AGENTS.md`、`docs/README.md`、`tools/verify_docs.py`；`git diff 9fd1c9a..b1f56c0 -- app/src` 为空；写报告时 HEAD `b1f56c0`）。源码行号/计数对两个 HEAD 相同。
+- 报告 `.refactor/design-system-audit.md` 覆盖用户要求的 10 项：主题现状；硬编码风格（含 Top20）；动效；组件清单；自适应布局；页面地图；无障碍现状；测试/预览现状 + B2 两套截图方案；token 建议；material3 1.4.0 → 1.5.0 升级评估。另给出 B2 推荐与 B1–B6 拆分。
+- 关键数字：硬编码口径 547 命中 / 41 文件（Top20 446 / 81.5%）；`.dp` 415（325 数字字面量）；`RoundedCornerShape` 24（14 Radius + 2 命名 + 8 数字）；`tween` 24 + `spring` 1；`@Preview` 0；`contentDescription` 92 token / 88 行 / 24 文件；跨页 Composable 5 个（2 in components + 3 in diary）；`LocalReduceMotion` 5 个读取点；`MaterialTheme.shapes` 2 次；`motionScheme`/`MaterialExpressiveTheme` 0；现有 88 suites / 762 tests（缓存全绿）+ 4 类 / 7 connected；无任何截图基线。
+- 关键结论：主题入口已有，但只接 `colorScheme` + `typography`（未传 shapes / motionScheme）；`material3 1.4.0` 的 `MotionScheme` / `MaterialExpressiveTheme` 为 `internal`，B3 升 1.5.0 才公开；token 层已有雏形（Radius/Spacing/TypeSize/DynamicTypeMetrics/EditorTypography/Local*），颜色与排版采用度高，间距/形状来源/elevation/动效偏弱；`@Preview=0`、无截图基线；B2 推荐 **方案 A：官方 Compose Preview Screenshot Testing（AGP 9.5 test suites + engine 0.0.1-alpha18）**，备选 Roborazzi 1.84.0（未验证；sdk35）；B3 最小升级为 `gradle/libs.versions.toml:9` 一行 1.4.0→1.5.0（BOM 2026.09.00 不动；BOM 2026.12.00 另步评估）；B4–B6 依次主题 token、动效与共享组件、无障碍与性能测量。本轮**未实施** B2–B6，未改代码/依赖/资源/测试。
+- 路线图：`.refactor/ROADMAP-3.0.md` 的 B 阶段已补为 B1–B6，B1 已勾选完成，B2–B6 未开始；C 未开始。
+- 验证：`python3 tools/verify_docs.py` PASS（含新规则：Markdown 链接只用仓库相对路径）；`python3 -m unittest discover -s tools -p 'test_*.py'` 4 tests OK；`git diff --check` exit 0。本轮**未运行 Gradle / 单测 / 模拟器**；报告中的测试数字是源码计数 + 本机已有缓存（不是本轮重跑），运行时判断均标注未验证。
+- 本轮到此停止：B1 完成；等待用户对 B2 方案与后续步骤的指示，不自动进入 B2–B6。
