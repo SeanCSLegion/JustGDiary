@@ -1,0 +1,1049 @@
+# JustGDiary 3.0 设计系统审计（B1）
+
+- 审计时间：2026-12-26（Asia/Shanghai）
+- 仓库 / 分支：JustGDiary / `main`
+- 审计开始基线：`9fd1c9a chore: update refactor state`。开工时已运行 `git log -3` / `git status` 确认：HEAD 为 `9fd1c9a`、工作区干净。
+- 审计期间外部新增提交：`75ecc9f fix(ci): make performance baseline links repo-relative`、`c996492 chore: update refactor state`、`b1f56c0 docs: document repo-relative Markdown link rule`。三者只改 `.refactor/performance-baseline.md`、`.refactor/STATE.md`、`AGENTS.md`、`docs/README.md`、`tools/verify_docs.py`，**没有改 `app/src`**；写本文时 HEAD 为 `b1f56c0`，`git diff 9fd1c9a..b1f56c0 -- app/src` 为空，下文全部源码行号/计数对两个 HEAD 相同。
+- 审计方式：**只读**。静态源码/资源/构建脚本检索、读取本机已有测试缓存与 Gradle 缓存、Google Maven 的 POM/AAR/sources、官方文档与发布说明。**本轮未运行 Gradle、未启动模拟器、未跑测试**；测试数字来自源码 `@Test` 计数 + `app/build` 已有缓存（见 §8，不称“本轮实测”）。外部资料访问日期均为 2026-12-26。
+- 本轮只新增/更新以下文件：新增本文件；更新 [ROADMAP-3.0.md](ROADMAP-3.0.md)（B 阶段拆为 B1–B6，标记 B1 完成）与 [STATE.md](STATE.md)。**未修改业务代码、依赖、资源或测试。** 两个提交：`docs: add design system audit`、`chore: update refactor state`。
+- 阅读约定：`ui/...` 是 `app/src/main/java/com/cov/justdiary/ui/...` 的缩写；`:行号` 均用 `nl -ba` / `grep -n` 核对过。原始子调查笔记在 `/tmp/jd-ds-audit/`（临时，不入库）。统计的“代码行口径”会剔除 `import` 与纯注释行，计数默认是**出现次数**；涉及口径处会注明。
+
+---
+
+## 0. 结论摘要
+
+1. **主题入口已经存在，但 MaterialTheme 只接了半边槽位。** `JustDiaryTheme`（`ui/theme/Theme.kt:62-90`）把 动态取色/品牌回落色板、15 角色 M3 排版 + 逐档封顶字体缩放接进 `MaterialTheme`；`MaterialTheme(...)` 只传 `colorScheme` 与 `typography`，**没有传 `shapes`、没有传 `motionScheme`**（`Theme.kt:84-88`）。`MaterialTheme.shapes` 只有 2 个代码引用（`ui/settings/SettingsDialogs.kt:59,109` 的 `extraLarge`）；`MotionScheme` / `motionScheme` / `MaterialExpressiveTheme` 全仓 **0**。当前 pin 的 material3 **1.4.0 里这些 Expressive API 是 `internal`**，要使用 `MaterialTheme.motionScheme` 必须先升 **1.5.0**（§10）。
+2. **设计 token 已有雏形，不是从零建设。** `Radius`（8 值）+ `Spacing`（4 值）+ `TypeSize`（18 值）+ `DynamicTypeMetrics` + `EditorTypography` + `LocalIncreasedContrast` + `LocalReduceMotion` 都已存在且有单测。颜色主路径采用度高（`MaterialTheme.colorScheme.*` 246 次 / 28 文件），排版次之（`MaterialTheme.typography.*` 80 次 / 20 文件）；弱的是 间距（`Spacing` 34 次 / 9 文件，而 padding/spacedBy 里还有 137 个 `.dp` 字面量）、形状来源、elevation 和动效。**重点是补全、接线并统一采用，而不是再造一套 token。**
+3. **硬编码高度集中：** 代码行口径共 **547 个命中 / 41 个文件（157 个生产 Kotlin 文件）**：`Color` 34、`RoundedCornerShape` 24、`.dp` 415（其中 325 个数字字面量）、Text 26、Motion 25、Easing 14、Elevation 9。**Top 20 文件占 446 / 547（81.5%）**；最高是 `Components.kt` 35、`DiaryReadScreen.kt` 34、`DesignTokens.kt` 34、`FootprintScreen.kt` 33、`DiaryImagePreview.kt` 30（§2）。`.dp` 中包含 token 定义与日历/morph 几何，**不能全部算债**。
+4. **动效全部是 call-site 的 tween/spring，没有 M3 motion token。** 24 个 `tween`（22 行 / 7 文件）+ 1 个 `spring`（`MonthFlowPhysics.kt:150-154`，damping 1.14 / stiffness 130），另有 1 个平台 `ValueAnimator`（`DiaryEditText.kt:190-210`，180ms）。首页 morph 为 **600ms + CubicBezier(0.2, 0.75, 0.3, 1.0)**（`CalendarLayout.kt:39,54`，`HomeScreen.kt:225-252`；reduce 时 180ms Linear）；tab 180/120 fade；日记全屏覆盖 260+220 进 / 240 出；图片预览 200/220/180/180；足迹 220/350；翻页 300/220/180。**180ms（9 次）与 220ms（6 次）是事实标准**，无统一 token；`LocalReduceMotion` 只有 5 个读取点、4 类动画受保护，tab 切换、搜索摘要、翻页 settle、spring 等未 gate（§3）。
+5. **组件共享面比 `Components.kt` 看起来小。** `ui/components/` 4 文件 / 1131 行 / 15 个 `@Composable`。15 个公共件里只有 **2 个**被 ≥2 个页面包使用：`DiaryCard`（3 页）、`PageHeader`（3 页）；其余 13 个都是单页组件。另有 **3 个跨页组件藏在 `ui/diary/`**：`DiaryImageCard`、`LocationCard`、`MarkerRow`（都被阅读页与首页日面板共用）。全 UI 跨页 Composable 共 **5** 个。高频：`SectionTitle` 7、`DiaryCard` 5、`PageHeader` 4、`locPrecisionLabel` 4、`AnchoredMenuItem` 4；页内最高是 `RowDivider` 9、`FormatButton` 8、`ValueRow` 8、`SettingsCard` 7（§4）。
+6. **自适应断点基本集中，但仍有明显旁路与死属性。** `ui/adaptive/AdaptiveLayout.kt` 是页面级分栏/列宽的唯一来源（548.5dp 且 `width > height`；`masterWidth` 260–440；`contentColumn` 660/620/240）。`LocalAdaptiveLayout` 被 8 处读取，`RootScreen.kt:133-150` 与 `AdaptiveLayoutHost` 负责下发。但 **11 处 `BoxWithConstraints`** 仍在页面内自读几何：首页日历自成一套；`FootprintScreen` 完全没接；搜索左栏硬编码 340dp；`EDITING_MAX_WIDTH=620`、`trendHeight`、`footprintListWidth`、`footprintBlockHeight`、`filtersSideBySide` 仅测试引用；`safeTop/safeBottom` 无人读；`docs/landscape-and-foldables.md:8` 的“保留滚动状态”与首页布局变化重置月流有出入（§5）。
+7. **页面骨架：** 4 个底栏 tab（Home / Footprint / Search / Settings）+ 叠在上面的全屏日记覆盖路由（阅读 ↔ 编辑瞬切；图片预览、分享面板、A11y/日期等浮层）+ 启动错误页；无 `NavHost`，`RootScreen` 手写状态机。最大 UI 文件：`EditorSpans.kt` 1106、`HomeScreen.kt` 1097、`EditorScreen.kt` 1016、`DiaryReadScreen.kt` 895、`CalendarLayout.kt` 832。最大单个 Composable：`HomeScreen`（约 996 行）。最大改版触碰面：首页日历栈、编辑器栈、`Components.kt`/theme、`RootScreen`、Footprint、Search、Settings（§6）。
+8. **无障碍有真实覆盖，但缺口具体且不少。** `contentDescription` 92 token / 88 行 / 24 文件；41 个 `Icon(...)` 全部传了 description（21 个 null 多为装饰）；`semantics` 17 处、`clearAndSetSemantics` 9 处、`stateDescription` 5、`customActions` 3、`role` 8；`MonthA11yTest` 3 个测试 + 47 个 contentDescription 选择器 + 10 个 `hasClickAction` 等语义断言。缺口：待办整行 `toggleable` 无 48dp 下限；格式栏按钮 40/46dp、月格下限 44dp、单图卡 40dp；`LocalIncreasedContrast` 只有 `DiaryCard` 一个消费者；`LocalReduceMotion` 覆盖不全；头部标题无 `heading`；AnchoredMenu 无 paneTitle/焦点语义；`InputPill` 移除无 onClickLabel；足迹固定卡高与大字号有裁切风险（§7）。
+9. **测试与预览：`@Preview` 全仓 0；现有 88 suites / 762 个 JVM @Test（缓存全绿）+ 4 类 / 7 个 androidTest；12 个 JVM Compose UI 测试文件 / 54 个 @Test；无任何截图基线。** 唯一像素比较是 `EditReadPixelParityTest`（编辑 vs 阅读同段正文，阈值 8%，不是 golden）。`app/src/test/resources/golden` 只有 3 个数据 JSON。**B2 推荐方案：官方 Compose Preview Screenshot Testing 的 AGP 9.5 test suites 路径 + engine 0.0.1-alpha18**（AGP 9.5.3 满足官方条件；旧的独立 `com.android.compose.screenshot` 插件已退役）；备选 Roborazzi 1.84.0（可交互，但兼容未验证，且必须避开 SDK 37 的 Robolectric PixelCopy 缺陷）。详见 §8。
+10. **Material 3 1.4.0 → 1.5.0：** 1.5.0 于 2026-11-18 发布并 stable；当前 BOM 2026.09.00 → material3 1.4.0（与 pin 相同），BOM 2026.11.01 / 2026.12.00 → 1.5.0。**最小升级范围是 `gradle/libs.versions.toml:9` 一行 1.4.0→1.5.0**（BOM 不动；1.5.0 的 `minCompileSdk=37`、`minAGP=9.1.0`、依赖上限均满足当前 37 / 9.5.3 / Compose 1.12.1；**该组合未实际编译**）。1.5.0 把 `MaterialExpressiveTheme` / `MotionScheme` / `Typography.*Emphasized` / 3 个新 shape 角色公开；同时有 Slider 源破坏（未用）、ModalBottomSheet 锚点、NavigationBar 高对比标签、DatePicker/TimePicker 无障碍、chips/ripple 等行为/视觉变化，静态未发现必须改的调用点；风险中。BOM 同步 2026.12.00（Compose 1.13.1）建议另做一步（§10）。
+11. **B2 与后续顺序：** 先 B2 视觉/行为基线（material3 1.4.0 上）→ B3 升 material3 1.5.0 → B4 主题 token（此时可直接用 `MaterialTheme(motionScheme=...)` / `MaterialExpressiveTheme`）→ B5 动效与共享组件 → B6 无障碍与性能测量。本轮只完成 B1 审计，不实施 B2–B6（§11）。
+12. **本轮没有修改任何业务代码/依赖/资源/测试，也没有修复任何发现**；所有缺口、死代码、注释漂移都只是记录。
+
+### 0.1 关键数字速览
+
+| 指标 | 值 | 口径 / 位置 |
+|---|---:|---|
+| 生产 Kotlin 文件 / UI 文件 | 157 / 81（UI 25,450 行） | `app/src/main/java/com/cov/justdiary/**/*.kt`、`ui/**/*.kt` |
+| `@Preview` / `PreviewParameter` | 0 / 0 | `app/src` 全量 grep（§8） |
+| `@Test`（JVM / androidTest） | 762 / 7 | 源码计数；缓存 88 suites / 762 tests / 0 fail（§8） |
+| Compose UI 测试 | 13 文件 / 55 @Test（JVM 12/54 + androidTest 1/1） | §8 |
+| 硬编码口径命中 | 547（41 文件）；Top20 446（81.5%） | §2.2 |
+| `.dp`（代码） | 415（325 数字字面量 + 90 表达式） | 见 §2.1；含 token 定义与几何 |
+| `RoundedCornerShape(` / `MaterialTheme.shapes` | 24 / 2 | §1.4 |
+| `tween` / `spring` / `MotionScheme` | 24 / 1 / 0 | §3 |
+| `LocalReduceMotion` 真读取点 | 5（4 文件 / 4 类动画） | §1.2、§3.4 |
+| `contentDescription` | 92 token / 88 行 / 24 文件 | §7.1 |
+| 跨页 Composable（≥2 页） | 5（2 in components + 3 in diary） | §4.2 |
+| 自适应断点 | 548.5dp 且宽>高；`contentColumn` 660/240 | §5 |
+
+---
+
+## 1. 主题现状
+
+### 1.1 主题入口与参数
+
+- **唯一生产入口**：`app/src/main/java/com/cov/justdiary/app/MainActivity.kt:107-110` 调用 `JustDiaryTheme(themeMode = state.settings.themeMode, dynamicColor = state.settings.dynamicColor)`；`MainActivity.kt:106` 另用 `isDarkTheme(themeMode)` 算系统栏明暗。
+- **唯一定义**：`JustDiaryTheme(themeMode: String = AppSettings.THEME_SYSTEM, dynamicColor: Boolean = true, content: @Composable () -> Unit)`（`ui/theme/Theme.kt:63-67`）。**没有 `shapes`、没有 `motionScheme` 入参**。
+- 主题体：`LocalContext` / `LocalDensity.current.fontScale`（`Theme.kt:68-69`）→ `colorScheme` 决策（`:72-78`）→ `CompositionLocalProvider(LocalIncreasedContrast, LocalReduceMotion)`（`:80-83`）→
+  ```kotlin
+  MaterialTheme(
+      colorScheme = colorScheme,
+      typography = justDiaryTypography(fontScale),
+      content = content,
+  )
+  ```
+  （`Theme.kt:84-88`）。`shapes` 与 `motionScheme` 槽位均未传。
+- 唯一测试调用：`app/src/test/java/com/cov/justdiary/ui/diary/EditReadPixelParityTest.kt:92` 的 `JustDiaryTheme(themeMode = "light", dynamicColor = false)`。
+- 主题切换不重建 Activity：设置页改完直接由 `state.settings` 驱动重组（`MainActivity.kt:106-113`）；`MainActivity.kt:193-199` 的 `applyWindowAppearance(surface, darkTheme)` 用 `surface.toArgb()` 设窗口底，并按 `darkTheme` 反色状态栏/导航栏图标。`SettingsEffectExecutor.kt:19-20` 的 `ApplyNightMode -> Unit` 是显式 no-op。
+- XML 只兜底首帧：`res/values/themes.xml:5-7` 的 `Theme.JustDiary` 只设 `android:windowBackground=@color/window_background`；`res/values/colors.xml:6` `#FDFBFF`、`res/values-night/colors.xml:3` `#101318`。**values-night 只跟系统 night，不跟应用内强制 `themeMode`**；进入 Compose 后由 `applyWindowAppearance` 覆盖（首帧可能不匹配，属静态推断、未实机验证）。
+- 设置来源：`themeMode` 默认 `THEME_SYSTEM`（`model/AppSettings.kt:61`）、`dynamicColor` 默认 `true`（`AppSettings.kt:76`）。`themeMode` 可在设置页三选一（`ui/settings/SettingsScreen.kt:428-438`），`dynamicColor` 有真实开关（`SettingsScreen.kt:440-446` → `SettingsViewModel.kt:203`）；`dynamic_color` 不进业务备份（`model/AppSettingsJson.kt:10-11`，`AppSettings.kt:29-33`）。
+
+### 1.2 Color scheme、动态取色、深浅色回退
+
+- 取色链（`Theme.kt:72-78`）：
+  - `dynamicColor && SDK_INT >= Build.VERSION_CODES.S` → `dynamicDarkColorScheme(context)` / `dynamicLightColorScheme(context)`；
+  - 否则 `darkTheme ? FallbackDarkScheme : FallbackLightScheme`。
+- **minSdk=33**（`app/build.gradle.kts:59`）> S(31)，所以 `SDK_INT >= S` 在受支持设备恒真；**fallback 实际只由用户关闭 `dynamicColor` 触发**，不承担 API 兜底。默认 `dynamicColor=true`，多数用户看到的是壁纸色。
+- 回落色板：`Theme.kt:38-43` 浅色、`:45-50` 深色，各自只覆写 **4 个角色**：`primary`、`onPrimary`、`primaryContainer`、`onPrimaryContainer`。`ui/theme/Color.kt:18-26` 的 8 个品牌常量（另 `BrandSeed` `Color.kt:10` 目前 0 引用）。**其余 44 个角色是 M3 基线**（material3 1.4.0 `ColorScheme` 共 48 角色，依赖源码）。关闭动态色后，品牌身份只有这 4 个角色承载；`secondaryContainer` 等仍为 M3 基线。
+- 代码实际用到的角色约 **18 个**（按 `MaterialTheme.colorScheme.<role>` 243 次访问）：`onSurfaceVariant` 84、`onSurface` 41、`primary` 32、`outlineVariant` 19、`surfaceContainerHigh` 9、`onPrimary` 9、`surfaceContainerLow` 9、`error` 6、`surface` 6、`surfaceContainerHighest` 5、`primaryContainer` 5、`background` 5、`onSecondaryContainer` 4、`onPrimaryContainer` 3、`secondaryContainer` 3、`scrim` 1、`surfaceContainer` 1、`surfaceVariant` 1；`tertiary*` 0 次。没有 `ColorScheme.copy`/自定义扩展。
+- `darkThemeFor(themeMode, systemInDark)`：`light → false`、`dark → true`、其余一律 `systemInDark`（`Theme.kt:124-128`）；`isDarkTheme` 是 `isSystemInDarkTheme()` 包装（`:130-132`）。
+- **高对比度**：`LocalIncreasedContrast` 定义 `Theme.kt:26`、注入 `:81`（`isHighContrastEnabled`，`:107-113`，`AccessibilityManager.isHighContrastTextEnabled` 优先，退 `Settings.Secure` 的 `high_text_contrast_enabled`）。全 main **只有 1 个消费者**：`ui/components/Components.kt:87` 的 `DiaryCard`，用于描边 1dp `outlineVariant` ↔ 1.5dp `onSurfaceVariant`（`Components.kt:90-95`）。其它卡片、分割线、图表、Canvas 不响应。注：`Theme.kt:23-24` 的 KDoc 写「0.5dp/45% → 1.5dp/90% 并加一圈外描边」，代码只有 1.5dp 描边、无外圈（以代码为准）。
+- **减弱动态效果**：`LocalReduceMotion` 定义 `Theme.kt:35`、注入 `:82`（`isReduceMotionEnabled`，读 `Settings.Global.ANIMATOR_DURATION_SCALE == 0f`，`Theme.kt:93-95`）。12 行 grep = 定义 1 + 注入 1 + import 4 + 注释 1 + **真读取 5**（`HomeScreen.kt:209`、`FootprintScreen.kt:141`、`RootScreen.kt:74`、`DiaryImagePreview.kt:98,220`）；实际覆盖 4 类动画（morph、足迹卡片、日记覆盖进出、图片预览）。tab 切换、搜索摘要行、翻页 settle、spring、滚动定位等未 gate（§3.4）。
+
+### 1.3 Typography
+
+- `justDiaryTypography(fontScale)`（`ui/theme/Type.kt:34-75`）：以 `Typography()` 的 **15 个 M3 角色**为基线，逐角色 `scaledRole()`（`:45-56`）用 `DynamicTypeMetrics.effectiveMultiplier(fontSize.value, fontScale)` 重算字号与行高（同一倍率，保持比例；fontScale 非法按 1）。fontScale=1 时与 M3 官方字号一致。
+- `DynamicTypeMetrics`（`ui/theme/DesignTokens.kt:184-257`）：设计字号 → Apple 文本样式（`:190-201`）→ 每档封顶 1.35–1.75（`:204-214`）→ `min(ceiling, max(1, fontScale))`（`:224-227`）→ `effectiveSp` 先除掉 Compose 的自动 fontScale（`:235-239`）；日历半速 `calendarMultiplier`/`calendarSp`（`:246-255`）。这是从 iOS 逐字移植的既有约定。
+- 内容层 `TypeSize`（`DesignTokens.kt:91-157`）：14 个展示字号 + 4 个编辑器段落字号 + `ladder`。**M3 组件不用它**是明确设计（`DesignTokens.kt:70-90` 的注释回退了首轮把 TypeSize 挂到 M3 角色的做法）。实际 `TypeSize.` 只有 12 次 / 4 文件（`DiaryReadScreen`、`Type`、`CalendarCanvas`、`MonthFlowCanvas`），其中约 9 个值被引用；`pageTitle` 等仅剩 KDoc/测试引用。
+- `EditorTypography.textStyleFor`（`Type.kt:103-114`）：`title → headlineMedium`、`heading → titleLarge + FontWeight.Medium`、`quote → bodyMedium`、其余 `bodyLarge`；`designSizeForStyle`（`:117-122`）目前只测试调用。`EditorTypography` 共 13 次 / 5 文件引用。
+- 采用度：`MaterialTheme.typography.*` **80 次 / 20 文件**（`bodyMedium` 21、`labelSmall` 17、`bodyLarge` 13 最多）；`fontFamily`/`FontFamily` **0**（全用系统默认）；`LocalDensity.current.fontScale` **21 次 / 12 文件**。
+- 绕过 M3 排版的地方：`fontSize =` **22 行代码**（`CalendarCanvas.kt` 7、`DiaryReadScreen.kt` 6、`CalendarDayGrid.kt` 3、`YearMonthMorph.kt` 2 等），**没有裸字号字面量**：大部分直接调 `DynamicTypeMetrics.effectiveSp/calendarSp` 或使用其派生值；`Type.kt:49` 是 M3 缩放器。`.sp` 代码 5 次：`Type.kt:49,53`、`DesignTokens.kt:238,254` 是换算实现；**唯一业务直写**是 `EditorScreen.kt:966` 的 `11.sp.toPx()`（图集角标，绕过逐档上限）。另 `EditorScreen.kt:768,801-802`（16f/14f/11f）、`LocationCard.kt:50`（14f）、`DesignTokens.kt:247`（15f）有与 `TypeSize` 平行的裸设计字号。
+
+### 1.4 Shapes
+
+- **主题未传 `shapes`**：`JustDiaryTheme` 无该参数、`MaterialTheme(...)` 无 `shapes =` 实参（`Theme.kt:63-67,84-88`）；全仓无自定义 `Shapes(` 构造。因此 `MaterialTheme.shapes` 就是 M3 默认：`extraSmall 4 / small 8 / medium 12 / large 16 / extraLarge 28`（material3 1.4.0 `ShapeTokens` 源码）。
+- `MaterialTheme.shapes` 代码使用 **仅 2 次 / 1 文件**：`ui/settings/SettingsDialogs.kt:59,109` 的 `shape = MaterialTheme.shapes.extraLarge`（两个 AlertDialog）。
+- `RoundedCornerShape` raw 41 行 = **24 个调用点** + 16 import + 1 KDoc（`CalendarDayGrid.kt:517`）。24 个调用点：
+  - **14 个用 `Radius.*`**：`Components.kt:88,297`、`DateRangeSheet.kt:175`、`DiaryFormatBar.kt:118`、`DiaryImageCard.kt:115,174`、`DiaryReadScreen.kt:719`、`LocationCard.kt:74`、`FootprintScreen.kt:464,578,591`、`CalendarCanvas.kt:288`、`CalendarDayGrid.kt:518`、`SearchScreen.kt:142`；
+  - **2 个具名常量**：`AnchoredMenu.kt:99` → `MenuDefaults.CornerRadius`（4dp）、`BlockMarkers.kt:84` → `BlockGeometry.CheckboxRadius`（2dp）；
+  - **8 个数字字面量**：`Components.kt:271`（7dp）、`MonthFlowCanvas.kt:613`（2dp）、`FootprintCards.kt:238`（4dp）、`:291`（5dp）、`:505`（顶部 4dp）、`ShareSheet.kt:252,256`（12dp）、`DiaryImageCard.kt:190`（`RoundedCornerShape(50)` → 胶囊）。
+  - 另有 `CircleShape` 13 个调用点（20 raw − 7 import）：头像/圆点/图标容器，属正常用法。
+- 与 M3 梯级的对应：`Radius.card 16 ↔ large`、`panel 28 ↔ extraLarge`、`field/image/badge 12 ↔ medium`、`bar 4 ↔ extraSmall`、`hairline 1` 无 M3 对应；**缺 `small=8` 的 Radius 值**。`DesignTokens.kt:13-17` 的注释与 `DesignTokensTest.kt:19-28` 锁定了对齐值。
+- **结论**：数值是对的，但「M3 组件走 `MaterialTheme.shapes`」尚未落地（2/24）；`DesignTokens.kt:9` 的注释与代码现状有出入。主题 shapes 接入在 1.4.0 即可做，且默认值完全相同 → 可零视觉变化。
+
+### 1.5 Elevation
+
+| 写法 | 次数 | 位置（值 / 用途） |
+|---|---:|---|
+| `shadowElevation =` | 5 | `FootprintScreen.kt:594`（拖动时 8.dp）、`Components.kt:299`（`BusyOverlay` 6.dp）、`AnchoredMenu.kt:101`（`MenuDefaults.Elevation` 2.dp）、`DiaryReadScreen.kt:810`（阅读搜索条 2.dp）、`DiaryFormatBar.kt:120`（2.dp） |
+| `tonalElevation =` | 2 | `FootprintScreen.kt:593`（拖动 4.dp）、`AnchoredMenu.kt:102`（2.dp） |
+| `elevation =` | 2 | `Components.kt:181-182`：`AssistChipDefaults.assistChipElevation(elevation = 1.dp)`（`PillVariant.Elevated`；目前无调用点） |
+| `drawShadow` | 0 | — |
+| **合计** | **9 次 / 9 行 / 5 文件** | `Components.kt`、`FootprintScreen.kt`、`AnchoredMenu.kt`、`DiaryReadScreen.kt`、`DiaryFormatBar.kt` |
+
+- `Surface(` 16 个调用点中 5 个显式传 elevation，其余 11 个为默认 0；`AlertDialog`/`ModalBottomSheet`/`SnackbarHost`/`TopAppBar` 走各组件 M3 默认。
+- **没有全局 elevation token**；只有局部 `MenuDefaults.Elevation: Dp = 2.dp`（`AnchoredMenu.kt:181`）。`Color.kt`/`DesignTokens.kt` 都没有 elevation 定义。显式值是 1/2/4/6/8.dp 的散落字面量。
+
+### 1.6 MotionScheme / Material 3 Expressive 使用
+
+- 全仓（main/test/androidTest）`motionScheme|MotionScheme|MaterialExpressiveTheme|ExpressiveTheme` **0**；`MaterialTheme.motionScheme` 0。
+- `gradle/libs.versions.toml:9` `material3 = "1.4.0"`、`:4` `composeBom = "2026.09.00"`；`:39` 单独 pin material3（`:30` 注释“锁定稳定版”）。BOM 2026.09.00 实际也映射 material3 1.4.0。
+- **依赖源码核实（1.4.0 sources jar）**：`MotionScheme` 为 `internal interface`（`MotionScheme.kt:42`）、`MaterialExpressiveTheme` 为 `internal fun`（`MaterialTheme.kt:185`）、`MaterialTheme.motionScheme` 为 `internal val`（`MaterialTheme.kt:141`）、公开 `MaterialTheme` 只有 4 参（无 `motionScheme`）。**当前 pin 下 app 代码不可能使用这些 API；不是“尚未采用”而是“不可用”。** 1.5.0 sources 中它们全部变 public（见 §10）。
+- 所以「主题已接 motionScheme 吗？」= **没有**；目前全部动效是 call-site 的 `tween`/`spring` 和 M3 组件默认。详见 §3。
+
+### 1.7 主题维度小结
+
+| 维度 | 现状 | 采用度 / 缺口 |
+|---|---|---|
+| 颜色 | dynamic / fallback / M3 colorScheme；高对比 Local | `colorScheme` 246 引用 / 28 文件；只用 18 角色；fallback 仅 4 角色；高对比仅 1 消费者；无自定义 ColorScheme |
+| 排版 | 15 M3 角色 + DynamicTypeMetrics；内容层 TypeSize/EditorTypography | typography 80 引用 / 20 文件；fontFamily 0；22 个 fontSize（多为派生）；1 个裸 sp；TypeSize 仅 4 文件、约 9 值被引用 |
+| 形状 | 主题 shapes 未传；Radius 对齐 M3 | `MaterialTheme.shapes` 2 次；Radius 14/24 调用点；8 个数字字面量；无 small=8 |
+| 间距 | Spacing 4 值（12/12/48/16） | 34 引用 / 9 文件；padding/spacedBy 还有 137 个 `.dp` 字面量；4 份 16dp 页边距 |
+| 高程 | 无 token；9 个显式值 | 1/2/4/6/8dp 散落；M3 默认负责弹层/底表 |
+| 动效 | 24 tween + 1 spring；无 MotionScheme | `LocalReduceMotion` 5 读点；180/220 事实标准；morph 600ms 单列；1.4.0 motion API internal |
+
+---
+
+## 2. 硬编码风格
+
+### 2.1 口径与总量
+
+范围：`app/src/main/java/com/cov/justdiary/**/*.kt`（157 文件）。剔除 `import ...` 与纯注释行；**出现次数**，不是去重行数；行内注释不剥离。Top 20 的“总”= Color + Shape + .dp + Text + Motion + Easing + Elev（跨列可重复，如 `RoundedCornerShape(2.dp)` 同时计 Shape 与 .dp；Text 列同线去重，仅 `Type.kt:49` 一处触发）。`Color` 含 Compose 字面量/命名常量与 `android.graphics.Color` 常量/`argb`；`.dp` 含数字字面量与表达式（不含 import）；`fontFamily` 0；`tween` 用 `\btween\s*[<(]`（能覆盖 `tween<Float>`），`spring` 同法；`easing` 单列；elevation 单列。
+
+| 维度 | 代码命中 | 文件 | 说明 / 主要位置 |
+|---|---:|---:|---|
+| `Color(0x....)` 字面量 | **9** | 1 | 全在 `ui/theme/Color.kt:10,18-21,23-26` = 8 个 fallback + 当前无人引用的 `BrandSeed` |
+| 命名 Color 常量（Compose + android） | **25** | — | Compose 17：`Transparent` 10、`Black` 3、`White` 3、`Unspecified` 1；android 8：`WHITE` 4、`TRANSPARENT` 2、`LTGRAY` 1、`argb` 1。多为图片 chrome/透明遮罩/像素断言，见 §2.4 |
+| 硬编码颜色常量定义 | 9 | 1 | 全在 `Color.kt`（8 fallback + `BrandSeed`）；另 `data/ShareLayout.kt:309-345,798` 有 **25 个 ARGB long 分享图调色板**（单独合法但独立，未并入主表） |
+| `RoundedCornerShape(` | **24** | — | 14 `Radius.*` + 2 命名常量 + 8 数字（§1.4）；raw 41 行 = 24 + 16 import + 1 KDoc |
+| `CircleShape` 调用点 | 13 | — | 20 raw − 7 import；头像/圆点/图标容器 |
+| `.dp` | **415** | 35 | 325 数字字面量 + 90 表达式；raw 454 次 / 426 行（含 36 import 行 + 3 注释）；其中 token 定义 33、`BlockGeometry` 等几何常量不少（§2.3） |
+| `fontSize =` | **22** | 8 | 全为动态/派生值（`CalendarCanvas` 7、`DiaryReadScreen` 6、`CalendarDayGrid` 3、`YearMonthMorph` 2、`MorphTextLayouts` 1、`MonthFlow` 1、`MonthFlowCanvas` 1、`Type` 1） |
+| `.sp` | **5**（Text 桶 26） | 3 | `Type.kt:49,53`、`DesignTokens.kt:238,254` 为换算实现；唯一业务直写 `EditorScreen.kt:966` 的 `11.sp` |
+| `fontFamily` / `FontFamily` | **0** | — | 全 `app/src` 0 |
+| `tween(...)`（含 `tween<Float>`） | **24** | 7 | 22 行；另有 `spring(` 1；合计 Motion 25；详见 §3 |
+| `spring(...)` | **1** | 1 | `ui/home/MonthFlowPhysics.kt:150-154` |
+| 显式 easing 标识符 | **14** | — | FastOutSlowInEasing 9、FastOutLinearInEasing 2、LinearEasing 2、CubicBezierEasing 1；effective FOSI 19/24（含 tween 默认） |
+| Elevation 桶 | **9** | 5 | 见 §1.5 |
+| **Top20 总命中** | **446 / 547（81.5%）** | 41 中有命中 | 全量 547 命中分布在 41/157 文件 |
+
+**容易数错的几处（口径修正）**：`grep 'tween('` 会命中 6 行 `between(` / `removedImageSrcsBetween(`，且会漏 3 处 `tween<Float>(`；正确动画调用是 **24**（不是 25——25 = tween 24 + spring 1）。`RoundedCornerShape` 的 41 是 raw 行（含 import/KDoc），代码调用 24。`Color(0x` 是 9 不是 8（含 `BrandSeed`）。`.dp` 的 426 是 raw 行（含 36 import 行 + 3 注释），代码出现 415。`AlertDialog` 曾出现“67 行”的旧数，在 HEAD 无法复现：raw 24 行 / 5 文件，`AlertDialog(` 形态 18 行（14 个直接调用 + 2 个包装调用 + 2 个声明）；`ui/` 内直接调用 13 个，`MainActivity.kt:133` 另有 1 个。
+
+### 2.2 最集中的前 20 个文件
+
+Top 20 按“总命中=Color+Shape+.dp+Text+Motion+Easing+Elev”排序；路径前缀 `app/src/main/java/com/cov/justdiary/` 省略；同分按路径升序。口径与可复现脚本见 §2.6。
+
+| # | 文件 | 总 | Color | Shape | .dp | Text | Motion | Easing | Elev |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | `ui/components/Components.kt` | 35 | 1 | 3 | 28 | 0 | 0 | 0 | 3 |
+| 2 | `ui/diary/DiaryReadScreen.kt` | 34 | 1 | 1 | 25 | 6 | 0 | 0 | 1 |
+| 3 | `ui/theme/DesignTokens.kt` | 34 | 0 | 0 | 32 | 2 | 0 | 0 | 0 |
+| 4 | `ui/footprint/FootprintScreen.kt` | 33 | 0 | 3 | 26 | 0 | 2 | 0 | 2 |
+| 5 | `ui/diary/DiaryImagePreview.kt` | 30 | 9 | 0 | 5 | 0 | 8 | 8 | 0 |
+| 6 | `ui/home/CalendarCanvas.kt` | 27 | 1 | 1 | 18 | 7 | 0 | 0 | 0 |
+| 7 | `ui/search/SearchScreen.kt` | 27 | 0 | 1 | 26 | 0 | 0 | 0 | 0 |
+| 8 | `ui/diary/EditorScreen.kt` | 26 | 0 | 0 | 25 | 1 | 0 | 0 | 0 |
+| 9 | `ui/footprint/FootprintCards.kt` | 24 | 0 | 3 | 21 | 0 | 0 | 0 | 0 |
+| 10 | `ui/home/MonthFlowCanvas.kt` | 22 | 0 | 1 | 19 | 1 | 1 | 0 | 0 |
+| 11 | `ui/settings/SettingsRows.kt` | 20 | 0 | 0 | 20 | 0 | 0 | 0 | 0 |
+| 12 | `ui/home/CalendarDayGrid.kt` | 19 | 0 | 1 | 15 | 3 | 0 | 0 | 0 |
+| 13 | `ui/diary/BlockGeometry.kt` | 18 | 0 | 0 | 18 | 0 | 0 | 0 | 0 |
+| 14 | `ui/diary/DiaryFormatBar.kt` | 18 | 2 | 1 | 14 | 0 | 0 | 0 | 1 |
+| 15 | `ui/components/AnchoredMenu.kt` | 14 | 1 | 1 | 10 | 0 | 0 | 0 | 2 |
+| 16 | `ui/components/DateRangeSheet.kt` | 14 | 0 | 1 | 13 | 0 | 0 | 0 | 0 |
+| 17 | `ui/home/HomeDayPanel.kt` | 14 | 0 | 0 | 14 | 0 | 0 | 0 | 0 |
+| 18 | `ui/home/HomeCalendarLayers.kt` | 13 | 0 | 0 | 11 | 0 | 1 | 1 | 0 |
+| 19 | `ui/home/HomeScreen.kt` | 13 | 0 | 0 | 5 | 0 | 4 | 4 | 0 |
+| 20 | `ui/diary/DiaryImageCard.kt` | 11 | 0 | 3 | 8 | 0 | 0 | 0 | 0 |
+
+> **并列**：第 20 名 11 分共 3 个文件（`DiaryImageCard.kt`、`YearMonthMorph.kt`、`SettingsScreen.kt`）；表按路径只列第 1 个，另两个同为 11（`YearMonthMorph.kt`：dp 9 + text 2；`SettingsScreen.kt`：dp 11）。Top20 合计 446 / 547。**注意高分 ≠ 全是债**：`DesignTokens.kt` 是 token 源，`CalendarCanvas/CalendarDayGrid/MonthFlowCanvas` 多数是日历几何，`DiaryImagePreview.kt` 的 30 分多是图片预览暗色 chrome（9 个 Color + 8 个 Motion + 8 个 Easing）。
+
+**不含 `.dp` 的排名（前 10）**：`DiaryImagePreview.kt` 25、`DiaryReadScreen.kt` 9、`CalendarCanvas.kt` 9、`Color.kt` 9、`HomeScreen.kt` 8、`Components.kt` 7、`FootprintScreen.kt` 7、`RootScreen.kt` 7、`AnchoredMenu.kt` 4、`DiaryFormatBar.kt` 4（完整 20 名见子调查记录）。不含 dp 的 Top20 合计 117 / 132。
+
+**真正偏“样式面”的高分候选（供 B4 排序参考）**：`Components.kt`、`DiaryReadScreen.kt`、`FootprintScreen.kt`、`SearchScreen.kt`、`SettingsRows.kt`、`FootprintCards.kt`、`EditorScreen.kt`、`DiaryFormatBar.kt`、`AnchoredMenu.kt`、`DateRangeSheet.kt`、`HomeDayPanel.kt`。
+
+### 2.3 `.dp` 分布：哪些是硬编码、哪些是几何/数据驱动
+
+`ui/` 的 415 个 `.dp`（代码）：
+
+| 目录 | .dp 出现 | 其中数字字面量 | 非数字表达式（几何/计算） |
+|---|---:|---:|---:|
+| `ui/diary` | 114 | 99 | 15 |
+| `ui/home` | 104 | 29 | 75 |
+| `ui/components` | 53 | 53 | 0 |
+| `ui/footprint` | 47 | 47 | 0 |
+| `ui/settings` | 36 | 36 | 0 |
+| `ui/theme` | 33 | 33 | 0（`Radius`/`Spacing`/`TypeSize` 定义，不是债） |
+| `ui/search` | 26 | 26 | 0 |
+| `ui/root` | 2 | 2 | 0 |
+| **合计** | **415** | **325** | **90** |
+
+- `padding(...)` / `spacedBy(...)` / `PaddingValues(...)` 参数中的 `.dp` 字面量另有 **137 个**（`8dp` 33、`16dp` 16、`12dp` 15、`4dp` 13、`6dp` 11、`10dp` 10、`2dp` 8、`24dp` 7 …）——这是间距 token 的主要落点；`8/12/16` 与 `Spacing` 重合，`6/10/14` 半档广泛存在。
+- **不是 spacing token 的东西**：`CalendarLayout.kt` 的几何（`HEADER_H`、`CELL 56/44`、`MIN_CELL_H 44` 等）、`BlockGeometry.kt`、`ReadLayout.kt`、`MonthFlowPhysics.kt`、`AdaptiveLayout.kt:107-120`、`CalendarLayout.kt:746-782`、`ShareLayout.kt` 的 720 固定画布（用 Double，无 `.dp`，另有 25 个 ARGB long 调色板）；组件级度量对象（`MenuDefaults`、`FormatBarMetrics`、`SearchBarMetrics`、`LocationCardMetrics`）保留本地。
+- 相同语义值的重复：`16dp` 页边距有 4 份独立定义（`Spacing.page`、`AdaptiveLayout.kt:113 PAGE_PADDING=16f`、`ReadLayout.kt:53 PAGE_PADDING=16.0`、`DiaryReadScreen.kt:884 SearchBarMetrics.PagePadding=16.dp`）。
+- 资源：`res` 8 个实际颜色值（`values/colors.xml:6` `#FDFBFF`、`values-night/colors.xml:3` `#101318`、`values/colors.xml:10` `#44B8FF`、`ic_shortcut_*` 的 `#FF2563EB` 重复、通知图标白）；无 `res/anim` / `res/animator`；`themes.xml` 只设 windowBackground。
+- `ShareLayout.kt` 的 25 个 ARGB long 调色板是**有意固定的分享图色值**（`ShareLayout.kt:285-289` 注释，`ShareLayoutTest.kt:100-121` 有断言），不跟 dynamic color；3.0 是否把它纳入同一 token 体系需单独拍板（见 §9）。
+
+### 2.4 原始颜色 / 颜色常量位置
+
+- `Color.kt` 9 个字面量：`BrandSeed` `:10`（未用）、`BrandLightPrimary` `:18`、`BrandLightOnPrimary` `:19`、`BrandLightPrimaryContainer` `:20`、`BrandLightOnPrimaryContainer` `:21`、`BrandDarkPrimary` `:23`、`BrandDarkOnPrimary` `:24`、`BrandDarkPrimaryContainer` `:25`、`BrandDarkOnPrimaryContainer` `:26`。
+- 命名常量 25 处：Compose 17（`Transparent` 10、`Black` 3、`White` 3、`Unspecified` 1）多为图片预览暗色 chrome/透明遮罩；android 8 多为 `SpannableEncoder`/`EditorSpans`/`ImageShareRenderer` 的绘制色。具体主要位置：`DiaryImagePreview.kt:188,325,359,368,550-552,613`（`Color.Black/White/Transparent`），`DiaryFormatBar.kt:225,303`，`AnchoredMenu.kt:87`，`BlockMarkers.kt:90`，`SpannableEncoder.kt:106-108`（white/transparent/ltgray/argb），`ImageShareRenderer.kt:278`、`EditorSpans.kt:478,855`。多为合理用法，但 `onImage` 固定白/黑是**不随主题**的少数例外。
+- alpha 混色 7 处：`Components.kt:292`（scrim 0.32）、`FootprintCards.kt:239`（`primary.copy(alpha=alpha*progress)`）、`:510`（primary 0.55）、`DiaryImageCard.kt:189`（surface 0.82）、`EditorScreen.kt:952`（surface 0.82）、`DiaryTopBar.kt:221`（onSurface 0.38）等——这些是 `LocalJustDiaryColors` 的候选（§9）。
+- 测试里：`app/src/test` 有 `android.graphics.Color` 像素断言 60 次 / 7 文件、13 个 `ShareLayout` palette 断言；不是主题硬编码。`androidTest` 无任何上述模式。
+
+### 2.5 token 采用度（有体系，但不均）
+
+| 记号 | 引用次数 | 文件数 | 说明 |
+|---|---:|---:|---|
+| `MaterialTheme.colorScheme.*` | 246 | 28 | 243 次 `.role` 访问 + 3 次别名；18 个角色 |
+| `MaterialTheme.typography.*` | 80 | 20 | 主路径；`bodyMedium` 21、`labelSmall` 17、`bodyLarge` 13 |
+| `MaterialTheme.shapes.*` | 2 | 1 | 仅两个 AlertDialog 的 `extraLarge` |
+| `Radius.*` | 17 | 11 | 14 个 RoundedCornerShape + 3 个 Canvas 绘制路径 |
+| `Spacing.*` | 34 | 9 | 仅 4 值；`SearchScreen` 6、`ShareSheet` 7、`Components` 5、`FootprintScreen` 5 |
+| `TypeSize.*` | 12 | 4 | 多数值（18 个中的 9 个）未被代码引用 |
+| `DynamicTypeMetrics.*` | 22 | 9 | 缩放主路径采用 |
+| `EditorTypography.*` | 13 | 5 | 内容段落→M3 的唯一映射 |
+| LocalIncreasedContrast / LocalReduceMotion 读取 | 1 / 5 | 1 / 4 | 覆盖见 §1.2 |
+
+任一内容 token 的文件并集 **24 / 81 UI 文件（约 30%）**、98 次引用；对比 `.dp` 415 次。结论：**颜色与排版主路径采用度高；间距、圆角来源、elevation、动效仍大量 raw 值 + 局部 token 并存，尚未达到“单一来源”**。局部 token 体系（`CalendarLayout`、`BlockGeometry`、`ReadLayout`、`MenuDefaults`、`FormatBarMetrics`、`SearchBarMetrics`、`LocationCardMetrics`、`EditorLayout`、`FootprintLayoutDefaults`、`ShareLayout`）不是坏事，但需在规范中划清“token vs 本地几何”的边界。
+
+### 2.6 复核方法（可复跑）
+
+Top 20 与 547 总命中用以下口径的 Python 脚本（在仓库根执行；逻辑与子报告一致）：
+
+```python
+import re, glob, collections
+files = sorted(glob.glob('app/src/main/java/com/cov/justdiary/**/*.kt', recursive=True))
+RX = {
+  'color':  r'Color\(0x[0-9A-Fa-f]{6,8}\)|(?<![\w])(?:android\.graphics\.)?Color\.(?:Transparent|White|Black|Unspecified|WHITE|TRANSPARENT|LTGRAY)\b|android\.graphics\.Color\.argb\b',
+  'shape':  r'RoundedCornerShape\(',
+  'dp':     r'\.dp\b',
+  'motion': r'\btween\s*[<(]|\bspring\s*[<(]',
+  'easing': r'\b(?:FastOutSlowInEasing|FastOutLinearInEasing|LinearEasing|CubicBezierEasing)\b',
+  'elev':   r'\b(?:shadowElevation|tonalElevation)\s*=|(?<![\w])elevation\s*=',
+}
+rows = {}
+for f in files:
+    v = collections.Counter()
+    for line in open(f, encoding='utf-8'):
+        s = line.strip()
+        if s.startswith('import ') or s.startswith('//') or s.startswith('*') or s.startswith('/*'):
+            continue
+        for c in RX: v[c] += len(re.findall(RX[c], line))
+        nf, ns = len(re.findall(r'fontSize\s*=', line)), len(re.findall(r'\.sp\b', line))
+        v['text'] += nf + ns - (1 if nf and ns else 0)
+    if any(v.values()): rows[f] = v
+print(len(files), sum(sum(v.values()) for v in rows.values()))
+for f, v in sorted(rows.items(), key=lambda kv: (-sum(kv[1].values()), kv[0]))[:20]:
+    print(sum(v.values()), f, dict(v))
+```
+
+其它关键复核命令：`grep -rn '@Preview' app/src --include='*.kt' | wc -l` → 0；`grep -rn '@Test' app/src/test --include='*.kt' | wc -l` → 762；`grep -rEo 'RoundedCornerShape\(' ... | wc -l` → 24；`grep -rEo '\btween\s*[<(]' ... | wc -l` → 24；`grep -rEn 'motionScheme|MotionScheme|MaterialExpressiveTheme' app/src --include='*.kt' | wc -l` → 0。完整行级清单见各子报告与下文对应表。
+
+---
+
+## 3. 动效
+
+### 3.1 API 使用总览
+
+范围 `ui/**/*.kt`（代码级计数，已剔除 import/注释）：
+
+| API / 模式 | 调用数 | 位置要点 |
+|---|---:|---|
+| `tween(...)`（含 `tween<Float>`） | **24 次 / 22 行 / 7 文件** | 明细 §3.3 |
+| `spring(...)` | **1** | `ui/home/MonthFlowPhysics.kt:150-154`（damping 1.14 / stiffness 130 / visibilityThreshold 0.5） |
+| `Animatable(...)` 构造 | 11 次 / 5 文件 | `HomeScreen.kt:165,166,178`；`HomeCalendarLayers.kt:338`；`MonthFlowPhysics.kt:171`；`DiaryImagePreview.kt:100,164,176,222,301,313` |
+| `animateTo(...)` / `snapTo(...)` | 13 行 / 9 | 上列各 Animatable；无 Transition 包装 |
+| `animateFloatAsState` | 2 | `MonthFlowCanvas.kt:598`；`FootprintScreen.kt:522` |
+| `animateContentSize` | 1 | `FootprintScreen.kt:376-378` |
+| `AnimatedVisibility` / `AnimatedContent` | 2 / 1 | `RootScreen.kt:173,151`；`SearchScreen.kt:198` |
+| `Crossfade` / `updateTransition` / 无限动画 API | 0 | 无限动画只有 M3 自带 ProgressIndicator |
+| `animateColorAsState` / `animateDpAsState` / `animateIntAsState` | 0 | 颜色切换全部瞬切 |
+| 平台 `ValueAnimator` | 1 | `DiaryEditText.kt:190-210`：越界回弹 180ms、`DecelerateInterpolator`，受 `ValueAnimator.areAnimatorsEnabled()` 控制 |
+| 滚动动画 | 1 | `DiaryReadScreen.kt:182` `animateScrollToItem`（页内搜索命中定位，无显式 spec） |
+| 显式 easing | 14 | FastOutSlowInEasing 9、FastOutLinearInEasing 2、LinearEasing 2、CubicBezierEasing 1；其余 tween 用默认 FastOutSlowInEasing → effective FOSI 19/24 |
+
+没有 `androidx.navigation` / `NavHost`（依赖与代码均 0）：导航是 `RootScreen` 的手写状态机。
+
+### 3.2 主要动画（按类别）
+
+#### 首页 morph（`ui/home/`）
+
+- **驱动机制**：`yearProgress` / `weekProgress` 两个 `Animatable<Float>` + `mode` 状态 + `weekMorphing`/`yearMorphing` 布尔（`HomeScreen.kt:156-190`）；可见性由 `mode` 决定、动画只负责过渡（`:89-93`）。没有 `Transition`/physics 框架。
+- **规格**：统一 `morphSpec`（`HomeScreen.kt:225-252`）→ **600ms** + `CubicBezierEasing(0.2f,0.75f,0.3f,1f)`（`CalendarLayout.IOS_MORPH_CURVE`，`CalendarLayout.kt:54`；`MORPH_DURATION_MS=600`，`:39`）。「减弱动态效果」→ **180ms `LinearEasing`**（`CalendarLayout.kt:42` 的 `REDUCED_MORPH_DURATION_MS=180`，`HomeScreen.kt:228-231`）；`-slow-morph` → 3000ms Linear（`DebugFlags.kt:30`，`HomeScreen.kt:233-236`）。**注释有漂移**：`CalendarLayout.kt:33-39` 仍写 medium4=400ms，实际 600；`HomeScreen.kt:218-224` 写「M3 long4=600」但实际用的是 iOS cubic，不是 M3 easing。
+- **入口**：`setWeekMode(expand)`（`HomeScreen.kt:422-442`）、`openYear()`（`:459-470`）、`backToMonth()`（`:473-492`）、`openMonthFromYear()`（`:502-522`）、`goToday()`（`:530-542`）；`PredictiveBackHandler` 在周/年态回月态（`:553-556`，只 collect 不跟手）。morph 期间禁输入（`:190,658,746,872`）。
+- **关键阈值**：年层 alpha `clamp01((p-0.25)/0.75)`（`CalendarLayout.kt:677` ← `HomeCalendarLayers.kt:108-117`）；`monthFlow` 可见 `weekProgress <= 0`（`HomeCalendarNavigation.kt:69-74`）；真实周层接手 `weekProgress >= 1`（`:76-78`）；顶栏文案在 `weekProgress >= 0.5` 切换（`:59-67` → `HomeScreen.kt:1066-1070`，无 AnimatedContent，是瞬切）；月格/标题/日期 alpha 阈值散见 `YearMonthMorph.kt:176,208-211,351-354,415-420` 与 `MonthFlowMorph.kt:206-218,325,353,370-372`。
+- **其它首页动画**：年态上下翻年 `settleAnim` = 220ms 落定 / 180ms 取消，FOSI（`HomeScreen.kt:690-697`，常量 `CalendarLayout.kt:758,761`）；周条横向翻周同值（`HomeCalendarLayers.kt:387-394`）；跳月 300ms FOSI（`MonthFlow.kt:262`，`PAGE_SETTLE_DURATION_MS=300`，`CalendarLayout.kt:61`）；月流惯性唯一 `spring`（`MonthFlowPhysics.kt:150-154,197-200`，stiffness 130 / damping 1.14）；右缘滚动条 alpha `tween(180)`（`MonthFlowCanvas.kt:598`），松手 700ms 后隐藏（`:589-596`）。
+- **性能观察（静态推断，未 profile）**：`weekProgress.value` 在组合期被读 3 次（`HomeScreen.kt:891,926,1069`），周 morph 期间 `HomeScreen` 主作用域可能每帧重组；年向进度用读取器规避（`:629-630`）。与文件自述 `:183-187` 的“不要在组合期读进度”相矛盾，B4/B6 值得测。
+
+#### 页面转场（导航）
+
+| 切换 | 机制 | 时长 / 缓动 | reduceMotion |
+|---|---|---|---|
+| 底栏 4 tab | `AnimatedContent(targetState = selected)`（`RootScreen.kt:151-168`） | `fadeIn(tween(180)) togetherWith fadeOut(tween(120))`（`:154`） | **未处理** |
+| 进入日记全屏层 | `AnimatedVisibility(visibleState = diaryVisibility)`（`RootScreen.kt:173-196`） | 正常：`slideInHorizontally(tween(260)) + fadeIn(tween(220))`；退出 `slideOutHorizontally(tween(240))`（`:176-182`） | 部分：enter 用 `fadeIn(120)`，exit 仍 `slideOut(120)`（`:175,180`） |
+| 阅读 ↔ 编辑 | `DiaryPageScreen.kt:301` / `:376` 条件分支 | **瞬切**（无 AnimatedContent/Crossfade） | — |
+| 首页 / 搜索 → 日记 | `openDayKey` → 覆盖路由 | 同上 enter | 同上 |
+| 日记页预测性返回 | `PredictiveBackHandler` → `backProgress` → `graphicsLayer` 右移（`DiaryPageScreen.kt:188-203,243-249`） | 跟手，无独立缓动；完成后外层 240ms 退场 | 未处理（外层） |
+| 首页年/周态返回 | `PredictiveBackHandler` 只 collect（`HomeScreen.kt:553-556`），走 morph | 交还 morph | 是（morph） |
+| 启动错误 ↔ 主界面 | `MainActivity.kt:119-129` 条件 | 瞬切 | — |
+| Activity 级 | 单 Activity；无 `overridePendingTransition`、无 `res/anim`；`enableEdgeToEdge()`（`MainActivity.kt:78`） | 无自定义 | — |
+
+#### 对话框 / 浮层
+
+| 浮层 | 入口 | 自定义动效 |
+|---|---|---|
+| M3 `AlertDialog` | **14 个直接调用**（`ui/` 13 + `MainActivity.kt:133`）：`SettingsDialogs.kt:57,107,127,186,247,334`、`SettingsScreen.kt:244,263,289,332`、`FootprintScreen.kt:437`、`DiaryPageScreen.kt:487,556`、`MainActivity.kt:133` | 无；全为 M3 默认 dialog 动效 |
+| M3 `ModalBottomSheet` ×2 | `ShareSheet.kt:89-103`（`sharePanelVisible`）、`DateRangeSheet.kt:65-76`（`showCustomRange`） | 无；两处 `rememberModalBottomSheetState(skipPartiallyExpanded = true)`，M3 默认 |
+| M3 `DatePickerDialog` ×1 | `DateRangeSheet.kt:218-231` | 无；M3 默认 |
+| 全屏 `Dialog` ×2 | `DiaryImagePreview.kt:127`（单图，**无调用点**）与 `:249`（多图） | **有**：progress 驱动 scale/translation/背景 alpha：打开 220ms FOSI、关闭 200ms FOSI、拖出 180ms FOLI、回弹 180ms FOSI（`:100-125,156-181,222-247,293-318`）；`FullscreenDialogEffect`（`:539-567`）改窗口透明/全屏/系统栏 |
+| `AnchoredMenu`（自绘窗口内菜单） | `EditorScreen.kt:584-597`、`:604-657` | **无**：`if (!expanded) return` 瞬现；无淡入/缩放；无 `paneTitle` |
+| `BusyOverlay` | `SettingsScreen.kt:210` → `Components.kt:287-315` | 无，条件组合瞬切 |
+| `SnackbarHost` ×3 | `HomeScreen.kt:1090`、`DiaryPageScreen.kt:426`、`EditorScreen.kt:660` | M3 默认；`EditorScreen` 有 `SnackbarDuration.Long`（`:287,297,308,319`） |
+| `DropdownMenu` / `Popup` | **0** | 有意用 `AnchoredMenu` 代替（`AnchoredMenu.kt:38-66`） |
+
+#### 状态变化
+
+| 位置 | 状态 → 动画 | spec | reduceMotion |
+|---|---|---|---|
+| `SearchScreen.kt:198-203` | 条件摘要行出现/消失（`AnimatedVisibility`） | 默认 `fadeIn()`/`fadeOut()` | 否 |
+| `FootprintScreen.kt:376-378` | 卡片改尺寸/增删（`animateContentSize`） | `tween(if (reduceMotion) 0 else 220)` | 是 |
+| `FootprintScreen.kt:522-526` | 卡片首次出现 progress 0→1 | `tween(if (reduceMotion) 0 else 350)` | 是 |
+| `MonthFlowCanvas.kt:598` | 拖动/滚动条 alpha | `tween(180)` | 否 |
+| `DiaryImagePreview.kt` | 预览展开/关闭/拖拽 | 见 §3.3 | 是 |
+| 阅读列表 | 搜索命中 `animateScrollToItem`（`DiaryReadScreen.kt:182`） | 默认 | 否 |
+| 编辑区越界回弹 | `ValueAnimator` 180ms Decelerate（`DiaryEditText.kt:190-210`） | 平台 | 只认 `areAnimatorsEnabled`（`:195`） |
+
+**没有显式动画的切换**：阅读↔编辑（瞬切）、`SkeletonRows`（静态骨架，无 shimmer）、`BusyOverlay`（瞬切）、`DiarySearchBarOverlay`（瞬切）、`AnchoredMenu`（瞬切）、Snackbar（M3 默认）、loading/空态（条件切换）；没有 `animateColorAsState`/`animateDpAsState`/`animateIntAsState`。
+
+### 3.3 全部 `tween` / `spring` 调用点（25 个 spec）
+
+`tween` 24 次 + `spring` 1 次；所有 tween 未传 `delayMillis`（0）；默认缓动 = FastOutSlowInEasing。表中“×2”表示单图/多图两份同值调用。
+
+| 位置 | durationMillis | easing | 用途 |
+|---|---:|---|---|
+| `HomeScreen.kt:228-231` | 180 (`REDUCED_MORPH_DURATION_MS`) | LinearEasing | 减弱动效下的 morph 退化 |
+| `HomeScreen.kt:233-236` | 3000 (`DebugFlags.SLOW_MORPH_DURATION_MS`) | LinearEasing | 仅 `-slow-morph` 调试 |
+| `HomeScreen.kt:237-250` | 600 (`MORPH_DURATION_MS`) | CubicBezier(0.2,0.75,0.3,1) | 月↔周、年↔月 morph 共用 |
+| `HomeScreen.kt:690-697` | 220 / 180 (settle / cancel) | FastOutSlowInEasing | 年态翻年落定 / 取消 |
+| `MonthFlow.kt:262` | 300 (`PAGE_SETTLE_DURATION_MS`) | FastOutSlowInEasing | 跳月（今天 / 年历点月 / 无障碍翻月） |
+| `MonthFlowCanvas.kt:598` | 180 | default | 滚动条 alpha（0↔0.35） |
+| `HomeCalendarLayers.kt:387-394` | 220 / 180 | FastOutSlowInEasing | 周条翻周落定 / 取消 |
+| `FootprintScreen.kt:376-378` | 220（reduce 0） | default | `animateContentSize` |
+| `FootprintScreen.kt:522-526` | 350（reduce 0） | default | 卡片首次出现 progress |
+| `RootScreen.kt:154` | 180 fadeIn + 120 fadeOut | default | tab 交叉淡入淡出（2 个 tween） |
+| `RootScreen.kt:175` | 120 | default | 日记层进场（reduce 分支 fade） |
+| `RootScreen.kt:176` | 260 slide + 220 fade | default | 日记层进场（正常） |
+| `RootScreen.kt:180` | 120 | default | 日记层退场（reduce 分支，仍是 slide） |
+| `RootScreen.kt:181` | 240 | default | 日记层退场（正常） |
+| `DiaryImagePreview.kt:114` / `:236` | 200 | FastOutSlowInEasing | 单图 / 多图预览关闭 ×2 |
+| `DiaryImagePreview.kt:123` / `:245` | 220 | FastOutSlowInEasing | 单图 / 多图预览展开 ×2 |
+| `DiaryImagePreview.kt:165` / `:302` | 180 | FastOutLinearInEasing | 下拉过阈值 fly-out ×2 |
+| `DiaryImagePreview.kt:177` / `:314` | 180 | FastOutSlowInEasing | 下拉未过阈值回弹 ×2 |
+| `MonthFlowPhysics.kt:150-154` | **spring** damping 1.14 / stiffness 130 / visibility 0.5 | — | 月流松手后的惯性滑行 |
+
+另有 1 个非 Compose 动效：`DiaryEditText.kt:190-210`（`ValueAnimator.ofInt`、180ms、`DecelerateInterpolator`、`areAnimatorsEnabled()`）。
+
+### 3.4 时长/缓动重复模式
+
+按“取值分支”聚合（24 个 call-site 中有分支的记两次）：
+
+| 分组 | 次数 | 代表位置 |
+|---|---:|---|
+| **180ms**（FOSI / default / Linear 混合） | **9** | HomeScreen:228,690；MonthFlowCanvas:598；HomeCalendarLayers:387；RootScreen:154；DiaryImagePreview:165,177,302,314 |
+| **220ms**（FOSI / default） | **6** | HomeScreen:690；HomeCalendarLayers:387；FootprintScreen:377；RootScreen:176；DiaryImagePreview:123,245 |
+| 200ms FOSI | 2 | DiaryImagePreview:114,236 |
+| 120ms default | 3 | RootScreen:154(fadeOut),175,180 |
+| 260 / 240 / 300 / 350 / 600 / 3000ms | 各 1 | RootScreen slide、MonthFlow、Footprint、morph、debug |
+
+- **180ms 是全仓最常用时长**，来源有 4 种：`REDUCED_MORPH_DURATION_MS`、`PAGE_CANCEL_MS`、字面量 180、平台 ValueAnimator；无命名 token 可查。
+- **220ms + FOSI 是事实上的「页面级小过渡」标准**（6 次 / 5 文件），但 `PAGE_SETTLE_MS=220` 与 `PAGE_SETTLE_DURATION_MS=300` 两个“翻页落定”并存；`tween` 默认与显式 FOSI 混用（19/24 有效 FOSI 中 10 个靠默认）。
+- **页面级转场有 4 套数值**：tab 180/120、日记层 260+220→240、图片 220/200、列表翻页 300/220/180；没有统一 motion token（`DesignTokens.kt` 只有 Radius/Spacing/TypeSize）。
+- **图片预览单图/多图两份几乎相同的 200/220/180/180 代码**（`DiaryImagePreview.kt:100-125` vs `:222-247`、`:156-181` vs `:293-318`）未抽 helper。
+- Reduce Motion 的写法有 3 种：`if (reduceMotion)` 内联、`tween(if (reduceMotion) 0 else …)`、额外叠加 `ValueAnimator.areAnimatorsEnabled()`。
+- `LocalReduceMotion` 5 个读取点覆盖 4 类动画（Home morph、Footprint、Root diary、DiaryImagePreview）；**未覆盖**：tab `AnimatedContent`（`RootScreen.kt:151-155`）、Search 摘要行（`SearchScreen.kt:198-203`）、滚动条 alpha（`MonthFlowCanvas.kt:598`）、年态翻年 settle（`HomeScreen.kt:690-697`）、周条 settle（`HomeCalendarLayers.kt:387-394`）、跳月（`MonthFlow.kt:262`）、预测性返回右移（`DiaryPageScreen.kt:243-249`）、列表滚动（`DiaryReadScreen.kt:182`）、`ValueAnimator`（仅认 `areAnimatorsEnabled`）以及所有 M3 默认组件动效。
+- **一个依赖层风险（静态推断，待真机）**：Compose UI 1.12.1 的 `WindowRecomposer` 读取 `ANIMATOR_DURATION_SCALE` 生成 `MotionDurationScale`；animation-core 在 scale=0 时把 `playTimeNanos` 直接设到 `durationNanos`。这意味着系统“移除动画”开启时，所有有限动画（包括 `HomeScreen.kt:228-231` 的“180ms 线性”降级）都可能一帧到终点，180ms 降级不一定真能看到。另 `LocalReduceMotion` 只读 `animator_duration_scale`，不看 `transition_animation_scale`/`window_animation_scale`（与现状一致）。
+- M3 组件默认动效（NavigationBar 指示器、FilterChip、Switch、AlertDialog、ModalBottomSheet、Snackbar、ProgressIndicator、ripple）由 material3 1.4.0 提供，**时长/缓动不在本仓代码里**；本轮未反查/实测。
+- **`MotionScheme` = 0**；`MaterialTheme` 未传 motion；所有动效都是 call-site 字面量。1.4.0 的 motion API 是 internal（§10）。
+
+---
+
+## 4. 组件清单
+
+### 4.1 `ui/components/` 全量（4 文件 / 1131 行 / 15 个 `@Composable`）
+
+文件：`Components.kt` 486、`AnchoredMenu.kt` 185、`AppIcons.kt` 220、`DateRangeSheet.kt` 240。
+
+| 名称 | 定义 | 用途 | main 调用 | 跨页 |
+|---|---|---|---:|---|
+| `DiaryCard` | `Components.kt:64` | 标准卡：`surfaceContainerLow` + 16dp 圆角 + 1dp 描边（高对比 1.5dp）；支持点击/长按/`contentModifier` | **5**（settings 1、search 1、diary 3） | **是（3 页）** |
+| `PageHeader` | `Components.kt:324` | 页头：`headlineMedium` 标题 + 可选 subtitle/trailing；`heightIn(min=hitTarget+16)` | **4**（search 2、footprint 1、settings 1） | **是（3 页）** |
+| `SectionTitle` | `Components.kt:365` | 卡片内小节标题（labelLarge，上 12/下 6 padding） | 7（仅 settings） | 否 |
+| `AssistPill` | `Components.kt:148` | 顶栏胶囊（M3 AssistChip，`heightIn(min=40)`，触控由 M3 48 撑起） | 3（home） | 否 |
+| `InputPill` | `Components.kt:196` | 可移除条件胶囊（M3 InputChip；点 chip 即移除） | 1（search） | 否 |
+| `CountBadge` | `Components.kt:224` | 计数徽标（primaryContainer 胶囊） | 3（search） | 否 |
+| `SkeletonRows` | `Components.kt:255` | 首屏骨架（14dp 条，静态） | 1（search） | 否 |
+| `BusyOverlay` | `Components.kt:287` | 全屏不可取消遮罩（scrim 0.32 + paneTitle） | 1 直接（settings，经 `SettingsDialogs.kt:286` 同名包装） | 否 |
+| `IconBadge` | `Components.kt:387` | 40dp 圆底 + 20dp 图标 | 3（settings） | 否 |
+| `EmptyState` | `Components.kt:419` | 空态：图标 40 + 文案 + hint + 可选 Button | 3（search） | 否 |
+| `locPrecisionLabel` | `Components.kt:471` | 位置精度档位 → 本地化文案（唯一映射） | 4（diary） | 否 |
+| `locPrecisionLabelFor` | `Components.kt:475` | 非 Composable 的同一映射（`Context.getString`） | 2（diary） | 否 |
+| `AnchoredMenu` | `AnchoredMenu.kt:69` | 同窗口内浮层菜单（无 Popup/Dialog，保 IME/焦点） | 2（diary） | 否 |
+| `AnchoredMenuItem` | `AnchoredMenu.kt:114` | 48dp 菜单行；`clickable(onClickLabel=label, role=Button)` + selected | 4（diary） | 否 |
+| `DateRangeSheet` | `DateRangeSheet.kt:57` | M3 ModalBottomSheet 自定义日期范围：3 个快选 FilterChip + 起止字段 + 日期选择 | 1（search） | 否 |
+| `RangeDayField` | `DateRangeSheet.kt:153`（private） | 只读日期字段 + DatePickerDialog；`heightIn(min=48)` | 2（文件内） | 否 |
+| `AppIcons` | `AppIcons.kt:18` | 26 个内联 Material Symbols `ImageVector` 图标表 | 35 引用 / 9 文件 | — |
+
+- `PillVariant.Elevated` 无调用点（所有 `AssistPill` 用 Outlined）；`DiaryImagePreview` 单图 Composable 全仓 0 调用（`DiaryImagePreview.kt:92`）；`DateRangeSheet` 注释写“搜索页与足迹页共用”但实际只有 Search 调用（`DateRangeSheet.kt:45`）；`InputPill`/`SkeletonRows` 的注释也有类似漂移。
+- **跨页面包使用的 `ui/components` 公共件只有 2 个**：`DiaryCard`、`PageHeader`；其余 13 个都是单页组件。
+
+### 4.2 跨页复用与高频
+
+**跨页但不在 `ui/components/` 的 3 个（最明确的共享候选）**：
+
+| 组件 | 定义 | diary 调用 | home 调用 | 跨页 |
+|---|---|---|---|---:|
+| `DiaryImageCard` | `ui/diary/DiaryImageCard.kt:56` | `DiaryReadScreen.kt:669` | `HomeDayPanel.kt:316,338` | 是 |
+| `LocationCard` | `ui/diary/LocationCard.kt:60` | `DiaryReadScreen.kt:519` | `HomeDayPanel.kt:334` | 是 |
+| `MarkerRow` | `ui/diary/BlockMarkers.kt:41` | `DiaryReadScreen.kt:608,628` | `HomeDayPanel.kt:351` | 是 |
+
+全 UI 跨页 Composable 合计 **5 个**（2 个在 components + 3 个在 diary）。后三者被 `home` 反向 import，注释也写明“阅读态与首页日面板共用”。
+
+**页内高频 Top**：`RowDivider` 9、`FormatButton` 8、`ValueRow` 8、`SettingsCard` 7、`SectionTitle` 7、`DiaryCard` 5、`SwitchRow` 5、`PageHeader` 4、`locPrecisionLabel` 4、`AnchoredMenuItem` 4、`MonthFlowLabel` 4、`VerticalBars` 4、`MarkerRow` 3、`DiaryImageCard` 3、`DiaryColumn` 3、`MonthPinnedHeader` 3、`MenuRow` 3。`ui/` 共约 150 个 `@Composable` 声明；页面包内 130 个（diary 49、home 31、settings 21、footprint 16、search 10、root 3），components 15、theme 3、adaptive 2。
+
+**页面内部可复用 Composable 候选（代表，只建议不抽离）**：
+
+| 组件 | 定义 | 职责 / 现状 | 建议 |
+|---|---|---|---|
+| `DiaryImageCard` / `LocationCard` / `MarkerRow` | 上表 | 已跨页，但物理位置在 diary | **高**：移到 `ui/components`（仅挪位置，不改行为） |
+| `DayEmptyState` | `ui/home/HomeDayPanel.kt:236` | 首页空态（40dp 图标圆 + 文案 + Button）；与共享 `EmptyState` 结构重复 | 中：评估并入 `EmptyState` 的紧凑/带图标变体 |
+| `DayBlockCard` | `ui/home/HomeDayPanel.kt:274` | 首页日记片段卡（M3 Card + clickable，非 `DiaryCard`） | 中：卡片外壳重复（D1），替换需核对语义/高度 |
+| `FootprintCardSlot` | `ui/footprint/FootprintScreen.kt:505` | 足迹卡片壳（拖拽/尺寸专用） | 低：强耦合，保留 |
+| `FormatButton` | `ui/diary/DiaryFormatBar.kt:277` | 40×48 图标按钮 + role/description/selected；`BlockStyleMenuButton` 46×48 | 中：可抽 `A11yIconButton` 模板，但只覆盖纯图标按钮 |
+| `SearchResultRow` | `ui/search/SearchScreen.kt:381` | 搜索结果行（DiaryCard + 整行描述） | 中低：如未来复用再上提 |
+| `DiaryBlockCard` / `DiaryHeroCard` | `DiaryReadScreen.kt:369` / `:291` | 阅读页页面专用（多选、删除 customActions） | 低：保留 |
+| `MonthPinnedHeader` / `DayPanel` | `MonthFlowCanvas.kt:533` / `HomeDayPanel.kt:95` | home 内共享（月标题槽、选中日三态） | 低：与日历几何强耦合，保留 |
+| `SettingsCard` / `RowDivider` / `ValueRow` / `SwitchRow` | `SettingsRows.kt:55,70,186,253` | settings 专用 | 低：是 `DiaryCard` 复用正例，保留 |
+
+### 4.3 潜在共享包装候选（按潜在收益排序；**本轮不抽离**）
+
+| # | 模式 | 不同页面的证据 | 潜在收益 | 风险 / 备注 |
+|---:|---|---|---|---|
+| D2 | 跨页组件散落 diary 包 | `DiaryImageCard.kt:56`、`LocationCard.kt:60`、`BlockMarkers.kt:41`（diary + home） | 高：归属清晰、消除 home→diary 反向依赖、不改行为 | 低：只挪位置/改 import；注意 private 常量（`MarkerCheckbox` 等）一起搬 |
+| D1 | 卡片外壳（`surfaceContainerLow` + 16dp 圆角 + 1dp 描边） | `DiaryCard`（`Components.kt:88-95,99-127`）vs `FootprintCardSlot`（`FootprintScreen.kt:563-595`）vs `DayBlockCard`（`HomeDayPanel.kt:287-294`）vs `LocationCard`（`LocationCard.kt:69-77`，12dp） | 高：统一后高对比描边可一起覆盖 | 中：不能直接全换 `DiaryCard`（Footprint 需 height/graphicsLayer，LocationCard 需 12dp + 整卡 clear，DayBlockCard 是 M3 Card）；先抽纯视觉 token/Modifier |
+| D3 | 对话框外壳/结果提示 | AlertDialog 调用：`SettingsDialogs.kt:57,107,127,186,247,334`、`SettingsScreen.kt:244,263,289,332`、`DiaryPageScreen.kt:487,556`、`FootprintScreen.kt:437`；`DiaryAlertDialog`（`DiaryPageScreen.kt:478`）、`SettingsAlertDialog`（`SettingsDialogs.kt:300`）两个分发器；重复 `extraLarge` + `surfaceContainerHigh` | 中：减少容器/按钮槽重复 | 中：各站点的按钮与动作顺序有差异，只建议先抽容器 |
+| D4 | 空态 | 共享 `EmptyState`（`Components.kt:419`，search 3 处）vs `DayEmptyState`（`HomeDayPanel.kt:236`） | 中：一套“图标+文案+行动” | 低-中：首页空态有“今天才给写入口”和图标圆背景 |
+| D5 | 图标按钮的语义模板（role + 文本 + selected + onClickLabel） | `DiaryFormatBar.kt:227-234,291-296`、`DiaryTopBar.kt:145-158`、`CalendarDayGrid.kt:375-393`、`CalendarCanvas.kt:289-300`、`AnchoredMenu.kt:127-128` | 中：减少漏 selected/onClickLabel | 中：日历格语义特殊，不适宜套通用按钮；先覆盖格式栏/顶栏 |
+| D6 | 筛选 chip 行 / 条件 pill | `SearchScreen.kt:172-194`、`:531-544`、`DateRangeSheet.kt:83-102` 手写 FilterChip 行；`InputPill`（`Components.kt:196-220`） | 中：可顺手给 DateRangeSheet 加快选滚动 | 低：DateRangeSheet 3 个快选固定不滚动可能是有意设计 |
+| D7 | Snackbar 宿主/提示通道 | 3 页各自 `SnackbarHostState` + 3 个 host（`HomeScreen.kt:1090`、`DiaryPageScreen.kt:426`、`EditorScreen.kt:660`）；Editor 4 个 showSnackbar 重复 action | 中：统一动作文案/位置约定 | 低-中：3 处位置有差异理由（分享面板独立窗口） |
+| D8 | 星期/月份文案格式化 | `FootprintCards.kt:542-561` 自写 `weekdayLabels/monthLabel` vs home 用 `DateFormats`（`CalendarDayGrid.kt:487-489`、`HomeTopBar.kt:168-180`） | 低-中：locale 统一 | 低：需核对格式差异 |
+| D9 | 三套标题栏（PageHeader / HomeTopBar / DiaryTopBar） | 三处职责/视觉明显不同 | 低 | **高：不建议合并**；只统一标题字号 token |
+| D10 | 主 CTA「写日记 / 继续写日记」 | `HomeDayPanel.kt:217-220,266-268`、`DiaryReadScreen.kt:247-257` | 低 | 低：资源已共享，布局已一致，不必抽 |
+
+### 4.4 M3 / 基础组件使用格局（`ui/` 调用点数）
+
+`Text` 175、`Icon` 41（全部传 contentDescription，21 null）、`TextButton` 39、`IconButton` 18、`Surface` 15、`AlertDialog` 14（含 MainActivity）/ 13（ui）、`Button` 7、`HorizontalDivider` 7、`OutlinedTextField` 6、`CircularProgressIndicator` 6、`FilterChip` 5、`LinearProgressIndicator` 4、`LazyColumn` 3、`SnackbarHost` 3、`ModalBottomSheet` 2、`Dialog` 2、`Scaffold` 2、`LazyVerticalGrid` 2；`Card` 1、`OutlinedCard` 1、`Switch` 1、`AssistChip` 1、`InputChip` 1、`RadioButton` 1、`TopAppBar` 1、`NavigationBarItem` 1、`DatePicker`/`DatePickerDialog`/`TimePicker` 各 1；`DropdownMenu` 0、`FloatingActionButton` 0、`TabRow` 0、`ListItem` 0。
+
+**格局**：排版/按钮/对话框/输入框已是 M3；**卡片与容器大量是自定义 `Surface`/`Box`**（`Card` 全 UI 只有 1 处）；chip 体系只经两个 components 包装；`DropdownMenu` 被自研窗口内菜单替代（理由见 `AnchoredMenu.kt:38-66`）。自定义容器多，意味着 `MaterialTheme` 的 shape/color token 改造要同时覆盖这些 `Surface`/`Box`，不能只靠换 M3 默认组件。
+
+---
+
+## 5. 自适应布局
+
+### 5.1 集中化的断点 / 公式与消费者
+
+`ui/adaptive/AdaptiveLayout.kt`（172 行）是唯一边界模型：`AdaptiveLayout(width, height, safeLeading/Trailing/Top/Bottom)` + `LocalAdaptiveLayout` + `rememberAdaptiveLayout(width,height)` + `AdaptiveLayoutHost`。
+
+| 成员 | 值 / 公式 | 消费者（main） |
+|---|---|---|
+| `contentWidth` | `max(0, width - max(0,safeLeading) - max(0,safeTrailing))`（`:52-56`） | 仅类内（`splitsMasterDetail`、`masterWidth`、`footprintListWidth`） |
+| `splitsMasterDetail` | `contentWidth >= 548.5f && width > height`（`:64`；常量 `:107`） | `HomeScreen.kt:570`、`SearchScreen.kt:112`、`ShareSheet.kt:332` |
+| `masterWidth` | `min(440, max(260, round(contentWidth * 0.46)))`（`:73-74`） | `HomeScreen.kt:574,774` |
+| `contentColumn(maxWidth)` | `min(maxWidth, max(240, width - 2*16))`（`:102-103`） | `DiaryReadScreen.kt:171,805`（660）；`EditorScreen.kt:457`（**实际 660**）；`ShareSheet.kt:331`（720） |
+| `settingsColumns` | 恒 `1`（`:77`） | `SettingsScreen.kt:388` → `GridCells.Fixed(columns)` |
+| `filtersSideBySide` | `= splitsMasterDetail`（`:80`） | **仅测试**（`AdaptiveLayoutTest.kt:117-119`）；Search 直接用 `split` |
+| `trendHeight` | 分栏 200 / 单栏 168（`:83,118-119`） | **仅测试** |
+| `footprintListWidth` | `min(320, max(240, contentWidth*0.4))`（`:90-91`） | **仅测试** |
+| `footprintBlockHeight` | `max(140, min(190, height - 262))`（`:98-99`） | **仅测试** |
+| `safeTop` / `safeBottom` | 从 `WindowInsets.safeDrawing` 求（`:140-155`） | 算出但**无人读取** |
+| `AdaptiveLayout.Default` | 390 × 844（`:123`） | `LocalAdaptiveLayout` 默认 |
+| `AdaptiveLayoutHost` | `BoxWithConstraints` + `rememberAdaptiveLayout` + provide（`:163-172`） | 只 `RootScreen.kt:185`（包 `DiaryPageScreen`）；tabs 不走 Host |
+
+- **集中度好的部分**：页面级“分不分栏”统一走 `splitsMasterDetail`（Home/Search/Share）；正文列宽统一 `contentColumn`（Read/Editor/Share）；设置恒 1 列；`LocalAdaptiveLayout` 8 处读取位点（Home/Search/Settings/Share/Read/Editor）；没有 `LocalConfiguration`/`WindowSizeClass`/`LocalWindowInfo`/`isLandscape` 等第二套断点（全 0 命中）；`RootScreen.kt:133-150` 明确“几何只读一次下发”。
+- `ReadLayout.CONTENT_MAX_WIDTH=660`、`AdaptiveLayout.READING_MAX_WIDTH=660` 一致；**`EDITING_MAX_WIDTH=620` 未被 UI 使用**：`EditorScreen.kt:457-458` 传的是 `EditorLayout.CONTENT_MAX_WIDTH = 660f`（`EditorScreen.kt:763`），而 `EditorScreen.kt:456` 注释说“阅读=编辑”实际都 660；`AdaptiveLayout.kt:101,115` 的 620 与注释“编辑 620”是死值。
+- `AdaptiveLayoutTest` 13 个 `@Test`：覆盖 548.5 临界（548.4/548.5）、竖屏宽也不分栏、`contentWidth` 扣 insets、masterWidth 260/345/440、详情栏 240、`settingsColumns=1`、`contentColumn` 660/370/240/620、`filtersSideBySide`、足迹 320/280/140/190/168/200；**未覆盖**真实 Compose 布局/方向变化、safeTop/Bottom、Default、Share 720 路径。
+
+### 5.2 旁路 / 页面内自读
+
+- **11 处 `BoxWithConstraints`**：`RootScreen.kt:133`、`HomeScreen.kt:566`、`CalendarCanvas.kt:105`、`ShareSheet.kt:132`、`DiaryImagePreview.kt:149,277,402`、`DiaryImageCard.kt:130`、`DiaryFormatBar.kt:122`、`EditorTextArea.kt:141`、`AdaptiveLayout.kt:168`。
+- **首页日历自成一套**：`HomeScreen.kt:566-622` 自读 `maxWidth/maxHeight`，算 `calendarW`（非分栏 `min(availableW, CalendarLayout.CALENDAR_MAX_WIDTH=640)`）、`bandH`、`rowH`、`viewportH`；同时 `LocalAdaptiveLayout.current` 用于 `split`。两者坐标系不同（Scaffold 内容区 vs 根窗口）。
+- **Footprint 未接 `AdaptiveLayout`**：`FootprintScreen.kt:285,326-328` 用 `widthIn(max=720.dp)`、`GridCells.Fixed(4)`；全文件 0 个 `LocalAdaptiveLayout`。为它准备的 `trendHeight`/`footprintListWidth`/`footprintBlockHeight` 均只测试引用。文档 `docs/landscape-and-foldables.md:7` 的“足迹居中四列”与实际相符，但与 `AdaptiveLayout` 的属性无关。
+- **搜索**：判定用共享 `split`，但左栏硬编码 `.width(340.dp)`（`SearchScreen.kt:334`）；`filtersSideBySide` 未用。
+- **矮窗口密度**：`CalendarLayout.kt:589-601` 的 `resolveDensity(availableHeight, rows, wantsLunar)` 有 `>=60 → Month+农历`、`>=38 → Month 无农历`、否则 `WeekStrip` 三档；但只有 `.showLunar` 被消费（`HomeScreen.kt:595-599`），`DensityKind.WeekStrip` 无任何生产调用（测试注释 `CalendarLayoutTest.kt:235-251` 也点名）→ 矮到放不下月格时不会真的回退周条。
+- **合理的局部测量**：ShareSheet 的高度、DiaryImagePreview 的拖拽/Zoom 视口、DiaryImageCard 图卡宽、DiaryFormatBar 横向滚动宽度、EditorTextArea 的宽度等（依赖父容器尺寸，不是断点）；不建议一律收进 `AdaptiveLayout`。
+- **Insets 第二套**：`DiaryPageScreen.kt:253`、`StartupErrorScreen.kt:46` 直接 `WindowInsets.safeDrawing`；`DiaryTopBar.kt:81` 置零；`safeTop/safeBottom` 在 AdaptiveLayout 中未用。
+
+### 5.3 Manifest、文档与测试
+
+- `AndroidManifest.xml`：**未锁方向**（`screenOrientation` 0 命中）；`<activity>`（`:41-48`）`android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"`（`:47`），`windowSoftInputMode="adjustResize"`（`:48`），`enableOnBackInvokedCallback="true"`（`:21`）；单 Activity、`enableEdgeToEdge()`（`MainActivity.kt:78`）。旋转不重建 Activity，靠 Compose 重组。
+- `docs/landscape-and-foldables.md`（10 行）：`:3` 不按机型、`:5` 首页仅横向且够宽才分栏、`:6` 搜索同条件、`:7` 足迹居中四列/阅读设置单列、`:8` **窗口变化保留选中日期、搜索条件、编辑内容和滚动状态**、`:10` 指向 `AdaptiveLayout.kt`。
+- **与代码的差**：`HomeScreen.kt:646-655` 进入分栏时强制回月态（有意的产品行为，注释说明）；`MonthFlow.kt:246-250` 在布局/行高变化时把月流重置回当月静止位（`resetKey = flowLayout`）→ `:8` 的“滚动状态保留”过宽。`SearchScreen.kt:302` 的 LazyColumn 无显式 `rememberLazyListState`，split 分支切换（`:330-377`）是否保留滚动未实测。`filtersSideBySide`、`EDITING_MAX_WIDTH` 等死值见 §5.1。
+
+**结论**：**断点（分不分栏/列宽）已集中**，但“所有窗口几何都经 `AdaptiveLayout`”尚未成立：首页日历几何、Footprint、Search 左栏、`BoxWithConstraints` 局部测量都是旁路；且 `AdaptiveLayout` 有 5 个仅测试引用的属性（`filtersSideBySide`、`trendHeight`、`footprintListWidth`、`footprintBlockHeight`、`EDITING_MAX_WIDTH`）与 2 个未用 safe 边。B4 设计规范需要先清理/接线这些，否则每屏改版都会再分叉。
+
+---
+
+## 6. 页面地图
+
+### 6.1 导航骨架
+
+```
+MainActivity:119-129   startupError != null ? StartupErrorScreen : RootScreen
+RootScreen:136-148     Scaffold + NavigationBar + AppTab.entries (Home/Footprint/Search/Settings)
+  └─ AnimatedContent(selected, fade 180/120) (151-168) → TabContent (209-312)
+       Home     → HomeScreen (RootScreen:230)       HomeViewModel
+       Footprint→ FootprintScreen (:264)            FootprintViewModel
+       Search   → SearchScreen (:290)               SearchViewModel
+       Settings → SettingsScreen (:310)             SettingsViewModel
+RootScreen:173-196     AnimatedVisibility 覆盖路由 → DiaryPageScreen (:186)
+  ├─ 阅读/多选 → DiaryReadScreen (DiaryPageScreen:301-375)
+  ├─ 编辑     → EditorScreen (DiaryPageScreen:376-415)
+  ├─ 图片     → DiaryImageGalleryPreview (DiaryReadScreen:674-686 / EditorScreen:691-704)
+  ├─ 分享     → ShareSheet (DiaryPageScreen:438-452)
+  ├─ 弹窗     → DiaryAlertDialog (DiaryPageScreen:454-465,478-573)
+  └─ 页内搜索 → DiarySearchBarOverlay (DiaryPageScreen:365-374,797)
+```
+
+无 `NavHost`；`AppTab.kt:21-29` 枚举 4 个 tab；`selectedName` 是 `rememberSaveable`（`RootScreen.kt:67-68`）；日记页用 `openDayKey` / `lastOpenDayKey`（`:82-84`）+ `diaryVisibility: MutableTransitionState`（`:88-91`）；tabs 留在组合树内（`:171-172`）。阅读 ↔ 编辑是 `DiaryPageScreen.kt:301,376` 的 `if` 分支，**瞬切**。
+
+### 6.2 页面清单与主文件
+
+| 页面/层 | 入口 | 状态来源 | 主要文件（行数） |
+|---|---|---|---|
+| 启动错误页 | `MainActivity.kt:121-126` → `ui/root/StartupErrorScreen.kt:34-91` | `SettingsViewModel.state.startupError` | `StartupErrorScreen.kt` 91 |
+| 首页 | `RootScreen.kt:230` → `ui/home/HomeScreen.kt:102-1097` | `HomeViewModel.State`；本地 `monthKey/selectedKey/mode`（`HomeScreen.kt:141-143`） | `HomeScreen.kt` 1097、`YearMonthMorph.kt` 757、`CalendarLayout.kt` 832、`MonthFlowCanvas.kt` 615、`CalendarDayGrid.kt` 518、`MonthFlow.kt` 482、`HomeCalendarLayers.kt` 463、`HomeDayPanel.kt` 419、`MonthFlowMorph.kt` 378、`MonthFlowGeometry.kt` 368、`CalendarCanvas.kt` 308、`MonthFlowPhysics.kt` 234、`HomeViewModel.kt` 194、`HomeTopBar.kt` 180、`HomeMorphLayers.kt` 109 |
+| 足迹 | `RootScreen.kt:264` → `ui/footprint/FootprintScreen.kt:123-451` | `FootprintViewModel.State` | `FootprintScreen.kt` 703、`FootprintCards.kt` 568、`FootprintViewModel.kt` 140 |
+| 搜索 | `RootScreen.kt:290` → `ui/search/SearchScreen.kt:89-378` | `SearchViewModel.State` | `SearchScreen.kt` 546、`SearchViewModel.kt` 231、`DateRangeSheet.kt` 240 |
+| 设置 | `RootScreen.kt:310` → `ui/settings/SettingsScreen.kt:69-313` + `SettingsBody`（`:373-646`） | `SettingsViewModel.state`（与 MainActivity 同实例） | `SettingsScreen.kt` 646、`SettingsDialogs.kt` 344、`SettingsViewModel.kt` 327、`SettingsRows.kt` 306、`SettingsUpdateController.kt` 129 |
+| 日记宿主 | `RootScreen.kt:186` → `DiaryPageScreen.kt:66-467` | `DiaryPageViewModel.state`（`DiaryPageState.kt`）；每页独立 ViewModelStore | `DiaryPageScreen.kt` 619、`DiaryPageViewModel.kt` 586、`DiaryPageState.kt` 136 |
+| 日记阅读态 | `DiaryPageScreen.kt:301,303` → `DiaryReadScreen.kt:136-262` | 同上（`isRead` 或 `selectMode`） | `DiaryReadScreen.kt` 895、`ReadLayout.kt` 386、`DiaryTopBar.kt` 246 |
+| 日记编辑态 | `DiaryPageScreen.kt:376-377` → `EditorScreen.kt:134-706` | `EditorTextState`（556）、`EditorActions`（`EditorScreen.kt:724-760`） | `EditorSpans.kt` 1106、`EditorScreen.kt` 1016、`DiaryEditText.kt` 567、`EditorTextState.kt` 556、`EditorModel.kt` 388、`EditorTextArea.kt` 371、`DiaryFormatBar.kt` 373 |
+| 图片预览 | `DiaryReadScreen.kt:661-686` / `EditorScreen.kt:691-704` → `DiaryImagePreview.kt:212-379` | 本地 `previewOrigin`/`imagePreview` | `DiaryImagePreview.kt` 616、`DiaryImageCard.kt` 222 |
+| 分享 | `DiaryPageScreen.kt:438-452` → `ShareSheet.kt:77-104` | `DiaryPageState.sharePanelVisible` 等 | `ShareSheet.kt` 351、`data/ShareLayout.kt` 895、`service/ImageShareRenderer.kt` 384 |
+| 搜索时间范围 | `SearchScreen.kt:114-123` → `DateRangeSheet.kt:57-140` | 本地 `showCustomRange` | `DateRangeSheet.kt` 240 |
+
+### 6.3 体积最大的 UI 文件 / 区块
+
+**全 UI Kotlin 文件行数 Top 20（81 文件 / 25,450 行）**：
+
+| # | 文件 | 行 | # | 文件 | 行 |
+|---:|---|---:|---:|---|---:|
+| 1 | `ui/diary/EditorSpans.kt` | 1106 | 11 | `ui/home/MonthFlowCanvas.kt` | 615 |
+| 2 | `ui/home/HomeScreen.kt` | 1097 | 12 | `ui/diary/DiaryPageViewModel.kt` | 586 |
+| 3 | `ui/diary/EditorScreen.kt` | 1016 | 13 | `ui/footprint/FootprintCards.kt` | 568 |
+| 4 | `ui/diary/DiaryReadScreen.kt` | 895 | 14 | `ui/diary/DiaryEditText.kt` | 567 |
+| 5 | `ui/home/CalendarLayout.kt` | 832 | 15 | `ui/diary/EditorTextState.kt` | 556 |
+| 6 | `ui/home/YearMonthMorph.kt` | 757 | 16 | `ui/search/SearchScreen.kt` | 546 |
+| 7 | `ui/footprint/FootprintScreen.kt` | 703 | 17 | `ui/home/CalendarDayGrid.kt` | 518 |
+| 8 | `ui/settings/SettingsScreen.kt` | 646 | 18 | `ui/components/Components.kt` | 486 |
+| 9 | `ui/diary/DiaryPageScreen.kt` | 619 | 19 | `ui/home/MonthFlow.kt` | 482 |
+| 10 | `ui/diary/DiaryImagePreview.kt` | 616 | 20 | `ui/home/HomeCalendarLayers.kt` | 463 |
+
+分包：diary 37 文件 11,600 行；home 18 文件 7,267；settings 9 文件 2,105；footprint 3 文件 1,411；components 4 文件 1,131；search 2 文件 777；theme 4 文件 555；root 3 文件 432；adaptive 1 文件 172。
+
+**最大的单个 Composable（按函数范围粗算，含注释）**：`HomeScreen`（`HomeScreen.kt:102-1097`，约 996 行）、`YearMonthMorph`（`:69-437`，约 369）、`MonthFlow`（`:192-477`，约 286）、`SettingsBody`（`SettingsScreen.kt:373-646`，约 274）、`MonthWeekMorph`（`MonthFlowMorph.kt:120-378`，约 260）、`YearCanvas`（`CalendarCanvas.kt:53-305`，约 253）、`SettingsScreen`（`:69-313`，约 245）、`DiaryImageGalleryPreview`（`DiaryImagePreview.kt:212-379`，168）、`CalendarDayCell`（`CalendarDayGrid.kt:305-455`，150）、`WeekStrip`（`HomeCalendarLayers.kt:306-453`，147）、`RootScreen`（138）、`DayPanel`（133）、`FootprintCardSlot`（128）。`EditorSpans.kt` 不是 composable，而是 1106 行的 Span/Drawable 家族。
+
+**自绘/自定义绘制区域**：年历整屏 Canvas（`CalendarCanvas.kt:53-305`，`drawText` :129/148/187/249）；月流 BlockCanvas（`MonthFlowCanvas.kt:271,329`）与 A11y 层、标题槽、滚动条；`CalendarDayGrid` / `YearMonthMorph` / `MonthFlowMorph` 的逐帧 `drawText`；编辑器 `EditorSpans`（`canvas.drawText` :880/1068）+ `DiaryEditText`（AppCompatEditText）+ `EditorTextArea`（AndroidView）；分享长图（`ImageShareRenderer.kt` + `ShareLayout.kt`）；足迹 resize handle Canvas（`FootprintScreen.kt:691`）。图表不是 Canvas：`FootprintCards.VerticalBars` 是 Compose Box。**B4 的 token/主题不能只覆盖 M3 组件，还必须覆盖这些自绘颜色/几何/字号。**
+
+### 6.4 3.0 改版最可能触碰的文件（建议排序）
+
+排序依据：视觉面积、硬编码密度、跨页复用、动效/布局复杂度。
+
+| 序 | 文件（行数） | 理由 |
+|---:|---|---|
+| 1 | `ui/home/HomeScreen.kt`（1097） | 视觉面积最大；三态状态机 + 手势 + 分栏 + 全部图层；周 morph 组合期读 progress 有性能风险（§3.2） |
+| 2 | `ui/home/YearMonthMorph.kt`（757）+ `MonthFlowMorph.kt`（378） | 两套自绘 morph（逐帧 drawText/Canvas）；进度曲线散在函数里 |
+| 3 | `ui/home/CalendarLayout.kt`（832） | 所有月历几何/阈值/时长常量的单一计算文件（`MORPH_DURATION_MS:39`、`IOS_MORPH_CURVE:54`、`DragPagerMath:743-806`、`resolveDensity:589-601`） |
+| 4 | 首页渲染栈：`MonthFlowCanvas`（615）、`MonthFlow`（482）、`MonthFlowPhysics`（234）、`MonthFlowGeometry`（368）、`CalendarCanvas`（308）、`CalendarDayGrid`（518）、`HomeCalendarLayers`（463）、`HomeDayPanel`（419）、`HomeTopBar`（180） | 自绘/硬编码 dp/手势物理最密；morph 依赖逐像素一致 |
+| 5 | 编辑器栈：`EditorSpans`（1106）+ `EditorScreen`（1016）+ `EditorTextState`（556）+ `DiaryEditText`（567）+ `EditorTextArea`（371）+ `EditorModel`（388）+ `DiaryFormatBar`（373） | 最大最硬的子系统：Span/自定义 Drawable + AppCompatEditText + 180ms 平台回弹；改字号/间距/主题风险最高 |
+| 6 | `ui/diary/DiaryReadScreen.kt`（895）+ `ReadLayout.kt`（386） | 阅读态 895 行、`fontSize=` 6 处最多；`drawBehind` 高亮；列宽经 `contentColumn`（660 与文档的 620 冲突需先对齐） |
+| 7 | `ui/footprint/FootprintScreen.kt`（703）+ `FootprintCards.kt`（568） | 26dp 硬编码 + 拖拽/改尺寸 + 自绘手柄；AdaptiveLayout 未接入；固定卡高与字号 |
+| 8 | `ui/components/Components.kt`（486）+ `ui/theme/DesignTokens.kt`（271）+ `Theme.kt`（132）+ `Type.kt`（126） | 跨页复用面最大、token 入口；motion token 应落这里；无预览、无 motionScheme |
+| 9 | `ui/root/RootScreen.kt`（312）+ `AppTab.kt`（29） | 导航壳/转场/自适应 provider；tab fade 与日记层 enter/exit 只在此 |
+| 10 | `ui/search/SearchScreen.kt`（546）+ `DateRangeSheet.kt`（240） | 唯一用 `splitsMasterDetail` 自绘左栏（340dp）+ 唯一 `AnimatedVisibility` 摘要行 + 时间范围底表 |
+| 11 | `ui/settings/SettingsScreen.kt`（646）+ `SettingsRows.kt`（306）+ `SettingsDialogs.kt`（344） | 6 个 AlertDialog builder + 行组件；共享 Components 的消费者；无自绘/无动效，低风险 |
+| 12 | `ui/diary/DiaryImagePreview.kt`（616）+ `ShareSheet.kt`（351） | 自绘 Dialog 动效最完整（200/220/180）+ 两个入口；单图函数是死代码 |
+| 13 | `ui/adaptive/AdaptiveLayout.kt`（172） | 断点单一来源；先清死属性/620 不一致，否则每处改版都会再造分叉 |
+
+**B3/B4 试点建议（仅建议，不实施）**：**设置页**（`SettingsScreen` + `SettingsRows` + `SettingsDialogs` + components）→ **搜索页**（`SearchScreen` + `DateRangeSheet`）。两者无 Canvas/大动效，能覆盖 token/字色/圆角/组件/列表/卡片/对话框/空态/分栏/底表/日期弹层；**不要拿首页或编辑器做首个试点**（自绘/动效/布局复杂度最高，回归面最大）。
+
+---
+
+## 7. 无障碍现状（只记录，不修复）
+
+### 7.1 `contentDescription`
+
+- **总量**：`contentDescription` **92 个 token / 88 行 / 24 文件**（4 行各 2 token：`Components.kt:404,439`、`DiaryImagePreview.kt:192,427`）。88 行拆分：`= null` **22**、`= stringResource(...)` **3**、字符串字面量 **3**、变量/表达式 **38**、import 13、注释/KDoc 5、参数声明 4。
+- **41 个 `Icon(...)` 调用全部传了 `contentDescription`**：null 21、表达式 18、stringResource 2。**没有“Icon 漏传”**；`contentDescription` 计数不是缺失数。21 个 null 多为装饰（箭头/选中圈/父级已描述）。
+- 主要分布：`DiaryTopBar.kt` 11、`SearchScreen.kt` 7、`Components.kt` 7、`FootprintScreen.kt` 6、`DiaryImagePreview.kt` 6、`EditorCardAccessibilityHelper.kt` 6、`DiaryFormatBar.kt` 6、`SettingsRows.kt` 5、`DiaryReadScreen.kt` 5、`CalendarDayGrid.kt` 4、`HomeTopBar.kt` 4、`ShareSheet.kt` 3、`LocationCard.kt` 3、其余 11 文件 15。
+- **可疑缺口（静态）**：
+  1. `InputPill`：`Close` 图标 `contentDescription=null`（`Components.kt:209`），chip 点击回调是 `onRemove` 但**没有 `onClickLabel`**（`:201-203`）→ TalkBack 只读条件文本，不知道点它会移除；对照 `AnchoredMenuItem` 有 `onClickLabel=label`（`AnchoredMenu.kt:127`）。
+  2. `AnchoredMenu` 的透明全屏 scrim 可点但无 `onClickLabel`，菜单无 `paneTitle`/模态语义（`AnchoredMenu.kt:84-93`）；对照 `BusyOverlay` 有 `paneTitle`（`Components.kt:293`）。
+  3. `DateRangeSheet` 的 `OutlinedCard(onClick)` 日期字段无 contentDescription/onClickLabel（`DateRangeSheet.kt:165-181`）；上方 label 是独立 Text → 可能只读日期不读“开始/结束日期”。
+  4. `DiaryCard` 的 `onLongClick` 分支没有 `onLongClickLabel`（`Components.kt:99`），“长按进入多选”无动作提示（有编辑/删除 customActions 兜底）。
+  5. `DiaryImagePreview` 的缩放/双击/拖动为 pointer-only（`:430-449` 起），无缩放/重置 customAction；关闭按钮有 description。
+  6. `HomeDayPanel.DayBlockCard` 的 `.clickable` 无 `onClickLabel`（`HomeDayPanel.kt:290`）。
+  7. `ValueRow` 仅在 `actionLabel != null` 时设置组合 contentDescription（`SettingsRows.kt:216-218`）；其中中文全角逗号 `"，"` 写死（i18n 瑕疵）。
+  8. 年历标题/干支生肖/星期栏是 Canvas 文本（`CalendarCanvas.kt:117-166`），**无独立语义节点**；只有 12 张月卡有语义 Box（`:278-301`）。
+
+### 7.2 语义标记
+
+| API / 字段 | 计数（main） | 关键位置 |
+|---|---:|---|
+| `.semantics(...)` | 17（10 尾随 lambda + 7 带参） | `AnchoredMenu.kt:128`、`Components.kt:293`、`DiaryFormatBar.kt:228,292`、`DiaryReadScreen.kt:299,398`、`DiaryTopBar.kt:147,203`、`ShareSheet.kt:258`、`FootprintScreen.kt:489`、`CalendarCanvas.kt:296`、`HomeCalendarLayers.kt:443`、`HomeScreen.kt:722`、`HomeTopBar.kt:80,95`、`MonthFlow.kt:385`、`SettingsRows.kt:216` |
+| `clearAndSetSemantics` | 9 | `LocationCard.kt:73`、`FootprintScreen.kt:415,584,688`、`CalendarDayGrid.kt:389`、`HomeCalendarLayers.kt:445`、`MonthFlowMorph.kt:190`、`YearMonthMorph.kt:160`、`SearchScreen.kt:408` |
+| `paneTitle` | 1 | `Components.kt:293`（仅 `BusyOverlay`） |
+| `stateDescription` | 5 | `DiaryFormatBar.kt:232`、`FootprintScreen.kt:587`、`CalendarCanvas.kt:298`、`CalendarDayGrid.kt:391`、`HomeTopBar.kt:97` |
+| `customActions` | 3 | `HomeScreen.kt:723`（6 个方向动作）、`FootprintScreen.kt:588`、`DiaryReadScreen.kt:401`（编辑/删除） |
+| `role =` | 8 | `AnchoredMenu.kt:127`、`DiaryFormatBar.kt:229,293`、`DiaryReadScreen.kt:631`、`CalendarCanvas.kt:292`、`CalendarDayGrid.kt:379`、`SettingsDialogs.kt:69`、`SettingsRows.kt:269` |
+| `selected =`（语义块） | 6 | `AnchoredMenu.kt:128`、`CalendarDayGrid.kt:392`、`DiaryReadScreen.kt:399`、`DiaryFormatBar.kt:233,295`、`DiaryTopBar.kt:147` |
+| `onClickLabel` | 5 | `AnchoredMenu.kt:127`、`DiaryFormatBar.kt:227,291`、`DiaryImageCard.kt:103,164` |
+| `mergeDescendants` | 3 | `CalendarCanvas.kt:296`、`DiaryReadScreen.kt:299,398` |
+| `heading` / `liveRegion` / `testTag`(main) | 0 / 0 / 0 | Snackbar 的 liveRegion 依赖 M3 默认（未实测） |
+| `toggleable` / `selectable` | 2 / 1 | `DiaryReadScreen.kt:631`（Checkbox）、`SettingsRows.kt:265`（Switch）、`SettingsDialogs.kt:69`（RadioButton） |
+
+**已有覆盖亮点**：
+- **日历**：`CalendarDayCell` 用 `clickable(role=Button)` + `clearAndSetSemantics { contentDescription = "$dateLabel · $stateLabel"; stateDescription; selected }`（`CalendarDayGrid.kt:375-393`）；月流仅在无障碍开启时叠 `CalendarDayA11yLayer`（`MonthFlowCanvas.kt:293,303-306,396-406`），开 30 节点 / 关 0 / 仅可见行 7，有 `MonthA11yTest.kt:80-121` 断言；周条有周标签（`HomeCalendarLayers.kt:443,460-463`）；年历 12 张月卡各有整卡语义（`CalendarCanvas.kt:278-301`）；`HomeScreen.kt:722-731` 有 6 个 customActions。
+- **编辑器**：`EditorCardAccessibilityHelper : ExploreByTouchHelper`（`EditorCardAccessibilityHelper.kt:17-21`）给 `DiaryEditText` 生成虚拟子节点（地点卡、图片卡、点击/长按/切精度/卡片动作）；`EditorTextArea.kt:205-209` 用 `ViewCompat.setAccessibilityDelegate` 挂上；`EditorSpans.kt` 自身无 semantics（依赖 helper）。
+- **阅读页**：Hero 卡 `mergeDescendants`（`DiaryReadScreen.kt:299`）；条目卡 selected + customActions（`:398-407`）；待办 `toggleable(role=Checkbox)`（`:631`）；图片卡/全屏图 description + onClickLabel（`DiaryImageCard.kt:92-116,153-175`；`DiaryImagePreview.kt:603`）；`LocationCard` 整卡 `clearAndSetSemantics`（`LocationCard.kt:67-73`）。
+- **搜索/足迹/设置**：搜索整行一条描述（`SearchScreen.kt:391-408`）；足迹 6 种卡整体摘要 + 编辑态 customActions（`FootprintScreen.kt:531-561,584-590`）且图表的语义由父卡接管；设置整行 toggleable/value 语义 + `Switch(onCheckedChange=null)` 防双焦点（`SettingsRows.kt:265-296`）。
+- **过渡层**：`MonthWeekMorph`/`YearMonthMorph` 整体 `clearAndSetSemantics {}`（`MonthFlowMorph.kt:190`、`YearMonthMorph.kt:160`），月流隐藏时 `hideFromAccessibility()`（`MonthFlow.kt:385`）——过渡期无节点，交班后恢复。
+
+### 7.3 触控目标
+
+- **自定义手势点 16 处**：`clickable` 12、`combinedClickable` 1、`toggleable` 2、`selectable` 1（另有 `pointerInput` 手势，不计）。**业务代码从未调用 `minimumInteractiveComponentSize` / `LocalMinimumInteractiveComponentSize`**（只有 3 处注释），依赖 M3 组件默认（IconButton/TextButton/Button/chips 等会给 48dp）与自写尺寸。
+- 显式 ≥48dp：`heightIn(min=48)` 4 处（`SettingsDialogs.kt:68`、`FootprintScreen.kt:475`、`SearchScreen.kt:406`、`DateRangeSheet.kt:180`）；`size(48)` 1 处（`FootprintScreen.kt:660`）；`Spacing.hitTarget` 2 处（`HomeDayPanel.kt:128`、`Components.kt:337`）。自定义 16 个点里源码可见保护约 7 处 + 2 处自然 ≥48。
+- **可能 <48dp 的点击目标**：
+  - **高**：阅读页待办整行 `toggleable`——`MarkerRow` 只是 `Row(fillMaxWidth)`，无 `heightIn(min=48)`/垂直 padding（`DiaryReadScreen.kt:628-632`、`BlockMarkers.kt:50-53`）；单行正文约 24sp 行高。
+  - **中**：`FormatButton` 40×48、`BlockStyleMenuButton` 46×48（`DiaryFormatBar.kt:220-224,286-296,330-336`；注释已说明是“一行放得下 vs 48dp”的有意取舍）；月历日格最小行高 44dp（`CalendarLayout.kt:168`，`:454-469`）；单图卡最小高 40dp（`ReadLayout.kt:32`、`DiaryImageCard.kt:110-116`）。
+  - 低/未定：年历月卡、`DayBlockCard`、`DiaryCard(onLongClick)` 由内容撑高，无显式下限。
+- 未实测：所有尺寸来自 dp 常量/布局推导，未用设备/`getUnclippedBoundsInRoot` 量；无触控尺寸断言。
+
+### 7.4 字体缩放
+
+- 机制：`DynamicTypeMetrics`（`DesignTokens.kt:184-257`）+ `justDiaryTypography(fontScale)`（`Type.kt:46-74`）+ `Theme.kt:69,86` 注入；日历半速 `calendarSp`（上限 1.35–1.75）。`DynamicTypeMetrics.*` 在 theme 外 21 个调用点；`LocalDensity.current.fontScale` 14 处；`TypeSize` 经 `effectiveSp` 读取的只有 `display`、`cardTitle`、`meta`、`caption`、`rowTitle` 等少数值。**自绘文本大多确实随 fontScale 缩放**（日历/月流/年历/morph 都走 `calendarSp` 或 `effectiveSp`）。
+- 显式 `maxLines` 20 行、`overflow = TextOverflow` 13、`softWrap` 2；`basicMarquee` 0、`autoSize` 0。分享长图（`ShareLayout.kt:126-133`）字号固定，是导出位图，**有意不缩放**。
+- **明显风险点（静态，未渲染验证）**：
+  1. **足迹固定卡高**：`SHORT_CARD_HEIGHT=140.dp` / `TALL_CARD_HEIGHT=292.dp`（`FootprintScreen.kt:100-103,566`），整个 `ui/footprint` 包 0 处 `fontScale`；`OverviewCard` 5 个 `StatCell` 同排 + `maxLines=1` 省略（`FootprintCards.kt:162-178,529-531`）；注释 `:324-326` 已承认大字号会挤压。
+  2. **紧凑月标题槽固定 34dp**（`HomeScreen.kt:587` → `COMPACT_MONTH_TITLE_H`，`CalendarLayout.kt:78`）装 32sp→44.8sp 的 `display` 标题（`MonthFlowCanvas.kt:557-571`）；分栏 34dp 高风险裁切；`CalendarWeekdayHeader` 固定 30/26dp（`CalendarDayGrid.kt:490-511`）。
+  3. **顶栏胶囊**：`AssistPill` `heightIn(min=40)` 无 maxLines（`Components.kt:169-186`）；`HomeTopBar` 几何按 64dp 预算（`HomeScreen.kt:583-584`），长高后与日历可能重叠（未验证）。
+  4. `DateRangeSheet` 3 个 `FilterChip` 固定 Row 无滚动（`:83-102`）；`DiaryTopBar` 64dp 固定；`EditorScreen.kt:966` 11sp 角标绕过上限。
+  5. `CalendarDayGrid` 日号 `maxLines=1, TextOverflow.Clip` + 固定行高；`MonthFlowLayoutTest.kt:182-184` 只断言 fontScale=2 时行高变大，没有渲染裁切断言。
+- **现有测试**：`DynamicTypeMetricsTest` 15 个算术断言；`MonthFlowLayoutTest` fontScale=2 行高；**没有** 在 fontScale≠1 下渲染 Compose 的测试/截图。
+
+### 7.5 其他与测试覆盖
+
+- `LocalReduceMotion`、`LocalIncreasedContrast` 覆盖见 §1.2/§3.4：reduce 只有 5 读点、高对比只 1 个消费者。
+- **测试中的无障碍断言**：`onNodeWithContentDescription` 40 + `onAllNodesWithContentDescription` 7 = 47 选择器；`hasClickAction` 10；`assertIsSelected` 8；`SemanticsActions.CustomActions` 2（`DiaryReadScreenTest.kt:102`、`FootprintScreenTest.kt:141`）；`testTag` 3（仅 PageHeaderTest 布局）；`stateDescription`/`Role.` 语义断言 0。专门测试 `MonthA11yTest.kt` 3 个（开 30 节点 / 关 0 / 可见行 7）；`DiaryFormatBarTest`、`DiaryReadScreenTest`、`FootprintScreenTest`、`ShareSheetTest` 也有大量语义断言。
+- **测试空白**：无触控尺寸断言、无大字号渲染/裁切断言、无 TalkBack 真机朗读/焦点顺序、无对比度测量；`heading` 语义 0。
+
+### 7.6 已有覆盖 / 明显缺口
+
+**已有覆盖**：日历逐日可访问节点 + 月流 A11y 层 + MonthA11yTest；年历月卡语义 + 首页 6 个 customActions；编辑器虚拟节点 helper；阅读页合并语义/selected/customActions/待办 toggleable/图片描述；搜索整行描述；足迹整卡摘要 + 编辑动作；设置整行语义 + 防双焦点；`clearAndSetSemantics` 9 处防重复；`stateDescription` 5、`selected` 6、`onClickLabel` 5；字号统一入口与逐档封顶及测试；`LocalReduceMotion` 4 类覆盖；语义断言网络较密。
+
+**明显缺口 / 待真机确认**：① 待办整行触控高度（高）；格式栏 40/46、月格 44、单图 40；② `AnchoredMenu` 浮层缺 paneTitle/焦点约束，scrim 无标签；③ `InputPill` 移除无 onClickLabel、`DateRangeSheet` 日期字段无标签关联；④ 长按多选 / 图片缩放手势无等价读屏动作；⑤ `heading` 0、`liveRegion` 0（依赖 M3 默认）；⑥ 高对比只覆盖 `DiaryCard`；⑦ reduce-motion 空间未覆盖；⑧ 大字号风险（足迹固定卡高、34dp 月标题、顶栏、DateRangeSheet chip 行、64dp 顶栏）；⑨ 年历标题/生肖/星期栏无独立语义；⑩ 无触控尺寸/大字号渲染断言；⑪ `SettingsRows.kt:217` 固定中文逗号；⑫ 可能重复朗读（HomeTopBar 父 description + chip label；需 TalkBack 验证）。
+
+**限制**：全部静态；未运行 app/TalkBack/UIAutomator/触控测量/大字号渲染；M3 默认 48dp 与 Snackbar liveRegion 来自 1.4.0 依赖源码、未实测。数字为源码字面量，不含 M3/Android View 内建语义。
+
+---
+
+## 8. 测试与预览现状、B2 截图基线方案
+
+### 8.1 预览与测试工具现状
+
+- **`@Preview` 全仓 0**：`app/src`（main/test/androidTest）与整仓 `grep -rn '@Preview'` 均 0；`PreviewParameter` 0；`androidx.compose.ui.tooling` import 0；没有 `app/src/screenshotTest` 源集。
+- 依赖存在但空转：`app/build.gradle.kts:158` 有 `implementation(libs.androidx.compose.ui.tooling.preview)`；`:162` `debugImplementation(ui-tooling)`；`:163` 与 `:181` `ui-test-manifest`；`:175-177`、`:179-185` 是 JVM / androidTest 的 Compose 测试依赖。`ui-tooling-preview` 当前没有任何被它注解的 composable。
+- `gradle.properties`、`libs.versions.toml`、`app/build.gradle.kts`、`.github/workflows/android.yml` 均无 screenshot 配置/task/flag；`gradle/libs.versions.toml:31-40` 是 Compose 依赖定义，`:39` 是 material3 pin。
+- 不存在 Roborazzi/Paparazzi/PixelCopy 痕迹（全仓 grep 0）；`app/src/test/resources/golden/` 只有 **3 个数据 JSON**（`editor.json`、`location.json`、`stored.json`，ContentFormat 的数据契约 golden，`ContentFormatTest.kt:11-19`），**不是 UI 截图**；无 PNG/JPG 测试图（10 张 png 全是 mipmap 启动图标）。
+
+### 8.2 现有测试数量与 UI 覆盖
+
+- 源码 `@Test`：`app/src/test` **88 文件 / 762**；`app/src/androidTest` **4 文件 / 7**；合计 92 / 769。
+- 本机缓存（只读解析，**不是本轮重跑**）：`app/build/test-results/testDebugUnitTest/` 有 **88 个 XML = 88 suites / 762 tests / 0 failures / 0 errors / 0 skipped**（mtime 2026-12-26 20:59）；`app/build/outputs/androidTest-results/connected/debug/` 缓存 **4 suites / 7 tests / 0 failures**（mtime 20:05，AVD Pixel_10_Pro / API 37）。与 STATE 的 A1 记录（88/762）一致；缓存 XML 无 HEAD 字段，不能证明恰由 9fd1c9a 产生。
+- **Compose UI 测试 13 文件 / 55 @Test** = JVM Robolectric 12 文件 / 54 个（全部 `@RunWith(RobolectricTestRunner::class)`）+ androidTest 1 文件 / 1 个（`MainActivityInstrumentedTest`，`createAndroidComposeRule`）。JVM 12 个类：
+
+| 测试类 | @Test | 覆盖 |
+|---|---:|---|
+| `ui/diary/DiaryReadScreenTest.kt` | 12 | 点卡进编辑/长按多选；块语义节点 + 编辑/删除 customActions；todo 切换；hero/地点合并描述；搜索命中；选择态 |
+| `ui/diary/DiaryFormatBarTest.kt` | 10 | 9 个按钮顺序/禁用/居中/菜单/active/整栏禁用 |
+| `ui/footprint/FootprintScreenTest.kt` | 8 | 默认卡、整卡摘要、编辑态、拖拽 customActions、长按重排、尺寸手柄、隐藏卡恢复 |
+| `ui/diary/ShareSheetTest.kt` | 7 | share 面板/预览边界/动作/文件名/纯文本 |
+| `ui/home/HomeDayPanelTest.kt` | 5 | 继续写→阅读、按钮位置、空日/往日/加载态 |
+| `ui/diary/DiarySearchBarKeyboardTest.kt` | 3 | IME 搜索收键盘、next/prev、搜索后仍可聚焦 |
+| `ui/home/MonthA11yTest.kt` | 3 | 无障碍开 30 节点/关 0/可见行 7 |
+| `ui/diary/DiaryDraftLifecycleTest.kt` | 2 | ON_STOP 同步草稿、返回先 flush |
+| `ui/components/PageHeaderTest.kt` | 1 | 尾部 48dp 动作不改变标题位置 |
+| `ui/home/MonthBlockWindowTest.kt` | 1 | 挂载窗口移动时只有新块重组 |
+| `ui/search/SearchScreenTest.kt` | 1 | 关键词/时间条件/日计数 |
+| `ui/diary/EditReadPixelParityTest.kt` | 1 | 编辑 vs 阅读同段正文逐像素一致性 |
+
+- **androidTest 4 类 / 7**：`LaunchIntentInstrumentedTest` 3（深链/快捷方式）、`MainActivityInstrumentedTest` 1（启动到首页 tab）、`DiaryRepositoryInstrumentedTest` 2（SQLite 往返/删除）、`EditorDraftStoreInstrumentedTest` 1（草稿存取）。只有 1 个设备端 Compose UI 测试；无视觉/尺寸/字号/无障碍断言。
+- 断言主要是语义节点：`onNodeWithText` 56、`onNodeWithContentDescription` 40、`assertIsDisplayed` 22、`performClick` 38、`fetchSemanticsNode` 9、`performSemanticsAction` 2 等。
+- **唯一像素比较**：`EditReadPixelParityTest.kt`（`@Config(sdk=[35], qualifiers="w411dp-h891dp-mdpi")` + `@GraphicsMode(NATIVE)`，`:43-44`）用 `captureToImage().asAndroidBitmap()`（`:126`）取阅读态，再用真实 Canvas 画编辑态，±1px 找最小差异后断言不同像素比例 **≤ 8%**（`:171`，每通道容差 ≤8）。这是“两种渲染器的 parity 断言”，**没有 golden 图片、没有落盘基线、不比较历史版本**。
+- 其它非 Compose 像素探针（`EditorQuoteRenderTest`、`EditorMarkerRenderTest`、`EditorImageRenderTest` 等）用 Robolectric NATIVE 真绘制断言；布局/几何单测有 `AdaptiveLayoutTest` 13、`ReadLayoutTest` 18、`CalendarLayoutTest` 15、`MonthFlowLayoutTest` 19 等；字体数学有 `DynamicTypeMetricsTest` 15。**全部 46 个 Robolectric 类均为 `@Config(sdk=[35])`；仅 2 类设 `w411dp-h891dp-mdpi` 限定符，其余吃默认屏。** 没有 fontScale≠1 的 Compose 渲染测试，也没有横屏/分栏渲染测试。
+
+### 8.3 现有覆盖缺口（用数据说话）
+
+| 缺口 | 证据 |
+|---|---|
+| 无 preview / 无 screenshot 源集 | `@Preview` 0、`PreviewParameter` 0、`androidx.compose.ui.tooling` import 0；`ui-tooling-preview` 声明但未用 |
+| 无截图基线 | 0 张 golden PNG；`golden/` 只有 3 个数据 JSON；Roborazzi/Paparazzi/screenshot 痕迹 0；无 screenshot task |
+| 只有 1 个像素断言 | `EditReadPixelParityTest` 1/762；仅正文单段、无样式、编辑 vs 阅读；不是版本间回归 |
+| 无多尺寸 UI 回归 | 46 个 Robolectric 类全部 sdk 35；仅 2 类设限定符；横屏/分栏/折叠屏未渲染 |
+| 无 fontScale 视觉回归 | fontScale 仅算术测试（DynamicTypeMetrics 15、MonthFlowLayout 1）；无 Compose 渲染/裁切断言 |
+| 设备端 UI 很薄 | androidTest 7 个里只有 1 个 Compose UI；CI 是 API 35 Pixel 6 单机 |
+| 无真实无障碍断言 | 语义树断言有（47 contentDescription 选择器等），无 TalkBack/对比度/触控尺寸/稿读 |
+| 无动画/转场/交互后截图 | 无帧/录屏基线；无弹层/IME 截图；`DiaryDraftLifecycleTest` 等是语义/生命周期断言 |
+| 无主题/对比度视觉覆盖 | `ThemeModeTest` 3、`DesignTokensTest` 4 是数值；dark / 高对比 / dynamic color 未渲染断言 |
+
+### 8.4 官方 Compose 截图测试在 AGP 9.5.3 下是否可用
+
+**结论：可用，但要用 AGP 9.5 的 test suites 集成，不是旧的独立插件；仍为 Experimental alpha，且本项目需从 0 个 preview 开始。**
+
+- 旧独立插件 `com.android.compose.screenshot` 已退役：最高 0.0.1-alpha16（Google Maven `lastUpdated=2026-07-27`）；官方旧文档页首说明不再维护，推荐改用 AGP test suites；alpha17 起停止发布独立插件。**不要按旧文档加 `com.android.compose.screenshot`。**
+- 官方路径要求（[Screenshot testing with test suites](https://developer.android.com/studio/preview/compose-screenshot-testing-with-testsuites)）：AGP **≥9.5.0-alpha03**；Compose Screenshot Engine **≥0.0.1-alpha16**（最新 **0.0.1-alpha18**，Google Maven 2026-12-14）；JDK 17+；Compose 已启用（项目用 Kotlin Compose 插件，`app/build.gradle.kts:6`）；Android Studio Rabbit 1 Canary 4+ 仅影响 IDE 集成（CLI 任务不需要）。文档明说 Experimental，DSL/API 可变。
+- **本项目适配**：AGP **9.5.3**（`libs.versions.toml:2`）、Gradle 9.7.1、JDK 17、compileSdk 37、Kotlin 2.4.20 —— 全满足官方要求；本机 `gradle-api-9.5.3.jar` 里确有 `com.android.build.api.dsl.ScreenshotTestSuite` 与 `TestOptions.getScreenshotTests()`。
+- **两个 flag 都要开**（已读 AGP 9.5.3 源码确认默认 false；缺 `testSuiteSupport` 会直接报错）：
+  ```properties
+  # gradle.properties
+  android.experimental.enableScreenshotTest=true
+  android.experimental.testSuiteSupport=true
+  ```
+- **DSL / 源集 / 任务**（官方文档；文档示例 engine 仍写 alpha16，可以 pin 到最新 alpha18）：
+  ```kotlin
+  android {
+      testOptions {
+          screenshotTests.create("screenshotTest") {
+              engineVersion = "0.0.1-alpha18"
+              targetVariants.add("debug")
+              dependencies {
+                  implementation(libs.androidx.compose.ui.tooling)   // 已有
+                  implementation("com.android.tools.screenshot:screenshot-validation-api:0.0.1-alpha18")
+              }
+          }
+      }
+  }
+  ```
+  源集 `app/src/screenshotTest/kotlin/`；composable 标 `@PreviewTest`（`com.android.tools.screenshot.PreviewTest`）+ `@Preview`。更新基线任务 `update{Variant}{SuiteName}{Target}TestSuite`，校验任务 `test{Variant}{SuiteName}{Target}TestSuite`；参考图目录按文档公式 `{module}/src/{suiteName}{Target}{Variant}/reference/`；报告 `build/reports/tests/{taskName}/index.html`（含 Missing / Size Mismatch / Pixel Mismatch 分类）。
+- **未验证 / 需试点**：本机无 screenshot 产物缓存、未跑过该组合（AGP 9.5.3 + engine 0.0.1-alpha18 + Compose 1.12.1 + Kotlin 2.4.20）；精确任务名/参考目录拼写需以 `./gradlew tasks` 实际为准；CI 时长、PNG 体积未测；第三方资料称 alpha17+ 要 AGP 9.5.1+（官方 with-testsuites 页写 9.5.0-alpha03+，9.5.3 两者都满足）。alpha17+ 在截图前会执行 Layoutlib callbacks（`LaunchedEffect`、focus、animations、popups），基线可能随 engine 版本变。
+
+### 8.5 B2 的两个可选方案
+
+#### 方案 A（推荐）：官方 Compose Preview Screenshot Testing（AGP 9.5 test suites + screenshot engine 0.0.1-alpha18）
+
+- **机制**：AGP host-side test suite 用 Layoutlib 渲染 `@PreviewTest` 的 composable 成 PNG，与 `reference/` 逐像素比较；不跑模拟器；HTML diff 报告。
+- **要改（本轮不做）**：`gradle.properties` 加 2 个 flag；`libs.versions.toml` 加 screenshot version + `screenshot-validation-api`（不需要新 Gradle plugin id）；`app/build.gradle.kts` 加 `testOptions.screenshotTests` 块（约 10 行）；新增 `app/src/screenshotTest/kotlin/...` 的 preview 测试文件；首次 `update…TestSuite` 生成 baseline PNG 并提交；CI 加 step。新增/改文件约 4–5 个 + N 张 PNG。
+- **成本**：preview 从 0 → 6–10 个屏/状态（建议先 1–2 个试点再扩；light/dark + 1–2 个 fontScale/宽度；需要给每个屏构造假状态，避开 ViewModel/真实 IO/Context 依赖的纯渲染 composable）；CI 时间未实测（host-side，无模拟器，估计比 instrumentation 便宜）；基线维护用 `update…` 重录，engine 升级可能批量改基线。
+- **风险**：alpha 耦合（engine 0.0.1-alpha18 + AGP 9.5.3，DSL 可变；升 AGP 可能要重录）；Layoutlib 与真机渲染有差异（字体/阴影/insets/dynamic color）；**不支持交互驱动**（只能改 `@Preview` 参数/状态；不能点按/动画/IME/TalkBack）；dynamic color 必须固定（用 `dynamicColor=false`）；`@PreviewTest` 对 CompositionLocal/ViewModel 有约束，需要试点。
+- **AGP 9.5.3 结论**：按官方条件**支持**（AGP≥9.5.0-alpha03、engine≥alpha16、JDK17、Compose 开启、本机 API jar 有 DSL）；唯一硬缺口是未实跑。
+
+#### 方案 B（备选）：Roborazzi 1.84.0（JVM Robolectric 截图，可交互）
+
+- **机制**：Gradle 插件 `io.github.takahirom.roborazzi` + 既有 Robolectric/Compose TestRule；在 `@GraphicsMode(NATIVE)` 的 JVM 测试里 `captureRoboImage(...)`；`recordRoborazziDebug` / `verifyRoborazziDebug` 三态；支持 `performClick` 后截图、多窗口/弹窗、GIF/视频（实验）、a11y legend（实验）。
+- **版本/兼容**：Maven Central 最新 **1.84.0**（2026-12-25，`lastUpdated=20261225035323`）；1.56.0 release note 有 “Added AGP 9.0 compatibility”；**没有** 找到 AGP 9.5.3 / Kotlin 2.4.20 / Compose 1.12.1 的明确兼容声明 → **未验证**。Robolectric **4.17 + SDK 37 有 PixelCopy 陈旧帧/后续截图空白**（robolectric#11392、Roborazzi#912 仍 open）；项目 46 个 Robolectric 类全用 **sdk 35**，现有 `EditReadPixelParityTest` 的 sdk35 + NATIVE + `captureToImage` 是现成路径，截图测试也必须固定在 sdk35、不要用 37。
+- **要改（本轮不做）**：root `build.gradle.kts` + catalog 加插件（1.84.0）；`app/build.gradle.kts` 加 plugin 与 3 个 test 依赖（roborazzi / roborazzi-compose / roborazzi-junit-rule）；新 `app/src/test/.../screenshot/` 测试（`@Config(sdk=[35], qualifiers="w411dp-h891dp-mdpi")` + `@GraphicsMode(NATIVE)` + `createComposeRule` + `captureRoboImage`）；决定 golden 入库目录（`roborazzi { outputDir.set(...) }` 或逐调用路径）；CI 用 verify；首次 record 入库 golden。
+- **成本**：新 Gradle 插件 + 3 个 test 依赖 + 2–3 处构建文件 + N 个测试/golden；可复用现有 12 个 Compose 类/54 个用例的交互前置；初始 N 可能 ≥ 官方方案（能覆盖 light/dark/fontScale/交互后状态）；CI 时间未实测，随截图数增长；升级/选项变化可能需要重录（历史 1.78 PNG 重写等）。
+- **风险**：**兼容未验证**（只有 AGP 9.0 声明）；Robolectric SDK37 已知缺陷（必须 sdk35）；Robolectric native Skia 与真机渲染也有差异；动画需控 mainClock、弹窗/多窗口需专门处理；Gradle 9 并发有已知注意事项；第三方维护跟随社区；PNG 入库体积。
+- **AGP 9.5.3 结论**：**未验证**，无公开反证；需 1 个 capture 冒烟。
+
+#### 未占 A/B 名额
+
+- **设备端 `captureToImage` / instrumentation 截图**：现有 `EditReadPixelParityTest` 已验证 Robolectric 的 API 可用；设备端需模拟器（CI 有 API35 Pixel 6 job）、无 golden 机制、慢、不稳定；适合作为真机抽查，不宜做主方案。
+- **Paparazzi**：Maven Central 最新 2.0.0-alpha06（2026-12-18），仍 alpha、不支持交互；不推荐再引入第三套。
+
+### 8.6 B2 推荐与落地条件
+
+> **推荐方案 A：官方 Compose Preview Screenshot Testing（AGP 9.5 test suites + engine 0.0.1-alpha18）。**
+
+理由：AGP 9.5.3 在官方支持窗口，本机 API 已有 `screenshotTests` DSL，不引入第三方插件；项目 `@Preview` 为 0，任何方案都要先写 preview，官方直接把 `@PreviewTest` 当测试，初始成本最低；host-side Layoutlib 无需模拟器，diff 报告成熟；`ui 1.12.1`、compileSdk 37、JDK 17、Gradle 9.7.1 全部满足，唯一 alpha 风险可先小试点+pin 控制。
+
+**落地条件（缺一即改选 B 或先试点）**：
+1. B2 的验收目标是**静态视觉基线**（light/dark + 1–2 个 fontScale/宽度），不含交互后状态/动画/TalkBack。
+2. 先在 1.4.0 上用 **1–2 个 `@PreviewTest`** 试点：`update…TestSuite` → 提交 → `test…TestSuite` 稳定复现；再扩到 6–10 个，建议覆盖 DiaryRead / HomeDayPanel / DiaryFormatBar / Footprint / Search / Settings / ShareSheet 内容。
+3. 固定 `engineVersion=0.0.1-alpha18`；升级 engine 按“重录基线”处理；CI 先作为**非阻断** step 观察时长，再决定是否阻断。
+4. 若试点发现渲染与真机/预期差异过大、alpha 故障阻塞，或需要**交互后截图 / 动画帧 / 无障碍图例** → 切方案 B（Roborazzi 1.84.0，先做 sdk35 capture 冒烟），并接受兼容未验证与更多维护成本。
+5. high contrast / reduce motion / dynamic color / 交互态：预览无法穷尽；由 B6 真机抽检或 Roborazzi 后补（不在 B2 的静态基线里假称覆盖）。
+
+**执行顺序**：B2 先把基线建在 material3 1.4.0 上（当前 88 suites / 762 tests + 7 androidTest 也作为行为基线记录）→ 再做 B3 升级 → 用 B2 基线看升级 diff。不要在没有基线时直接升 1.5.0 或换 token。
+
+---
+
+## 9. Token 建议（建议命名，非 M3 API）
+
+> 权威来源：**material3 1.4.0 与 1.5.0 的 sources/API 已核实（§10）**。下文中 `JustDiary*` / `LocalJustDiaryColors` 等是我对**本项目**的建议命名，不是 material3 的符号；material3 的 API 名（`MaterialTheme.motionScheme`、`MotionScheme.expressive()`、`MaterialExpressiveTheme` 等）才来自库。
+> 设计原则：**M3 角色是第一层、单一真源**；不为 48 个 color role / 15 个 type role 逐一包别名；内容层（Canvas/日历/编辑器）与 UI 层分家；全局 scale 只收“布局节奏”，几何留在本地；1.4.0 能做的零视觉加层先做，`MotionScheme`/Expressive 需要的等 1.5.0。
+
+### 9.1 语义颜色
+
+**直接沿用 M3 角色（不新建 token）**：
+
+| 语义 | M3 角色 | 现状使用 |
+|---|---|---|
+| 页面/窗口底 | `surface` | `MainActivity.kt:111-118`、`EditorScreen.kt:672` |
+| 内容卡底 | `surfaceContainerLow` | `Components.kt:101,112,122`、`FootprintScreen.kt:465,592`、`EditorScreen.kt:794` |
+| 次级面（格式栏/浮层/底表） | `surfaceContainerHigh` | `Components.kt:298`、`DiaryReadScreen.kt:533`、`DiaryFormatBar.kt:117`、`SettingsDialogs.kt:60,110` |
+| 占位/轨道/骨架 | `surfaceContainerHighest` | `Components.kt:272`、`EditorScreen.kt:932,951`、`FootprintCards.kt:292` |
+| 主文本 / 次文本 | `onSurface` / `onSurfaceVariant` | 41 / 84 次 |
+| 细描边 / 强描边 | `outlineVariant` / `onSurfaceVariant` | `Components.kt:91-95` 等 |
+| 主强调 | `primary` / `onPrimary` / `primaryContainer` / `onPrimaryContainer` | 32 / 9 / 5 / 3 次 |
+| 图标徽章 | `secondaryContainer` / `onSecondaryContainer` | `Components.kt:391-392` |
+| 错误 / 遮罩 | `error` / `errorContainer` / `onError` / `scrim` | `Components.kt:292` 等 |
+| 反色表面（Snackbar 等） | `inverseSurface` / `inverseOnSurface` | M3 自带组件 |
+
+**建议扩展 `LocalJustDiaryColors`（仅放 M3 无法表达/需组合的语义；字段全部从已选 `colorScheme` 推导，不新增 hex）**：
+
+| 建议字段 | 取值 / 推导 | 现状证据 | 迁移动作 |
+|---|---|---|---|
+| `imageScrim` | `colorScheme.scrim` | `DiaryImagePreview.kt:188,325` `Color.Black` | 替换 2 处；alpha 仍由拖拽进度算，不塞 token |
+| `onImage` | 固定白（唯一不随主题的例外） | `DiaryImagePreview.kt:359,368,613` | 替换 3 处 `Color.White` |
+| `imageSurface` | `colorScheme.surface.copy(alpha=0.82f)` | `DiaryImageCard.kt:189`、`EditorScreen.kt:952` | 收编 2 处 alpha |
+| `scrimBusy` | `colorScheme.scrim.copy(alpha=0.32f)` | `Components.kt:292` | 收进 token |
+| `chartFill` | `colorScheme.primary` | `FootprintCards.kt:298,368`、`FootprintScreen.kt:577` | 别名，不改色 |
+| `chartFillMuted` | 建议 `primaryContainer`（替代 `primary.copy(alpha=.55)`） | `FootprintCards.kt:510,239` | B2/B5 对比度确认后替换；动态柱 alpha 留绘制侧 |
+| `chartTrack` | `surfaceContainerHighest` | `FootprintCards.kt:292` | 别名 |
+| `contentBorder` / `contentBorderStrong` | `outlineVariant` / `onSurfaceVariant`（高对比 1.5dp） | `Components.kt:91-95` | 把现有 if/else 从组件提升到 theme；可顺带 `borderWidth 1dp/1.5dp` |
+| `overlayContentDisabled` | 建议 `onSurface.copy(alpha=.38)` 或 `onSurfaceVariant` | `DiaryTopBar.kt:221` | B5 先验 3:1 |
+
+- 构造位置：`JustDiaryTheme` 内（已有 colorScheme 与 LocalIncreasedContrast）计算后 `CompositionLocalProvider` 下发；不要用全局 `isSystemInDarkTheme()`。**M3 的 dynamic color 没有 contrast 参数**，高对比必须在 app 层做。
+- **fallback 缺口**：`Theme.kt:38-50` 只覆写 4 个 primary 角色，`secondaryContainer`（IconBadge、选中 chip）和 `onSecondaryContainer` 会落到 M3 基线紫。建议 B4 至少把 `secondaryContainer/onSecondaryContainer` 换成品牌蓝 tonal（具体色值由 B2 验证，本文不编造）；其余留 M3 基线，dynamic 下信系统。
+- **不要**用 `expressiveLightColorScheme()` 替掉现有 fallback：1.5.0 才有、只改 4 个 `on*Container`，而且默认会丢 dynamic/dark；`MaterialExpressiveTheme` 必须显式传入 `colorScheme`。
+- **分享图调色板**：`data/ShareLayout.kt:309-345,798` 的 25 个 ARGB long 是对齐 iOS 的固定调色板（有测试锁），**不属于 M3 颜色**；建议单列为 `SharePalette` token/明确“有意不进主题”，不要偷塞进 `LocalJustDiaryColors`。
+
+### 9.2 字体
+
+- **保留 15 个 M3 角色 + `justDiaryTypography(fontScale)` 唯一 UI 入口**，不复制 15 个字号，也不为一个页面改一套 type scale。
+- **内容层继续用 `TypeSize` + `DynamicTypeMetrics` + `EditorTypography`**；`EditorTypography.textStyleFor` 已是内容段落→M3 角色的唯一映射（title→headlineMedium、heading→titleLarge+Medium、body→bodyLarge、quote→bodyMedium）。保留 `DynamicTypeMetrics` 的逐档封顶（1.35–1.75）、`calendarSp` 半速与 `TypeSize.ladder`，不要改成裸 sp。
+- **建议的语义别名（可选，建议名 `JustDiaryType`，只读引用 `MaterialTheme.typography`）**：`pageTitle → headlineMedium`、`dialogTitle → headlineSmall`、`sectionTitle → titleLarge`、`statValue → displaySmall`、`rowTitle → bodyLarge`、`body → bodyMedium`、`meta → bodySmall`、`caption → labelSmall`、`badge → labelMedium`、`buttonLabel/sectionLabel → labelLarge`。**不要与 `TypeSize.pageTitle/cardTitle/meta/caption` 同名并存**：要么不建对象、把上表写进规范，要么建对象同时把 `TypeSize` 的 UI 层同名项标废弃并改测试；`TypeSize.cardTitle` 仍被 `DiaryReadScreen.kt:309` 内容层使用，不能动。
+- **1.5.0 的 `*Emphasized`（15 个）**：1.5.0 新增 public 字段，`MaterialExpressiveTheme` 默认 typography 仍是 `Typography()`（源码有 TODO），不会自动变 expressive。升级 1.5.0 时**必须把 `scaledRole()` 也套到这 15 个 emphasized 字段**（显式传入 `justDiaryTypography`），否则它们会是未缩放官方值、绕开封顶。`defaultFontFamily` 重载不用（无自定义字体）。加一条 fontScale 断言。
+- `TypeSize` 18 个值中约 9 个没有代码引用（`pageTitle` 仅 KDoc）；B4 先“标记/文档说明”，不批量删（测试钉着 `DynamicTypeMetricsTest.kt:157-180`）。
+
+### 9.3 形状
+
+- 新增建议 `JustDiaryShapes = Shapes(extraSmall=4.dp, small=8.dp, medium=12.dp, large=16.dp, extraLarge=28.dp)`，在 `JustDiaryTheme` 的 `MaterialTheme(shapes = JustDiaryShapes)` 传入（**1.4.0 可编译**，值完全同 M3 默认 → 零视觉变化）。
+- 映射：`Radius.card 16 ↔ large`、`panel 28 ↔ extraLarge`、`field/image/badge 12 ↔ medium`、`bar 4 ↔ extraSmall`；**补 `Radius.small = 8.dp`**（仅自绘用）；`hairline 1`、`concentric()` 保留（M3 无等价）。
+- 迁移：先接 `MaterialTheme.shapes` → 把 M3 `Surface`/`DiaryCard` 的 shape 切到 `MaterialTheme.shapes.*` → 再清理 8 个数字字面量（`Components.kt:271` 7dp、`MonthFlowCanvas.kt:613` 2dp、`FootprintCards.kt:238,291,505`、`ShareSheet.kt:252,256`、`DiaryImageCard.kt:190` 50% 保留为胶囊）。自绘继续 `Radius`，并加断言保证与 `JustDiaryShapes` 数值一致。
+- 1.5.0 新公开的 `largeIncreased 20` / `extraLargeIncreased 32` / `extraExtraLarge 48` 不在 B4 首批引入；`MaterialShapes`（1.5.0 实验 API，35 个 RoundedPolygon）本 App 目前没有形状 morph 需求，**不引入**。`ShapeKeyTokens` 两版都 internal，不能写进实现。
+
+### 9.4 间距
+
+- 扩展现有 `Spacing`（不新建 `JustDiarySpacing`），保留旧名别名：`card/rowIcon = 12`、`hitTarget = 48`、`page = 16`；新增 scale：`xxs=2`、`xs=4`、`sm=8`、`md=12`、`lg=16`、`xl=24`、`xxl=32`、`xxxl=48`。
+- 替换范围：只收“跨页面一致留白”（页面边距、卡内 padding、区块间隔）；**不动**几何常量（日历格、morph 插值、分栏阈值、列宽、物品尺寸、手势阈值）与组件级度量对象（`MenuDefaults`、`FormatBarMetrics`、`SearchBarMetrics`、`LocationCardMetrics`、`ReadLayout`、`BlockGeometry`，保留本地）。
+- 数据：`padding/spacedBy/PaddingValues` 里 137 个 `.dp` 字面量（`8dp` 33、`16dp` 16、`12dp` 15、`4dp` 13 最多）；半档 6/10/14 不硬造新档，B2 逐类拍板（6→4/8、10→8/12、14→12/16，或保留局部）。`16dp` 页边距的 4 份定义（`Spacing.page` / `AdaptiveLayout.kt:113` / `ReadLayout.kt:53` / `DiaryReadScreen.kt:884`）要收敛到单一含义。
+- 验收：B4 只加常量和别名、不批量替换；先在共享组件以及 Settings/Search 试点换 8/12/16，逐屏看 B2 diff。
+
+### 9.5 动效
+
+- 先建自有 duration/easing token（建议名 `JustDiaryMotion` / `JustDiaryEasing`），**数值来自现状，不凭空新增**：
+
+| 建议 token | 值 | 近邻 | 用途 | reduceMotion |
+|---|---:|---|---|---|
+| `FastMs` | 120 | RootScreen 120 退场、tab 120 | 微交互/短 fade | snap/0 |
+| `DefaultMs` | 220 | 180–260 多数、`PAGE_SETTLE_MS=220` | 页面/浮层/预览默认 | snap/0 |
+| `SlowMs` | 350 | Footprint 350 | 大块首次出现 | snap/0 |
+| `MorphMs` | **600（明示例外）** | `CalendarLayout.kt:39`、`HomeScreen.kt:237-250` | 首页 morph，**不要改** | 见下 |
+| `ReducedMorphMs` | 180（现状） | `CalendarLayout.kt:42`、`HomeScreen.kt:228-231` | morph 降级（可能被系统 scale 快进，见 §3.4） | — |
+| `Standard` | `FastOutSlowInEasing`（默认） | effective 19/24 | 大多数进入/定位 | — |
+| `Exit` | `FastOutLinearInEasing` | `DiaryImagePreview.kt:165,302` | 下拉飞出/快速离开 | — |
+| `Morph` | `CubicBezierEasing(0.2,0.75,0.3,1)` | `CalendarLayout.kt:54` | 仅 morph（用户已认可） | — |
+| `Linear` | `LinearEasing` | reduce/debug | 仅明确要求线性 | — |
+
+- **不要为凑 400–500ms 新增档**（无调用）；`morph=600` 是 hero 例外。180 的归属（Fast 120 vs Default 220）逐处判断，别机械替换。`DebugFlags.SLOW_MORPH_DURATION_MS=3000` 不是 token。
+- **映射到 1.5.0 的 `MotionScheme`（6 个公开 spec，全是 spring，不是毫秒）**：空间·快 → `fastSpatialSpec()`；空间·默认 → `defaultSpatialSpec()`；空间·慢 → `slowSpatialSpec()`；效果·快 → `fastEffectsSpec()`；效果·默认 → `defaultEffectsSpec()`；效果·慢 → `slowEffectsSpec()`。
+  - **1.4.0 不能调用**（internal → 编译不过）；要先 B3 升 1.5.0。**不要全局切 `MotionScheme.expressive()`**；先让 `MaterialTheme` 默认 `standard()` 不动，新/重构动画按语义用 spec 试点。
+  - **保留 morph 的 600ms + iOS 曲线**：`MotionScheme` 6 个 spec 没有 duration/easing，无法等值换算；用户曾实测 400ms/emphasized 太快而退回 600ms。手调 spring `MonthFlowPhysics.kt:150-154`（1.14/130）也不要拿去换 standard（0.9/700）或 expressive（0.8/380）。
+  - 1.5.0 的 expressive 6 组 spring 参数见 §10 表。
+- **Reduce motion**：B5 引入统一入口（建议 `rememberReduceMotion()` / `justDiarySpatialSpec()`，用 `LocalReduceMotion` + `ValueAnimator.areAnimatorsEnabled`），覆盖 tab/搜索摘要/翻页 settle/滚动等未 gate 点；**默认语义用 `snap()`（0ms）而不是 120/180ms 伪降级**；morph 的 180ms 分支去留由真机确认（因 `MotionDurationScale` 可能已快进）；`snap` 下 `Animatable` 返回与后续状态机是否等价需 B5 测试。
+
+### 9.6 Elevation
+
+建议名 `JustDiaryElevation`（沿用“内容面不用阴影”的现状，`Components.kt:56-60`）；只 token 化现有 5–6 个值，不新建 AlertDialog/BottomSheet 的 elevation：
+
+| 建议 token | 值 | 现状 |
+|---|---:|---|
+| `flat` | 0 shadow / 0 tonal | 内容卡仅描边（`Components.kt:87-128`） |
+| `raised` | 1dp shadow | Elevated AssistPill（`Components.kt:181-183`，目前无调用） |
+| `floating` | 2dp shadow | `DiaryReadScreen.kt:810`、`DiaryFormatBar.kt:120`、`AnchoredMenu.kt:101-102,181` |
+| `modal` | 6dp shadow | `BusyOverlay`（`Components.kt:299`） |
+| `draggingShadow` / `draggingTonal` | 8dp / 4dp | `FootprintScreen.kt:593-594` 的拖动状态（状态值，不进常规层级） |
+| 边界宽度 | 1dp / 1.5dp | 与 `contentBorder`/高对比配对 |
+
+- 不要为 M3 默认（AlertDialog/ModalBottomSheet 的 1.4.0 默认 tonal 0）新建 elevation；`shadowElevation` 与 `tonalElevation` 分两个值，不合成一个数。
+- 与 M3 对齐：M3 elevation levels 0/1/3/6/8/12，只作命名参考；不强行把现有 2dp 改成 3dp（会改视觉）。
+
+### 9.7 如何映射到 Material 3 Expressive（1.5.0）
+
+| 层 | 本项目建议 / 现状 | M3 Expressive 对应（已核实） |
+|---|---|---|
+| 主题 API | 1.4.0：`MaterialTheme(colorScheme, shapes, typography)`；1.5.0：`MaterialTheme(colorScheme, motionScheme, shapes, typography)` | `MaterialExpressiveTheme(...)` 是 1.5.0 public；它只是转发 `MaterialTheme`，不在其中时默认 `expressiveLightColorScheme()` + `MotionScheme.expressive()` + `Shapes()` + `Typography()`。**必须显式传 colorScheme/shapes/typography**，否则丢 dynamic/dark + `justDiaryTypography` + `JustDiaryShapes` |
+| 颜色 | dynamic / fallback 自建 `ColorScheme`（48 角色不变） | `ColorScheme` 1.4/1.5 都是 48 角色，无新 expressive role；`expressiveLightColorScheme()` 只改 4 个 `on*Container`，无 expressiveDark；无 contrast 参数。**默认不用它**；dynamic 仍用 `dynamic*ColorScheme` |
+| 字体 | `justDiaryTypography(fontScale)` 15 角色 + `EditorTypography`/`TypeSize` | 1.5.0 新增 15 个 `*Emphasized`（public）；`MaterialExpressiveTheme` 默认 `Typography()`，不会自动 expressive；若用 emphasized 必须同样 `scaledRole()` 缩放 |
+| 形状 | `JustDiaryShapes` 5 角色 → `MaterialTheme.shapes` | 1.4/1.5 相同 4/8/12/16/28；1.5.0 另 20/32/48 公开，`MaterialShapes`（35 个 RoundedPolygon）仍 experimental。B4 不用 `MaterialShapes` |
+| 动效 | `JustDiaryMotion/Easing` 值（120/220/350/600） | 1.5.0 `MotionScheme.standard()/expressive()`，6 个 spring spec；1.4.0 全 internal；morph 保留自有 tween；新动画按语义用 spec |
+| 间距 | `Spacing` | M3 无对应（项目自有）；与 expressive 无冲突 |
+| 高度 | `JustDiaryElevation` | M3 默认控件 elevation；只用现有值 |
+
+**建议的分阶段**：B3 升级到 1.5.0 但**不改主题入口**（继续 `MaterialTheme`，可先传 `motionScheme = MotionScheme.standard()`）；B4 接入 `JustDiaryShapes`、颜色映射、`Spacing`、`JustDiaryElevation`、`JustDiaryMotion`，再用 `MaterialTheme(motionScheme = standard())`；只有在 B2 截图/录屏通过后才评估 `MaterialExpressiveTheme` 或 `MotionScheme.expressive()`。零参 `MaterialExpressiveTheme` **禁止**（会丢当前 dynamic/dark/字体/形状）。
+
+### 9.8 迁移顺序与风险
+
+1. **B2 基线先行**（1.4.0）：静态截图 + 关键动画录屏 + 现有 88/762 行为门槛；没有基线不改视觉。
+2. **B3 升级**：一行 material3 1.5.0（详见 §10）；跑测试/截图；不启 expressive / 不换主题入口。
+3. **B4 最小零视觉批次（1.4.0 也能做）**：① `JustDiaryShapes` + 传入 `shapes`（同值）；② `LocalJustDiaryColors` 先映射 `DiaryCard` 边框/高对比与 image/scrim；③ 扩 `Spacing` 别名 + 新增 `JustDiaryElevation`、`JustDiaryMotion`/`Easing` 常量（不动调用点）；④ 可选 `JustDiaryType` 别名/规范（解决与 `TypeSize` 同名）。每批单独 commit/可 revert；验收“default 下无视觉变化”。
+4. **B5 动效与共享组件**：统一 reduce-motion 入口；把 `DiaryImageCard`/`LocationCard`/`MarkerRow` 挪到 `ui/components`；共享外壳候选按 D1→D5 逐个评审；逐屏替换逐屏看 diff（Settings/Search 先试点，最后 Home/Editor）。
+5. **B6 无障碍/性能**：高对比全量、reduce-motion 全覆盖、触控 48dp、字号缩放风险、heading/liveRegion、TalkBack；对比度测量；性能（周 morph 重组、滚动）与最终验收。
+6. **风险最大项**：① 600ms morph + iOS 曲线是用户反馈定下的产品选择，不能作为“技术债”一键换 spring；② Typography 双轨 + 1.5.0 emphasized 漏缩放；③ dynamic/fallback 对比度与 alpha/图片遮罩；④ 1.5.0 行为/视觉变更与 `MaterialExpressiveTheme` 默认值；⑤ `LocalReduceMotion` 覆盖不足且系统动画 scale=0 可能直接跳帧（未真机验证）。
+7. 每改 token 值要同步 `DesignTokensTest` / `DynamicTypeMetricsTest`（`DesignTokensTest.kt:22-49`、`DynamicTypeMetricsTest.kt:96-107,157-180,206-239` 钉死现值和官方字号）；**不能当“只改常量”**。
+
+---
+
+## 10. material3 1.4.0 → 1.5.0 升级评估（只记录，不改版本）
+
+### 10.1 版本现状与依赖关系
+
+| 项 | 当前 | 依据 |
+|---|---|---|
+| AGP / Kotlin | 9.5.3 / 2.4.20 | `gradle/libs.versions.toml:2-3` |
+| compare BOM | 2026.09.00 | `libs.versions.toml:4` |
+| material3 | 1.4.0（单独 pin） | `libs.versions.toml:9,39`；`app/build.gradle.kts:160` |
+| compileSdk / minSdk / targetSdk | 37 / 33 / 36 | `app/build.gradle.kts:54,59,60` |
+| Gradle / JDK | 9.7.1 / 17 | `gradle/wrapper/gradle-wrapper.properties:9`；`app/build.gradle.kts:104-107` |
+
+- **BOM → material3 映射（Google Maven POM 实读）**：2026.09.00 → material3 **1.4.0**（与 pin 相同）、ui/foundation/runtime **1.12.1**；2026.11.01 → 1.5.0 / 1.13.0；2026.12.00 → 1.5.0 / 1.13.1。当前 pin 与 BOM 一致，是“冗余保险”。
+- **1.5.0 存在且 stable**：官方 release notes `Version 1.5.0`（Nov 18 2026）与 M3 博客（2026-11-18）“Compose Material 3 1.5.0 is stable”；Google Maven metadata 有 1.5.0（其后 1.6.0-alpha01..03）。1.4.0 是 2025-09-24 发布（官方 notes）。
+- **1.5.0 的静态门槛**（POM/AAR metadata 实读）：`minCompileSdk=37`、`minAndroidGradlePluginVersion=9.1.0`；依赖 Compose 1.12.0（foundation/ui/ui-text/runtime/animation 等）、kotlin-stdlib 2.2.20、lifecycle 2.10.0、activity-compose 1.8.2、graphics-shapes 1.0.1、新 `material3-ripple`。当前 compileSdk 37 / AGP 9.5.3 / Kotlin 2.4.20 / BOM ui 1.12.1 / lifecycle 2.11.0 / activity 1.13.0 **静态全部 ≥ 要求** → 最小升级在依赖层面可行（**未编译验证**）。
+
+### 10.2 1.4.0 → 1.5.0 的关键 API / 行为变化
+
+**1.4.0 中不可用、1.5.0 才公开（已用两版 sources 核实）**：
+
+| API | 1.4.0 | 1.5.0 |
+|---|---|---|
+| `MaterialExpressiveTheme(...)` | `internal` | **public**（Added in 1.5.0） |
+| `MaterialTheme(..., motionScheme, ...)` 五参重载 + `MaterialTheme.motionScheme` | internal | **public**（5 参 Added 1.5.0） |
+| `MotionScheme` / `standard()` / `expressive()` / 6 个 `*Spec()` | internal | **public** |
+| `expressiveLightColorScheme()` | internal | **public**（无 `expressiveDarkColorScheme`） |
+| `Typography` 15 个 `*Emphasized` 字段、`defaultFontFamily` 构造 | internal / 无 | **public** |
+| `Shapes.largeIncreased` / `extraLargeIncreased` / `extraExtraLarge` | internal | **public**（20 / 32 / 48） |
+| `LocalMotionScheme` | internal | deprecated/移除（改用 `MaterialTheme.motionScheme`；项目未用） |
+| `MaterialShapes` / `toShape()` / `toPath()` | 不存在 | 存在，但 **`@ExperimentalMaterial3ExpressiveApi`** |
+
+**1.5.0 的 Important changes 与本仓命中**：
+
+| 变化 | 本仓使用 | 影响 |
+|---|---|---|
+| Slider/RangeSlider 源破坏（stateful migration、`onValueChange` 位置变化） | 0 次使用 | 不受影响 |
+| ModalBottomSheet 锚点不再按高度自动移除 PartiallyExpanded；sheet 尊重 `MaterialTheme.motionScheme` | `DateRangeSheet.kt:65`、`ShareSheet.kt:89` 都 `skipPartiallyExpanded=true` | 锚点影响小；动效行为可能变（无断言） |
+| NavigationItem 高对比标签色改 `selectedTextColorStartIconPosition` | `RootScreen.kt:138-146` 默认 NavigationBarItem | **可能改变高对比视觉**（无高对比截图） |
+| TopAppBar ScrollBehavior 改 `ScrollableState`、`isAtTop→isAtStart` | 无 scrollBehavior；`DiaryTopBar.kt:69` 固定 TopAppBar | 不受影响；TopAppBar 系列转 stable 可减 OptIn |
+| 单 Theme CompositionLocal；`LocalMotionScheme` deprecated | 未用 | 内部重构，预期无感 |
+| Checkbox 尺寸/对齐；SecureTextField 默认混淆 | 未用 Checkbox/SecureTextField | 不受影响 |
+| 新 Expressive Buttons/Chips/TextFields/Menus/TimePicker/Wavy/Loading/MaterialShapes/FloatingToolbar/Search 等 | 用 FilterChip、AssistChip/InputChip、OutlinedTextField、TimePicker；未用新组件 | 新 API 可选，不强制改代码；chips/TextField 默认形态与动效是否变需看截图 |
+| DatePicker/TimePicker/Slider/Scaffold/NavigationDrawer 键盘导航与无障碍大改 | DatePicker+Dialog、TimePicker、Scaffold | **语义/焦点可能变**，升级后重跑现有语义测试 |
+| ripple / inset focus ring、`material3-ripple` 新 artifact | `SettingsRows.kt:16,268` 用 `ripple()`（1.5.0 仍有 public 重载） | 兼容；焦点态视觉可能变（中/低关注） |
+| Typography defaultFontFamily / Text ColorProducer / Carousel / Tooltip | 未用 | 可选，不影响 |
+| `LocalMotionScheme` deprecated/removed | 未用 | 直接影响 0，但 `MaterialTheme.motionScheme` 2026 新 API 可用 |
+
+### 10.3 波及面量化
+
+- `app/src/main`：**34 文件 / 178 条** `import androidx.compose.material3.*`，**48 个不同符号**；全仓含 4 测试文件 = 38 / 183。前 10 文件占 93/178：`DateRangeSheet` 15、`SettingsDialogs` 11、`Components` 10、`SearchScreen` 9、`HomeDayPanel` 8、`FootprintScreen` 8、`ShareSheet` 8、`EditorScreen` 8、`DiaryTopBar` 8、`DiaryPageScreen` 8。
+- `@OptIn(ExperimentalMaterial3Api::class)` **5 处 / 4 文件**：`SettingsDialogs.kt:93`、`DateRangeSheet.kt:55,151`、`ShareSheet.kt:75`、`DiaryTopBar.kt:49`；无 `ExperimentalMaterial3ExpressiveApi`。
+- 静态对照 1.5.0 的破坏/弃用清单：**未发现本仓调用了被破坏的 API**（Slider/RangeSlider、SwipeToDismissBox、SearchBar、DateRangePicker、TopAppBar scrollBehavior 都 0 使用）；deprecated 名字的命中是其他重载（HIDDEN/旧签名），不是实际调用。**仍需实编译看警告/错误。**
+- **预计必需代码改动**：无强制 API 改写。**建议的配套改动**：`justDiaryTypography` 补 15 个 `*Emphasized` 的 `scaledRole()`（否则以后用新组件/emphasized 时不统一）；可能可删部分 `@OptIn`；`ModalBottomSheet`/`NavigationBar`/chips/DatePicker/TimePicker 要过 B2 截图/语义测试。
+- 风险不是来自编译而是**视觉/行为**：NavigationBar 高对比标签、DatePicker/TimePicker a11y/焦点、chips 形态、BottomSheet motion、ripple/focus ring，以及“1.5.0 + BOM 2026.09.00（Compose 1.12.1，非官方配套）”这个组合未验证。
+
+### 10.4 升级范围结论与建议
+
+- **最小范围（推荐先做）**：**一行** `gradle/libs.versions.toml:9` `material3 = "1.4.0"` → `"1.5.0"`；BOM 保持 2026.09.00。依赖解析得到 Compose 1.12.1（≥1.5.0 依赖的 1.12.0），静态满足；**不**改 Kotlin/AGP/BOM。
+- **可选第二步（另行评估）**：BOM → `2026.12.00`（ui/foundation/runtime 1.13.1；或 2026.11.01 → 1.13.0）；material3 pin 同步 1.5.0 或删 pin 交给 BOM。这会扩大波及面到整个 Compose 1.13.x，需更多回归，**不建议与单行升级同一次做**。
+- **顺序**：B2 基线（1.4.0）→ 单行改 1.5.0 → `:app:assembleDebug :app:testDebugUnitTest` + B2 截图校验 → 重点回归 `RootScreen` NavigationBar、`DateRangeSheet`（DatePicker/ModalBottomSheet）、`SettingsDialogs`（TimePicker/OutlinedTextField）、三处 chips、`SettingsRows` ripple、`MonthA11yTest`/`DiaryReadScreenTest`/`FootprintScreenTest` → 再评估 BOM 2026.12.00。回滚成本一行。
+- **风险等级**：**中**（单行 pin）；若同时抬 BOM 则中高。**未确认**：1.5.0 + 当前 BOM 是否可编译（仅静态）；1.5.0 的视觉差异；`justDiaryTypography` 是否需要为 emphasized 立刻改；1.6.0-alpha 不采用。
+- **日期/资料**：1.5.0 release notes 2026-11-18（页面的 Latest Update 12-16 可能含后续 alpha 记录）；1.4.0 2025-09-24；官方博客 2026-11-18；BOM 2026.12.00 POM 实读。release notes 中出现的 `MaterialTheme.materialExpressTheme` 名称在 1.5.0 sources 中不存在——实际符号是 `MaterialExpressiveTheme(...)`、`MaterialTheme.motionScheme`，不要引用转写名。
+
+**外部依据（访问 2026-12-26）**：[Screenshot testing with test suites](https://developer.android.com/studio/preview/compose-screenshot-testing-with-testsuites)、[Compose Preview Screenshot Testing release notes](https://developer.android.com/studio/preview/compose-screenshot-testing-release-notes)、[Compose Material 3 release notes](https://developer.android.com/jetpack/androidx/releases/compose-material3)、[Compose Material 3 1.5.0 is stable](https://m3.material.io/blog/compose-material-3-is-stable)、[AGP 9.5 release notes](https://developer.android.com/build/releases/agp-9-5-0-release-notes)、[Google Maven](https://dl.google.com/dl/android/maven2/androidx/compose/compose-material3/material3/maven-metadata.xml)（BOM / material3 POM、AAR metadata、sources jar 均从 `dl.google.com/dl/android/maven2/...` 读取）。
+
+---
+
+## 11. B2 推荐与 B 阶段拆分
+
+### 11.1 B2 推荐（结论）
+
+**B2 采用方案 A：官方 Compose Preview Screenshot Testing（AGP 9.5 test suites + screenshot engine 0.0.1-alpha18；旧的 `com.android.compose.screenshot` 插件已退役，不用）。**
+
+- **B2 第一批**：在 material3 1.4.0 上，先 1–2 个 `@PreviewTest` 做冒烟（`update…TestSuite` → commit baseline → `test…TestSuite` 稳定），再扩到 6–10 个静态预览（light/dark + 1–2 个 fontScale/宽度），覆盖 `DiaryReadScreen`、`HomeDayPanel`、`DiaryFormatBar`、`FootprintScreen`、`SearchScreen`、`SettingsScreen`、`ShareSheetContent` 等纯渲染/假状态状态；固定 engine 版本、基线 PNG 入库并评审；CI 先非阻断。
+- **行为基线**：记录当前 `:app:assembleDebug :app:testDebugUnitTest`（缓存 88 suites / 762 tests / 0 fail）与 connected（7 tests）为门槛；B2 后每步回归。动态色（固定 `dynamicColor=false`）、深色、大字号、高对比、reduce motion 不能都由 `@Preview` 覆盖，留 B6 真机/录屏。
+- **切换条件**：如果试点失败/渲染差异不可接受，或 B2 需要“交互后截图/动画帧/无障碍图例”，改走方案 B（Roborazzi 1.84.0，`sdk=[35]` + NATIVE，先冒烟）；不把设备端 `captureToImage` / Paparazzi 作为 B2 主方案。
+- 本报告不实施 B2；上述均待后续指示。
+
+### 11.2 B 阶段 B1–B6（与 ROADMAP 同步）
+
+| 子项 | 主题 | 状态 | 边界 / 依赖 |
+|---|---|---|---|
+| **B1** | 3.0 设计系统审计 | **已完成（本轮）** | 只读；本文件 + ROADMAP + STATE；未改代码/依赖/资源/测试 |
+| **B2** | 视觉与行为验证基线 | 未开始 | 推荐方案 A（§8）；必须在 B3/B4 改视觉前完成；固定 1.4.0 基线；记录 88/762 + 7 |
+| **B3** | Material3 升级（1.4.0 → 1.5.0） | 未开始 | 一行 `libs.versions.toml:9`；BOM 2026.12.00 另行评估；跑测试与 B2 截图 diff；建议同时补 emphasized 缩放（§10） |
+| **B4** | 主题 token | 未开始 | 复用 §9 草案；`shapes` 接入、`LocalJustDiaryColors`、`Spacing` 扩展、`JustDiaryElevation`、`JustDiaryMotion`；`MaterialExpressiveTheme`/`MotionScheme` 仅在 B3 后；先零视觉加层 |
+| **B5** | 动效与共享组件 | 未开始 | 统一 reduce motion；`DiaryImageCard`/`LocationCard`/`MarkerRow` 归位；D1–D8 包装候选逐个评审；morph 600ms 保留；Settings/Search 先试点 |
+| **B6** | 无障碍与性能测量 | 未开始 | §7 缺口（触控 48、高对比、reduce motion、heading、字号风险）；对比度/真机；周 morph 重组/滚动性能；最终验收 |
+
+> 顺序说明：原 ROADMAP 的 B 主题顺序是「视觉与行为验证基线 → Material3 升级 → 主题 token → 动效与共享组件 → 无障碍与性能测量」，本表按 B1=审计、B2–B6 沿用该顺序编号。**B4 的 token 定义部分在 1.4.0 也能做**（shapes/color/spacing/elevation/motion 常量）；把它排在 B3 之后，是为了 B4 可以直接接 `MaterialTheme(motionScheme=...)` / `MaterialExpressiveTheme`。若评审希望先做零视觉 token 层，可将 B4 的“只加层”批次作为 B3 前置单独拉出（不改变 B2→B3 的依赖关系与 B2 必须先行的原则）。
+>
+> **本轮边界**：只做 B1 审计与路线图/状态记录；没有启动 B2–B6，也没有修改任何业务代码、依赖、资源或测试。所有“建议/推荐”都不是已实施的事实。
+
+---
+
+## 12. 限制、未验证项与证据
+
+- **只读静态审计**：未运行 Gradle / 单测 / connected / 模拟器 / TalkBack；没有实际渲染、帧率、触控命中、对比度或大字号截图。**所有运行时判断（“M3 默认动效时长”“reduce motion 是否真被快进”“字体裁切”“talkback 重复朗读”）均为静态推断或依赖源码，未实测。**
+- **测试数字**：88 suites / 762 tests / 0 fail 与 7 个 connected 来自本机 `app/build` 缓存（20:59 / 20:05），不是本轮重跑；缓存 XML 无 HEAD 字段。源码 `@Test` 计数与之一致。
+- **外部资料**：访问日期 2026-12-26；文档/版本会变。1.5.0 的 AAR metadata、POM、sources 与 1.4.0 sources 来自本机 Gradle 缓存 / Google Maven；`minCompileSdk`、`minAGP` 系 AAR metadata 实读。官方文档示例的 engine 仍写 alpha16，本文推荐最新 alpha18（需试点确认）；第三方“alpha17 起需 AGP 9.5.1+”未获官方页面确认，但 9.5.3 两种情况都满足。
+- **未验证清单**：AGP 9.5.3 + engine 0.0.1-alpha18 + Compose 1.12.1 + Kotlin 2.4.20 的 screenshot 实跑；精确 task 名/参考图目录；CI 时长/PNG 体积；Roborazzi 1.84.0 与 AGP 9.5.3 / Kotlin 2.4.20 的兼容；material3 1.5.0 在当前 BOM 下是否一次编译通过及视觉差异；1.4.0 internal 的编译失败复现（来自源码声明 + API ref）；`MaterialExpressiveTheme` 在 1.5.0 是否需 opt-in（源码无实验注解，以编译器为准）；`MotionDurationScale` 交互/对比度/触控/大字号的实际表现。
+- **计数口径**：`§2.2` 的 547/446 是脚本口径；`.dp` 含 token 定义与几何，Top20 不是“债务判决书”；`Color` 桶不含 `ShareLayout` 的 25 个 ARGB long（单列），`onImage` 固定白等合理例外也已说明。原始子报告在 `/tmp/jd-ds-audit/`（临时，不入库）；最终以本文件为准。
+- **文档/注释漂移（只记录，不修）**：`CalendarLayout.kt:33-39`（medium4=400 vs 600）；`HomeScreen.kt:218-224`（“M3 long4”但用 iOS 曲线）；`AdaptiveLayout.kt:101`（编辑 620 vs 实际 660）；`DesignTokens.kt:9`（M3 组件用主题形状 vs 实际仅 2 次）；`Theme.kt:23-24`（高对比外圈描述 vs 实际 1.5dp）；`DateRangeSheet.kt:45`/`Components.kt:192,249` 的跨页共用注释与实际调用不符；`DiaryImagePreview` 单图（`:92`）无调用；`PillVariant.Elevated` 无调用；`Surface` 16 个中 5 个带 elevation。这些是否清理待 B4/B5 决定，不在 B1 修改。
+- **本轮变更**：新增本文件；更新 [ROADMAP-3.0.md](ROADMAP-3.0.md)（B1–B6）与 [STATE.md](STATE.md)。提交顺序：先 `docs: add design system audit`（本文件 + ROADMAP），再 `chore: update refactor state`（STATE）。未 push、未改其它文件。
+- **可复核命令速查**：
+  ```bash
+  git rev-parse --short HEAD                     # 写本文时 b1f56c0（app/src 与 9fd1c9a 相同）
+  grep -rn '@Preview' app/src --include='*.kt' | wc -l                    # 0
+  grep -rn '^ *@Test' app/src/test --include='*.kt' | wc -l               # 762
+  grep -rn '^ *@Test' app/src/androidTest --include='*.kt' | wc -l        # 7
+  grep -rEn 'tween|spring' app/src/main/java/com/cov/justdiary/ui --include='*.kt' | wc -l  # 含 between 噪声；用 §2.6/§3.3 口径
+  grep -rnE 'motionScheme|MotionScheme|MaterialExpressiveTheme' app/src --include='*.kt' | wc -l  # 0
+  python3 tools/verify_docs.py                                           # PASS（文档/链接校验）
+  ```
+- **子报告索引（临时）**：`/tmp/jd-ds-audit/theme.md`（主题+硬编码）、`motion-layout.md`（动效+自适应+页面地图）、`components-a11y.md`（组件+无障碍）、`tests-upgrade.md`（测试+截图+升级）、`expressive-tokens.md`（API+token 草案）。
