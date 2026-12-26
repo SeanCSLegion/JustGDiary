@@ -6,6 +6,7 @@
 - 原始日志与临时测量装置：`/tmp/jdperf/`（不入库、不是项目测试）；其中 UIAutomator 测量源码在 `/tmp/jdperf/uiauto/src/com/cov/perf/`。
 - 所有设备数字均来自 **debug APK + 无窗口 Pixel 10 Pro 模拟器（软件 GPU）**，不代表 release / 真机。不要把它们当作真机性能承诺。
 - 下文的 P95 一律用 nearest-rank；n=3 或 5 时 P95 就是最大值。所有“收益”都是定性范围，不是本轮实测收益。
+- **2026-12-27 追加**：B6 第三批在 debug 2.0.10/24 上复测 E1、B1、D2 冷启动、morph 与月历滚动（§12）。§1–§11 保留 2026-12-26 的原始测量时点与数值，不互相覆盖。
 
 ## 1. 起始确认
 
@@ -723,3 +724,78 @@ indexUsable   = searchIndexReady() &&
 - 证据：每轮 T0/END/logcat/UI 在 `/tmp/jdperf/b1/run1.json`、`run2.json`、`run3.json` 及对应 `*_after_ui.xml`；测量脚本 `/tmp/jdperf/b1/run_b1_import.py`；DB/设置核对 `/tmp/jdperf/b1/db_after/`、`settings_after.xml`（`search_index_version=4`）。
 
 **限制**：本环境与基线 `fts=false`，FTS 表缺失分支只有 `isIndexUsable` 单元测试（fake）覆盖、未在 FTS5 设备做端到端；41ms 是 T0→完成日志的模拟器数值（含 tap 注入延迟，不是屏幕首帧/真机值），不外推真机。未开始其它优化。
+
+## 12. B6 第三批复测（2026-12-27，debug 2.0.10/24）
+
+> 本节为 B 阶段最终验收的性能复测；未改业务代码 / 测试 / 资源 / reference，不做优化。旧 §1–§11 的测量日期、包版本与原始数字保持原样。完整复测条件、逐次值、判定与 B 阶段结论见 [b-stage-final-report.md](b-stage-final-report.md)；汇总 JSON（E1 逐轮 W1 / fromSpannable、B1、冷启动、morph、滚动）见 [b6-third-perf-evidence.json](b6-third-perf-evidence.json)。原始日志 / trace 在 `/tmp/jdperf/b6c/`（不入库）。
+
+### 12.1 条件
+
+- 同一 `Pixel_10_Pro` AVD：API 37 / arm64 / 1280×2856 / 480dpi / 60Hz / SwiftShader；启动参数沿用
+  `-avd Pixel_10_Pro -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot-save`。
+- 当前 APK：**debug 2.0.10 / versionCode 24**；历史 §3–§11 多为 **debug 2.0.9 / 23**（E1 post 的原测量 commit 为 `b7b4927`）。当前 APK 的 `:app:assembleDebug :app:testDebugUnitTest` 为 99/794，截图 27/27。
+- 恢复 `/tmp/jdperf/app-state-snapshot/just_diary.db` 快照：**3,088 天 / 3,642 block**；E1 `2023-06-15` 编辑器文本 **56,424 字符 / 251 行**；备用包 `/sdcard/Download/JustDiary_test.jdiary` 44,087B（88 天 / 143 block / 6 图）。
+- 动画比例 1.0；屏幕保持唤醒。宿主 load average 约 **4.6–8.8**（历史性能基线未记录当时 load，无法严格归一）。全部为 debug + 模拟器 + 软件 GPU，不代表 release / 真机。
+- 复测时第一轮/最后状态为：1 次 warmup 不计数（冷启动）；E1 9 轮、B1 3 轮、冷启动 5 轮、morph 5 个完整循环、滚动 5 轮。
+
+### 12.2 E1 单键输入：机制保持，绝对 W1 受当前宿主影响
+
+**口径**与 §8/§9.4 相同：恢复 D2 → force-stop → deep link `justdiary://editor?dayKey=2023-06-15` → tap 读页区块进编辑器 → `am profile start --sampling 1000` → 0.5s 后 `input keyevent 29` → 2.5s → stop；**W1 = commitText 起点 → 第二次 `EditorScreenKt.hasChanges` 结束**。每次文本从 56,424 递增 1 字符（9 轮直到 56,433）。采样 trace 显示每轮 **`fromSpannable` 1 次**；当前代码只有 [EditorTextState.kt:87](../app/src/main/java/com/cov/justdiary/ui/diary/EditorTextState.kt#L87) 一处调用，`currentSelection` 已复用 `state.lines`。
+
+| 组 | 3 次 / 9 次 W1 (ms) | 中位 | `fromSpannable` / 键 |
+|---|---:|---:|---:|
+| E1 修复前历史基线（2.0.9；§8） | 531.3 / 501.2 / 407.4 | **501.2** | **3** |
+| E1 实施后历史值（2.0.9；§9.4） | 468.3 / 395.9 / 377.9 | **395.9** | **1** |
+| **B6 复测（2.0.10/24，9 轮）** | 499.1 / 502.1 / 467.6 / 467.2 / 468.4 / 463.2 / 468.2 / 483.3 / 461.3 | **468.2**（461.3–502.1） | **1** |
+| 诊断对照：同机重装 `b7b4927`（2.0.9/23）后测 3 轮 | 458.8 / 456.7 / 465.7 | **458.8** | **1** |
+
+- **判定：未发现代码性能回归。** `fromSpannable` 3→1 的修复保持（9/9 轮采样均 1 次；代码仅 1 处）。W1 中位 468.2ms 未复现历史 post 的 395.9ms，但接近修复前 501.2ms；在相同当前宿主 / AVD / 数据 / 协议下重装 E1 实施后的旧提交 `b7b4927` 复测为 **458.8ms** 中位，当前值 +9.4ms（+2.0%），在噪声内；旧版对照的 `serializeContent` 49.9ms、当前 49.2ms。旧址的 395.9ms 在当前负载（4.6–8.8）下无法复现，不能归因于 B6/B 阶段改动。
+- 限制：1ms sampling 的 W1 是上边界近似；没有 release / 真机 / Perfetto 归因。
+
+### 12.3 B1 全 SKIP 导入：41ms 保持
+
+沿用 `/tmp/jdperf/b1/run_b1_import.py` 与同一 backup / 口径（T0 点前设备 epoch → `JustDiary.backup: 导入完成` epoch）：
+
+| 组 | 各次 (ms) | 中位 | P95 |
+|---|---:|---:|---:|
+| 历史基线（§3.5.2） | 349 / 396 / 377 | 377 | 396 |
+| B1 实施后（§11.3） | 41 / 46 / 41 | 41 | 46 |
+| **B6 复测** | **44 / 41 / 37** | **41** | **44** |
+
+三次结果均为 `+0 天 / ~88 跳过 / 0 覆盖 / 0 片段 / 0 图`，每次 logcat 仅有 `导入完成` 行，**无 `搜索索引重建完成`**；B1 的跳过条件与事务顺序保持。
+
+### 12.4 D2 冷启动：1150ms 中位（历史 1192ms）
+
+force-stop → sleep 2s → `am start -W -n com.cov.justdiary/.app.MainActivity`；warmup 1 次丢弃，正式 5 次；`TotalTime` 与 logcat `Displayed` 逐次一致（1150 / 1255 / 1078 / 1164 / 1041ms → **中位 1150ms、最大 1255ms**，历史 1192 / 1272）。5 次均 COLD。**D0 空库冷启动本轮未复测**。
+
+### 12.5 首页 morph：四方向持平或略好
+
+`--ez morph-log true`，5 个完整循环；月态点今天 → 周态 → BACK → 月态；点 `2026` → 年态 → BACK → 月态。20/20 次 morph 均捕获。中位（括号内为历史 §3.2.1）：
+
+| 方向 | 帧数 | fps | 触发→首帧 | 总墙钟 |
+|---|---:|---:|---:|---:|
+| 月→周 | 23（19） | 35.7（29.8） | 29ms（41） | 670ms（697） |
+| 周→月 | 23（21） | 36.2（34.0） | 20ms（49） | 662ms（661） |
+| 月→年 | 21（22） | 34.9（34.3） | 23ms（22） | 639ms（654） |
+| 年→月 | 21（21） | 34.0（33.0） | 25ms（27） | 657ms（662） |
+
+月→周首轮 28.5fps 较后续 34.1–36.3fps 低，也略低于历史中位 29.8fps；但后续 4 轮更高，中位 35.7fps 高于历史 29.8fps；所有方向无回归。仍为 debug + SwiftShader + `morph-log` 开销，不外推真机。
+
+### 12.6 连续月历流滚动：56 帧 / janky 39.66% 中位
+
+同 §3.2.2：Today / Back to today 复位 → 4s → gfxinfo reset → swipe 640 2000→640 900 250ms → 3s → gfxinfo，5 次。中位（历史中位）：
+
+| 指标 | B6 复测（历史） |
+|---|---:|
+| 总帧 | **56**（55） |
+| Janky | **39.66%**（44.44%） |
+| p50 / p90 / p95 / p99 | **44 / 57 / 61 / 69ms**（46 / 61 / 69 / 69） |
+| Slow UI / Slow draw / deadline missed | **15 / 20 / 21**（12 / 22 / 24） |
+| Missed Vsync | 0（4 次）、**1（run1）**（历史 5 次均 0） |
+
+帧数 / jank / 高百分位 / deadline 与历史持平略好；`Slow UI` 中位 +3（12→15）但历史 5 次波动 7–16，run1 1 次 missed vsync 其余 4 次 0——不构成回归；仍受 SwiftShader 影响。
+
+### 12.7 证据与边界
+
+- 原始复测文件：`/tmp/jdperf/b6c/`（`e1_r1..r9.trace`、`old_e1_r1..r3.trace`、`e1_*.json`、`coldstart/`、`morph/`、`scroll/`、`b1_retest.log`）；B1 逐轮 JSON 在 `/tmp/jdperf/b1/b6c_run{1,2,3}.json`。汇总数据已入库 [b6-third-perf-evidence.json](b6-third-perf-evidence.json)。
+- 未做 Baseline Profile / Macrobenchmark / release 性能 / 真机 / Perfetto；E1 历史 395.9ms 为环境敏感值，不能直接与本次 468.2ms 做“代码回归”归因（有同机旧版对照 458.8ms 佐证）。**B6 第三批无代码改动；B 阶段就绪可进入 C**，见 [b-stage-final-report.md](b-stage-final-report.md) §8。

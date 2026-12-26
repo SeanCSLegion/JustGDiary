@@ -1,0 +1,986 @@
+{
+ "report": "B6 第三批性能复测与 B 阶段最终验收",
+ "measured_at": "2026-12-27 (Asia/Shanghai)",
+ "head": "59e4859 chore: update refactor state",
+ "working_tree": "clean",
+ "environment": {
+  "avd": "Pixel_10_Pro (API 37, arm64, 1280x2856, 480dpi, 60Hz, SwiftShader)",
+  "launch_flags": "-avd Pixel_10_Pro -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot-save",
+  "app": "debug 2.0.10 / versionCode 24 (historical baseline: debug 2.0.9 / 23)",
+  "dataset": "restored D2 snapshot: 3,088 diaries / 3,642 edit blocks; E1 editor text 56,424 chars / 251 lines; backup JustDiary_test.jdiary 44,087B (88 days / 143 blocks / 6 images)",
+  "animator_scales": "window=1, transition=1, animator=1",
+  "host_load_avg_observed": "4.6–8.8 during E1 retest; exact historical host load was not recorded"
+ },
+ "regression_gate": {
+  "unit_tests": "99 suites / 794 tests / 0 failures / 0 errors / 0 skipped (rerun, 28s)",
+  "screenshot_tests": "27 tests / 0 failures / 0 errors / 0 skipped (rerun, 15s)",
+  "warnings": 29,
+  "verify_docs": "PASS",
+  "git_diff_check": "exit 0"
+ },
+ "e1": {
+  "protocol": "restore D2 snapshot -> force-stop -> deep link justdiary://editor?dayKey=2023-06-15 -> tap 640 1200 to edit -> am profile start --sampling 1000 -> sleep 0.5s -> input keyevent 29 -> sleep 2.5s -> am profile stop -> analyze commitText start to second hasChanges end (W1)",
+  "current_2_0_10_24": {
+   "runs": [
+    {
+     "W1": 499.1,
+     "busy": 260.5,
+     "idle": 238.6,
+     "fromSpannable": 34.8,
+     "fromSpannable_n": 1,
+     "onUserText": 41.0,
+     "currentSelection": 3.7,
+     "currentSelection_n": 2,
+     "hasChanges": 2.8,
+     "linesToParts": 5.7,
+     "serializeContent": 50.3,
+     "save": 26.1,
+     "locate_n": 2,
+     "run": 1
+    },
+    {
+     "W1": 502.1,
+     "busy": 252.7,
+     "idle": 228.4,
+     "fromSpannable": 58.7,
+     "fromSpannable_n": 1,
+     "onUserText": 64.8,
+     "currentSelection": 1.5,
+     "currentSelection_n": 1,
+     "hasChanges": 2.7,
+     "linesToParts": 4.3,
+     "serializeContent": 54.3,
+     "save": 26.7,
+     "locate_n": 1,
+     "run": 2
+    },
+    {
+     "W1": 467.6,
+     "busy": 231.6,
+     "idle": 235.9,
+     "fromSpannable": 28.4,
+     "fromSpannable_n": 1,
+     "onUserText": 35.1,
+     "currentSelection": 1.4,
+     "currentSelection_n": 1,
+     "hasChanges": 5.4,
+     "linesToParts": 6.9,
+     "serializeContent": 41.9,
+     "save": 30.0,
+     "locate_n": 2,
+     "run": 3
+    },
+    {
+     "W1": 467.2,
+     "busy": 232.8,
+     "idle": 234.4,
+     "fromSpannable": 25.8,
+     "fromSpannable_n": 1,
+     "onUserText": 31.1,
+     "currentSelection": 2.8,
+     "currentSelection_n": 2,
+     "hasChanges": 6.1,
+     "linesToParts": 7.6,
+     "serializeContent": 48.8,
+     "save": 24.8,
+     "locate_n": 2,
+     "run": 4
+    },
+    {
+     "W1": 468.4,
+     "busy": 232.3,
+     "idle": 235.0,
+     "fromSpannable": 54.0,
+     "fromSpannable_n": 1,
+     "onUserText": 59.5,
+     "currentSelection": 1.4,
+     "currentSelection_n": 1,
+     "hasChanges": 3.9,
+     "linesToParts": 7.0,
+     "serializeContent": 48.6,
+     "save": 26.0,
+     "locate_n": 2,
+     "run": 5
+    },
+    {
+     "W1": 463.2,
+     "busy": 231.8,
+     "idle": 231.4,
+     "fromSpannable": 26.7,
+     "fromSpannable_n": 1,
+     "onUserText": 33.3,
+     "currentSelection": 0.0,
+     "currentSelection_n": 0,
+     "hasChanges": 3.9,
+     "linesToParts": 6.7,
+     "serializeContent": 50.4,
+     "save": 26.7,
+     "locate_n": 0,
+     "run": 6
+    },
+    {
+     "W1": 468.2,
+     "busy": 233.1,
+     "idle": 235.1,
+     "fromSpannable": 30.4,
+     "fromSpannable_n": 1,
+     "onUserText": 35.4,
+     "currentSelection": 1.4,
+     "currentSelection_n": 1,
+     "hasChanges": 5.3,
+     "linesToParts": 7.0,
+     "serializeContent": 48.1,
+     "save": 26.1,
+     "locate_n": 2,
+     "run": 7
+    },
+    {
+     "W1": 483.3,
+     "busy": 270.1,
+     "idle": 213.1,
+     "fromSpannable": 27.3,
+     "fromSpannable_n": 1,
+     "onUserText": 32.6,
+     "currentSelection": 1.4,
+     "currentSelection_n": 1,
+     "hasChanges": 5.3,
+     "linesToParts": 6.9,
+     "serializeContent": 52.8,
+     "save": 31.1,
+     "locate_n": 2,
+     "run": 8
+    },
+    {
+     "W1": 461.3,
+     "busy": 228.1,
+     "idle": 233.2,
+     "fromSpannable": 27.1,
+     "fromSpannable_n": 1,
+     "onUserText": 32.4,
+     "currentSelection": 1.4,
+     "currentSelection_n": 1,
+     "hasChanges": 5.4,
+     "linesToParts": 8.1,
+     "serializeContent": 49.2,
+     "save": 26.3,
+     "locate_n": 2,
+     "run": 9
+    }
+   ],
+   "median": {
+    "W1": 468.2,
+    "busy": 232.8,
+    "idle": 234.4,
+    "fromSpannable": 28.4,
+    "fromSpannable_n": 1,
+    "onUserText": 35.1,
+    "currentSelection": 1.4,
+    "currentSelection_n": 1,
+    "hasChanges": 5.3,
+    "linesToParts": 6.9,
+    "serializeContent": 49.2,
+    "save": 26.3,
+    "locate_n": 2
+   },
+   "W1_range": [
+    461.3,
+    502.1
+   ],
+   "fromSpannable_n": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "diagnostic_old_2_0_9_23_at_b7b4927": {
+   "runs": [
+    {
+     "W1": 458.8,
+     "busy": 220.1,
+     "idle": 238.7,
+     "fromSpannable": 45.7,
+     "fromSpannable_n": 1,
+     "onUserText": 54.0,
+     "currentSelection": 1.4,
+     "currentSelection_n": 1,
+     "hasChanges": 4.9,
+     "linesToParts": 7.6,
+     "serializeContent": 54.4,
+     "save": 27.3,
+     "locate_n": 2,
+     "run": 1
+    },
+    {
+     "W1": 456.7,
+     "busy": 219.0,
+     "idle": 237.7,
+     "fromSpannable": 25.0,
+     "fromSpannable_n": 1,
+     "onUserText": 31.8,
+     "currentSelection": 0.0,
+     "currentSelection_n": 0,
+     "hasChanges": 5.3,
+     "linesToParts": 8.2,
+     "serializeContent": 49.9,
+     "save": 26.7,
+     "locate_n": 0,
+     "run": 2
+    },
+    {
+     "W1": 465.7,
+     "busy": 239.9,
+     "idle": 225.8,
+     "fromSpannable": 26.3,
+     "fromSpannable_n": 1,
+     "onUserText": 33.1,
+     "currentSelection": 1.5,
+     "currentSelection_n": 1,
+     "hasChanges": 5.5,
+     "linesToParts": 8.6,
+     "serializeContent": 48.5,
+     "save": 26.8,
+     "locate_n": 1,
+     "run": 3
+    }
+   ],
+   "median": {
+    "W1": 458.8,
+    "busy": 220.1,
+    "idle": 237.7,
+    "fromSpannable": 26.3,
+    "fromSpannable_n": 1,
+    "onUserText": 33.1,
+    "currentSelection": 1.4,
+    "currentSelection_n": 1,
+    "hasChanges": 5.3,
+    "linesToParts": 8.2,
+    "serializeContent": 49.9,
+    "save": 26.8,
+    "locate_n": 1
+   },
+   "W1_range": [
+    456.7,
+    465.7
+   ],
+   "fromSpannable_n": [
+    1,
+    1,
+    1
+   ]
+  },
+  "historical_from_performance_baseline": {
+   "baseline_W1": [
+    531.3,
+    501.2,
+    407.4
+   ],
+   "baseline_median": 501.2,
+   "baseline_fromSpannable_n": [
+    3,
+    3,
+    3
+   ],
+   "post_W1": [
+    468.3,
+    395.9,
+    377.9
+   ],
+   "post_median": 395.9,
+   "post_fromSpannable_n": [
+    1,
+    1,
+    1
+   ]
+  },
+  "note": "9 current runs: W1 median 468.2ms (461.3–502.1); all sampling traces 1 fromSpannable; code has one call queue (EditorTextState.kt:87). Diagnostic old-code build under same current host/AVD/data: 3 runs W1 median 458.8ms (456.7–465.7), so +2.0% versus old code is within noise; historical 395.9ms did not reproduce under current host load. No regression attributed to current code; no code changes made."
+ },
+ "b1": {
+  "protocol": "reused /tmp/jdperf/b1/run_b1_import.py: force-stop app+DocumentsUI -> open settings -> 3 swipes -> Import backup -> JustDiary_test.jdiary -> Skip existing; T0=device date +%s%3N before tap; END=logcat JustDiary.backup 导入完成 epoch",
+  "runs": [
+   {
+    "tag": "b6c_run1",
+    "elapsed_ms": 44,
+    "lines": [
+     "--------- beginning of main",
+     "         1798304658.697  5123  5162 I JustDiary.backup: 导入完成：+0 天 / ~88 跳过 / 0 覆盖 / 0 片段 / 0 图"
+    ],
+    "after_texts": [
+     "Import complete",
+     "Added 0 days, skipped 88, overwritten 0 (0 blocks, 0 images).",
+     "OK"
+    ]
+   },
+   {
+    "tag": "b6c_run2",
+    "elapsed_ms": 41,
+    "lines": [
+     "--------- beginning of main",
+     "         1798304676.826  5351  5388 I JustDiary.backup: 导入完成：+0 天 / ~88 跳过 / 0 覆盖 / 0 片段 / 0 图"
+    ],
+    "after_texts": [
+     "Import complete",
+     "Added 0 days, skipped 88, overwritten 0 (0 blocks, 0 images).",
+     "OK"
+    ]
+   },
+   {
+    "tag": "b6c_run3",
+    "elapsed_ms": 37,
+    "lines": [
+     "--------- beginning of main",
+     "         1798304694.875  5568  5606 I JustDiary.backup: 导入完成：+0 天 / ~88 跳过 / 0 覆盖 / 0 片段 / 0 图"
+    ],
+    "after_texts": [
+     "Import complete",
+     "Added 0 days, skipped 88, overwritten 0 (0 blocks, 0 images).",
+     "OK"
+    ]
+   }
+  ],
+  "elapsed_ms": [
+   44,
+   41,
+   37
+  ],
+  "median_ms": 41,
+  "p95_ms": 44,
+  "rebuild_log_absent": true,
+  "historical_baseline_ms": [
+   349,
+   396,
+   377
+  ],
+  "historical_median_ms": 377,
+  "historical_post_ms": [
+   41,
+   46,
+   41
+  ],
+  "historical_post_median_ms": 41,
+  "note": "All three are +0 days / ~88 skipped / 0 overwritten / 0 blocks / 0 images and log only 导入完成 (no rebuild line); B1 skip path retained."
+ },
+ "cold_start_d2": {
+  "protocol": "force-stop, sleep 2s, am start -W MainActivity; 1 warmup discarded; 5 runs; TotalTime cross-checked against logcat Displayed (identical)",
+  "runs": [
+   {
+    "tag": "run-1",
+    "total": 1150,
+    "state": "COLD",
+    "displayed": null,
+    "raw": "Starting: Intent { cmp=com.cov.justdiary/.app.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.cov.justdiary/.app.MainActivity\nTotalTime: 1150\nWaitTime: 1158\nComplete\n",
+    "displayed_ms": 1150
+   },
+   {
+    "tag": "run-2",
+    "total": 1255,
+    "state": "COLD",
+    "displayed": null,
+    "raw": "Starting: Intent { cmp=com.cov.justdiary/.app.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.cov.justdiary/.app.MainActivity\nTotalTime: 1255\nWaitTime: 1261\nComplete\n",
+    "displayed_ms": 1255
+   },
+   {
+    "tag": "run-3",
+    "total": 1078,
+    "state": "COLD",
+    "displayed": null,
+    "raw": "Starting: Intent { cmp=com.cov.justdiary/.app.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.cov.justdiary/.app.MainActivity\nTotalTime: 1078\nWaitTime: 1079\nComplete\n",
+    "displayed_ms": 1078
+   },
+   {
+    "tag": "run-4",
+    "total": 1164,
+    "state": "COLD",
+    "displayed": null,
+    "raw": "Starting: Intent { cmp=com.cov.justdiary/.app.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.cov.justdiary/.app.MainActivity\nTotalTime: 1164\nWaitTime: 1165\nComplete\n",
+    "displayed_ms": 1164
+   },
+   {
+    "tag": "run-5",
+    "total": 1041,
+    "state": "COLD",
+    "displayed": null,
+    "raw": "Starting: Intent { cmp=com.cov.justdiary/.app.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.cov.justdiary/.app.MainActivity\nTotalTime: 1041\nWaitTime: 1047\nComplete\n",
+    "displayed_ms": 1041
+   }
+  ],
+  "total_ms": [
+   1150,
+   1255,
+   1078,
+   1164,
+   1041
+  ],
+  "median_ms": 1150,
+  "max_ms": 1255,
+  "historical_baseline_ms": [
+   1159,
+   1251,
+   1178,
+   1192,
+   1272
+  ],
+  "historical_median_ms": 1192,
+  "note": "D2 only; D0 empty-DB cold start was not re-run this round. All LaunchState COLD."
+ },
+ "morph_d2": {
+  "protocol": "am start --ez morph-log true; 5 complete cycles: tap date (month->week), BACK (week->month), tap 2026 (month->year), BACK (year->month); per-direction +2.8s waits; parsed morph 结束 / morph 关键点",
+  "directions": {
+   "enter-week": {
+    "runs": [
+     {
+      "frames": 18,
+      "fps": 28.5,
+      "longest": 66,
+      "first": 43,
+      "wall": 676,
+      "start": 45,
+      "anim": 675
+     },
+     {
+      "frames": 21,
+      "fps": 34.1,
+      "longest": 66,
+      "first": 29,
+      "wall": 655,
+      "start": 38,
+      "anim": 654
+     },
+     {
+      "frames": 23,
+      "fps": 36.2,
+      "longest": 66,
+      "first": 27,
+      "wall": 670,
+      "start": 34,
+      "anim": 670
+     },
+     {
+      "frames": 23,
+      "fps": 36.3,
+      "longest": 66,
+      "first": 29,
+      "wall": 670,
+      "start": 36,
+      "anim": 668
+     },
+     {
+      "frames": 23,
+      "fps": 35.7,
+      "longest": 66,
+      "first": 27,
+      "wall": 672,
+      "start": 28,
+      "anim": 671
+     }
+    ],
+    "median": {
+     "frames": 23,
+     "fps": 35.7,
+     "first": 29,
+     "wall": 670,
+     "longest": 66
+    },
+    "values": {
+     "frames": [
+      18,
+      21,
+      23,
+      23,
+      23
+     ],
+     "fps": [
+      28.5,
+      34.1,
+      36.2,
+      36.3,
+      35.7
+     ],
+     "first": [
+      43,
+      29,
+      27,
+      29,
+      27
+     ],
+     "wall": [
+      676,
+      655,
+      670,
+      670,
+      672
+     ],
+     "longest": [
+      66,
+      66,
+      66,
+      66,
+      66
+     ]
+    }
+   },
+   "exit-week": {
+    "runs": [
+     {
+      "frames": 22,
+      "fps": 34.9,
+      "longest": 66,
+      "first": 30,
+      "wall": 674,
+      "start": 44,
+      "anim": 674
+     },
+     {
+      "frames": 22,
+      "fps": 36.2,
+      "longest": 66,
+      "first": 20,
+      "wall": 634,
+      "start": 26,
+      "anim": 634
+     },
+     {
+      "frames": 23,
+      "fps": 36.2,
+      "longest": 66,
+      "first": 27,
+      "wall": 670,
+      "start": 34,
+      "anim": 670
+     },
+     {
+      "frames": 23,
+      "fps": 35.8,
+      "longest": 33,
+      "first": 19,
+      "wall": 662,
+      "start": 20,
+      "anim": 662
+     },
+     {
+      "frames": 23,
+      "fps": 36.3,
+      "longest": 66,
+      "first": 19,
+      "wall": 654,
+      "start": 19,
+      "anim": 654
+     }
+    ],
+    "median": {
+     "frames": 23,
+     "fps": 36.2,
+     "first": 20,
+     "wall": 662,
+     "longest": 66
+    },
+    "values": {
+     "frames": [
+      22,
+      22,
+      23,
+      23,
+      23
+     ],
+     "fps": [
+      34.9,
+      36.2,
+      36.2,
+      35.8,
+      36.3
+     ],
+     "first": [
+      30,
+      20,
+      27,
+      19,
+      19
+     ],
+     "wall": [
+      674,
+      634,
+      670,
+      662,
+      654
+     ],
+     "longest": [
+      66,
+      66,
+      66,
+      33,
+      66
+     ]
+    }
+   },
+   "enter-year": {
+    "runs": [
+     {
+      "frames": 21,
+      "fps": 34.9,
+      "longest": 66,
+      "first": 36,
+      "wall": 639,
+      "start": 38,
+      "anim": 638
+     },
+     {
+      "frames": 22,
+      "fps": 35.4,
+      "longest": 49,
+      "first": 17,
+      "wall": 643,
+      "start": 21,
+      "anim": 642
+     },
+     {
+      "frames": 21,
+      "fps": 34.8,
+      "longest": 49,
+      "first": 23,
+      "wall": 631,
+      "start": 26,
+      "anim": 630
+     },
+     {
+      "frames": 21,
+      "fps": 34.3,
+      "longest": 49,
+      "first": 17,
+      "wall": 631,
+      "start": 18,
+      "anim": 631
+     },
+     {
+      "frames": 22,
+      "fps": 35.0,
+      "longest": 49,
+      "first": 30,
+      "wall": 660,
+      "start": 30,
+      "anim": 660
+     }
+    ],
+    "median": {
+     "frames": 21,
+     "fps": 34.9,
+     "first": 23,
+     "wall": 639,
+     "longest": 49
+    },
+    "values": {
+     "frames": [
+      21,
+      22,
+      21,
+      21,
+      22
+     ],
+     "fps": [
+      34.9,
+      35.4,
+      34.8,
+      34.3,
+      35.0
+     ],
+     "first": [
+      36,
+      17,
+      23,
+      17,
+      30
+     ],
+     "wall": [
+      639,
+      643,
+      631,
+      631,
+      660
+     ],
+     "longest": [
+      66,
+      49,
+      49,
+      49,
+      49
+     ]
+    }
+   },
+   "exit-year": {
+    "runs": [
+     {
+      "frames": 20,
+      "fps": 33.6,
+      "longest": 66,
+      "first": 29,
+      "wall": 639,
+      "start": 42,
+      "anim": 638
+     },
+     {
+      "frames": 21,
+      "fps": 33.8,
+      "longest": 49,
+      "first": 25,
+      "wall": 657,
+      "start": 34,
+      "anim": 656
+     },
+     {
+      "frames": 21,
+      "fps": 34.0,
+      "longest": 66,
+      "first": 25,
+      "wall": 645,
+      "start": 28,
+      "anim": 644
+     },
+     {
+      "frames": 22,
+      "fps": 34.8,
+      "longest": 66,
+      "first": 28,
+      "wall": 665,
+      "start": 31,
+      "anim": 664
+     },
+     {
+      "frames": 22,
+      "fps": 34.4,
+      "longest": 66,
+      "first": 21,
+      "wall": 662,
+      "start": 22,
+      "anim": 662
+     }
+    ],
+    "median": {
+     "frames": 21,
+     "fps": 34.0,
+     "first": 25,
+     "wall": 657,
+     "longest": 66
+    },
+    "values": {
+     "frames": [
+      20,
+      21,
+      21,
+      22,
+      22
+     ],
+     "fps": [
+      33.6,
+      33.8,
+      34.0,
+      34.8,
+      34.4
+     ],
+     "first": [
+      29,
+      25,
+      25,
+      28,
+      21
+     ],
+     "wall": [
+      639,
+      657,
+      645,
+      665,
+      662
+     ],
+     "longest": [
+      66,
+      49,
+      66,
+      66,
+      66
+     ]
+    }
+   }
+  },
+  "historical_baseline": {
+   "enter-week": {
+    "frames_median": 19,
+    "fps_median": 29.8,
+    "first_median": 41,
+    "wall_median": 697,
+    "wall_p95": 728
+   },
+   "exit-week": {
+    "frames_median": 21,
+    "fps_median": 34.0,
+    "first_median": 49,
+    "wall_median": 661,
+    "wall_p95": 684
+   },
+   "enter-year": {
+    "frames_median": 22,
+    "fps_median": 34.3,
+    "first_median": 22,
+    "wall_median": 654,
+    "wall_p95": 671
+   },
+   "exit-year": {
+    "frames_median": 21,
+    "fps_median": 33.0,
+    "first_median": 27,
+    "wall_median": 662,
+    "wall_p95": 680
+   }
+  },
+  "note": "5/5 cycles and 20/20 morph 结束 captured; all directions equal or better than historical medians; one first-cycle enter-week slower (28.5fps) than later cycles."
+ },
+ "scroll_d2": {
+  "protocol": "tap Today (or Back to today) -> sleep 4s -> dumpsys gfxinfo reset -> input swipe 640 2000 640 900 250 -> sleep 3s -> dumpsys gfxinfo; 5 runs",
+  "runs": [
+   {
+    "frames": 56,
+    "janky": 41.07,
+    "p50": 48,
+    "p90": 61,
+    "p95": 69,
+    "p99": 73,
+    "slow_ui": 20,
+    "slow_draw": 23,
+    "deadline": 23,
+    "missed_vsync": 1,
+    "run": 1
+   },
+   {
+    "frames": 51,
+    "janky": 41.18,
+    "p50": 44,
+    "p90": 53,
+    "p95": 61,
+    "p99": 65,
+    "slow_ui": 13,
+    "slow_draw": 20,
+    "deadline": 21,
+    "missed_vsync": 0,
+    "run": 2
+   },
+   {
+    "frames": 56,
+    "janky": 37.5,
+    "p50": 42,
+    "p90": 57,
+    "p95": 65,
+    "p99": 77,
+    "slow_ui": 15,
+    "slow_draw": 20,
+    "deadline": 21,
+    "missed_vsync": 0,
+    "run": 3
+   },
+   {
+    "frames": 58,
+    "janky": 39.66,
+    "p50": 44,
+    "p90": 57,
+    "p95": 61,
+    "p99": 65,
+    "slow_ui": 15,
+    "slow_draw": 22,
+    "deadline": 23,
+    "missed_vsync": 0,
+    "run": 4
+   },
+   {
+    "frames": 58,
+    "janky": 36.21,
+    "p50": 42,
+    "p90": 61,
+    "p95": 61,
+    "p99": 69,
+    "slow_ui": 11,
+    "slow_draw": 20,
+    "deadline": 21,
+    "missed_vsync": 0,
+    "run": 5
+   }
+  ],
+  "median": {
+   "frames": 56,
+   "janky": 39.66,
+   "p50": 44,
+   "p90": 57,
+   "p95": 61,
+   "p99": 69,
+   "slow_ui": 15,
+   "slow_draw": 20,
+   "deadline": 21,
+   "missed_vsync": 0
+  },
+  "range": {
+   "frames": [
+    51,
+    58
+   ],
+   "janky": [
+    36.21,
+    41.18
+   ],
+   "p50": [
+    42,
+    48
+   ],
+   "p90": [
+    53,
+    61
+   ],
+   "p95": [
+    61,
+    69
+   ],
+   "p99": [
+    65,
+    77
+   ],
+   "slow_ui": [
+    11,
+    20
+   ],
+   "slow_draw": [
+    20,
+    23
+   ],
+   "deadline": [
+    21,
+    23
+   ],
+   "missed_vsync": [
+    0,
+    1
+   ]
+  },
+  "historical_baseline": {
+   "frames_median": 55,
+   "janky_median": 44.44,
+   "p50_median": 46,
+   "p90_median": 61,
+   "p95_median": 69,
+   "p99_median": 69,
+   "slow_ui_median": 12,
+   "slow_draw_median": 22,
+   "deadline_median": 24,
+   "missed_vsync": "0 in all 5"
+  },
+  "note": "run1 had missed_vsync=1 (all other 4 zero); median/frames/jank/deadline slightly better than historical, slow UI +3 median. Not a regression signal; same software-GPU debug conditions."
+ },
+ "week_progress_confirmation": {
+  "present": true,
+  "lines": [
+   "HomeScreen.kt:850 showMonthFlow(weekProgress.value)",
+   "HomeScreen.kt:885 showWeekLayer(weekProgress.value)",
+   "HomeScreen.kt:1028 topBarMode(weekProgress.value)"
+  ],
+  "note": "Static code confirmation only; no recomposition-count instrumentation or production change in this round. Audit §3.2 old lines 891/926/1069 now map to 850/885/1028 after B6 edits."
+ },
+ "raw_evidence": "/tmp/jdperf/b6c/ (E1 sampling traces + JSON, old-code diagnostic traces, B1 runner logs, coldstart/morph/scroll logs); prior baseline raw is /tmp/jdperf/"
+}
