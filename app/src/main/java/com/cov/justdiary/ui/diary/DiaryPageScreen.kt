@@ -55,7 +55,6 @@ import com.cov.justdiary.data.ShareLayout
 import com.cov.justdiary.data.DiaryTopBarState
 import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.service.LocationCaptureResult
-import com.cov.justdiary.service.ShareIntents
 import androidx.compose.ui.graphics.asImageBitmap
 import com.cov.justdiary.ui.theme.isDarkTheme
 import androidx.activity.compose.PredictiveBackHandler
@@ -118,6 +117,7 @@ fun DiaryPageScreen(
         factory = DiaryPageViewModel.factory(container),
     )
     val state by viewModel.state.collectAsState()
+    val shareUiAdapter = remember(context) { DiaryShareUiAdapter(context) }
     // 编辑器有没有未保存内容 —— 由编辑器上报，返回键据此决定是否二次确认
     var editorDirty by remember { mutableStateOf(false) }
     var backProgress by remember { mutableFloatStateOf(0f) }
@@ -229,29 +229,15 @@ fun DiaryPageScreen(
     val shareChooserTitle = stringResource(R.string.share_chooser_title)
     val shareNow2: () -> Unit = {
         state.shareImageFile?.let { file ->
-            val sent = runCatching {
-                context.startActivity(ShareIntents.shareImage(context, file, shareChooserTitle))
-            }.isSuccess
-            if (!sent) viewModel.notifyNoShareApp()
+            if (!shareUiAdapter.shareImage(file, shareChooserTitle)) viewModel.notifyNoShareApp()
         }
     }
 
     // 一次性提示（保存到相册的结果）→ Snackbar。
     val snackbarHostState = remember { SnackbarHostState() }
-    val savedMessage = stringResource(R.string.share_saved)
-    val saveFailedMessage = stringResource(R.string.share_save_failed)
-    val noShareAppMessage = stringResource(R.string.share_no_app)
-    val textCopiedMessage = stringResource(R.string.share_text_copied)
     LaunchedEffect(state.message) {
         val message = state.message ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(
-            when (message) {
-                DiaryPageMessage.SavedToGallery -> savedMessage
-                DiaryPageMessage.SaveToGalleryFailed -> saveFailedMessage
-                DiaryPageMessage.NoShareApp -> noShareAppMessage
-                DiaryPageMessage.TextCopied -> textCopiedMessage
-            },
-        )
+        snackbarHostState.showSnackbar(shareUiAdapter.snackbarMessage(message))
         viewModel.consumeMessage()
     }
 
@@ -294,23 +280,7 @@ fun DiaryPageScreen(
         locPrecisionLabelFor(context, precision)
     }
     val shareTextsFor: (String) -> ShareLayout.ShareTexts = { dayKey ->
-        val date = com.cov.justdiary.model.DateUtil.parseDayKey(dayKey) ?: java.time.LocalDate.now()
-        val firstTime = state.blocks.firstOrNull()?.startTimeUtc ?: 0L
-        ShareLayout.ShareTexts(
-            brand = appLabel,
-            year = formats.year(date.year),
-            date = formats.dateOnly(date),
-            weekday = formats.weekdayShort(date),
-            // 头部第二行**只有时间**（`read_start_time`）：地点在第一条记录的时间行里
-            startLine = if (firstTime > 0) {
-                formats.startTimeOnly(formats.timeOf(java.time.Instant.ofEpochMilli(firstTime)))
-            } else {
-                null
-            },
-            footerBrand = "$appLabel · JustDiary",
-            dayKey = dayKey,
-            locationPrecisionLabels = locationPrecisionLabels,
-        )
+        shareUiAdapter.shareTextsFor(dayKey, state.blocks, formats, appLabel, locationPrecisionLabels)
     }
     val shareNow: (DiaryPageState) -> Unit = { current ->
         viewModel.openSharePanel()
@@ -319,7 +289,7 @@ fun DiaryPageScreen(
             // 分享时间由独立的 `share_show_time` 控制，不影响阅读/首页/编辑器。
             showTime = current.settings.shareShowTime,
             textsFor = shareTextsFor,
-            timeLabel = { epoch -> formats.timeOf(java.time.Instant.ofEpochMilli(epoch)) },
+            timeLabel = { epoch -> shareUiAdapter.timeLabel(epoch, formats) },
         )
     }
 
@@ -519,13 +489,7 @@ fun DiaryPageScreen(
 
     // 分享面板（规范 §4）：预览 + 「分享…」+「保存到相册」。关闭时清掉临时分享图。
     val diaryPlainText = remember(state.dayKey, state.blocks, state.partsByBlock, formats) {
-        val date = com.cov.justdiary.model.DateUtil.parseDayKey(state.dayKey)
-            ?: java.time.LocalDate.now()
-        DiaryText.format(
-            title = formats.dayTitle(date),
-            blocks = state.blocks,
-            partsByBlock = state.partsByBlock,
-        )
+        shareUiAdapter.plainText(state.dayKey, state.blocks, state.partsByBlock, formats)
     }
     ShareSheet(
         visible = state.sharePanelVisible,
@@ -536,21 +500,10 @@ fun DiaryPageScreen(
         onShare = shareNow2,
         onSaveToGallery = viewModel::saveShareToGallery,
         onCopyText = {
-            val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
-            val copied = runCatching {
-                clipboard?.setPrimaryClip(
-                    android.content.ClipData.newPlainText(appLabel, diaryPlainText),
-                )
-            }.isSuccess
-            if (copied) viewModel.notifyTextCopied()
+            if (shareUiAdapter.copyText(diaryPlainText, appLabel)) viewModel.notifyTextCopied()
         },
         onShareText = {
-            val sent = runCatching {
-                context.startActivity(
-                    ShareIntents.shareText(context, diaryPlainText, shareChooserTitle),
-                )
-            }.isSuccess
-            if (!sent) viewModel.notifyNoShareApp()
+            if (!shareUiAdapter.shareText(diaryPlainText, shareChooserTitle)) viewModel.notifyNoShareApp()
         },
     )
 
