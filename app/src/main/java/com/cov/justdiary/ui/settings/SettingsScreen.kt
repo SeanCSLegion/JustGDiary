@@ -33,36 +33,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.work.ExistingWorkPolicy
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkInfo
-import androidx.work.WorkManager
 import com.cov.justdiary.JustDiaryApplication
 import com.cov.justdiary.R
 import com.cov.justdiary.data.ImportMode
 import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.service.DateFormats
-import com.cov.justdiary.service.GitHubReleaseUpdater
 import com.cov.justdiary.service.OssCredentialStore
 import com.cov.justdiary.service.OssCredentials
-import com.cov.justdiary.service.ReleaseDownloadWorker
 import com.cov.justdiary.service.UpdateSource
 import com.cov.justdiary.ui.adaptive.LocalAdaptiveLayout
 import com.cov.justdiary.ui.components.PageHeader
 import com.cov.justdiary.ui.components.SectionTitle
 import com.cov.justdiary.ui.theme.Spacing
-import kotlinx.coroutines.launch
 import java.io.File
-
-private sealed interface UpdaterUiState {
-    data object Idle : UpdaterUiState
-    data object Checking : UpdaterUiState
-    data class Current(val source: UpdateSource) : UpdaterUiState
-    data class Downloading(val percent: Int = 0, val source: UpdateSource? = null) : UpdaterUiState
-    data class Available(val release: GitHubReleaseUpdater.Release) : UpdaterUiState
-    data class Ready(val file: File, val release: GitHubReleaseUpdater.Release) : UpdaterUiState
-    data class Failed(val message: String) : UpdaterUiState
-}
 
 /**
  * 设置页。对应 iOS `Views/Settings/SettingsView.swift`。
@@ -93,24 +76,17 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     val viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.factory(container))
     val state by viewModel.state.collectAsState()
     val scope = rememberCoroutineScope()
-    val updater = remember(context) { GitHubReleaseUpdater(context.applicationContext) }
-    var updaterState by remember { mutableStateOf<UpdaterUiState>(UpdaterUiState.Idle) }
-    var terminalWorkId by remember { mutableStateOf<String?>(null) }
+    val updateController = remember(context) { SettingsUpdateController(context, scope) }
+    val updaterState = updateController.state
     val mirrorCredentialStore = remember(context) { OssCredentialStore(context.applicationContext) }
     var mirrorAuthConfigured by remember { mutableStateOf(mirrorCredentialStore.load() != null) }
     var mirrorAuthDialogVisible by remember { mutableStateOf(false) }
     var exportPassphraseDialogVisible by remember { mutableStateOf(false) }
     var pendingExportPassphrase by remember { mutableStateOf<String?>(null) }
-    fun dismissDownloadResult() {
-        terminalWorkId?.let { context.getSharedPreferences("release_download", android.content.Context.MODE_PRIVATE)
-            .edit().putString("dismissed_work_id", it).apply() }
-        terminalWorkId = null
-        updaterState = UpdaterUiState.Idle
-    }
     var pendingInstallerFile by remember { mutableStateOf<File?>(null) }
     fun launchInstaller(file: File) {
         val installIntent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(updater.installerUri(file), "application/vnd.android.package-archive")
+            setDataAndType(updateController.installerUri(file), "application/vnd.android.package-archive")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(installIntent)
@@ -122,9 +98,9 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         pendingInstallerFile = null
         if (file != null && context.packageManager.canRequestPackageInstalls()) {
             runCatching { launchInstaller(file) }
-                .onFailure { updaterState = UpdaterUiState.Failed(it.message ?: "Could not open Android installer") }
+                .onFailure { updateController.onInstallerLaunchFailed(it.message) }
         } else if (file != null) {
-            updaterState = UpdaterUiState.Failed(context.getString(R.string.update_install_permission_required))
+            updateController.onInstallPermissionRequired()
         }
     }
 
@@ -183,39 +159,8 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         }
     }
 
-    LaunchedEffect(context, updater) {
-        WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(ReleaseDownloadWorker.UNIQUE_WORK).collect { infos ->
-            val work = infos.firstOrNull() ?: return@collect
-            val dismissedWorkId = context.getSharedPreferences("release_download", android.content.Context.MODE_PRIVATE)
-                .getString("dismissed_work_id", null)
-            if (work.id.toString() == dismissedWorkId && work.state.isFinished) return@collect
-            when (work.state) {
-                WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED -> {
-                    val size = work.progress.getLong(ReleaseDownloadWorker.KEY_SIZE, 0L)
-                    val downloaded = work.progress.getLong(ReleaseDownloadWorker.KEY_DOWNLOADED, 0L)
-                    val percent = if (size > 0) (downloaded * 100 / size).toInt().coerceIn(0, 100) else 0
-                    val progressSource = work.progress.getString(ReleaseDownloadWorker.KEY_SOURCE)?.let { name ->
-                        UpdateSource.entries.firstOrNull { it.name == name }
-                    }
-                    val previousSource = (updaterState as? UpdaterUiState.Downloading)?.source
-                    updaterState = UpdaterUiState.Downloading(percent, progressSource ?: previousSource)
-                }
-                WorkInfo.State.SUCCEEDED -> {
-                    terminalWorkId = work.id.toString()
-                    val path = work.outputData.getString(ReleaseDownloadWorker.KEY_FILE) ?: return@collect
-                    val release = runCatching { ReleaseDownloadWorker.releaseFrom(work.outputData) }
-                        .getOrNull() ?: return@collect
-                    updaterState = UpdaterUiState.Ready(File(path), release)
-                }
-                WorkInfo.State.FAILED -> {
-                    terminalWorkId = work.id.toString()
-                    updaterState = UpdaterUiState.Failed(
-                        work.outputData.getString(ReleaseDownloadWorker.KEY_ERROR) ?: "APK verification failed",
-                    )
-                }
-                WorkInfo.State.CANCELLED -> if (updaterState is UpdaterUiState.Downloading) updaterState = UpdaterUiState.Idle
-            }
-        }
+    LaunchedEffect(updateController) {
+        updateController.observeWork()
     }
 
     // Importing an encrypted credential only changes the prefs file, not UiState.
@@ -250,21 +195,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 is UpdaterUiState.Failed -> stringResource(R.string.update_failed)
                 UpdaterUiState.Idle -> ""
             },
-            onCheckUpdate = {
-                updaterState = UpdaterUiState.Checking
-                scope.launch {
-                    updaterState = runCatching { updater.check() }
-                        .fold(
-                            onSuccess = { result ->
-                                when (result) {
-                                    is GitHubReleaseUpdater.CheckResult.UpToDate -> UpdaterUiState.Current(result.source)
-                                    is GitHubReleaseUpdater.CheckResult.Available -> UpdaterUiState.Available(result.release)
-                                }
-                            },
-                            onFailure = { UpdaterUiState.Failed(it.message ?: "Update check failed") },
-                        )
-                }
-            },
+            onCheckUpdate = updateController::checkForUpdate,
             mirrorAuthConfigured = mirrorAuthConfigured,
             onEditMirrorAuth = { mirrorAuthDialogVisible = true },
             onExport = {
@@ -314,7 +245,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
 
     when (val update = updaterState) {
         is UpdaterUiState.Available -> AlertDialog(
-            onDismissRequest = { updaterState = UpdaterUiState.Idle },
+            onDismissRequest = { updateController.dismissAvailableUpdate() },
             title = { Text(stringResource(R.string.update_available_title, update.release.versionName)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -327,19 +258,13 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             },
             confirmButton = {
                 TextButton(onClick = {
-                    updaterState = UpdaterUiState.Downloading(source = update.release.source)
-                    val request = OneTimeWorkRequestBuilder<ReleaseDownloadWorker>()
-                        .setInputData(ReleaseDownloadWorker.input(update.release))
-                        .build()
-                    WorkManager.getInstance(context).enqueueUniqueWork(
-                        ReleaseDownloadWorker.UNIQUE_WORK, ExistingWorkPolicy.KEEP, request,
-                    )
+                    updateController.download(update.release)
                 }) { Text(stringResource(R.string.update_download_install)) }
             },
-            dismissButton = { TextButton(onClick = { updaterState = UpdaterUiState.Idle }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { TextButton(onClick = { updateController.dismissAvailableUpdate() }) { Text(stringResource(R.string.cancel)) } },
         )
         is UpdaterUiState.Ready -> AlertDialog(
-            onDismissRequest = ::dismissDownloadResult,
+            onDismissRequest = updateController::dismissDownloadResult,
             title = { Text(stringResource(R.string.update_ready_title)) },
             text = {
                 Text(
@@ -351,10 +276,10 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 )
             },
             confirmButton = { TextButton(onClick = {
-                dismissDownloadResult()
+                updateController.dismissDownloadResult()
                 if (context.packageManager.canRequestPackageInstalls()) {
                     runCatching { launchInstaller(update.file) }
-                        .onFailure { updaterState = UpdaterUiState.Failed(it.message ?: "Could not open Android installer") }
+                        .onFailure { updateController.onInstallerLaunchFailed(it.message) }
                 } else {
                     pendingInstallerFile = update.file
                     unknownSourcesLauncher.launch(
@@ -362,13 +287,13 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     )
                 }
             }) { Text(stringResource(R.string.update_open_installer)) } },
-            dismissButton = { TextButton(onClick = ::dismissDownloadResult) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { TextButton(onClick = updateController::dismissDownloadResult) { Text(stringResource(R.string.cancel)) } },
         )
         is UpdaterUiState.Failed -> AlertDialog(
-            onDismissRequest = ::dismissDownloadResult,
+            onDismissRequest = updateController::dismissDownloadResult,
             title = { Text(stringResource(R.string.update_failed_title)) },
             text = { Text(update.message) },
-            confirmButton = { TextButton(onClick = ::dismissDownloadResult) { Text(stringResource(R.string.ok)) } },
+            confirmButton = { TextButton(onClick = updateController::dismissDownloadResult) { Text(stringResource(R.string.ok)) } },
         )
         else -> Unit
     }
