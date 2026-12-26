@@ -10,7 +10,7 @@
 
 ---
 
-> **B2 增补（2026-12-26）**：§13 记录 B2 试点（2 个预览），§14 记录 B2 扩展（10 个新增预览，静态基线共 12 张 PNG）；§1–§12 保持 B1 时点（只读审计）的文字。B2 已运行 Gradle 并新增 screenshot 测试/构建配置/参考图；**未改任何生产业务代码，B3 未开始**。
+> **B2/B3 增补（2026-12-26）**：§13 B2 试点、§14 B2 扩展、§15 B3 material3 1.5.0 升级结果；§1–§12 保持 B1 时点（只读审计）的文字。B2/B3 已运行 Gradle 并新增 screenshot 测试/参考图；**未改任何生产业务代码；B4 未开始**。
 
 ## 0. 结论摘要
 
@@ -936,7 +936,7 @@ RootScreen:173-196     AnimatedVisibility 覆盖路由 → DiaryPageScreen (:186
 
 ---
 
-## 10. material3 1.4.0 → 1.5.0 升级评估（只记录，不改版本）
+## 10. material3 1.4.0 → 1.5.0 升级评估（B1 时点；执行结果见 §15）
 
 ### 10.1 版本现状与依赖关系
 
@@ -1020,14 +1020,14 @@ RootScreen:173-196     AnimatedVisibility 覆盖路由 → DiaryPageScreen (:186
 |---|---|---|---|
 | **B1** | 3.0 设计系统审计 | **已完成（本轮）** | 只读；本文件 + ROADMAP + STATE；未改代码/依赖/资源/测试 |
 | **B2** | 视觉与行为验证基线 | **静态基线完成，CI 接入暂缓** | 方案 A 在 material3 1.4.0 上跑通；§13 试点 2 个 `@PreviewTest`，§14 扩展 10 个（4 类区块、light/dark、fontScale 1.5、840×420 宽屏），共 12 张 reference PNG；update/validate×2 与 88/762 单测通过；**CI 接入未做（暂缓）**；B3 未开始 |
-| **B3** | Material3 升级（1.4.0 → 1.5.0） | 未开始 | 一行 `libs.versions.toml:9`；BOM 2026.12.00 另行评估；跑测试与 B2 截图 diff；建议同时补 emphasized 缩放（§10） |
+| **B3** | Material3 升级（1.4.0 → 1.5.0） | **已完成（2026-12-26）** | 仅 `libs.versions.toml:9` 1.4.0→1.5.0；BOM 2026.09.00 / Compose 1.12.1 不动；18 张 screenshot baseline 通过（2 张差异已人工接受，属 1.5.0 默认样式）；88/762 单测通过；2 条 `rememberModalBottomSheetState` 弃用 warning 留 B4/B5；结果见 §15 |
 | **B4** | 主题 token | 未开始 | 复用 §9 草案；`shapes` 接入、`LocalJustDiaryColors`、`Spacing` 扩展、`JustDiaryElevation`、`JustDiaryMotion`；`MaterialExpressiveTheme`/`MotionScheme` 仅在 B3 后；先零视觉加层 |
 | **B5** | 动效与共享组件 | 未开始 | 统一 reduce motion；`DiaryImageCard`/`LocationCard`/`MarkerRow` 归位；D1–D8 包装候选逐个评审；morph 600ms 保留；Settings/Search 先试点 |
 | **B6** | 无障碍与性能测量 | 未开始 | §7 缺口（触控 48、高对比、reduce motion、heading、字号风险）；对比度/真机；周 morph 重组/滚动性能；最终验收 |
 
 > 顺序说明：原 ROADMAP 的 B 主题顺序是「视觉与行为验证基线 → Material3 升级 → 主题 token → 动效与共享组件 → 无障碍与性能测量」，本表按 B1=审计、B2–B6 沿用该顺序编号。**B4 的 token 定义部分在 1.4.0 也能做**（shapes/color/spacing/elevation/motion 常量）；把它排在 B3 之后，是为了 B4 可以直接接 `MaterialTheme(motionScheme=...)` / `MaterialExpressiveTheme`。若评审希望先做零视觉 token 层，可将 B4 的“只加层”批次作为 B3 前置单独拉出（不改变 B2→B3 的依赖关系与 B2 必须先行的原则）。
 >
-> **B1 时点边界**：B1 轮只做审计与路线图/状态记录（当时未启动 B2–B6，也未改业务代码/依赖/资源/测试）。随后 B2 试点（§13）与扩展（§14）已改构建配置与 screenshot 测试并成功，但未改生产业务代码；B2 静态基线完成，CI 接入暂缓；B3–B6 尚未开始。所有“建议/推荐”都不是已实施的事实。
+> **B1 时点边界**：B1 轮只做审计与路线图/状态记录（当时未启动 B2–B6，也未改业务代码/依赖/资源/测试）。随后 B2 试点（§13）/扩展（§14）与 B3 升级（§15）已完成，未改生产业务代码；B2 静态基线完成（CI 接入暂缓）；B4–B6 尚未开始。所有“建议/推荐”都不是已实施的事实。
 
 ---
 
@@ -1209,3 +1209,42 @@ RootScreen:173-196     AnimatedVisibility 覆盖路由 → DiaryPageScreen (:186
 - 未修改：`DesignSystemSmokePreview.kt` 与原有 2 张 reference；`gradle.properties`、`gradle/libs.versions.toml`、`app/build.gradle.kts`、`.github/**`、任何生产业务代码/资源/测试断言。
 - 提交：`test: expand Compose screenshot baseline`（预览 + 10 张 PNG + 报告/路线图状态）；随后单独 `chore: update refactor state`（STATE）。
 - 下一项：**CI 接入暂缓**（本轮按要求未改）；B3（material3 1.5.0 升级）未开始。B2 静态基线已完成；`B2` 在 ROADMAP 仍保留未勾选（CI 尚未接入），状态文字为“静态基线完成，CI 接入暂缓”。
+
+
+## 15. B3 结果：material3 1.5.0 升级（已完成）
+
+- 记录时间：2026-12-26（Asia/Shanghai）；起点：`01db4c6 test: add material3 upgrade regression previews`；开工时确认 HEAD 与工作区状态。**升级范围仅一行**：`gradle/libs.versions.toml:9` `material3 = "1.4.0"` → `"1.5.0"`；Compose BOM `2026.09.00`、Compose 1.12.1、Kotlin 2.4.20、AGP 9.5.3、compileSdk 37 **均未变**；未改任何生产业务代码、资源、测试断言或 CI。
+- `debugRuntimeClasspath` 解析确认：`androidx.compose.material3:material3:1.5.0`、`material3-android:1.5.0`；`androidx.compose:compose-bom:2026.09.00`；`androidx.compose.ui:ui:1.12.1`。无 import / `@OptIn` 等编译兼容修改需要。**未引入 `MotionScheme` / `MaterialExpressiveTheme`，未补 Typography 的 Emphasized 字段**（留 B4）。
+
+### 15.1 升级前预防性预览（`01db4c6`）
+
+`app/src/screenshotTest/kotlin/com/cov/justdiary/ui/screenshot/Material3UpgradePreviews.kt` 新增 6 个 `@PreviewTest`（在 1.4.0 上生成并验证 18 张 reference）：`UpgradeNavigationBarPreview`、`UpgradeDatePickerPreview`、`UpgradeDateRangeSheetPreview`（真实 ModalBottomSheet）、`UpgradeReminderTimeDialogPreview`（TimePicker）、`UpgradePassphraseDialogPreview`（OutlinedTextField）、`UpgradeChipsPreview`（FilterChip/InputChip/AssistChip）。全部使用真实组件与 `JustDiaryTheme`，固定 `dynamicColor=false`、`en-rUS`、尺寸与 fontScale；无 ViewModel/DB/网络/权限。
+- 无法可靠静态验证、已记录原因：**NavigationBar 高对比**（M3 无可用高对比 Local，应用 `LocalIncreasedContrast` 不被 M3 消费；且 1.5.0 说明针对 `NavigationItem`，本应用用 `NavigationBarItem`；仅新增默认对比度预览）、**SettingsRows ripple**（按压瞬时态；静态 @PreviewTest 无法可靠捕获，未纳入，也未加测试钩子）。详见 `.refactor/b3-upgrade-diff-report.md` §5。
+
+### 15.2 1.5.0 截图结果与人工接受
+
+- 初次 1.5.0 validate（未 update）：18 tests / **2 failed** / 16 passed：
+  - `UpgradeReminderTimeDialogPreview`：**1.68%**；仅 TimePicker 时间输入行的冒号点与 AM/PM 选择器；1.5.0 的 AM/PM 由单条描边分段控件变成两个独立胶囊按钮。
+  - `UpgradePassphraseDialogPreview`：**7.91%**；AlertDialog 整个内容区；对话框高度 1188→1155 px（−33），顶部内容下移 16 px、底部动作行上移 17 px；文字/输入框内部排版不变（对齐后行轮廓完全一致）。Observed：1.5.0 默认定向的 `AlertDialog` 高度/动作区间距收紧，无裁切或重叠。
+- **人工审查决定（2026-12-26）：接受上述两个截图差异**，原因是 Material3 1.5.0 默认样式变化（TimePicker AM/PM 胶囊按钮；AlertDialog 高度与动作区间距收紧）；**其余 16 张必须保持不变**。完整像素分析、1.4/1.5 对照图与 diff 图见 `.refactor/b3-upgrade-diff-report.md` 和 `.refactor/b3-upgrade-diff/`。
+- 接受后实际执行并核对：
+  - `:app:updateDebugScreenshotTestDefaultTestSuite` → **BUILD SUCCESSFUL in 8s**；18 张 reference 中**只有**上述 2 张的 SHA-256 变化（`UpgradeReminderTimeDialogPreview_..._d7ff7b5b_0.png` `c07f8192…`→`b97acc4e…`；`UpgradePassphraseDialogPreview_..._6bc72526_0.png` `4e9a4ce6…`→`95db0676…`），**其余 16 张与 1.4.0 完全一致**。
+  - `:app:testDebugScreenshotTestDefaultTestSuite` → **BUILD SUCCESSFUL in 7s**，**18 tests / 0 failures / 0 errors / 0 skipped**；`--rerun-tasks` → **BUILD SUCCESSFUL in 14s**，18 tests 全过；18 张 reference SHA 与 update 后一致。
+  - `:app:assembleDebug :app:testDebugUnitTest --console=plain` → 直接运行 up-to-date（737ms）；`--rerun-tasks` → **BUILD SUCCESSFUL in 28s**，49 tasks executed，**88 suites / 762 tests / 0 failures / 0 errors / 0 skipped**。（升级后首次完整构建为 47s，结果相同。）
+- 其余 16 张未变：B2 的 12 张（smoke/DiaryRead/DiaryFormatBar/HomeDayPanel/SearchScreen）+ `UpgradeNavigationBarPreview`、`UpgradeDatePickerPreview`、`UpgradeDateRangeSheetPreview`、`UpgradeChipsPreview`。`DatePicker`、`ModalBottomSheet`、chips、默认 `NavigationBar` 在 1.5.0 下无像素差异。
+
+### 15.3 警告与后续项
+
+- 新增 **2 条 deprecation warning**（仅 warning，无 error）：
+  - `DateRangeSheet.kt:65` — `rememberModalBottomSheetState(skipPartiallyExpanded: Boolean = ..., confirmValueChange: ...): SheetState` is deprecated. Use `rememberBottomSheetState` with Hidden initial value.
+  - `ShareSheet.kt:89` — 同一方法同一提示。
+  - 本轮**未迁移**（不属于本轮升级范围）；列为 **B4 或 B5 的后续项**：迁移到 `rememberBottomSheetState`（Hidden 初始值）并重新评估两处 `skipPartiallyExpanded = true` / ModalBottomSheet 锚点与语义/视觉；迁移前保留当前 1.5.0 可用行为。
+- 其余 warning：既有的 `EditorScreen.kt:655` when 恒真 1 条、测试 `createComposeRule` deprecation 6 条；总 9 条；没有新增 error。无 `@OptIn`/import 兼容修复。
+- 范围限制：未验证真机/对比度高对比导航与 ripple 交互；已在 `.refactor/b3-upgrade-diff-report.md` §5 记录。
+
+### 15.4 提交与状态
+
+- `01db4c6 test: add material3 upgrade regression previews`（6 个预防性预览 + 6 张 1.4.0 reference + ROADMAP B2 不再阻塞 B3）。
+- `83e6f39 build: upgrade Compose Material3 to 1.5.0`（版本行 + 更新后的 2 张 reference PNG + `b3-upgrade-diff-report.md` + 6 张差异图）。
+- 文档/状态提交：`docs: record Material3 1.5 upgrade result`（本文 §15、ROADMAP B2/B3 状态）与 `chore: update refactor state`（STATE）。
+- **B3 已完成；B4 未开始**。B2 静态基线完成（CI 接入暂缓）并在 ROADMAP 勾选；`MotionScheme`/`MaterialExpressiveTheme`/Emphasized 仍在 B4 待做。CI 未改。
