@@ -1,6 +1,6 @@
 # JustGDiary
 
-JustGDiary 是一款本地优先的 Android 日记应用。当前版本为 **2.0.9 (versionCode 23)**，版本号以 [`version.properties`](version.properties) 为准。
+JustGDiary 是一款本地优先的 Android 日记应用。当前版本为 **2.0.10 (versionCode 24)**，版本号以 [`version.properties`](version.properties) 为准。
 
 ## 文档
 

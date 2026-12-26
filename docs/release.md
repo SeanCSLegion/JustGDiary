@@ -2,7 +2,7 @@
 
 ## 版本
 
-根目录 [`version.properties`](../version.properties) 是版本号唯一来源。每次发布递增 `VERSION_CODE`，并按语义化版本更新 `VERSION_NAME`。当前仓库值为 `2.0.9` / `23`。
+根目录 [`version.properties`](../version.properties) 是版本号唯一来源。每次发布递增 `VERSION_CODE`，并按语义化版本更新 `VERSION_NAME`。当前仓库值为 `2.0.10` / `24`。
 
 ## 签名与构建
 
@@ -21,13 +21,13 @@ APK 与 AAB 输出在 `app/build/outputs/`。验证脚本检查容器、applicat
 **发布不能停在 `assembleRelease`，也不用手动去网页上传。** 从 2.0.9 起，每次发布使用：
 
 ```bash
-./gradlew publishRelease -PnotesFile=docs/release-notes/2.0.9.md
+./gradlew publishRelease -PnotesFile=docs/release-notes/2.0.10.md
 ```
 
 也可以直接调用同一个发布器（默认会重新跑单测和构建）：
 
 ```bash
-python3 tools/publish_release.py --notes-file docs/release-notes/2.0.9.md
+python3 tools/publish_release.py --notes-file docs/release-notes/2.0.10.md
 ```
 
 流程由 [`tools/publish_release.py`](../tools/publish_release.py) 固定为：
