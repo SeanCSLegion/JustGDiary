@@ -176,7 +176,19 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         SettingsBody(
             state = state,
             formats = formats,
-            viewModel = viewModel,
+            actions = SettingsBodyActions(
+                setLanguage = viewModel::setLanguage,
+                setTheme = viewModel::setTheme,
+                setWeekStart = viewModel::setWeekStart,
+                setDynamicColor = viewModel::setDynamicColor,
+                setAutoTime = viewModel::setAutoTime,
+                onLocationPermissionRowClick = viewModel::onLocationPermissionRowClick,
+                setShareShowTime = viewModel::setShareShowTime,
+                setAllowHistoryEdit = viewModel::setAllowHistoryEdit,
+                setRemindEnabled = viewModel::setRemindEnabled,
+                onNotificationPermissionRowClick = viewModel::onNotificationPermissionRowClick,
+                applyRemindTime = viewModel::applyRemindTime,
+            ),
             updateEnabled = updaterState !is UpdaterUiState.Checking && updaterState !is UpdaterUiState.Downloading &&
                 updaterState !is UpdaterUiState.Available && updaterState !is UpdaterUiState.Ready,
             updateStatus = when (val update = updaterState) {
@@ -372,11 +384,32 @@ private fun MirrorAuthDialog(
 
 // ---------------------------------------------------------------------- 页面主体
 
+/**
+ * [SettingsBody] 的交互回调。
+ *
+ * 把原先直接注入的 [SettingsViewModel] 换成回调，使 C2 的 Settings 静态截图 preview 可以用
+ * 纯内存状态渲染同一套真实页面（不创建 ViewModel / 数据库 / 权限 / 网络）；生产
+ * [SettingsScreen] 仍把每一项逐一委托给 ViewModel，行为不变。
+ */
+internal class SettingsBodyActions(
+    val setLanguage: (String) -> Unit = {},
+    val setTheme: (String) -> Unit = {},
+    val setWeekStart: (String) -> Unit = {},
+    val setDynamicColor: (Boolean) -> Unit = {},
+    val setAutoTime: (Boolean) -> Unit = {},
+    val onLocationPermissionRowClick: () -> Unit = {},
+    val setShareShowTime: (Boolean) -> Unit = {},
+    val setAllowHistoryEdit: (Boolean) -> Unit = {},
+    val setRemindEnabled: (Boolean) -> Unit = {},
+    val onNotificationPermissionRowClick: () -> Unit = {},
+    val applyRemindTime: (Int, Int) -> Unit = { _, _ -> },
+)
+
 @Composable
-private fun SettingsBody(
+internal fun SettingsBody(
     state: SettingsUiState,
     formats: DateFormats,
-    viewModel: SettingsViewModel,
+    actions: SettingsBodyActions,
     updateEnabled: Boolean,
     updateStatus: String,
     onCheckUpdate: () -> Unit,
@@ -422,9 +455,9 @@ private fun SettingsBody(
                     sub = stringResource(R.string.settings_language_sub),
                     value = languageLabel(settings.appLanguage),
                     options = listOf(
-                        MenuOption(stringResource(R.string.settings_lang_system), settings.appLanguage == AppSettings.LANGUAGE_SYSTEM) { viewModel.setLanguage(AppSettings.LANGUAGE_SYSTEM) },
-                        MenuOption(stringResource(R.string.settings_lang_zh), settings.appLanguage == AppSettings.LANGUAGE_ZH) { viewModel.setLanguage(AppSettings.LANGUAGE_ZH) },
-                        MenuOption(stringResource(R.string.settings_lang_en), settings.appLanguage == AppSettings.LANGUAGE_EN) { viewModel.setLanguage(AppSettings.LANGUAGE_EN) },
+                        MenuOption(stringResource(R.string.settings_lang_system), settings.appLanguage == AppSettings.LANGUAGE_SYSTEM) { actions.setLanguage(AppSettings.LANGUAGE_SYSTEM) },
+                        MenuOption(stringResource(R.string.settings_lang_zh), settings.appLanguage == AppSettings.LANGUAGE_ZH) { actions.setLanguage(AppSettings.LANGUAGE_ZH) },
+                        MenuOption(stringResource(R.string.settings_lang_en), settings.appLanguage == AppSettings.LANGUAGE_EN) { actions.setLanguage(AppSettings.LANGUAGE_EN) },
                     ),
                 )
                 RowDivider()
@@ -434,9 +467,9 @@ private fun SettingsBody(
                     sub = stringResource(R.string.settings_theme_sub),
                     value = themeLabel(settings.themeMode),
                     options = listOf(
-                        MenuOption(stringResource(R.string.settings_theme_system), settings.themeMode == AppSettings.THEME_SYSTEM) { viewModel.setTheme(AppSettings.THEME_SYSTEM) },
-                        MenuOption(stringResource(R.string.settings_theme_light), settings.themeMode == AppSettings.THEME_LIGHT) { viewModel.setTheme(AppSettings.THEME_LIGHT) },
-                        MenuOption(stringResource(R.string.settings_theme_dark), settings.themeMode == AppSettings.THEME_DARK) { viewModel.setTheme(AppSettings.THEME_DARK) },
+                        MenuOption(stringResource(R.string.settings_theme_system), settings.themeMode == AppSettings.THEME_SYSTEM) { actions.setTheme(AppSettings.THEME_SYSTEM) },
+                        MenuOption(stringResource(R.string.settings_theme_light), settings.themeMode == AppSettings.THEME_LIGHT) { actions.setTheme(AppSettings.THEME_LIGHT) },
+                        MenuOption(stringResource(R.string.settings_theme_dark), settings.themeMode == AppSettings.THEME_DARK) { actions.setTheme(AppSettings.THEME_DARK) },
                     ),
                 )
                 RowDivider()
@@ -445,7 +478,7 @@ private fun SettingsBody(
                     title = stringResource(R.string.settings_dynamic_color),
                     sub = stringResource(R.string.settings_dynamic_color_sub),
                     checked = settings.dynamicColor,
-                    onCheckedChange = viewModel::setDynamicColor,
+                    onCheckedChange = actions.setDynamicColor,
                 )
             }
         }
@@ -467,8 +500,8 @@ private fun SettingsBody(
                         stringResource(R.string.settings_week_monday)
                     },
                     options = listOf(
-                        MenuOption(stringResource(R.string.settings_week_monday), settings.weekStart != AppSettings.WEEK_START_SUNDAY) { viewModel.setWeekStart(AppSettings.WEEK_START_MONDAY) },
-                        MenuOption(stringResource(R.string.settings_week_sunday), settings.weekStart == AppSettings.WEEK_START_SUNDAY) { viewModel.setWeekStart(AppSettings.WEEK_START_SUNDAY) },
+                        MenuOption(stringResource(R.string.settings_week_monday), settings.weekStart != AppSettings.WEEK_START_SUNDAY) { actions.setWeekStart(AppSettings.WEEK_START_MONDAY) },
+                        MenuOption(stringResource(R.string.settings_week_sunday), settings.weekStart == AppSettings.WEEK_START_SUNDAY) { actions.setWeekStart(AppSettings.WEEK_START_SUNDAY) },
                     ),
                 )
                 RowDivider()
@@ -477,7 +510,7 @@ private fun SettingsBody(
                     title = stringResource(R.string.settings_auto_time),
                     sub = stringResource(R.string.settings_auto_time_sub),
                     checked = settings.autoTime,
-                    onCheckedChange = viewModel::setAutoTime,
+                    onCheckedChange = actions.setAutoTime,
                 )
             }
         }
@@ -494,7 +527,7 @@ private fun SettingsBody(
                     title = stringResource(R.string.settings_loc_permission),
                     sub = stringResource(R.string.settings_loc_permission_sub),
                     value = locationPermissionLabel(state.locationPermission),
-                    onClick = viewModel::onLocationPermissionRowClick,
+                    onClick = actions.onLocationPermissionRowClick,
                 )
                 RowDivider()
                 SwitchRow(
@@ -502,7 +535,7 @@ private fun SettingsBody(
                     title = stringResource(R.string.settings_share_time),
                     sub = stringResource(R.string.settings_share_time_sub),
                     checked = settings.shareShowTime,
-                    onCheckedChange = viewModel::setShareShowTime,
+                    onCheckedChange = actions.setShareShowTime,
                 )
             }
         }
@@ -519,7 +552,7 @@ private fun SettingsBody(
                     title = stringResource(R.string.settings_history_edit),
                     sub = stringResource(R.string.settings_history_edit_sub),
                     checked = settings.allowHistoryEdit,
-                    onCheckedChange = viewModel::setAllowHistoryEdit,
+                    onCheckedChange = actions.setAllowHistoryEdit,
                 )
             }
         }
@@ -536,7 +569,7 @@ private fun SettingsBody(
                     title = stringResource(R.string.settings_remind_enabled),
                     sub = stringResource(R.string.settings_remind_enabled_sub),
                     checked = settings.remindEnabled,
-                    onCheckedChange = viewModel::setRemindEnabled,
+                    onCheckedChange = actions.setRemindEnabled,
                 )
                 if (settings.remindEnabled) {
                     RowDivider()
@@ -555,7 +588,7 @@ private fun SettingsBody(
                         title = stringResource(R.string.settings_notif_permission),
                         sub = stringResource(R.string.settings_notif_permission_sub),
                         value = stringResource(R.string.settings_notif_off),
-                        onClick = viewModel::onNotificationPermissionRowClick,
+                        onClick = actions.onNotificationPermissionRowClick,
                     )
                 }
             }
@@ -642,7 +675,7 @@ private fun SettingsBody(
             onDismiss = { remindPickerVisible = false },
             onConfirm = { hour, minute ->
                 remindPickerVisible = false
-                viewModel.applyRemindTime(hour, minute)
+                actions.applyRemindTime(hour, minute)
             },
         )
     }

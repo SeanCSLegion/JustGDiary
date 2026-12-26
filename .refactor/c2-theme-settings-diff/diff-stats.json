@@ -1,0 +1,242 @@
+{
+ "DesignSystemSmokeDarkPreview_design_system_smoke_dark_92470e5d_0.png": {
+  "category": "PageHeader Emphasized",
+  "changed": 9924,
+  "pct": 0.57,
+  "bbox": [
+   93,
+   83,
+   767,
+   158
+  ],
+  "size": [
+   990,
+   1760
+  ]
+ },
+ "DesignSystemSmokeLightPreview_design_system_smoke_light_a1028d05_0.png": {
+  "category": "PageHeader Emphasized",
+  "changed": 9923,
+  "pct": 0.57,
+  "bbox": [
+   93,
+   83,
+   767,
+   158
+  ],
+  "size": [
+   990,
+   1760
+  ]
+ },
+ "DiaryFormatBarDarkPreview_diary_format_bar_dark_66c2d7fc_0.png": {
+  "category": "fallback secondaryContainer",
+  "changed": 29046,
+  "pct": 5.83,
+  "bbox": [
+   303,
+   165,
+   868,
+   275
+  ],
+  "size": [
+   1133,
+   440
+  ]
+ },
+ "DiaryFormatBarLightPreview_diary_format_bar_light_a5cfbbcd_0.png": {
+  "category": "fallback secondaryContainer",
+  "changed": 28992,
+  "pct": 5.82,
+  "bbox": [
+   303,
+   165,
+   868,
+   275
+  ],
+  "size": [
+   1133,
+   440
+  ]
+ },
+ "FootprintFontScale2Preview_footprint_font_scale_2_fc621a5c_0.png": {
+  "category": "PageHeader Emphasized",
+  "changed": 4369,
+  "pct": 0.08,
+  "bbox": [
+   50,
+   52,
+   413,
+   138
+  ],
+  "size": [
+   990,
+   5500
+  ]
+ },
+ "FootprintHighContrastPreview_footprint_high_contrast_e77f13e2_0.png": {
+  "category": "PageHeader Emphasized",
+  "changed": 3444,
+  "pct": 0.16,
+  "bbox": [
+   49,
+   57,
+   356,
+   130
+  ],
+  "size": [
+   990,
+   2200
+  ]
+ },
+ "SearchScreenDarkPreview_search_screen_dark_a47c197b_0.png": {
+  "category": "PageHeader Emphasized + fallback secondaryContainer",
+  "changed": 31778,
+  "pct": 1.62,
+  "bbox": [
+   46,
+   56,
+   907,
+   468
+  ],
+  "size": [
+   990,
+   1980
+  ]
+ },
+ "SearchScreenHighContrastPreview_search_screen_high_contrast_448a48f7_0.png": {
+  "category": "PageHeader Emphasized + fallback secondaryContainer",
+  "changed": 31773,
+  "pct": 1.62,
+  "bbox": [
+   46,
+   56,
+   907,
+   468
+  ],
+  "size": [
+   990,
+   1980
+  ]
+ },
+ "SearchScreenLightPreview_search_screen_light_e85ce041_0.png": {
+  "category": "PageHeader Emphasized + fallback secondaryContainer",
+  "changed": 31773,
+  "pct": 1.62,
+  "bbox": [
+   46,
+   56,
+   907,
+   468
+  ],
+  "size": [
+   990,
+   1980
+  ]
+ },
+ "SearchScreenWidePreview_search_screen_wide_e895f6b0_0.png": {
+  "category": "PageHeader Emphasized + fallback secondaryContainer",
+  "changed": 30550,
+  "pct": 1.15,
+  "bbox": [
+   90,
+   78,
+   891,
+   528
+  ],
+  "size": [
+   2310,
+   1155
+  ]
+ },
+ "SettingsDarkPreview_settings_dark_e61bea44_0.png": {
+  "category": "new Settings baseline: PageHeader Emphasized + fallback secondaryContainer",
+  "changed": 150103,
+  "pct": 3.63,
+  "bbox": [
+   46,
+   57,
+   328,
+   3780
+  ],
+  "size": [
+   990,
+   4180
+  ]
+ },
+ "SettingsFontScale2Preview_settings_font_scale_2_5bb5c444_0.png": {
+  "category": "new Settings baseline: PageHeader Emphasized + fallback secondaryContainer",
+  "changed": 150638,
+  "pct": 1.84,
+  "bbox": [
+   47,
+   52,
+   378,
+   7447
+  ],
+  "size": [
+   990,
+   8250
+  ]
+ },
+ "SettingsHighContrastPreview_settings_high_contrast_b8ca897e_0.png": {
+  "category": "new Settings baseline: PageHeader Emphasized + fallback secondaryContainer",
+  "changed": 149834,
+  "pct": 3.62,
+  "bbox": [
+   46,
+   57,
+   328,
+   3788
+  ],
+  "size": [
+   990,
+   4180
+  ]
+ },
+ "SettingsLightPreview_settings_light_593b6c5e_0.png": {
+  "category": "new Settings baseline: PageHeader Emphasized + fallback secondaryContainer",
+  "changed": 149834,
+  "pct": 3.62,
+  "bbox": [
+   46,
+   57,
+   328,
+   3780
+  ],
+  "size": [
+   990,
+   4180
+  ]
+ },
+ "UpgradeChipsPreview_m3_upgrade_chips_f19c317e_0.png": {
+  "category": "fallback secondaryContainer",
+  "changed": 30520,
+  "pct": 4.67,
+  "bbox": [
+   44,
+   66,
+   395,
+   154
+  ],
+  "size": [
+   990,
+   660
+  ]
+ },
+ "UpgradeNavigationBarPreview_m3_upgrade_navigation_bar_1fea8fc9_0.png": {
+  "category": "fallback secondaryContainer",
+  "changed": 11993,
+  "pct": 3.67,
+  "bbox": [
+   38,
+   143,
+   192,
+   231
+  ],
+  "size": [
+   990,
+   330
+  ]
+ }
+}

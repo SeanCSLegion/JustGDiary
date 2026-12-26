@@ -1,9 +1,9 @@
-# JustDiary 3.0 设计方向与页面迁移计划（C1）
+# JustDiary 3.0 设计方向与页面迁移计划（C1 / C2）
 
-- **状态：方案待确认**。本文件是 C1 的产出；C 阶段未完成，C2 未开始，等待用户确认方案后再进入 C2。
-- 记录时间：2026-12-27（Asia/Shanghai）
-- 开工基线：`0f1adfb chore: update refactor state`。已运行 `git log -5` 与 `git status` 核对：HEAD `0f1adfb`，工作区干净。
-- 本轮范围：只新增/更新设计文档（本文件、[ROADMAP-3.0.md](ROADMAP-3.0.md)、[STATE.md](STATE.md)）；**未修改业务代码、资源、依赖、测试或 screenshot reference**，未运行 screenshot update，未开始 C2。
+- **状态：C1 已确认；C2 已完成（2026-12-27）；C3–C7 未开始**。C 阶段未完成；本文件同时记录 C1 的确认结果与 C2 的实施/验证（§9）。
+- 记录时间：2026-12-27（Asia/Shanghai）；C1 开工基线 `0f1adfb`，C2 开工基线 `c60af9f`（每轮均先核对 `git log` / `git status`，工作区干净）。
+- C1 范围（历史）：只新增/更新设计文档（本文件、[ROADMAP-3.0.md](ROADMAP-3.0.md)、[STATE.md](STATE.md)）；**未修改业务代码、资源、依赖、测试或 screenshot reference**，未运行 screenshot update，未开始 C2。
+- C2 范围（**已完成 2026-12-27**）：按用户确认执行主题入口、fallback secondary 角色、PageHeader Emphasized、Settings 四张静态预览与验证；**未开始** C3（Search chip shape morph）、C4（Home 性能修复）、主 CTA 按压 morph。结果见 §9、[c2-theme-settings-diff-report.md](c2-theme-settings-diff-report.md) 与 [c2-theme-settings-diff/](c2-theme-settings-diff/)。
 - 输入与依据：[README.md](../README.md)、[docs/app-current-state.md](../docs/app-current-state.md)、[docs/screens/](../docs/screens/)、[design-system-audit.md](design-system-audit.md) §1–§11（及 §13–§22 的 B 阶段结果）、[b-stage-final-report.md](b-stage-final-report.md)、[performance-baseline.md](performance-baseline.md)、[ROADMAP-3.0.md](ROADMAP-3.0.md)。
 - API 事实：2026-12-27 重新读取 `androidx.compose.material3:material3-android:1.5.0` 的 sources jar（与 B3 的 pin 一致；`gradle/libs.versions.toml:9`）。本文的稳定性判断以 1.5.0 源码上的 `@Experimental*` 注解为准，而不是以 KDoc 的 `@material3expressive` 标签为准。
 - 记号：`ui/...` 是 `app/src/main/java/com/cov/justdiary/ui/...` 的缩写；`§` 默认指本文，资料文档会写明文件名。
@@ -18,11 +18,11 @@
 2. **三个支柱**：① 纸面底盘，内容优先；② 表达有边，只在三个点；③ 每个人都能安静地读（dark / 动态色 / 高对比 / 2.0× / reduce motion / 宽屏与无障碍是底线）。
 3. **三个明确不做**：不做全局高饱和（不换主题色、不全局 expressive color）；不做全局弹簧（不全局开 `MotionScheme.expressive()`，不改 600ms morph）；不做「M3E 组件大赏」或借机重排页面（不引入 ButtonGroup / SplitButton / ToggleButton / FloatingToolbar / wavy progress / LoadingIndicator / SegmentedListItem / MaterialShapes 等）。
 4. **主题入口**：C2 把 `JustDiaryTheme` 的入口改成 **显式四参** 的 `MaterialExpressiveTheme(colorScheme = …, motionScheme = MotionScheme.standard(), shapes = JustDiaryShapes, typography = justDiaryTypography(fontScale))`。**不得零参、不得省 colorScheme/shapes/typography**；否则会回到 `expressiveLightColorScheme()` + `MotionScheme.expressive()` + `Shapes()` + `Typography()`，丢掉 dynamic color、深色与既有字体/形状。显式四参后与当前 `MaterialTheme` 等价、无视觉变化（1.5.0 的 `LocalUsingExpressiveTheme` 只在 `MaterialTheme.kt` 内部使用）。
-5. **普通字号外观**：**不是全局换肤，但有可枚举的局部变化**。会变的是：PageHeader 标题字重（`headlineMedium` → `headlineMediumEmphasized`，字级/行高不变）；Footprint 主连续记录数字字重（`displaySmall` → `displaySmallEmphasized`）；Search 被选中的筛选 chip 形状（8dp → full，未选中仍是 8dp；C3 试点）；主 CTA 被按下时的形状（静息仍是 pill；C4/C6 试点）。正文、编辑器、字号、行高、间距、版式、颜色、卡片外壳、日历几何、600ms morph 均不变（§4.10 有逐项表）。
+5. **普通字号外观**：**不是全局换肤，但有可枚举的局部变化**。会变的是：PageHeader 标题字重（`headlineMedium` → `headlineMediumEmphasized`，字级/行高不变）；Footprint 主连续记录数字字重（`displaySmall` → `displaySmallEmphasized`）；fallback 的 `secondaryContainer` / `onSecondaryContainer`（M3 基线紫 → 品牌蓝 tonal，C2 已确认修；只影响关闭动态色时的选中 chip、IconBadge、格式栏 active 等）；Search 被选中的筛选 chip 形状（8dp → full，未选中仍是 8dp；C3 试点）；主 CTA 被按下时的形状（静息仍是 pill；C4/C6 试点）。正文、编辑器、字号、行高、间距、版式、其余颜色、卡片外壳、日历几何、600ms morph 均不变（§4.10 有逐项表）。
 6. **迁移顺序**：**Settings → Search → Home → Footprint → Diary/Editor**；用户建议的 Settings → Search → Home → Diary/Editor 主序不变，Footprint 作为低风险数据页插在 Home 之后、最高风险的 Diary/Editor 之前，Diary/Editor 仍为最后。理由见 §5.1。
 7. **Home 专项**：C4 必须修 `weekProgress.value` 的三处组合期读取（[HomeScreen.kt:850](../app/src/main/java/com/cov/justdiary/ui/home/HomeScreen.kt#L850)、[HomeScreen.kt:885](../app/src/main/java/com/cov/justdiary/ui/home/HomeScreen.kt#L885)、[HomeScreen.kt:1028](../app/src/main/java/com/cov/justdiary/ui/home/HomeScreen.kt#L1028)），用 `derivedStateOf` 把每帧重组降为只在阈值/交班点变化；测量方法、验收门槛与交班回归见 §5.4。
 8. **验证**：现有 27 张 static screenshot 是底线；建议按 C2–C6 扩到约 49 张（+22：Settings 4、Search 3、Home 6、Footprint 2、Diary/Editor 7），补 light/dark、fontScale 2.0、高对比、reduce motion、宽屏与空态。性能门槛采用 B6 的同一 AVD/数据/协议：不劣化 E1 / B1 / D2 / morph / 滚动；C4 另要求 HomeScreen 作用域重组次数显著下降且不随帧数增长。回滚靠每屏独立 commit 的 revert，不改数据库/备份/依赖，也不做运行时设计开关。详见 §6。
-9. **仍需确认**：是否接受上述普通字号下的 2 处字重变化；是否接受 Search chip 与主 CTA 的两个 shape morph 试点；是否接受 `MaterialExpressiveTheme` 显式四参作为新入口（等价但换 API）；是否保持 fallback 色板现状（含 `secondaryContainer` 的已知缺口）；是否接受 Footprint 的 1.0× 五列裁切修复与「D1/D3–D8 不合并、CalendarDayGrid 大字继续延后」的范围取舍。清单见 §7。
+9. **C1 已确认（2026-12-27）**：接受两处 Emphasized 白名单（PageHeader 标题、Footprint 主数字）；接受 Search chip 选中 morph 与主 CTA 按压 morph 的试点，Search 局部 `MotionScheme.expressive()` 作为 C3 的非默认评估；接受显式四参 `MaterialExpressiveTheme`；**不接受 fallback 现状** —— C2 用现有品牌蓝 tonal 值修 `FallbackLightScheme` / `FallbackDarkScheme` 的 `secondaryContainer` / `onSecondaryContainer`，不改 dynamic、不引入 `expressiveLightColorScheme`、不新造色系；接受迁移顺序与「D1/D3–D8 不合并、C5 修 1.0× Footprint 裁切」。确认记录见 §7。
 
 ---
 
@@ -71,7 +71,7 @@
 
 ### 2.3 三个明确不做的事
 
-1. **不做「处处高饱和」。** 不把 `expressiveLightColorScheme()` 换进来，不重做 dynamic/fallback 色板，不在正文或卡片里加高饱和色块；`primary` 仍只做少量强调。动态取色继续默认开启，暗色继续跟随系统/用户设置。
+1. **不做「处处高饱和」。** 不把 `expressiveLightColorScheme()` 换进来，不重做 dynamic 色板或整体换掉 fallback 色系（只按用户确认修 fallback 的 `secondaryContainer` / `onSecondaryContainer` 两个角色），不在正文或卡片里加高饱和色块；`primary` 仍只做少量强调。动态取色继续默认开启，暗色继续跟随系统/用户设置。
 2. **不做「处处弹簧」。** 不全局启用 `MotionScheme.expressive()`；不把 600ms + iOS cubic 的首页 morph 换成 spring；不给正文、编辑器、滚动、翻页、每次点击加弹跳/回弹/无限动效；`MotionScheme.standard()` 是全局默认，`expressive()` 仅在明确的局部验证里被评估。
 3. **不做「M3E 组件大赏」或借机重排。** 不为「用上」新组件而引入 ButtonGroup、SplitButton、ToggleButton、FloatingToolbar、wavy progress、LoadingIndicator、SegmentedListItem、MaterialShapes；不改导航、信息架构、卡片布局、字号阶梯、间距、日历几何或正文排版。**没有真实使用场景的组件就不做。**
 
@@ -161,8 +161,13 @@
 
 - **动态取色继续是默认路径**：`dynamicColor` 默认 `true`（`AppSettings` 默认，未改）；`dynamicLightColorScheme` / `dynamicDarkColorScheme` 仍由当前 themeMode 决定（[Theme.kt:72-78](../app/src/main/java/com/cov/justdiary/ui/theme/Theme.kt#L72-L78)）。3.0 不关闭、不替换、不新增强制品牌色方案。
 - **不引入 `expressiveLightColorScheme()`**，不把 dynamic 改成固定色；`MaterialExpressiveTheme` 的 `colorScheme` 仍由我们计算后显式传入，保证 dynamic 与深色不丢。
-- **fallback 色板 3.0 保持不变**：继续只覆写 `primary` / `onPrimary` / `primaryContainer` / `onPrimaryContainer` 4 个品牌角色（[Theme.kt:37-50](../app/src/main/java/com/cov/justdiary/ui/theme/Theme.kt#L37-L50)），其余为 M3 基线；不新增 hex、不改 8 个 Brand 常量。
-  - 已知缺口：关闭动态色时 `secondaryContainer` / `onSecondaryContainer` 等仍为 M3 基线（选中 chip、IconBadge 可能出现偏紫）。**3.0 不顺手修**：会波及选中态、徽标与全部 fallback 截图 baseline，需要单独的色彩与对比度验证。若要修，另立一次颜色任务，不混入本次「平静表达」迁移。
+- **fallback 色板（C2 已确认修）**：保留原 `primary` / `onPrimary` / `primaryContainer` / `onPrimaryContainer` 4 个品牌角色（[Theme.kt:37-50](../app/src/main/java/com/cov/justdiary/ui/theme/Theme.kt#L37-L50)），并**只新增覆写 `secondaryContainer` / `onSecondaryContainer`**；其余角色仍为 M3 基线。不改 `dynamicLightColorScheme` / `dynamicDarkColorScheme`，不引入 `expressiveLightColorScheme()`，不新增 hex、不改 8 个 Brand 常量、不新造色系。
+  - 取值：直接复用现有品牌蓝 tonal 家族中已有的「容器对」，避免新造颜色 ——
+    - light：`secondaryContainer = BrandLightPrimaryContainer`（`#DBEAFE`）、`onSecondaryContainer = BrandLightOnPrimaryContainer`（`#001A41`）；
+    - dark：`secondaryContainer = BrandDarkPrimaryContainer`（`#00458F`）、`onSecondaryContainer = BrandDarkOnPrimaryContainer`（`#D6E3FF`）。
+  - 对比度：两组前景/容器对为 **14.06:1（light）/ 7.25:1（dark）**，均高于 WCAG AA 正文 4.5:1；由新增测试锁住（阈值 ≥4.5，且值必须等于上述品牌 tonal 角色）。`secondary` / `onSecondary` 等其他角色不在本次修改内。
+  - 影响面（预期）：关闭动态色时，使用 `secondaryContainer` / `onSecondaryContainer` 的地方从 M3 基线紫变成品牌蓝 tonal —— `FilterChip` 选中态（material3 内部用 secondaryContainer）、`IconBadge` 图标徽标、`DiaryFormatBar` 的 active 胶囊底/前景，以及引用它们的 preview。动态色开启时仍跟随系统壁纸，不受本次 fallback 修改影响。
+- **C2 已落地（2026-12-27）**：两处覆写已写入 [Theme.kt:45-60](../app/src/main/java/com/cov/justdiary/ui/theme/Theme.kt#L45-L60)；`FallbackColorSchemeTest` 锁住两组 tonal 与 14.06:1 / 7.25:1，`ThemeTokenWiringTest` 验证 dynamic / fallback / dark 三条路径；实际截图变化见 [c2-theme-settings-diff-report.md](c2-theme-settings-diff-report.md) §4。
 - **验收**：`ThemeModeTest`、`ThemeTokenWiringTest`、`JustDiaryColorsTest`、`DynamicTypeMetricsTest` 保持通过；新增的 theme wiring 断言确认显式四参后 `colorScheme` / `shapes` / `typography` / `motionScheme` 都来自 `JustDiaryTheme`（而非 M3E 缺省值）；screenshot 继续固定 `dynamicColor = false`（与 B2 相同，不假装覆盖 dynamic；dynamic / 真机仍按长期约定 pending 非阻塞）。
 
 ### 4.2 暗色
@@ -179,6 +184,7 @@
   1. `PageHeader` 标题：`headlineMedium` → `headlineMediumEmphasized`（28sp / 36sp，regular → medium；[Components.kt:349](../app/src/main/java/com/cov/justdiary/ui/components/Components.kt#L349) 附近的 PageHeader）。影响 Settings、Search、Footprint 与 DesignSystemSmoke preview；三页共用，随 C2 一起审 diff。
   2. Footprint 的主连续记录数字（`StreakStat` 的 `primary = true`）：`displaySmall` → `displaySmallEmphasized`（36sp / 44sp，regular → medium；[FootprintCards.kt](../app/src/main/java/com/cov/justdiary/ui/footprint/FootprintCards.kt) 的 `StreakStat`）；C5 落地。
 - **以下不用 Emphasized**：正文/编辑器正文、列表行、卡片标题（`SectionTitle`）、对话框标题、Snackbar、底栏、Home 的 Canvas 月份标题与顶栏、Diary Hero/日期标题。理由：正文和编辑器的舒适性不能被「加重」，标题层级已够；只有 PageHeader 与主统计数字能从重音中获益而几乎不改布局。
+- **C2 发现并修复的 API 细节**：无参 `Typography()` 在 1.5.0 会命中 15 角色重载，把 15 个 `*Emphasized` 字段全部别名成普通角色（weight 400）——只换 PageHeader 的 style 不会产生任何字重变化。`justDiaryTypography` 已改用 `Typography(fontFamily = FontFamily.Default)` 的 30 角色构造（[Type.kt:36-39](../app/src/main/java/com/cov/justdiary/ui/theme/Type.kt#L36-L39)），取得官方 emphasized 字重（medium/bold）后再做原有 `scaledRole()`；字号/行高不变、封顶仍生效。`DynamicTypeMetricsTest` 新增字重断言，`PageHeaderTest` 以真实 `TextLayoutResult` 断言标题 Medium 28/36、副标题 Normal 14。
 - 语义不变：`PageHeader` 与 Hero 的 `heading()`（B6 已加）保留；页标题仍是 heading。Emphasized 只是字重，字号/行高不变，因此 2.0× 与高对比的风险主要是字宽造成的换行——由 2.0× 截图验证。
 - 若用户不希望任何静态字重变化，去掉该白名单即可恢复现状；其余设计不受影响。
 
@@ -231,20 +237,21 @@
 
 ### 4.10 本次是否改变普通字号下已有外观？
 
-**结论：会变，但不是换皮；变化被限制在以下四处，其余一律不变。**
+**结论：会变，但不是换皮；变化被限制在下表列出的项目，其余一律不变。**
 
 | 位置 | 普通字号 1.0× 下是否变化 | 变化内容 | 首次落地 |
 |---|---|---|---|
 | 阅读正文 / 编辑正文 / 段落排版 / 输入与选区 | **不变** | 字号、行高、段距、字重、660dp 内容列、编辑-阅读 parity 全部保持 | — |
 | 首页日历 / 月流 / 年历 / morph 几何与物理 | **不变** | 600ms + iOS cubic、180 reduce、阈值、图层交班、手势、日历字号/几何都保持 | — |
-| 卡片外壳 / 颜色 / 动态取色 / fallback / 暗色 / 间距 / 圆角 / 导航 / 弹层 | **不变** | 颜色角色、卡片 16dp、无阴影、Spacing、JustDiaryShapes、M3 默认控件与动效全部保持 | — |
+| 卡片外壳 / 其余颜色 / 动态取色 / 暗色 / 间距 / 圆角 / 导航 / 弹层 | **不变** | dynamic 与 fallback 的其它角色、卡片 16dp、无阴影、Spacing、JustDiaryShapes、M3 默认控件与动效全部保持 | — |
+| fallback 的 `secondaryContainer` / `onSecondaryContainer`（关闭动态色时的选中 chip、IconBadge、格式栏 active 等） | **变（颜色）** | 从 M3 基线紫 → 品牌蓝 tonal：light 用 `PrimaryContainer` / `OnPrimaryContainer`（#DBEAFE / #001A41），dark 用对应 dark 角色（#00458F / #D6E3FF）；dynamic 开启时不受影响（仍跟壁纸） | C2 |
 | PageHeader 标题（Settings / Search / Footprint） | **变（字重）** | `headlineMedium` regular → `headlineMediumEmphasized` medium；28/36 与行高不变；视觉上标题更「实」一点 | C2 |
 | Footprint 主连续记录数字 | **变（字重）** | `displaySmall` regular → `displaySmallEmphasized` medium；36/44 不变 | C5 |
 | Search 被选中的筛选 chip | **变（仅选中态）** | 选中形状 8dp → full（pill）；未选中仍 8dp；颜色/勾选不变；只在选中时可见 | C3 试点 |
 | Home/阅读页「写日记」主 CTA 按下时 | **变（仅按压态）** | 静息 pill 不变；按下 morph 到 8dp；`DefaultEffects` 无回弹 | C4/C6 试点 |
 | 1.0× Footprint 五列长数字 | **修 bug，不是改版** | 仅长数值（如 `86,420`）完整显示；列数/行高/默认布局不变 | C5 |
 
-- **如果用户希望普通字号零视觉变化**：取消 PageHeader 与 Footprint 主数字的 Emphasized 白名单（回到普通角色）即可；Chip/Button shape morph 本来就是交互态、静息不变。该取舍列在 §7。
+- **确认记录**：2026-12-27 用户接受两处 Emphasized 白名单与 fallback 的 secondary 修补（§7）。若之后想撤回字重，回退 PageHeader/Footprint 对应的少量改动即可；fallback 修补同样可单独回退。Chip/Button shape morph 都是交互态、静息不变，且尚未开始（C3/C4 试点）。
 - 任何未在上表列出的普通字号视觉差异，都视为回归，必须解释或回退（包括未计划截图 diff）。
 
 ---
@@ -269,8 +276,8 @@
 
 | 子项 | 名称 | 内容 / 出口 | 状态 |
 |---|---|---|---|
-| **C1** | 3.0 设计方向与页面迁移计划 | 本文件；产品原则、方向、采用矩阵、设计决策、顺序/范围、验证与回滚；ROADMAP 拆出 C1–C7。只改文档，无代码/资源/依赖/测试/reference 改动。出口：用户确认。 | **方案待确认** |
-| **C2** | 主题入口 + Settings 试点 | `JustDiaryTheme` 显式四参 `MaterialExpressiveTheme`（standard motion）；PageHeader 标题 Emphasized；补 Settings light/dark/2.0/HC 预览；验证主题 wiring、dynamic/dark 不丢、Settings 全流程与视觉无意外 diff。 | 未开始（待 C1 确认） |
+| **C1** | 3.0 设计方向与页面迁移计划 | 本文件；产品原则、方向、采用矩阵、设计决策、顺序/范围、验证与回滚；ROADMAP 拆出 C1–C7。只改文档，无代码/资源/依赖/测试/reference 改动。出口：用户确认。 | **已确认（2026-12-27）** |
+| **C2** | 主题入口 + Settings 试点 | `JustDiaryTheme` 显式四参 `MaterialExpressiveTheme`（standard motion）；fallback 的 `secondaryContainer` / `onSecondaryContainer` 用品牌蓝 tonal 修正；PageHeader 标题 Emphasized（并修正 `Typography` emphasized 基线构造）；补 Settings light/dark/2.0/HC 预览；验证主题 wiring、dynamic/dark 不丢、Settings 全流程与视觉无意外 diff。**结果：100 suites / 803 tests、31/31 screenshot、29 warning；16 张截图差异（12 旧 + 4 新）全部为预期。** | **已完成（2026-12-27）** |
 | **C3** | Search 迁移 | Search 2.0/空态/reduce 预览；`FilterChip` shape morph 试点（保守 shapes，reduce 同形）；确认 Search light/dark/wide/HC 的预期 diff；搜索逻辑/键盘/条件/分栏不变。可评估局部 `MotionScheme.expressive()`（默认不采用）。 | 未开始 |
 | **C4** | Home 迁移（含 `weekProgress.value` 修复） | 三处组合期读取改 `derivedStateOf`；临时重组计数 + `morph-log` 5 轮前后对照；补 Home 月态 light/dark/2.0/HC/宽屏/reduce 预览；Home 主 CTA 按压 shape morph 试点；600ms + iOS morph 与几何不变。 | 未开始 |
 | **C5** | Footprint 迁移与跨屏收口 | PageHeader 已随 C2；Footprint 主数字 Emphasized；修 1.0× Overview 五列长数字裁切；补 Footprint light/dark 预览；B6/D1–D8 延后项给出最终去留；跨屏收口（只做低成本一致性，不合并外壳）。 | 未开始 |
@@ -279,20 +286,21 @@
 
 ### 5.3 逐屏：要改什么、不改什么、验收标准
 
-#### Settings（C2 试点）
+#### Settings（C2 试点，已完成 2026-12-27）
 
-- **要改**
-  - 主题入口切到显式四参 `MaterialExpressiveTheme`（`colorScheme` / `shapes` / `typography` / `motionScheme = standard`）；不改 `colorScheme` 计算。
-  - `PageHeader` 标题用 `headlineMediumEmphasized`（共享，Settings / Search / Footprint 同时受影响）。
-  - 新增 Settings preview：light、dark、fontScale 2.0、high contrast；作为第一次 Settings 视觉基线。
-  - 新增/扩展主题 wiring 断言：主题提供的 `colorScheme` 是 dynamic/fallback 的当前值（深色也传对）；`shapes == JustDiaryShapes`；`typography == justDiaryTypography` 对应角色；`motionScheme == MotionScheme.standard()`；不出现 M3E 默认浅色/expressive。
+- **要改（已落地）**
+  - 主题入口切到显式四参 `MaterialExpressiveTheme`（`colorScheme` / `shapes` / `typography` / `motionScheme = standard`）；不改 `colorScheme` 计算；显式入口后与旧 `MaterialTheme` 等价。
+  - fallback 的 `secondaryContainer` / `onSecondaryContainer` 改建品牌蓝 tonal（light 用 `PrimaryContainer`/`OnPrimaryContainer`、dark 用对应 dark 对；不改 dynamic）。Settings 的 `IconBadge` 圆底随 fallback 从紫变蓝。
+  - `PageHeader` 标题用 `headlineMediumEmphasized`（共享，Settings / Search / Footprint 同时受影响）；同时修正 `justDiaryTypography` 的 `Typography` 基线构造，使 emphasized 真正拿到 medium 字重（见 §4.3）。
+  - 新增 Settings preview：light、dark、fontScale 2.0、high contrast（360×1520 / 2.0× 360×3000）；作为第一次 Settings 视觉基线。`SettingsBody` 通过新增 `SettingsBodyActions` 回调化以支持 preview；生产仍逐项委托 ViewModel，行为不变。
+  - 新增/扩展主题 wiring 断言：`ThemeTokenWiringTest` +3、`FallbackColorSchemeTest` 4、`PageHeaderTest` +1、`DynamicTypeMetricsTest` +1；覆盖 standard motion、dynamic/fallback/dark、`shapes`/`typography`、emphasized 字重与对比度。
 - **不改**
-  - 7 张卡片的顺序/分组/文案；`SettingsCard` / `RowDivider` / `MenuRow` / `ValueRow` / `SwitchRow` 的结构与行为；整行 `toggleable`、`Switch(onCheckedChange = null)` 语义、48dp、1.5× 堆叠；对话框、TimePicker、OutlinedTextField、密码字段、导入模式/口令流程、权限入口、存储统计、更新与镜像凭证；单列网格；`Spacing` / 圆角 / 颜色 / 字体大小。
+  - 7 张卡片的顺序/分组/文案；`SettingsCard` / `RowDivider` / `MenuRow` / `ValueRow` / `SwitchRow` 的结构与行为；整行 `toggleable`、`Switch(onCheckedChange = null)` 语义、48dp、1.5× 堆叠；对话框、TimePicker、OutlinedTextField、密码字段、导入模式/口令流程、权限入口、存储统计、更新与镜像凭证；单列网格；`Spacing` / 圆角 / 字体大小。未改 Settings 行布局（原样保留 2.0× 既有 `maxLines=2` 省略与 1.0× 英文折词，见报告 §1.4）。
   - 不引入 ButtonGroup / SegmentedListItem / ToggleButton / 新的图标按钮；不把 Switch 换成 ToggleButton。
-- **验收**
-  - Settings light/dark/2.0/HC 预览无裁切、无重叠；2.0× 下长文案/行高/对话框无回退；高对比边界与 B6 一致。
-  - 现有 27 张中受影响项只限「PageHeader 字重」的预期 diff（预计 `DesignSystemSmoke*` 2 张、`SearchScreen*` 4 张、`Footprint*` 2 张；以实际 validate 为准）；其余 byte-identical。
-  - `SettingsImportRobolectricTest`、`SettingsRowsA11yTest`、`SettingsEffectsTest`、`ThemeModeTest`、`ThemeTokenWiringTest`、`PageHeaderTest`、`DynamicTypeMetricsTest` 全绿；全部 99+ 单测通过；29 条既有 warning 不增。
+- **验收（实际）**
+  - Settings 4 张新预览（light/dark/2.0/HC）均以真实 `SettingsBody` 渲染；before → after 仅出现标题字重与 IconBadge/相关 secondary 颜色变化；标题/内容无新增裁切、无重叠；2.0× 内容底约 2786.5dp 在 3000dp 视口内。
+  - 旧 27 张实际变化 **12 张**（PageHeader：Search 4、Footprint 2、Smoke 2；fallback：Search 的选中 chip、DiaryFormatBar 2、UpgradeChips、UpgradeNavigationBar；其中 Search 4 同时含两类）；其余 **15 张逐字节不变**。`DesignSystemSmoke*` 的 diff 仅在标题，未触及 else。无未解释 diff（详见 §9 / 报告 §4）。
+  - `SettingsImportRobolectricTest`、`SettingsRowsA11yTest`、`SettingsEffectsTest`、`ThemeModeTest`、`ThemeTokenWiringTest`、`PageHeaderTest`、`DynamicTypeMetricsTest` 等全绿；**100 suites / 803 tests / 0 fail**；31/31 screenshot；29 条既有 warning 不增。
   - 主题 wiring 证明 dynamic/fallback/dark 未丢；无页面行为/语义改动。
 
 #### Search（C3）
@@ -306,7 +314,7 @@
   - 提交才查询、150ms 防抖、上一查询取消/旧结果丢弃、AND 组合、时间范围逻辑、按日聚合、分页、摘要高亮、`InputPill` 移除、清空全部、`PageHeader` 的 CountBadge、340dp 左栏与分栏条件、搜索框的键盘行为、空/载/错状态顺序。不换 ToggleButton、不用 wavy progress/LoadingIndicator、不重排结果卡。
 - **验收**
   - 选中 chip 形状 morph 只发生在选中/按下；未选中 shape 与之前一致；reduce 下无 morph（静态选中仍可辨）；dark/HC/2.0 下选中可辨、无裁切；`SearchScreenTest`、`DateRangeFieldA11yTest`、`ComponentsA11yTest` 等全绿。
-  - 现有 4 张 Search（light/dark/wide/HC）仅出现 PageHeader 字重（C2）与选中 chip 形状的预期 diff；其余区域（输入框、摘要、结果卡、空态、分栏）零 diff；`search_screen_empty` 与 2.0 新基线经审查。
+  - C3 开始时 Search 的 4 张基线已是 C2 更新后的状态（PageHeader 字重 + fallback 选中 chip 颜色）；C3 自己的预期 diff 只来自 chip 形状 morph / 新增状态，结果卡、输入框、摘要、空态、分栏零 diff；`search_screen_empty` 与 2.0 新基线经审查。C2 **没有**开始 chip morph 或局部 `MotionScheme.expressive()`。
   - 搜索流程/查询次数/竞态行为不变（无逻辑改动）；无新 warning。
 
 #### Home（C4）
@@ -428,17 +436,17 @@
   4. 不新增依赖（material3 1.5.0 已 pin）、不改 DB/schema/备份/权限/导出格式；不改 CI。
 - **C7**：全量上述门禁 + B6 性能协议 + 汇总报告。
 
-### 6.2 截图基线：现有 27 张 + 建议新增 22 张（约 49）
+### 6.2 截图基线：C2 后 31 张 + 后续建议（C3–C6 约 +18，目标约 49）
 
-**现状**：27 张 reference 在 `app/src/screenshotTestDefaultDebug/reference/`；3 个 preview 源文件、27 个 `@PreviewTest`（B2 10 + smoke 2 + B3 6 + B6 9）。当前缺口：**Settings 无预览、Editor 无预览、完整 Home 月/周/年无预览、无 reduce-motion 预览**；light/dark 只部分；宽屏只有 Search；高对比只有 Search/Footprint；Search 只有「有结果」状态。
+**C2 后现状**：**31 张 reference**（旧 27 + C2 Settings 4）在 `app/src/screenshotTestDefaultDebug/reference/`；4 个 preview 源文件、31 个 `@PreviewTest`（B2 10 + smoke 2 + B3 6 + B6 9 + C2 Settings 4）。C2 已补上 Settings light/dark/2.0×/高对比；仍缺：Editor 无预览、完整 Home 月/周/年无预览、无 reduce-motion 预览；宽屏只有 Search；Search 只有「有结果」状态。
 
-**新增建议（共 22 张；名称可随实现微调，数量/状态轴为目标）**：
+**C1 建议的 22 张新增中，C2 的 4 张已完成；C3–C6 待补 18 张（名称可随实现微调）**：
 
 | 波次 | 新 preview（建议名） | 状态 / 目的 |
 |---|---|---|
-| C2 | `settings_light`、`settings_dark` | 首次 Settings 全页基线（360×800 左右；标题、卡片、行、开关） |
-| C2 | `settings_font_scale_2` | 2.0× 行高/堆叠/长文案；PageHeader 与 Settings 行不裁切 |
-| C2 | `settings_high_contrast` | 高对比边界（卡片/输入框/分隔线）在 Settings 的覆盖 |
+| C2（已完成） | `settings_light`、`settings_dark` | 首次 Settings 全页基线；实际 **360×1520**（内容底约 1412dp），真实 `SettingsBody` + 假状态 |
+| C2（已完成） | `settings_font_scale_2` | 2.0× 全页；实际 **360×3000**（内容底约 2786.5dp；engine `heightDp` 上限 3000） |
+| C2（已完成） | `settings_high_contrast` | 360×1520；高对比边界在 Settings 的覆盖 |
 | C3 | `search_screen_font_scale_2` | 2.0× 标题/筛选 chip/结果行 |
 | C3 | `search_screen_empty` | 无结果/最近搜索（空态与条件摘要） |
 | C3 | `search_screen_reduce_motion` | `LocalReduceMotion=true` 的选中筛选静态终态（确认无 morph 分支也不改布局） |
@@ -461,16 +469,13 @@
   - 高对比/大字号只补「本方案新覆盖的页」与「关键新状态」，不追求所有组合；dark+2.0、dark+HC 的组合如发现风险再补。
   - `PreviewFrame` 仅增加 `reduceMotion` 参数（在 `JustDiaryTheme` 内提供 `LocalReduceMotion`），不改生产代码。
   - 可选项（不计数）：`settings_wide`、`footprint_wide`、对话框 dark、Search loading/index-not-ready 等其他状态——按 C 实际发现补。
-- **现有 27 张的预期 diff**（C1 不动）：
-  - PageHeader 字重：`DesignSystemSmokeLight/Dark`、`SearchScreenLight/Dark/Wide/HighContrast`、`FootprintFontScale2`、`FootprintHighContrast` 等含 PageHeader 的预览（预计约 8 张）；只应出现标题字重变化。
-  - Chip 选中形状（若 C3 通过）：同样含 `FilterChip` 选中态的 Search 4 张；DateRangeSheet 相关 preview 仅在快选 chip 有选中态时变化（以 validate 为准）。
-  - PageHeader 字重（C2）与 Search chip（C3）会在同一批 Search PNG 上叠加，按 C2、C3 分别审查/更新，其他页不因 Search 而变化。
-  - 其余现有 reference 必须 byte-identical；如出现未解释的 diff，按失败处理。
-- **diff 流程**（沿用 B6）：保存 before/after/diff 与 SHA → 人工审查（裁切/重叠/对比/层级/图注）→ 记录报告与接受的 diff → 才运行 `:app:updateDebugScreenshotTestDefaultTestSuite` 并提交 reference；随后 validate 两次（含 `--rerun-tasks`）确认稳定。**本轮 C1 不执行任何 update，不改 reference。**
+- **C2 实际 diff（已完成）**：旧 27 张中 **12 张变化**（PageHeader：Smoke 2、Footprint 2、Search 4；fallback：Search 4、DiaryFormatBar 2、UpgradeChips、UpgradeNavigationBar；Search 4 同时含两类）+ **4 张新 Settings 基线**（before→after）；其余 **15 张逐字节不变**。无未解释 diff。清单/百分比/bbox 与审查见 [c2-theme-settings-diff-report.md](c2-theme-settings-diff-report.md) §4；证据 [c2-theme-settings-diff/](c2-theme-settings-diff/)。**C2 没有** chip shape morph（C3）、没有主 CTA 按压 morph（C4）、没有 `MotionScheme.expressive()`。
+- **后续 diff 预期**：C3 从 C2 更新后的 Search 基线出发，只应出现 chip shape morph 与新增状态；C4 的 Home 静态视觉不变（除 CTA 按压态不进 static），C5 Footprint 主数字 Emphasized / 1.0× 长数字修复、C6 仅 CTA helper 与新增 Editor 预览。其余 reference byte-identical；未解释 diff 按失败处理。
+- **diff 流程**（沿用 B6）：保存 before/after/diff 与 SHA → 人工审查（裁切/重叠/对比/层级/图注）→ 记录报告与接受的 diff → 才运行 `:app:updateDebugScreenshotTestDefaultTestSuite` 并提交 reference；随后 validate（含 `--rerun-tasks`）确认稳定。C2 已按此执行（baseline 先于主题改动生成；16 张逐类审查后 update；`--rerun-tasks` validate 31/31）。**C1 未执行任何 update，也未改 reference。**
 
 ### 6.3 非截图的验证
 
-- **单测基线**：99 suites / 794 tests。C2–C6 新增测试最少覆盖：theme wiring（四项显式、dynamic/fallback/dark 不丢）、PageHeader Emphasized 不改变 heading/布局、shape helper 在 normal/reduce 下的形状选择、Search chip 选中语义与点击、derived state 端点/互补、CTA reduce 分支、1.0× 长数字 fit 的边界。预期总 suite/test 数增加，不减少。
+- **单测基线**：C1 起点 99 suites / 794 tests；**C2 后 100 suites / 803 tests（新增 1 suite / 9 tests）**。C3–C6 新增测试最少覆盖：shape helper 在 normal/reduce 下的形状选择、Search chip 选中语义与点击、derived state 端点/互补、CTA reduce 分支、1.0× 长数字 fit 的边界。预期总 suite/test 数增加，不减少。
 - **既有行为测试**：`SettingsImportRobolectricTest` / `SettingsRowsA11yTest` / `SettingsEffectsTest`、`SearchScreenTest`、`HomeCalendarNavigationTest` / `HomeMotionTest` / `MonthA11yTest` / `HomeDayPanelTest` / `MonthFlowLayoutTest`、`FootprintScreenTest`、`DiaryReadScreenTest` / `DiaryFormatBarTest` / `DiarySearchBarKeyboardTest` / `DiaryDraftLifecycleTest` / `ShareSheetTest` / `EditReadPixelParityTest` 全部保持通过。
 - **无障碍**：现有 48dp/heading/paneTitle/onClickLabel/liveRegion/`clearAndSetSemantics` 等语义不回退；新控件（chip、CTA）保留 `selected`/`Role.Button`/可点击文本与点击标签；无新 icon 无描述。真机 TalkBack 仍 pending；高对比/大字号用预览与既有单测验证；不新增未验证的「已通过」断言。
 - **文档**：`python3 tools/verify_docs.py` PASS（所有链接仓库相对、目标存在）；本节与 ROADMAP/STATE 同步；C2–C6 各写结果与证据（diff 报告/哈希/测量 JSON）。维护文档（README / app-current-state / docs/screens）除非行为或架构真的变化，否则不改；纯视觉变化可在 `docs/screens` 相关句子必要时补一句，但不在 C1。
@@ -508,16 +513,16 @@
 
 ---
 
-## 7. 仍需你确认的设计取舍
+## 7. C1 确认结果（2026-12-27）
 
-以下按推荐选项写在前面；**确认前不开始 C2**。未确认项全部可以「去掉该项、保留其余」，不会破坏方向。
+用户于 2026-12-27 确认 C1 方案并授权 C2：
 
-1. **普通字号下的两处字重变化**：推荐保留 PageHeader 标题（`headlineMediumEmphasized`）与 Footprint 主数字（`displaySmallEmphasized`）的 Emphasized 字重（字号、行高不变，仅 medium 字重）。若要求普通字号静态外观零变化 → 这两处回退普通角色，其余设计不受影响。
-2. **两个 shape morph 试点**：推荐 C3 试 `FilterChip` 选中态（保守 8→full；未选中不变）与 C4 试主 CTA 按压态（pill→8dp；`DefaultEffects` 无回弹），两者 reduce 都同形。是否允许试点、以及是否允许在 Search 筛选行局部评估 `MotionScheme.expressive()`（默认保持 standard）；不通过就回退，不影响已采用项。
-3. **主题入口**：推荐 C2 换成显式四参的 `MaterialExpressiveTheme`（`colorScheme`、`shapes`、`typography`、`motionScheme = standard`），等价于当前 `MaterialTheme`、零视觉变化；如果你更希望保持 `MaterialTheme` 不动，也可行（把同样的显式参数保留即可）。
-4. **fallback 色板**：推荐 3.0 保持现有 4 角色品牌覆写，不修 `secondaryContainer` 等 M3 基线紫（单独色彩任务），也不引入 expressive color scheme。是否接受这个已知缺口继续保留？
-5. **范围**：推荐 C5 修 1.0× Footprint 五列长数字裁切（`86,420`）；推荐 D1/D3–D8 不合并、CalendarDayGrid 大字号/44dp 等 B6 延后项继续延后（§5.5）。是否接受这一范围，以及 Footprint 插在 Home 与 Diary/Editor 之间？
-6. **顺序与首个试点**：推荐 Settings 为首个试点、Diary/Editor 最后；C1 方案确认后再开始 C2。若希望调整顺序，请在确认时说明。
+1. **Emphasized 白名单**：接受 PageHeader 标题（`headlineMediumEmphasized`）与 Footprint 主数字（`displaySmallEmphasized`），字号、行高不变。C2 先落 PageHeader；Footprint 在 C5。
+2. **shape morph 试点**：接受 C3 Search `FilterChip` 选中态与 C4 主 CTA 按压 morph 的试点；Search 局部 `MotionScheme.expressive()` 作为 C3 的非默认评估（默认 standard）。C2 不开始这两项。
+3. **主题入口**：接受显式四参 `MaterialExpressiveTheme`（`colorScheme`、`shapes`、`typography`、`motionScheme = standard`）替换当前 `MaterialTheme`；保留 dynamic/fallback/dark，禁止零参或省略 `colorScheme`。
+4. **fallback 色板（推翻 C1 草案的「保持现状」推荐）**：接受 C2 修 `FallbackLightScheme` / `FallbackDarkScheme` 的 `secondaryContainer` / `onSecondaryContainer` —— 用现有品牌蓝 tonal 值（复用 `PrimaryContainer` / `OnPrimaryContainer` 及其 dark 对应）派生，不改 dynamic 配色、不新造色系、不引入 `expressiveLightColorScheme`，并加对比度测试。详见 §4.1。
+5. **范围与顺序**：接受 Settings → Search → Home → Footprint → Diary/Editor；D1/D3–D8 不在 3.0 合并；C5 修 1.0× Footprint 裁切；CalendarDayGrid 大字号等 B6 延后项继续延后。
+6. **首个试点**：Settings（C2）；C2 完成后停下，不自动进入 C3。
 
 ---
 
@@ -527,4 +532,19 @@
 - 本轮产出：新增本文件；更新 [ROADMAP-3.0.md](ROADMAP-3.0.md)（C 拆为 C1–C7，C1 **方案待确认**，C 阶段未完成；C2–C7 未开始）；随后单独提交 [STATE.md](STATE.md)。
 - 本轮**未**修改：`app/src/**`（含 `screenshotTest` 与 reference PNG）、`gradle/**`、`tools/**`、测试、资源；**未**运行 screenshot update；**未**开始 C2。
 - 提交：`docs: add 3.0 design direction`（本文件 + ROADMAP）；随后 `chore: update refactor state`（STATE）。
-- 状态：**C1 方案待确认；C 阶段未完成；C2 未开始。**
+- 状态（C1 记录时）：C1 方案待确认；C 阶段未完成；C2 未开始。**2026-12-27 已确认并完成 C2，结果见 §9。**
+
+---
+
+## 9. C2 实施与验证记录（已完成 2026-12-27）
+
+- 开工头部 `c60af9f`、工作区干净；C1 方案已确认（§7）。范围仅 C2：主题入口、fallback secondary 角色、PageHeader Emphasized、Settings 4 张预览与验证；**未开始 C3**。
+- 改动：
+  - `JustDiaryTheme` 使用显式四参 `MaterialExpressiveTheme(colorScheme, motionScheme = MotionScheme.standard(), shapes = JustDiaryShapes, typography = justDiaryTypography(fontScale))`（[Theme.kt:103-111](../app/src/main/java/com/cov/justdiary/ui/theme/Theme.kt#L103-L111)）；dynamic / fallback / dark 计算未改，无零参/省参。
+  - `FallbackLightScheme` / `FallbackDarkScheme` 的 `secondaryContainer` / `onSecondaryContainer` 改为品牌蓝 tonal（light `#DBEAFE`/`#001A41`，dark `#00458F`/`#D6E3FF`；14.06:1 / 7.25:1）；只改这两角色，dynamic 不动。
+  - `PageHeader` 标题用 `headlineMediumEmphasized`（28/36 Medium；副标题与 SectionTitle 不动）；修正 `justDiaryTypography` 的基础 `Typography`：无参 15 参重载会把 emphasized 别名成普通角色，改用 `Typography(fontFamily = FontFamily.Default)` 后所有 emphasized 拿到官方字重且仍经 `scaledRole()`；**这是让 PageHeader 真正变重的前置修正**。
+  - `SettingsBody` 回调化（`SettingsBodyActions`）以便 **preview-only** 使用真实 `SettingsBody`；生产 `SettingsScreen` 逐项委托 ViewModel，行为不变。新增 `C2SettingsPreviews.kt` 四张：`settings_light`、`settings_dark`、`settings_font_scale_2`、`settings_high_contrast`（360×1520；2.0× 360×3000）；先以旧外观生成基线再叠加改动 diff。
+- 验证：**100 suites / 803 tests / 0-0-0**（+1 suite / +9 tests）；**31/31 screenshot**；**29 条既有 warning**；`verify_docs` PASS；`git diff --check` 0。
+- 截图：旧 27 张中 12 张变化（PageHeader：Smoke 2、Footprint 2、Search 4；fallback：Search 4 的选中 chip、DiaryFormatBar 2、UpgradeChips、UpgradeNavigationBar；Search 4 同时含两类），15 张逐字节不变；新 Settings 4 张按预期 before→after（标题字重 + `IconBadge` secondary 颜色）。全部为预期类别；无未解释 diff；无新增裁切/重叠（既有 Settings 2.0 省略号与 1.0 英文折词见报告 §1.4，未扩大范围）。证据：[c2-theme-settings-diff-report.md](c2-theme-settings-diff-report.md)、[c2-theme-settings-diff/](c2-theme-settings-diff/)。
+- 提交：`b7c036e feat(theme): use explicit MaterialExpressiveTheme entry`（theme / typography / PageHeader / tests / 12 张旧 refs）；`feat(settings): add settings pilot baseline and report`（Settings preview 支撑、4 张新 refs、证据/报告、本文与 ROADMAP）；随后 `chore: update refactor state`（STATE）。
+- 状态：**C1 已确认；C2 已完成；C3–C7 未开始；C 阶段未完成。** 到此停下，不进入 C3。

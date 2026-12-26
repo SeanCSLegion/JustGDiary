@@ -66,7 +66,7 @@ import java.time.LocalDate
  * branches (content column, search split) match the captured viewport.
  */
 @Composable
-private fun PreviewFrame(
+internal fun PreviewFrame(
     dark: Boolean,
     widthDp: Int,
     heightDp: Int,
