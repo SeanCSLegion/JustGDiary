@@ -38,7 +38,6 @@ import com.cov.justdiary.R
 import com.cov.justdiary.data.ImportMode
 import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.service.DateFormats
-import com.cov.justdiary.service.OssCredentialStore
 import com.cov.justdiary.service.OssCredentials
 import com.cov.justdiary.service.UpdateSource
 import com.cov.justdiary.ui.adaptive.LocalAdaptiveLayout
@@ -78,8 +77,8 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val updateController = remember(context) { SettingsUpdateController(context, scope) }
     val updaterState = updateController.state
-    val mirrorCredentialStore = remember(context) { OssCredentialStore(context.applicationContext) }
-    var mirrorAuthConfigured by remember { mutableStateOf(mirrorCredentialStore.load() != null) }
+    val mirrorCredentialsController = remember(context) { MirrorCredentialsController(context) }
+    val mirrorAuthConfigured = mirrorCredentialsController.mirrorAuthConfigured
     var mirrorAuthDialogVisible by remember { mutableStateOf(false) }
     var exportPassphraseDialogVisible by remember { mutableStateOf(false) }
     var pendingExportPassphrase by remember { mutableStateOf<String?>(null) }
@@ -165,7 +164,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
 
     // Importing an encrypted credential only changes the prefs file, not UiState.
     LaunchedEffect(state.alert) {
-        mirrorAuthConfigured = mirrorCredentialStore.load() != null
+        mirrorCredentialsController.refresh()
     }
 
     val formats = remember(state.settings.appLanguage) {
@@ -217,16 +216,14 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
 
     if (mirrorAuthDialogVisible) {
         MirrorAuthDialog(
-            initial = mirrorCredentialStore.load(),
+            initial = mirrorCredentialsController.load(),
             onDismiss = { mirrorAuthDialogVisible = false },
             onSave = { accessKeyId, accessKeySecret ->
-                mirrorCredentialStore.save(accessKeyId, accessKeySecret)
-                mirrorAuthConfigured = true
+                mirrorCredentialsController.save(accessKeyId, accessKeySecret)
                 mirrorAuthDialogVisible = false
             },
             onClear = {
-                mirrorCredentialStore.clear()
-                mirrorAuthConfigured = false
+                mirrorCredentialsController.clear()
                 mirrorAuthDialogVisible = false
             },
         )
