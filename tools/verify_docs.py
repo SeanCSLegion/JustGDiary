@@ -24,6 +24,11 @@ def check_markdown_links() -> None:
             target = target.split("#", 1)[0].strip()
             if not target or "://" in target or target.startswith("mailto:"):
                 continue
+            if target.startswith("/"):
+                fail(
+                    f"{source.relative_to(ROOT)} links to a machine-specific absolute path: {target}",
+                )
+                continue
             path = (source.parent / target).resolve()
             if not path.exists():
                 fail(f"{source.relative_to(ROOT)} links to missing path: {target}")
