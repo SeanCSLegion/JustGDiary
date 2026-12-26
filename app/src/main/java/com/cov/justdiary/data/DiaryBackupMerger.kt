@@ -116,8 +116,15 @@ internal class DiaryBackupMerger(
                 }
             }
 
-            rebuiltBlockCount = searchIndex.rebuildSearchIndexData(mainDb)
-            afterRebuildBeforeCommitForTest?.invoke()
+            val hasDataChange = importedDays > 0 || overwrittenDays > 0
+            val indexUsable = searchIndex.isIndexUsable(mainDb)
+            if (!hasDataChange && indexUsable) {
+                // 全 SKIP / 空备份且索引可用：不重建、不写 version、不打印完成日志。
+                // 事务照常提交（只读），保持原有的 stats 与数据语义。
+            } else {
+                rebuiltBlockCount = searchIndex.rebuildSearchIndexData(mainDb)
+                afterRebuildBeforeCommitForTest?.invoke()
+            }
             mainDb.setTransactionSuccessful()
         } finally {
             mainDb.endTransaction()
@@ -125,7 +132,7 @@ internal class DiaryBackupMerger(
 
         // 只有 endTransaction() 正常返回（索引数据已提交）之后才写版本；
         // 事务回滚或提交抛异常时走不到这里，ready 不会变成 true。
-        searchIndex.markSearchIndexReady(checkNotNull(rebuiltBlockCount))
+        rebuiltBlockCount?.let { searchIndex.markSearchIndexReady(it) }
 
         return MergeResult(
             stats = BackupStats(

@@ -21,11 +21,15 @@ internal class DiarySearchIndex(
 ) {
     fun searchIndexReady(): Boolean = !settings.load().needsSearchIndexRebuild
 
+    /**
+     * 现有索引是否可直接复用：版本当前，且 FTS 可用时索引表存在。
+     * 与 [ensureSearchIndex] 原来的早退判据一致；也用于 merge 的无数据变化全 SKIP 跳过。
+     */
+    internal fun isIndexUsable(db: SQLiteDatabase): Boolean =
+        searchIndexReady() && (!ftsSupported() || isFtsTablePresent(db))
+
     fun ensureSearchIndex(db: SQLiteDatabase) {
-        if (searchIndexReady()) {
-            if (ftsSupported() && isFtsTablePresent(db)) return
-            if (!ftsSupported()) return
-        }
+        if (isIndexUsable(db)) return
         rebuildSearchIndex(db)
     }
 

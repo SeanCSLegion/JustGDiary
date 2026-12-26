@@ -590,4 +590,48 @@ class DiaryBackupMergeContractTest {
         assertEquals(JustDiarySchema.SEARCH_INDEX_VERSION, settings.searchIndexVersion)
         assertEquals(1, repository.search("回滚后重试恢复", "0000-01-01", "9999-12-31", 0).total)
     }
+
+    @Test
+    fun `an imported day without blocks still triggers a rebuild when the index is usable`() = runBlocking {
+        repository.prepare()
+        assertTrue(repository.searchIndexReady())
+        val backup = backupDatabase(listOf(BackupDiary("2026-08-03", emptyList())))
+
+        var rebuildCalls = 0
+        repository.afterRebuildBeforeCommitForTest = { rebuildCalls++ }
+        try {
+            val stats = repository.mergeBackupDatabase(backup.absolutePath, ImportMode.SKIP) { it }
+            assertEquals(1, stats.importedDays)
+            assertEquals(0, stats.importedBlocks)
+            assertEquals("importedDays > 0 仍属数据变更，不能跳过 rebuild", 1, rebuildCalls)
+        } finally {
+            repository.afterRebuildBeforeCommitForTest = null
+        }
+        assertTrue(repository.getDiaryByDay("2026-08-03") != null)
+        assertTrue(repository.searchIndexReady())
+        assertEquals(JustDiarySchema.SEARCH_INDEX_VERSION, settings.searchIndexVersion)
+    }
+
+    @Test
+    fun `overwriting a day with an empty backup day still triggers a rebuild when the index is usable`() = runBlocking {
+        repository.prepare()
+        addMainDay("2026-08-04", "将被空日覆盖")
+        assertTrue(repository.searchIndexReady())
+        val backup = backupDatabase(listOf(BackupDiary("2026-08-04", emptyList())))
+
+        var rebuildCalls = 0
+        repository.afterRebuildBeforeCommitForTest = { rebuildCalls++ }
+        try {
+            val stats = repository.mergeBackupDatabase(backup.absolutePath, ImportMode.OVERWRITE) { it }
+            assertEquals(1, stats.overwrittenDays)
+            assertEquals(0, stats.importedBlocks)
+            assertEquals("overwrittenDays > 0 仍属数据变更，不能跳过 rebuild", 1, rebuildCalls)
+        } finally {
+            repository.afterRebuildBeforeCommitForTest = null
+        }
+        assertEquals(0, repository.getBlocks(repository.getDiaryByDay("2026-08-04")!!.id).size)
+        assertEquals(0, repository.search("将被空日覆盖", "0000-01-01", "9999-12-31", 0).total)
+        assertTrue(repository.searchIndexReady())
+        assertEquals(JustDiarySchema.SEARCH_INDEX_VERSION, settings.searchIndexVersion)
+    }
 }

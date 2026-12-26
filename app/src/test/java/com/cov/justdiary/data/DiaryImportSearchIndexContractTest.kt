@@ -13,23 +13,26 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * B1 准备阶段的 characterization：备份导入后的搜索索引重建条件。
+ * B1 的 characterization：备份导入后的搜索索引重建条件。
  *
- * 当前行为是 `DiaryBackupMerger.merge` 的末尾**无条件**重建（包括全 SKIP、空备份）；
- * 这里固定未来“条件跳过”必须保持/必须改变的可观察边界：
+ * 行为（B1 实现后）：只有 `!hasDataChange && indexUsable` 时跳过 rebuild；其余一律重建。
+ * 这里固定可观察边界，并用 `afterRebuildBeforeCommitForTest` 这个 internal 测试探针
+ * 记录 rebuild 是否真的被调用（以及是否打印完成日志）：
  *
- *  - 全 SKIP 且索引当前：已有搜索结果、版本与 ready 状态保持不变（可跳过 rebuild）；
+ *  - 全 SKIP 且索引当前：跳过 rebuild，已有搜索结果、版本与 ready 状态保持不变；
  *  - 索引版本过期/未就绪：即使全 SKIP 也必须重建并立即可搜；
  *  - 有新增或覆盖：仍必须全量重建（用一个未受本次导入影响、但索引字段被改坏的日期探测）；
  *  - 空备份：没有数据变化时统计全 0；索引过期时仍要恢复索引。
@@ -107,6 +110,23 @@ class DiaryImportSearchIndexContractTest {
         repository.search(keyword, from, to, offset = 0)
 
     @Test
+    fun `index usability requires a current version and the FTS table when FTS is supported`() {
+        settings.searchIndexVersion = JustDiarySchema.SEARCH_INDEX_VERSION
+        withDatabase { db ->
+            val ftsUnavailable = DiarySearchIndex(settings, ftsSupported = { false }, isFtsTablePresent = { false })
+            val ftsMissingTable = DiarySearchIndex(settings, ftsSupported = { true }, isFtsTablePresent = { false })
+            val ftsReady = DiarySearchIndex(settings, ftsSupported = { true }, isFtsTablePresent = { true })
+            assertTrue(ftsUnavailable.isIndexUsable(db))
+            assertFalse("FTS 支持但表缺失时索引不可用", ftsMissingTable.isIndexUsable(db))
+            assertTrue(ftsReady.isIndexUsable(db))
+
+            settings.searchIndexVersion = JustDiarySchema.SEARCH_INDEX_VERSION - 1
+            assertFalse("版本过期时索引不可用", ftsUnavailable.isIndexUsable(db))
+            assertFalse(ftsReady.isIndexUsable(db))
+        }
+    }
+
+    @Test
     fun `all skipped import keeps existing search results and index state`() = runBlocking {
         repository.prepare()
         writeDay("2026-10-01", "全跳过检索词 第一日")
@@ -120,7 +140,15 @@ class DiaryImportSearchIndexContractTest {
         assertTrue(repository.searchIndexReady())
         assertEquals(JustDiarySchema.SEARCH_INDEX_VERSION, settings.searchIndexVersion)
 
-        val stats = backupService.importBackup(packageFile, ImportMode.SKIP)
+        ShadowLog.clear()
+        repository.afterRebuildBeforeCommitForTest = {
+            fail("全 SKIP 且索引可用时不应调用 rebuildSearchIndexData")
+        }
+        val stats = try {
+            backupService.importBackup(packageFile, ImportMode.SKIP)
+        } finally {
+            repository.afterRebuildBeforeCommitForTest = null
+        }
 
         assertEquals(0, stats.importedDays)
         assertEquals(0, stats.overwrittenDays)
@@ -141,6 +169,10 @@ class DiaryImportSearchIndexContractTest {
         assertEquals(2, repository.countDiaries())
         assertTrue("全 SKIP 后索引仍应 ready", repository.searchIndexReady())
         assertEquals(JustDiarySchema.SEARCH_INDEX_VERSION, settings.searchIndexVersion)
+        assertFalse(
+            "全 SKIP 且索引可用时不应打印搜索索引重建完成",
+            ShadowLog.getLogs().any { it.msg?.contains("搜索索引重建完成") == true },
+        )
     }
 
     @Test
@@ -156,11 +188,23 @@ class DiaryImportSearchIndexContractTest {
             assertEquals("索引字段已过期，未重建时搜不到", 0, search("过期索引关键词").total)
         }
 
-        val stats = backupService.importBackup(packageFile, ImportMode.SKIP)
+        var rebuildCalls = 0
+        ShadowLog.clear()
+        repository.afterRebuildBeforeCommitForTest = { rebuildCalls++ }
+        val stats = try {
+            backupService.importBackup(packageFile, ImportMode.SKIP)
+        } finally {
+            repository.afterRebuildBeforeCommitForTest = null
+        }
 
         assertEquals(0, stats.importedDays)
         assertEquals(0, stats.overwrittenDays)
         assertEquals(2, stats.skippedDays)
+        assertEquals("索引未就绪时全 SKIP 必须调用 rebuildSearchIndexData", 1, rebuildCalls)
+        assertTrue(
+            "索引未就绪时全 SKIP 必须打印搜索索引重建完成",
+            ShadowLog.getLogs().any { it.msg?.contains("搜索索引重建完成") == true },
+        )
         assertTrue("索引未就绪时全 SKIP 不能跳过重建", repository.searchIndexReady())
         assertEquals(JustDiarySchema.SEARCH_INDEX_VERSION, settings.searchIndexVersion)
         val hits = search("过期索引关键词")
@@ -178,11 +222,23 @@ class DiaryImportSearchIndexContractTest {
         makeIndexFieldsStale("2026-10-05")
         assertTrue("版本仍是当前值，仅字段变坏", repository.searchIndexReady())
 
-        val stats = backupService.importBackup(packageFile, ImportMode.SKIP)
+        var rebuildCalls = 0
+        ShadowLog.clear()
+        repository.afterRebuildBeforeCommitForTest = { rebuildCalls++ }
+        val stats = try {
+            backupService.importBackup(packageFile, ImportMode.SKIP)
+        } finally {
+            repository.afterRebuildBeforeCommitForTest = null
+        }
 
         assertEquals(1, stats.importedDays)
         assertEquals(1, stats.skippedDays)
         assertEquals(0, stats.overwrittenDays)
+        assertEquals("有新增日时即使索引就绪也必须调用 rebuildSearchIndexData", 1, rebuildCalls)
+        assertTrue(
+            "有新增日时必须打印搜索索引重建完成",
+            ShadowLog.getLogs().any { it.msg?.contains("搜索索引重建完成") == true },
+        )
         assertTrue(repository.searchIndexReady())
         assertEquals(JustDiarySchema.SEARCH_INDEX_VERSION, settings.searchIndexVersion)
         assertEquals("新增日应立即可搜", 1, search("新增日关键词").total)
@@ -204,11 +260,23 @@ class DiaryImportSearchIndexContractTest {
         makeIndexFieldsStale("2026-10-08")
         assertTrue(repository.searchIndexReady())
 
-        val stats = backupService.importBackup(packageFile, ImportMode.OVERWRITE)
+        var rebuildCalls = 0
+        ShadowLog.clear()
+        repository.afterRebuildBeforeCommitForTest = { rebuildCalls++ }
+        val stats = try {
+            backupService.importBackup(packageFile, ImportMode.OVERWRITE)
+        } finally {
+            repository.afterRebuildBeforeCommitForTest = null
+        }
 
         assertEquals(0, stats.importedDays)
         assertEquals(0, stats.skippedDays)
         assertEquals(1, stats.overwrittenDays)
+        assertEquals("有覆盖时即使索引就绪也必须调用 rebuildSearchIndexData", 1, rebuildCalls)
+        assertTrue(
+            "有覆盖时必须打印搜索索引重建完成",
+            ShadowLog.getLogs().any { it.msg?.contains("搜索索引重建完成") == true },
+        )
         assertTrue(repository.searchIndexReady())
         assertEquals(JustDiarySchema.SEARCH_INDEX_VERSION, settings.searchIndexVersion)
         assertEquals("覆盖后的备份内容应立即可搜", 1, search("备份覆盖日新关键词").total)
@@ -230,7 +298,15 @@ class DiaryImportSearchIndexContractTest {
         assertTrue(repository.searchIndexReady())
         assertEquals(JustDiarySchema.SEARCH_INDEX_VERSION, settings.searchIndexVersion)
 
-        val stats = backupService.importBackup(emptyPackage, ImportMode.SKIP)
+        ShadowLog.clear()
+        repository.afterRebuildBeforeCommitForTest = {
+            fail("空备份且索引可用时不应调用 rebuildSearchIndexData")
+        }
+        val stats = try {
+            backupService.importBackup(emptyPackage, ImportMode.SKIP)
+        } finally {
+            repository.afterRebuildBeforeCommitForTest = null
+        }
 
         assertEquals(0, stats.importedDays)
         assertEquals(0, stats.skippedDays)
@@ -241,6 +317,10 @@ class DiaryImportSearchIndexContractTest {
         assertEquals(1, repository.countDiaries())
         assertTrue(repository.searchIndexReady())
         assertEquals(JustDiarySchema.SEARCH_INDEX_VERSION, settings.searchIndexVersion)
+        assertFalse(
+            "空备份且索引可用时不应打印搜索索引重建完成",
+            ShadowLog.getLogs().any { it.msg?.contains("搜索索引重建完成") == true },
+        )
     }
 
     @Test
@@ -255,11 +335,23 @@ class DiaryImportSearchIndexContractTest {
             assertEquals(0, search("空备份过期索引关键词").total)
         }
 
-        val stats = backupService.importBackup(emptyPackage, ImportMode.SKIP)
+        var rebuildCalls = 0
+        ShadowLog.clear()
+        repository.afterRebuildBeforeCommitForTest = { rebuildCalls++ }
+        val stats = try {
+            backupService.importBackup(emptyPackage, ImportMode.SKIP)
+        } finally {
+            repository.afterRebuildBeforeCommitForTest = null
+        }
 
         assertEquals(0, stats.importedDays)
         assertEquals(0, stats.skippedDays)
         assertEquals(0, stats.overwrittenDays)
+        assertEquals("空备份 + 索引未就绪时仍必须调用 rebuildSearchIndexData", 1, rebuildCalls)
+        assertTrue(
+            "空备份 + 索引未就绪时必须打印搜索索引重建完成",
+            ShadowLog.getLogs().any { it.msg?.contains("搜索索引重建完成") == true },
+        )
         assertTrue("空备份 + 索引未就绪也必须恢复索引", repository.searchIndexReady())
         assertEquals(JustDiarySchema.SEARCH_INDEX_VERSION, settings.searchIndexVersion)
         assertEquals(1, search("空备份过期索引关键词").total)
