@@ -19,6 +19,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.appcompat.widget.AppCompatEditText
 import androidx.core.view.ViewCompat
 import com.cov.justdiary.model.ContentPartStyle
+import com.cov.justdiary.ui.components.BlockGeometry
+import com.cov.justdiary.ui.components.ImagePreviewOrigin
 import com.cov.justdiary.ui.theme.EditorTypography
 
 /**

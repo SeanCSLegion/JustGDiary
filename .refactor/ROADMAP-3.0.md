@@ -1,15 +1,15 @@
 # 3.0 路线图
 
-- 记录时间：2026-12-26（Asia/Shanghai）；最后更新：2026-12-26（B4 完成）
+- 记录时间：2026-12-26（Asia/Shanghai）；最后更新：2026-12-26（B5 第一批完成）
 - 起点：`d79d8c9 chore: update refactor state`
-- 按 A → B → C 推进；A1、A2、B1 已完成，B2 静态基线完成（CI 接入暂缓），B3、B4 已完成，B5–B6 与 C 未开始。本轮完成 B4 第二批（B4 完成），不进入 B5。
+- 按 A → B → C 推进；A1、A2、B1 已完成，B2 静态基线完成（CI 接入暂缓），B3、B4 已完成，B5 第一批完成（第二批动效 / reduce-motion 待做，B5 仍未勾选），B6 与 C 未开始。本轮完成 B5 第一批（D2），不进入第二批。
 
 ## 阶段总览
 
 | 阶段 | 主题 | 内容 | 状态 |
 |---|---|---|---|
 | A | 2.0 收尾 | 修复 `flushEditorDraft` 数据丢失窗口；发布 2.0.10 供真机下载测试 | 已完成（A1 `8bf6150`；A2 `d95ef62` / `9d63063`） |
-| B | 3.0 设计地基 | 视觉与行为验证基线、Material3 升级、主题 token、动效与共享组件、无障碍与性能测量 | 进行中（B1–B4 完成；B2 CI 接入暂缓；B5–B6 未开始） |
+| B | 3.0 设计地基 | 视觉与行为验证基线、Material3 升级、主题 token、动效与共享组件、无障碍与性能测量 | 进行中（B1–B4 完成；B2 CI 接入暂缓；B5 第一批完成，第二批待做；B6 未开始） |
 | C | 3.0 设计实施 | 设计规范、单页试点、逐屏迁移、最终验证 | 未开始 |
 
 ## A. 2.0 收尾
@@ -23,10 +23,10 @@
 - [x] **B2：视觉与行为验证基线** — **静态基线完成，CI 接入暂缓**。官方方案 A 在 material3 1.4.0 / AGP 9.5.3 上跑通并扩展：原有 2 个 `@PreviewTest`（smoke）+ 新增 10 个（`B2ExpandedPreviews.kt`：DiaryRead light/dark、DiaryFormatBar light/dark、HomeDayPanel light/dark + fontScale=1.5、SearchScreen light/dark + 840×420 宽屏）= **12 张 reference PNG**，覆盖 4 类真实区块；light/dark、fontScale=1.5、宽屏均已覆盖。实际任务 `:app:updateDebugScreenshotTestDefaultTestSuite`（8s）与 `:app:testDebugScreenshotTestDefaultTestSuite`（6s；`--rerun-tasks` 13s）均 BUILD SUCCESSFUL，12 tests 全过且 reference SHA-256 不变；`:app:assembleDebug :app:testDebugUnitTest --rerun-tasks` 30s → **88 suites / 762 tests / 0 fail**；material3 1.4.0 与 BOM 2026.09.00 未变。**CI 接入暂缓**（本轮未改 `.github`），B2 未全部完成；详见 `design-system-audit.md` §13–§14。
 - [x] **B3：Material3 升级（1.4.0 → 1.5.0）** — **已完成（2026-12-26）**。仅 `gradle/libs.versions.toml:9` 一行 1.4.0→1.5.0；BOM 2026.09.00、Compose 1.12.1、Kotlin 2.4.20、AGP 9.5.3、compileSdk 37 未变；`debugRuntimeClasspath` 解析到 `material3:1.5.0`。升级前 6 个影响面 `@PreviewTest`（`Material3UpgradePreviews.kt`，`01db4c6`）计入，共 18 张 reference；1.5.0 截图仅 2 张变化（`UpgradeReminderTimeDialogPreview` 1.68%：TimePicker AM/PM 胶囊按钮；`UpgradePassphraseDialogPreview` 7.91%：AlertDialog 高度/动作区间距收紧）——**已人工接受**（Material3 1.5.0 默认样式变化，无裁切重叠），其余 16 张不变；`update` 8s → validate 7s / `--rerun-tasks` 14s，**18 tests 全过**；`:app:assembleDebug :app:testDebugUnitTest --rerun-tasks` 28s → **88 suites / 762 tests / 0 fail**。2 条 `rememberModalBottomSheetState` 弃用警告未修，留 B4/B5 后续项；未接 `MotionScheme`/`MaterialExpressiveTheme`、未补 Emphasized、未改 CI。详见 `design-system-audit.md` §15 与 `b3-upgrade-diff-report.md`。 (`83e6f39 build: upgrade Compose Material3 to 1.5.0`)
 - [x] **B4：主题 token** — **已完成（2026-12-26）**。**第一批（token 层）**：`JustDiaryShapes`（4/8/12/16/28）接入 `MaterialTheme.shapes` + `Radius.small=8`；`Spacing` 新增 xxs–xxxl（2/4/8/12/16/24/32/48，旧名不变）；`JustDiaryElevation`（flat/raised/floating/modal/draggingShadow/draggingTonal + 边宽 1/1.5dp）、`JustDiaryMotion`（120/220/350/600/180）与 `JustDiaryEasing`（Standard/Exit/Morph/Linear）；`LocalJustDiaryColors` 10 字段由 `colorScheme` + `LocalIncreasedContrast` 派生并接入 `JustDiaryTheme`；15 个 `*Emphasized` 全部走 `scaledRole()`。**第二批（采用 / 试点）**：共享组件（AnchoredMenu / Components / DateRangeSheet）与 SettingsScreen / SettingsRows / SettingsDialogs / SearchScreen 共 7 个文件等值接入 70 处 token 引用（Spacing 55、shapes 5、elevation/边界 7、colors 3）；18 张截图零差异，90 suites / 773 tests 全过（+11 token/等价性单测）；未改数值/外观。**备注：token 层已建立，共享组件与 Settings/Search 已试点；仍未迁移的其它调用点交给 B5。** 未做 `MotionScheme`/`MaterialExpressiveTheme` 与 `rememberModalBottomSheetState` 迁移；详见 `design-system-audit.md` §16–§17。B5–B6 未开始。
-- [ ] **B5：动效与共享组件** — 未开始。接手 B4 尚未迁移的其它调用点；统一 reduce-motion 入口并补 tab/搜索摘要/翻页 settle/滚动；把 `DiaryImageCard` / `LocationCard` / `MarkerRow` 归位到 `ui/components`；按审计 §4.3 的 D1–D8 候选逐个评审（卡片壳、对话框壳、EmptyState、A11y 图标按钮、chip 行、Snackbar、日期文案），D9/D10 不建议合并；首页 morph 的 600ms + iOS 曲线保留。
+- [ ] **B5：动效与共享组件** — **进行中：第一批（D2 共享组件归位）完成，第二批（动效 / reduce-motion）待做**。第一批（2026-12-26，零视觉变化，审计 §18）：把 `DiaryImageCard` / `LocationCard` / `MarkerRow` 从 `ui/diary` 迁入 `ui/components`；`LocationCardMetrics`、private `MarkerCheckbox` / `markerTopPadding` 随组件搬，共享的 `BlockGeometry`、`ReadLayout`（diary-only `DiarySearch` / `DiaryScroll` 留在 diary 新 `DiarySearch.kt`）与 `ImagePreviewOrigin` 也移至 components，消除 home→diary 与 components→diary 反向依赖；只改包声明 / 文件位置 / import，无逻辑、样式、注释语义改动。18 张截图零差异，90 suites / 773 tests 全过。**D1、D3–D8 本轮不实施，转入 3.0 设计实施阶段评估**（D9/D10 仍不建议合并）。第二批：统一 reduce-motion 入口并补 tab/搜索摘要/翻页 settle/滚动等动效；接手 B4 尚未迁移的其它调用点；首页 morph 的 600ms + iOS 曲线保留；B5 仍不勾选，B6 未开始。
 - [ ] **B6：无障碍与性能测量** — 未开始。审计 §7 缺口：待办整行/格式栏/月格 48dp 触控、高对比全量、reduce-motion 全覆盖、heading/liveRegion、字号缩放（足迹固定卡高、34dp 月标题、顶栏、DateRangeSheet）、TalkBack 与对比度真机；补触控尺寸/大字号渲染断言；性能测量（周 morph 组合期读 progress、滚动）；最终验收。
 
-> B 阶段依赖：B2 先行 → B3 后 `MotionScheme`/`MaterialExpressiveTheme` 可用 → B4 → B5 → B6。B4 中 shapes/color/spacing/elevation/motion 常量在 1.4.0 也能做，排在 B3 之后是为了直接接 1.5.0 的 API；若希望先做零视觉加层，可把该批单独前置，但不改变 B2 必须先行的原则。本轮完成 B4 第二批（共享组件与 Settings/Search 试点），**B4 已完成**（token 层已建立，共享组件与 Settings/Search 已试点；仍未迁移的其它调用点交给 B5）；B5–B6 未开始；B2 静态基线已完成（CI 接入暂缓）。
+> B 阶段依赖：B2 先行 → B3 后 `MotionScheme`/`MaterialExpressiveTheme` 可用 → B4 → B5 → B6。B4 中 shapes/color/spacing/elevation/motion 常量在 1.4.0 也能做，排在 B3 之后是为了直接接 1.5.0 的 API；若希望先做零视觉加层，可把该批单独前置，但不改变 B2 必须先行的原则。本轮完成 B5 第一批（D2 共享组件归位）；**B5 进行中**（第一批完成，第二批动效 / reduce-motion 待做，B5 仍未勾选）；B6 未开始；B4 已完成（token 层已建立，共享组件与 Settings/Search 已试点；仍未迁移的其它调用点交给 B5）；B2 静态基线已完成（CI 接入暂缓）。
 
 ## C. 3.0 设计实施
 

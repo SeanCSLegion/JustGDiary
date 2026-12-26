@@ -3,6 +3,7 @@ package com.cov.justdiary.ui.diary
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
 import com.cov.justdiary.model.TextRun
+import com.cov.justdiary.ui.components.ReadLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

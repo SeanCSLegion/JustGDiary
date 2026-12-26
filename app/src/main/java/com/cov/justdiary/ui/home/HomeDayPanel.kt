@@ -58,12 +58,12 @@ import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.service.Lunar
 import com.cov.justdiary.ui.components.AppIcons
 import com.cov.justdiary.ui.components.AssistPill
+import com.cov.justdiary.ui.components.BlockGeometry
+import com.cov.justdiary.ui.components.DiaryImageCard
+import com.cov.justdiary.ui.components.LocationCard
+import com.cov.justdiary.ui.components.MarkerRow
 import com.cov.justdiary.ui.components.PillVariant
-import com.cov.justdiary.ui.diary.BlockGeometry
-import com.cov.justdiary.ui.diary.DiaryImageCard
-import com.cov.justdiary.ui.diary.LocationCard
-import com.cov.justdiary.ui.diary.MarkerRow
-import com.cov.justdiary.ui.diary.ReadLayout
+import com.cov.justdiary.ui.components.ReadLayout
 import com.cov.justdiary.ui.theme.EditorTypography
 import com.cov.justdiary.ui.theme.Spacing
 import java.time.Instant

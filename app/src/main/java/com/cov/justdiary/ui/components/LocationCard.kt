@@ -1,4 +1,4 @@
-package com.cov.justdiary.ui.diary
+package com.cov.justdiary.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -26,8 +26,6 @@ import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.model.ContentLocation
 import com.cov.justdiary.service.LocationCardRules
-import com.cov.justdiary.ui.components.AppIcons
-import com.cov.justdiary.ui.components.locPrecisionLabel
 import com.cov.justdiary.ui.theme.DynamicTypeMetrics
 import com.cov.justdiary.ui.theme.Radius
 

@@ -5,6 +5,7 @@ import android.view.KeyEvent
 import android.view.animation.DecelerateInterpolator
 import android.text.Spanned
 import androidx.appcompat.widget.AppCompatEditText
+import com.cov.justdiary.ui.components.ImagePreviewOrigin
 
 /**
  * 带选区回调的 `EditText`。

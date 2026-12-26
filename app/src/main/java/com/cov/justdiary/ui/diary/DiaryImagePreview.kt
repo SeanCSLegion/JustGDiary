@@ -57,6 +57,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.cov.justdiary.R
+import com.cov.justdiary.ui.components.ImagePreviewOrigin
 import com.cov.justdiary.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -67,19 +68,6 @@ import android.view.View
 import android.view.ViewParent
 import android.view.WindowManager
 import androidx.compose.ui.graphics.toArgb
-
-/**
- * 图片卡点击时传出的来源信息，用来从缩略图平滑展开 / 回到对应位置。
- *
- * @param index 点击的是图片卡里的第几张（0 起）。
- * @param bounds 该缩略图在窗口坐标系里的像素矩形。
- * @param pageStridePx 多图卡里相邻两页的水平步长；单图卡为 0。
- */
-data class ImagePreviewOrigin(
-    val index: Int,
-    val bounds: Rect,
-    val pageStridePx: Float = 0f,
-)
 
 /**
  * 内联图片的全屏预览。对应 iOS `MediaViews.swift` 的 `ImagePreviewView`。

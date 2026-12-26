@@ -95,7 +95,13 @@ import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
 import com.cov.justdiary.ui.adaptive.LocalAdaptiveLayout
 import com.cov.justdiary.ui.components.AppIcons
+import com.cov.justdiary.ui.components.BlockGeometry
 import com.cov.justdiary.ui.components.DiaryCard
+import com.cov.justdiary.ui.components.DiaryImageCard
+import com.cov.justdiary.ui.components.ImagePreviewOrigin
+import com.cov.justdiary.ui.components.LocationCard
+import com.cov.justdiary.ui.components.MarkerRow
+import com.cov.justdiary.ui.components.ReadLayout
 import com.cov.justdiary.ui.theme.DynamicTypeMetrics
 import com.cov.justdiary.ui.theme.EditorTypography
 import com.cov.justdiary.ui.theme.Radius

@@ -8,6 +8,7 @@ import android.text.SpannableStringBuilder
 import android.text.StaticLayout
 import android.text.TextPaint
 import com.cov.justdiary.model.ContentPartStyle
+import com.cov.justdiary.ui.components.BlockGeometry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue

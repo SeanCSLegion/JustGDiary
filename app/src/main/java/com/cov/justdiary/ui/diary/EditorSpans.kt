@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.TextUnit
 import com.cov.justdiary.model.CardImage
 import com.cov.justdiary.model.ContentLocation
 import com.cov.justdiary.model.DiaryCard
+import com.cov.justdiary.ui.components.BlockGeometry
+import com.cov.justdiary.ui.components.ReadLayout
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min

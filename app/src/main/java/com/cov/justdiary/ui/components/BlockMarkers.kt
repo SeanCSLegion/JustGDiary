@@ -1,4 +1,4 @@
-package com.cov.justdiary.ui.diary
+package com.cov.justdiary.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

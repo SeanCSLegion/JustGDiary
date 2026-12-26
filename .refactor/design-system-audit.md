@@ -10,7 +10,7 @@
 
 ---
 
-> **B2–B4 增补（2026-12-26）**：§13 B2 试点、§14 B2 扩展、§15 B3 material3 1.5.0 升级结果、§16 B4 第一批主题 token 基础层、§17 B4 第二批共享组件 / Settings / Search 等值采用（B4 完成）；§1–§12 保持 B1 时点（只读审计）的文字。B2/B3 未改生产业务代码；B4 第一批只改 `ui/theme` 的 token / 主题接线，第二批在共享组件与 Settings/Search 做等值调用点替换，未改数值/外观。**B2–B4 已完成；B5–B6 未开始。**
+> **B2–B5 增补（2026-12-26）**：§13 B2 试点、§14 B2 扩展、§15 B3 material3 1.5.0 升级结果、§16 B4 第一批主题 token 基础层、§17 B4 第二批共享组件 / Settings / Search 等值采用（B4 完成）、§18 B5 第一批 D2 共享组件归位；§1–§12 保持 B1 时点（只读审计）的文字。B2/B3 未改生产业务代码；B4 做 token 与等值采用，未改数值/外观；B5 第一批只移动文件 / 改包声明 / import。**B2–B4 已完成；B5 第一批完成、第二批（动效 / reduce-motion）待做，B5 仍未勾选；B6 未开始。**
 
 ## 0. 结论摘要
 
@@ -1022,12 +1022,12 @@ RootScreen:173-196     AnimatedVisibility 覆盖路由 → DiaryPageScreen (:186
 | **B2** | 视觉与行为验证基线 | **静态基线完成，CI 接入暂缓** | 方案 A 在 material3 1.4.0 上跑通；§13 试点 2 个 `@PreviewTest`，§14 扩展 10 个（4 类区块、light/dark、fontScale 1.5、840×420 宽屏），共 12 张 reference PNG；update/validate×2 与 88/762 单测通过；**CI 接入未做（暂缓）**；B3 未开始 |
 | **B3** | Material3 升级（1.4.0 → 1.5.0） | **已完成（2026-12-26）** | 仅 `libs.versions.toml:9` 1.4.0→1.5.0；BOM 2026.09.00 / Compose 1.12.1 不动；18 张 screenshot baseline 通过（2 张差异已人工接受，属 1.5.0 默认样式）；88/762 单测通过；2 条 `rememberModalBottomSheetState` 弃用 warning 留 B4/B5；结果见 §15 |
 | **B4** | 主题 token | **已完成（2026-12-26）** | 第一批（§16）token 层；第二批（§17）共享组件 + Settings/Search 等值采用 70 处 token 引用、18 张截图零差异、90 suites / 773 tests；未迁移的其它调用点交给 B5；`MotionScheme` / `MaterialExpressiveTheme` / `rememberModalBottomSheetState` 未做 |
-| **B5** | 动效与共享组件 | 未开始 | 统一 reduce motion；`DiaryImageCard`/`LocationCard`/`MarkerRow` 归位；D1–D8 包装候选逐个评审；morph 600ms 保留；Settings/Search 先试点 |
+| **B5** | 动效与共享组件 | **进行中：第一批（D2 共享组件归位）完成，第二批（动效 / reduce-motion）待做** | 第一批（§18）：D2 三组件与共享 helper 迁入 `ui/components`；18 张截图零差异、90 suites / 773 tests；D1、D3–D8 本轮不实施，转入 3.0 设计实施阶段评估；B5 仍未勾选 |
 | **B6** | 无障碍与性能测量 | 未开始 | §7 缺口（触控 48、高对比、reduce motion、heading、字号风险）；对比度/真机；周 morph 重组/滚动性能；最终验收 |
 
 > 顺序说明：原 ROADMAP 的 B 主题顺序是「视觉与行为验证基线 → Material3 升级 → 主题 token → 动效与共享组件 → 无障碍与性能测量」，本表按 B1=审计、B2–B6 沿用该顺序编号。**B4 的 token 定义部分在 1.4.0 也能做**（shapes/color/spacing/elevation/motion 常量）；把它排在 B3 之后，是为了 B4 可以直接接 `MaterialTheme(motionScheme=...)` / `MaterialExpressiveTheme`。若评审希望先做零视觉 token 层，可将 B4 的“只加层”批次作为 B3 前置单独拉出（不改变 B2→B3 的依赖关系与 B2 必须先行的原则）。
 >
-> **B1 时点边界**：B1 轮只做审计与路线图/状态记录（当时未启动 B2–B6，也未改业务代码/依赖/资源/测试）。随后 B2 试点（§13）/扩展（§14）、B3 升级（§15）与 B4 token 基础层（§16）及共享组件 / Settings / Search 等值采用（§17）已完成（B4 完成）；B2 静态基线完成（CI 接入暂缓）；B5–B6 尚未开始。所有“建议/推荐”都不是已实施的事实。
+> **B1 时点边界**：B1 轮只做审计与路线图/状态记录（当时未启动 B2–B6，也未改业务代码/依赖/资源/测试）。随后 B2 试点（§13）/扩展（§14）、B3 升级（§15）与 B4 token 基础层（§16）及共享组件 / Settings / Search 等值采用（§17）已完成（B4 完成）；B5 第一批 D2 共享组件归位（§18）已完成（B5 进行中：第一批完成，第二批待做，仍未勾选）；B6 尚未开始。所有“建议/推荐”都不是已实施的事实。
 
 ---
 
@@ -1309,3 +1309,36 @@ RootScreen:173-196     AnimatedVisibility 覆盖路由 → DiaryPageScreen (:186
   - 警告：全量重编译 31 条既有 warning（2 条 `rememberModalBottomSheetState`、`EditorScreen.kt:655`、既有 `createComposeRule` 等）；B4 新改文件无新增 warning（`DateRangeSheet.kt` 的既有弃用因删 import 从 :65 变为 :64）；无新 error；弃用仍未修。
 - 提交：`feat(theme): adopt design tokens in shared and pilot controls`（本批代码 + 等值单测 + 本文 §17 + ROADMAP B4 完成）；随后 `chore: update refactor state`。
 - **B4 已完成**：token 层已建立，共享组件与 Settings / Search 已试点；仍未迁移的其它调用点交给 B5（ROADMAP B5 已注明接手）。**B5 未开始**；`MotionScheme` / `MaterialExpressiveTheme` 与 `rememberModalBottomSheetState` 迁移未做；CI 未改。
+
+
+## 18. B5 第一批：D2 共享组件归位（B5 进行中，仍未勾选）
+
+- 记录时间：2026-12-26（Asia/Shanghai）；起点 HEAD `4140a27`。只做 **D2**；不改组件逻辑、样式、文案或注释语义；未做 D1、D3–D8、动效 / reduce-motion、`rememberModalBottomSheetState` 迁移；未运行 screenshot `update`。
+- 迁移（`ui/diary` → `ui/components`）：
+  | 原文件 | 现在 | 随组件搬的 helper / 类型 |
+  |---|---|---|
+  | `DiaryImageCard.kt` | `ui/components/DiaryImageCard.kt` | private `SingleImageFrame` / `MultiImagePager` / `ImageFrameContent` 留同文件；`ImagePreviewOrigin` 另抽（见下） |
+  | `LocationCard.kt` | `ui/components/LocationCard.kt` | `LocationCardMetrics`（EditorScreen 共用）随文件 |
+  | `BlockMarkers.kt` | `ui/components/BlockMarkers.kt` | private `MarkerCheckbox` / `markerTopPadding` 随文件 |
+  | `BlockGeometry.kt` | `ui/components/BlockGeometry.kt` | 整个对象（已被 home 的 `HomeDayPanel` 使用，MarkerRow 依赖；阅读 / 编辑 / 首页三面共用） |
+  | `ReadLayout.kt` | `ui/components/ReadLayout.kt` | 仅共享的 `ReadLayout` object 迁走；**diary-only `DiarySearch` + `DiaryScroll` 拆到新 `ui/diary/DiarySearch.kt`**（仍属 `ui.diary`，同包调用方无需改 import） |
+  | `DiaryImagePreview.kt` 内 `ImagePreviewOrigin` | 新 `ui/components/ImagePreviewOrigin.kt` | 共享 `DiaryImageCard` 的 public 签名需要它；数据类与 KDoc 原样 |
+- 为什么迁这些 helper：`BlockGeometry` 与 `ReadLayout` 已实际被阅读页、首页日面板/编辑态共用（迁前 `HomeDayPanel` 反向 import `ui.diary`），`ImagePreviewOrigin` 是共享 `DiaryImageCard` 的 public 参数类型；`DiarySearch` / `DiaryScroll` 只被 diary 阅读/搜索使用，**留在 diary**。因此没有为了 D2 把 diary-only 搜索逻辑塞进 components。
+- import / 调用点更新：
+  - `DiaryReadScreen.kt` +6：`BlockGeometry`、`DiaryImageCard`、`ImagePreviewOrigin`、`LocationCard`、`MarkerRow`、`ReadLayout`（原有 `AppIcons` / `DiaryCard` 保留）。
+  - `EditorScreen.kt` +4：`BlockGeometry`、`ImagePreviewOrigin`、`LocationCardMetrics`、`ReadLayout`。
+  - `EditorSpans.kt` +2：`BlockGeometry`、`ReadLayout`；`EditorTextArea.kt` +2：`BlockGeometry`、`ImagePreviewOrigin`；`DiaryEditText.kt` +1：`ImagePreviewOrigin`。
+  - `DiaryImagePreview.kt` +1 import `ImagePreviewOrigin`，删除同文件内 data class（代码原样移到 components）。
+  - `HomeDayPanel.kt`：`BlockGeometry` / `DiaryImageCard` / `LocationCard` / `MarkerRow` / `ReadLayout` 5 条 import 从 `ui.diary` 改为 `ui.components`。
+  - 测试：`ReadLayoutTest.kt` + `ReadLayout` import；`EditorMarkerRenderTest.kt` + `BlockGeometry` import（原本靠同包可见）；其他测试无需改。
+  - 搬走的文件里删掉已同包的旧 import：`DiaryImageCard` 的 `AppIcons`；`LocationCard` 的 `AppIcons` / `locPrecisionLabel`；新 `DiarySearch.kt` 加 `ReadLayout` + 所需 model/service/Locale import。
+- 包依赖检查：
+  - `ui/components` 中 `ui.diary` import / 引用：**0**；`ui/home` 中 `ui.diary` import：**0**（迁前 `HomeDayPanel` 有 5 条）；`ui/diary` 可正常 import `ui.components`；无循环依赖。`RootScreen` 的 `DiaryPageScreen` 导航 import 未动（不属于 components）。
+  - 逐行校验：`BlockGeometry` / `BlockMarkers` / `DiaryImageCard` / `LocationCard` 去掉 `package` 与 `import` 行后的正文与旧文件逐行相同；`ReadLayout` 的共享前缀与 `DiarySearch` 后缀也与旧文件一致；`ImagePreviewOrigin` 与旧定义一致。`git` 识别 5 个 rename（`BlockGeometry` / `BlockMarkers` / `DiaryImageCard` / `LocationCard` / `ReadLayout`），另有 2 个新文件（`ImagePreviewOrigin.kt` / `DiarySearch.kt`）。**未改任何逻辑、样式、文案或注释语义。**
+- 验证：
+  - `./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain` → **BUILD SUCCESSFUL in 20s**（9 executed, 40 up-to-date），**90 suites / 773 tests / 0 failures / 0 errors / 0 skipped**；`--rerun-tasks` → **BUILD SUCCESSFUL in 26s**（49 executed），同样 **90 / 773 / 0 / 0 / 0**。
+  - `./gradlew :app:testDebugScreenshotTestDefaultTestSuite --console=plain` → **BUILD SUCCESSFUL in 7s**（2 executed, 30 up-to-date），**18 tests / 0 fail / 0 error / 0 skip**；`--rerun-tasks` → **BUILD SUCCESSFUL in 13s**（32 executed），18 tests 全过；18 张 reference SHA-256 与改动前逐一一致（**零视觉变化**，未 update）。
+  - 警告：31 条既有 warning 未新增；`EditorScreen.kt` 既有 `when` 警告因新增 import 从 :655 移至 :659；`DateRangeSheet.kt` 既有弃用仍在 :64；无新 error。
+- 文档链接：`performance-baseline.md` Q2 的 `ReadLayout.kt:285`（`findMatches`）改链到 `DiarySearch.kt:54`（该函数随 diary-only 搜索留在 diary）；`verify_docs.py` 通过。
+- 未做 / 后续：**D1、D3–D8 本轮不实施，转入 3.0 设计实施阶段评估**（D9/D10 仍不建议合并）；B5 第二批（统一 reduce-motion 入口、补 tab / 搜索摘要 / 翻页 settle / 滚动等动效）与 B4 尚未迁移的其它调用点仍待做；`rememberModalBottomSheetState` 弃用未修。**B5 仍未勾选**；B6 未开始。
+- 提交：`refactor(ui): move shared cards to components`（文件移动 + import + 单测 import + 本文 §18 + ROADMAP B5 第一批状态）；随后 `chore: update refactor state`。
