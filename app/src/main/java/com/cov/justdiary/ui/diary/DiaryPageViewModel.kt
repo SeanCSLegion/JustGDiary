@@ -136,7 +136,8 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
     /**
      * 把内存里的最新草稿同步落盘。
      *
-     * 当前没有调用方（未接线，作为已知问题保留）。
+     * ON_STOP / 离开页面时由 [DiaryPageScreen] 调用：先 `editorActions.flushDraft()`
+     * 同步更新 controller 的 pendingDraft，再调用本方法取消 250ms 去抖并立即写盘。
      */
     fun flushEditorDraft() {
         draftController.flushEditorDraft()

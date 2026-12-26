@@ -111,6 +111,14 @@ fun DiaryPageScreen(
     // 编辑器的把手：顶栏动作与返回键都要用它，因此放在页面级（随 loadToken 重建）。
     val editorActions = remember(state.loadToken) { EditorActions() }
 
+    // 进后台 / 离开页面时把编辑器的最新内容同步落盘：editorActions.flushDraft() 会
+    // 同步更新 controller 的 pendingDraft（并重启 250ms 去抖），随后必须调用
+    // viewModel.flushEditorDraft() 取消去抖并立即写盘 —— 不能只依赖 250ms 去抖。
+    val flushEditorDraftNow: () -> Unit = {
+        editorActions.flushDraft()
+        viewModel.flushEditorDraft()
+    }
+
     val locationPermissionGate = rememberLocationPermissionGate(container)
     val captureLocation: suspend () -> LocationCaptureResult = {
         viewModel.captureLocationCard()
@@ -185,7 +193,7 @@ fun DiaryPageScreen(
             // 返回和顶栏返回一致：先取消还在进行的定位并移除「定位中」占位，
             // 再把最新草稿同步落盘，最后决定保留/舍弃 —— 250ms 防抖窗口内的输入也不能丢。
             editorActions.cancelPendingLocation()
-            editorActions.flushDraft()
+            flushEditorDraftNow()
             viewModel.handleBack(editorHasContent = editorDirty)
         } finally {
             // A committed close hands the current gesture position to the route's slide-out.
@@ -257,10 +265,10 @@ fun DiaryPageScreen(
             // 进后台前把最新草稿同步落盘；进程此时随时可能被回收。
             // 用 Activity（LocalContext）而不是已废弃的 LocalLifecycleOwner；预览环境下为 null 时跳过。
             val lifecycleOwner = LocalContext.current as? LifecycleOwner
-            DisposableEffect(lifecycleOwner, editorActions) {
+            DisposableEffect(lifecycleOwner, editorActions, viewModel) {
                 if (lifecycleOwner == null) return@DisposableEffect onDispose { }
                 val observer = LifecycleEventObserver { _, event ->
-                    if (event == Lifecycle.Event.ON_STOP) editorActions.flushDraft()
+                    if (event == Lifecycle.Event.ON_STOP) flushEditorDraftNow()
                 }
                 lifecycleOwner.lifecycle.addObserver(observer)
                 onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -274,7 +282,7 @@ fun DiaryPageScreen(
                         onBack = {
                             // 返回会取消还在进行的定位并移除临时占位；草稿本来就不含它。
                             editorActions.cancelPendingLocation()
-                            editorActions.flushDraft()
+                            flushEditorDraftNow()
                             viewModel.handleBack(editorHasContent = editorActions.dirty)
                         },
                         onToggleSearch = { viewModel.setSearchVisible(!state.showSearch) },

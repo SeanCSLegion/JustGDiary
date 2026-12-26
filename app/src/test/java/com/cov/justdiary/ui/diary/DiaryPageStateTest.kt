@@ -2,6 +2,8 @@ package com.cov.justdiary.ui.diary
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
 import com.cov.justdiary.app.AppContainer
 import com.cov.justdiary.data.DiaryTopBarState
@@ -596,6 +598,141 @@ class DiaryPageStateTest {
         }
 
         assertNull("保存成功后草稿必须清掉，否则下次会恢复旧内容", container.editorDrafts.load(key))
+    }
+
+    // ------------------------------------------------------------------ flush 草稿（A1）
+
+    private fun draft(text: String, selection: Int = 0) = EditorDraft(
+        contentJson = ContentFlatten.serializeContent(parts(text)),
+        startTimeUtc = System.currentTimeMillis() - 60_000,
+        lineIndex = 0,
+        selectionStart = selection,
+        selectionEnd = selection,
+        endLineIndex = 0,
+    )
+
+    /** 等真实 IO 上的去抖落盘满足条件（最多等 [timeoutMs]）。 */
+    private fun awaitDraft(
+        key: String,
+        timeoutMs: Long = 5_000,
+        predicate: (EditorDraft?) -> Boolean,
+    ): EditorDraft? {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            val current = container.editorDrafts.load(key)
+            if (predicate(current)) return current
+            Thread.sleep(20)
+        }
+        return container.editorDrafts.load(key)
+    }
+
+    @Test
+    fun `flush inside the debounce window persists the latest draft immediately`() {
+        openTodayInWrite()
+        val key = "${todayKey()}#new"
+        container.editorDrafts.save(key, draft("上一版已落盘的草稿"))
+        val latest = draft("去抖窗口里的最新草稿", selection = 3)
+
+        // 正常输入只进入 250ms 去抖；此刻立刻 flush 必须同步落盘，不能等定时保存。
+        viewModel.onEditorDraftChanged(latest)
+        viewModel.flushEditorDraft()
+
+        assertEquals(latest, container.editorDrafts.load(key))
+    }
+
+    @Test
+    fun `a queued debounced save of older content does not overwrite the flushed draft`() {
+        openTodayInWrite()
+        val key = "${todayKey()}#new"
+        val older = draft("较早的输入")
+        val latest = draft("最新草稿")
+
+        viewModel.onEditorDraftChanged(older)
+        viewModel.onEditorDraftChanged(latest)
+        viewModel.flushEditorDraft()
+        assertEquals(latest, container.editorDrafts.load(key))
+
+        // 等过原本排队的 250ms 去抖：它已被 flush 取消，不得把旧草稿盖回来或清掉。
+        Thread.sleep(DiaryPageViewModel.DRAFT_SAVE_DEBOUNCE_MS + 200)
+
+        assertEquals(latest, container.editorDrafts.load(key))
+    }
+
+    @Test
+    fun `typing after a flush keeps the normal 250ms debounce`() {
+        openTodayInWrite()
+        val key = "${todayKey()}#new"
+        val flushed = draft("flush 落盘的草稿")
+        val next = draft("flush 之后继续输入")
+
+        viewModel.onEditorDraftChanged(flushed)
+        viewModel.flushEditorDraft()
+        assertEquals(flushed, container.editorDrafts.load(key))
+
+        val startedAt = System.nanoTime()
+        viewModel.onEditorDraftChanged(next)
+        val saved = awaitDraft(key) { it?.contentJson == next.contentJson }
+        val elapsedMs = (System.nanoTime() - startedAt) / 1_000_000
+
+        assertEquals(next, saved)
+        assertTrue(
+            "正常输入仍应经过 250ms 去抖（实测 ${elapsedMs}ms）",
+            elapsedMs >= DiaryPageViewModel.DRAFT_SAVE_DEBOUNCE_MS - 50,
+        )
+    }
+
+    @Test
+    fun `keeping the draft on back saves the latest pending draft synchronously`() {
+        openTodayInWrite()
+        val key = "${todayKey()}#new"
+        val latest = draft("返回到确认框里的最新草稿")
+
+        // 真实返回路径先 flushDraft() 同步上报最新内容，再 handleBack()；这里模拟上报后的状态。
+        viewModel.onEditorDraftChanged(latest)
+        viewModel.handleBack(editorHasContent = true)
+        assertEquals(DiaryPageAlert.ExitConfirm, viewModel.state.value.alert)
+
+        viewModel.exitKeepDraft()
+
+        assertTrue(viewModel.state.value.isRead)
+        assertEquals("保留草稿必须在离开编辑态前同步落盘", latest, container.editorDrafts.load(key))
+    }
+
+    @Test
+    fun `discarding on back still clears a flushed draft`() {
+        openTodayInWrite()
+        val key = "${todayKey()}#new"
+        val latest = draft("马上要被舍弃的草稿")
+
+        viewModel.onEditorDraftChanged(latest)
+        viewModel.flushEditorDraft()
+        assertEquals(latest, container.editorDrafts.load(key))
+
+        viewModel.handleBack(editorHasContent = true)
+        viewModel.exitDiscardDraft()
+
+        assertTrue(viewModel.state.value.isRead)
+        assertNull("放弃草稿的语义不变：已落盘的草稿也要清掉", container.editorDrafts.load(key))
+    }
+
+    @Test
+    fun `clearing the page view model still saves a pending draft`() {
+        val store = ViewModelStore()
+        val pageViewModel = ViewModelProvider(
+            store,
+            DiaryPageViewModel.factory(container),
+        )[DiaryPageViewModel::class.java]
+        pageViewModel.open(todayKey(), startInWrite = true)
+        runBlocking {
+            withTimeout(10_000) { pageViewModel.state.first { !it.isRead && it.loadToken > 0 } }
+        }
+        val key = "${todayKey()}#new"
+        val latest = draft("onCleared 兜底保存的草稿")
+
+        pageViewModel.onEditorDraftChanged(latest)
+        store.clear()
+
+        assertEquals(latest, container.editorDrafts.load(key))
     }
 
     // ------------------------------------------------------------------ 待办

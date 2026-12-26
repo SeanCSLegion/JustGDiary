@@ -81,7 +81,9 @@ internal class DiaryDraftController(
     /**
      * 把内存里的最新草稿同步落盘。
      *
-     * 当前没有调用方（未接线，作为已知问题保留）。
+     * 调用前须先经 [onEditorDraftChanged] 同步更新 `pendingDraft`（ON_STOP / 返回路径：
+     * `editorActions.flushDraft()` → `onEditorDraftChanged`）。本方法会取消尚未触发的
+     * 250ms 去抖，不依赖它。
      */
     fun flushEditorDraft() {
         val draft = pendingDraft ?: return

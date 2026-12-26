@@ -742,7 +742,12 @@ class EditorActions {
     /** 点顶栏空白 / 内容空白时收键盘（规范 §3.8）。 */
     fun dismissKeyboard() = onDismissKeyboard()
 
-    /** Activity 进后台前强制把最新草稿落盘。 */
+    /**
+     * 把编辑器当前内容立刻上报给宿主（同步更新 controller 的 pendingDraft 并重启 250ms 去抖）。
+     *
+     * 本方法本身不写盘；进后台等要立即落盘的路径，调用方还需紧接着调用
+     * `viewModel.flushEditorDraft()`。
+     */
     fun flushDraft() = onFlushDraft()
 
     /** 返回时取消还在进行的定位并移除「定位中」占位。 */
