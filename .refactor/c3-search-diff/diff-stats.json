@@ -1,0 +1,98 @@
+{
+ "SearchScreenDarkPreview_search_screen_dark_a47c197b_0.png": {
+  "changed": 1485,
+  "pct": 0.08,
+  "bbox": [
+   572,
+   380,
+   907,
+   468
+  ],
+  "size": [
+   990,
+   1980
+  ],
+  "category": "selected FilterChip outline: small(8dp) -> full pill; only corner arcs change",
+  "new_c3_baseline": false
+ },
+ "SearchScreenEmptyPreview_search_screen_empty_62cb55b4_0.png": {
+  "changed": 1459,
+  "pct": 0.07,
+  "bbox": [
+   572,
+   380,
+   907,
+   468
+  ],
+  "size": [
+   990,
+   1980
+  ],
+  "category": "selected FilterChip outline: small(8dp) -> full pill; only corner arcs change",
+  "new_c3_baseline": true
+ },
+ "SearchScreenFontScale2Preview_search_screen_font_scale_2_b083d6eb_0.png": {
+  "changed": 1569,
+  "pct": 0.08,
+  "bbox": [
+   374,
+   414,
+   804,
+   505
+  ],
+  "size": [
+   990,
+   1980
+  ],
+  "category": "selected FilterChip outline: small(8dp) -> full pill; only corner arcs change",
+  "new_c3_baseline": true
+ },
+ "SearchScreenHighContrastPreview_search_screen_high_contrast_448a48f7_0.png": {
+  "changed": 1459,
+  "pct": 0.07,
+  "bbox": [
+   572,
+   380,
+   907,
+   468
+  ],
+  "size": [
+   990,
+   1980
+  ],
+  "category": "selected FilterChip outline: small(8dp) -> full pill; only corner arcs change",
+  "new_c3_baseline": false
+ },
+ "SearchScreenLightPreview_search_screen_light_e85ce041_0.png": {
+  "changed": 1459,
+  "pct": 0.07,
+  "bbox": [
+   572,
+   380,
+   907,
+   468
+  ],
+  "size": [
+   990,
+   1980
+  ],
+  "category": "selected FilterChip outline: small(8dp) -> full pill; only corner arcs change",
+  "new_c3_baseline": false
+ },
+ "SearchScreenWidePreview_search_screen_wide_e895f6b0_0.png": {
+  "changed": 942,
+  "pct": 0.04,
+  "bbox": [
+   572,
+   440,
+   891,
+   528
+  ],
+  "size": [
+   2310,
+   1155
+  ],
+  "category": "selected FilterChip outline: small(8dp) -> full pill; only corner arcs change",
+  "new_c3_baseline": false
+ }
+}

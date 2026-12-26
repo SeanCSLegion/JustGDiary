@@ -1,0 +1,6 @@
+C3 MotionScheme.expressive() local trial (not committed; reverted)
+- Trial: wrap only SearchScreen.timeFilter chip Row in local MaterialTheme(motionScheme = MotionScheme.expressive()).
+- Screenshot validate: same 6 expected shape diffs (0.04-0.08%); no static/visual difference vs standard.
+- FastSpatial tokens (material3 1.5.0): standard damping=0.9, stiffness=1400; expressive damping=0.6, stiffness=800.
+- Unit-mass spring step response: overshoot 0.15% -> 9.48%; 2% settling ~0.13s -> ~0.21s.
+- Conclusion: more bounce + slower, no clear measured benefit; reverted. Default remains MotionScheme.standard().

@@ -54,6 +54,7 @@ import com.cov.justdiary.ui.theme.JustDiaryColors
 import com.cov.justdiary.ui.theme.JustDiaryTheme
 import com.cov.justdiary.ui.theme.LocalIncreasedContrast
 import com.cov.justdiary.ui.theme.LocalJustDiaryColors
+import com.cov.justdiary.ui.theme.LocalReduceMotion
 import java.time.LocalDate
 
 /**
@@ -71,6 +72,7 @@ internal fun PreviewFrame(
     widthDp: Int,
     heightDp: Int,
     highContrast: Boolean = false,
+    reduceMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     JustDiaryTheme(
@@ -86,6 +88,8 @@ internal fun PreviewFrame(
         CompositionLocalProvider(
             LocalIncreasedContrast provides increasedContrast,
             LocalJustDiaryColors provides justDiaryColors,
+            // 只在 preview 里强制打开；与生产 `rememberReduceMotion()` 的 `LocalReduceMotion` 同一入口。
+            LocalReduceMotion provides (reduceMotion || LocalReduceMotion.current),
             LocalAdaptiveLayout provides AdaptiveLayout(
                 width = widthDp.toFloat(),
                 height = heightDp.toFloat(),
@@ -383,7 +387,7 @@ fun HomeDayPanelLargeFontPreview() {
 
 // ---------------------------------------------------------------------- SearchScreen
 
-private val previewSearchState = SearchUiState(
+internal val previewSearchState = SearchUiState(
     keyword = "morning",
     keywords = listOf("morning"),
     timeKind = TimeRangeKind.ThisMonth,
@@ -408,26 +412,31 @@ private val previewSearchState = SearchUiState(
     ),
 )
 
-private val previewSearchFilters = listOf(
+internal val previewSearchFilters = listOf(
     SearchFilterItem(SearchFilterItem.Kind.Keyword, "morning"),
     SearchFilterItem(SearchFilterItem.Kind.Time, "September"),
 )
 
 @Composable
-private fun SearchPreviewContent(
+internal fun SearchPreviewContent(
     dark: Boolean,
     wide: Boolean = false,
     highContrast: Boolean = false,
+    heightDp: Int = if (wide) 420 else 720,
+    reduceMotion: Boolean = false,
+    state: SearchUiState = previewSearchState,
+    filterItems: List<SearchFilterItem> = previewSearchFilters,
 ) {
     PreviewFrame(
         dark = dark,
         widthDp = if (wide) 840 else 360,
-        heightDp = if (wide) 420 else 720,
+        heightDp = heightDp,
         highContrast = highContrast,
+        reduceMotion = reduceMotion,
     ) {
         SearchScreen(
-            state = previewSearchState,
-            filterItems = previewSearchFilters,
+            state = state,
+            filterItems = filterItems,
             appLanguage = AppSettings.LANGUAGE_EN,
             modifier = Modifier.fillMaxSize(),
         )

@@ -1,8 +1,8 @@
 # 3.0 路线图
 
-- 记录时间：2026-12-26（Asia/Shanghai）；最后更新：2026-12-27（C2 完成，C3 未开始）
+- 记录时间：2026-12-26（Asia/Shanghai）；最后更新：2026-12-27（C3 完成，C4 未开始）
 - 起点：`d79d8c9 chore: update refactor state`
-- 按 A → B → C 推进；A1、A2 已完成，B1–B6 全部完成（B2 静态基线完成、CI 接入暂缓；真机验证 pending 非阻塞），**B 阶段完成**；**C 阶段进行中：C1 已确认（2026-12-27），C2 已完成（2026-12-27），C3–C7 未开始，C 阶段未完成**。上一轮完成 C1（3.0 设计方向与页面迁移计划）；本轮完成 C2（主题入口 + Settings 试点）；C3 未开始，不自动推进。
+- 按 A → B → C 推进；A1、A2 已完成，B1–B6 全部完成（B2 静态基线完成、CI 接入暂缓；真机验证 pending 非阻塞），**B 阶段完成**；**C 阶段进行中：C1 已确认、C2 已完成、C3 已完成（2026-12-27），C4–C7 未开始，C 阶段未完成**。上一轮完成 C2（主题入口 + Settings 试点）；本轮完成 C3（Search 筛选 chip shape morph 试点）；C4 未开始，不自动推进。
 
 ## 阶段总览
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | A | 2.0 收尾 | 修复 `flushEditorDraft` 数据丢失窗口；发布 2.0.10 供真机下载测试 | 已完成（A1 `8bf6150`；A2 `d95ef62` / `9d63063`） |
 | B | 3.0 设计地基 | 视觉与行为验证基线、Material3 升级、主题 token、动效与共享组件、无障碍与性能测量 | **已完成（B1–B6 全部完成；B6 第三批性能复测与 B 阶段验收完成；B2 CI 接入暂缓；真机验证 pending 非阻塞；Baseline Profile/Macrobenchmark 未做；D1/D3–D8 等延迟到 C）** |
-| C | 3.0 设计实施 | 设计规范、单页试点、逐屏迁移、最终验证 | **进行中（C1 已确认；C2 已完成；C3–C7 未开始；C 阶段未完成）** |
+| C | 3.0 设计实施 | 设计规范、单页试点、逐屏迁移、最终验证 | **进行中（C1 已确认；C2 已完成；C3 已完成；C4–C7 未开始；C 阶段未完成）** |
 
 ## A. 2.0 收尾
 
@@ -30,12 +30,12 @@
 
 ## C. 3.0 设计实施
 
-> 方向、采用矩阵、逐屏范围、验证与回滚的完整方案见 [c-design-direction.md](c-design-direction.md)。**C 阶段未完成**：C1 已确认，C2 已完成，C3–C7 未开始，不自动推进。C2 的实施与截图差异见 [c2-theme-settings-diff-report.md](c2-theme-settings-diff-report.md)。
+> 方向、采用矩阵、逐屏范围、验证与回滚的完整方案见 [c-design-direction.md](c-design-direction.md)。**C 阶段未完成**：C1 已确认，C2 已完成，C3 已完成，C4–C7 未开始，不自动推进。C2 的实施与截图差异见 [c2-theme-settings-diff-report.md](c2-theme-settings-diff-report.md)；C3 见 [c3-search-diff-report.md](c3-search-diff-report.md)。
 
 - [x] **C1：3.0 设计方向与页面迁移计划** — **已确认**（2026-12-27；只改文档）。新增 [c-design-direction.md](c-design-direction.md)：产品气质与不可牺牲原则、推荐方向「平静的表达型日记：纸面 90%，表达 10%」与三个支柱/三个不做、material3 1.5.0 真实 API 采用矩阵（区分稳定/实验；`MaterialExpressiveTheme` 显式传 `colorScheme`/`shapes`/`typography`/`motionScheme = standard`，不丢 dynamic color 与深色；不全局开 `MotionScheme.expressive()`）、逐项设计决策、迁移顺序（Settings → Search → Home → Footprint → Diary/Editor）、逐屏要改/不改/验收、Home `weekProgress.value` 重组修复与测量、验证/性能门槛/回滚。C 阶段拆为 C1–C7；用户已确认 C1 方案（含 2026-12-27 决定：接受两处 Emphasized、两个 shape morph 试点、显式四参主题入口；**C2 用现有品牌蓝 tonal 修 fallback 的 `secondaryContainer`/`onSecondaryContainer`**；接受顺序与范围）。C 阶段未完成，不自动推进。
 - [x] **C2：主题入口 + Settings 试点** — **已完成（2026-12-27；theme `b7c036e`）**。按用户确认：`JustDiaryTheme` 改用显式四参 `MaterialExpressiveTheme`（`colorScheme` / `JustDiaryShapes` / `justDiaryTypography(fontScale)` / `MotionScheme.standard()`；禁止零参，dynamic / fallback / dark 保留）；修 `FallbackLightScheme` / `FallbackDarkScheme` 的 `secondaryContainer` / `onSecondaryContainer`（复用现有品牌蓝 tonal：light 14.06:1、dark 7.25:1，有对比度测试；不改 dynamic）；`PageHeader` 标题改用 `headlineMediumEmphasized`（并修正 1.5.0 `Typography()` 15 参重载把 emphasized 别名成普通角色的问题，改用 `Typography(fontFamily = FontFamily.Default)` 30 角色基线；仅标题，副标题/字号/行高不变）；新增 `SettingsBodyActions` 使真实 `SettingsBody` 可用于 screenshotTest（preview-only，无 ViewModel/数据库/权限/网络；生产 delegate 不变）；新增 Settings `light` / `dark` / `fontScale=2.0` / `high contrast` 4 张真实预览（360×1520 / 2.0× 360×3000，先以旧外观基线再 diff）；`ThemeTokenWiringTest` +3、`FallbackColorSchemeTest` 4、`PageHeaderTest` +1、`DynamicTypeMetricsTest` +1。**验证：100 suites / 803 tests / 0-0-0；31/31 screenshot；29 条既有 warning；verify_docs PASS；diff-check 0。** 截图实际变化 16 张（12 旧：PageHeader 字重 + fallback `secondaryContainer`；4 新 Settings 基线），其余 15 旧逐字节不变，无未解释 diff；详见 [c2-theme-settings-diff-report.md](c2-theme-settings-diff-report.md) 与 [c2-theme-settings-diff/](c2-theme-settings-diff/)。未开始 C3（无 chip morph / CTA morph / Home 性能修复）。
-- [ ] **C3：Search 迁移** — 待 C2。补 Search 2.0/空态/reduce preview；`FilterChip` 选中态 shape morph 试点（保守 8dp→full，未选中不变，reduce 同形）；`MotionScheme.expressive()` 仅在筛选行局部评估、默认不采用；不改查询/防抖/条件/分栏/键盘语义，不换 ToggleButton。
-- [ ] **C4：Home 迁移（含 `weekProgress.value` 修复）** — 待 C3。三处组合期 `weekProgress.value` 读取改 `derivedStateOf`；同 AVD/数据做 5 个完整月↔周循环的前后重组计数 + `morph-log` 对照（目标降 ≥75%、每循环 ≤8 次；morph fps 不劣化，端点严格互补、顶栏不闪）；补 Home 月态 light/dark/2.0/高对比/宽屏/reduce preview；Home「写日记/继续写日记」CTA 按压 shape morph 试点；600ms + iOS morph、阈值、几何与手势不变。
+- [x] **C3：Search 迁移** — **已完成（2026-12-27；`11d24ff feat(search): adopt shape-morphing filter chips`）**。`FilterChipShapes.kt` 统一规则：正常未选中/按下 `small`(8dp)、选中 `full`、reduce 三态同 `small`；`rememberFilterChipShapes()` 经 `rememberReduceMotion()` 门控。Search 时间范围 `FilterChip` 与 DateRangeSheet 快选 chip 接入 `shapes` 重载，并显式回传 `FilterChipDefaults.filterChipColors()` 与 `FilterChipDefaults.horizontalArrangement()`（DateRangeSheet 快选是 `selected=false` 动作 chip，未改选中语义，实际无视觉变化）。`MotionScheme.expressive()` 只在 timeFilter 行临时局部试用后回退（静态无收益；FastSpatial overshoot 0.15%→9.48%、2% 稳定 0.13s→0.21s，默认仍 standard）。新增 3 张 Search 预览（2.0× / empty / reduce）→ 参考 **31→34**；旧 4 张 Search 更新 + 新 2 张为选中 chip 四角轮廓变化（6 张 diff，0.04–0.08%），28 张逐字节不变、无未解释 diff。**验证：101 suites / 807 tests / 0-0-0；34/34 screenshot；29 warning；verify_docs PASS；diff-check 0。** 详见 [c3-search-diff-report.md](c3-search-diff-report.md) 与 [c3-search-diff/](c3-search-diff/)。未开始 C4。
+- [ ] **C4：Home 迁移（含 `weekProgress.value` 修复）** — 下一步（C3 已完成；C4 未开始）。三处组合期 `weekProgress.value` 读取改 `derivedStateOf`；同 AVD/数据做 5 个完整月↔周循环的前后重组计数 + `morph-log` 对照（目标降 ≥75%、每循环 ≤8 次；morph fps 不劣化，端点严格互补、顶栏不闪）；补 Home 月态 light/dark/2.0/高对比/宽屏/reduce preview；Home「写日记/继续写日记」CTA 按压 shape morph 试点；600ms + iOS morph、阈值、几何与手势不变。
 - [ ] **C5：Footprint 迁移与跨屏收口** — 待 C4。主连续记录数字用 `displaySmallEmphasized`；修 1.0× Overview 五列长数字裁切（`86,420`）；补 Footprint light/dark；D1/D3–D8 与 B6 延后项去留定案（不合并外壳；CalendarDayGrid 大字号继续延后；1.0× Footprint 裁切入 C5）；只做低成本跨屏一致性，不做大重构。
 - [ ] **C6：Diary / Editor 迁移（最后，最高风险）** — 待 C5。以「不改」为验收：正文/段落排版、660dp 内容列、格式栏、IME、草稿、搜索、选择/多选、图片预览、分享、地点捕获均不改；阅读页「写日记」CTA 仅在 C4 试点通过后复用 helper；补 Editor light/dark/2.0/高对比/宽屏与 DiaryRead 宽屏/高对比 preview；全量 diary 测试、`EditReadPixelParityTest` 与 E1 回归。
 - [ ] **C7：全量验证与 3.0 收尾** — 待 C2–C6。全量截图（约 49 张）、99+ 单测、B6 性能协议（E1/B1/D2/morph/滚动）复测、a11y 回归、`verify_docs`；写最终报告并收口 ROADMAP/STATE。是否发版另定，不自动发布。
