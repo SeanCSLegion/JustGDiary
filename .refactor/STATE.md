@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-26（Asia/Shanghai）
-- 本次状态更新前 HEAD：`8bf6150 fix: flush editor draft before app goes to background`
-- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”，B1 准备见“性能优化大阶段 — B1 准备（已完成，未实施）”，B1 原子性修复见“性能优化大阶段 — B1 原子性修复（已完成）”，B1 实施见“性能优化大阶段 — B1 实施（已完成）”，收尾一致性审计见“收尾一致性审计（只读，已完成）”，收尾决定与最终注释清理见“收尾决定与最终注释清理（已完成）”。本文件通常由单独的 `chore: update refactor state` 提交持久化；`b7b4927`、`4ffd487`、`3950372` 三个 docs 报告提交也同期更新了本文件。3.0 准备第一阶段的 A1 见“3.0 准备第一阶段 — A1（已完成）”（`8bf6150`），路线图见 `.refactor/ROADMAP-3.0.md`；B/C 尚未开始。
+- 本次状态更新前 HEAD：`9d63063 docs: record successful 2.0.10 automated publish`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”，B1 准备见“性能优化大阶段 — B1 准备（已完成，未实施）”，B1 原子性修复见“性能优化大阶段 — B1 原子性修复（已完成）”，B1 实施见“性能优化大阶段 — B1 实施（已完成）”，收尾一致性审计见“收尾一致性审计（只读，已完成）”，收尾决定与最终注释清理见“收尾决定与最终注释清理（已完成）”。本文件通常由单独的 `chore: update refactor state` 提交持久化；`b7b4927`、`4ffd487`、`3950372` 三个 docs 报告提交也同期更新了本文件。3.0 准备第一阶段的 A1 见“3.0 准备第一阶段 — A1（已完成）”（`8bf6150`），A2（2.0.10 发布）见“3.0 准备第二阶段 — A2（已完成）”（`d95ef62` / `9d63063`），路线图见 `.refactor/ROADMAP-3.0.md`；B/C 尚未开始。
 
 ## 目标与禁止事项
 
@@ -253,7 +253,7 @@
 - `.refactor/diagnosis.md`：只读清理诊断报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
 - `.refactor/decoupling-report.md`：解耦分析报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
 - `.refactor/final-audit.md`：收尾一致性审计报告（`78160fa docs: add final refactor audit`）。
-- `.refactor/ROADMAP-3.0.md`：3.0 三阶段路线图（A. 2.0 收尾 / B. 3.0 设计地基 / C. 3.0 设计实施）；A1 已完成（`8bf6150`），B/C 未开始。
+- `.refactor/ROADMAP-3.0.md`：3.0 三阶段路线图（A. 2.0 收尾 / B. 3.0 设计地基 / C. 3.0 设计实施）；A1、A2 已完成（A1 `8bf6150`；A2 2.0.10 发布 `d95ef62` / `9d63063`），B/C 未开始。
 - `.refactor/performance-baseline.md`：性能基线报告（只读测量、环境、已测项与未测项、候选瓶颈清单）+ §8 E1 确认性 profiling + §9 E1 方案 A + §10 B1 准备、§10.6 原子性修复 + §11 B1 实施结果与 D2 实测；修改过本报告的提交：`b7477fe`、`2c0b736`、`b7b4927`、`4ffd487`、`f814b75`、`3950372`、`e8144f1`；相关代码/测试提交（未改本报告）：`8626b25`、`daf0ae6`、`5b900f2`、`0f9a672`。
 
 ## 性能优化大阶段
@@ -369,3 +369,22 @@
 - 验证：`JAVA_HOME='/Applications/Android Studio.app/Contents/jbr/Contents/Home' ./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain` → **BUILD SUCCESSFUL in 18s**；追加 `--rerun-tasks` 全量重跑 **BUILD SUCCESSFUL in 25s**（49 tasks executed）；**88 suites / 762 tests，0 failures / 0 errors / 0 skipped**（原 754 + 新增 8）。`git diff --check` exit 0。
 - 提交：`8bf6150 fix: flush editor draft before app goes to background`（改动 7 文件：`DiaryPageScreen.kt`、`DiaryDraftController.kt`、`DiaryPageViewModel.kt`、`EditorScreen.kt`、`DiaryPageStateTest.kt`、`DiaryDraftLifecycleTest.kt`、`.refactor/ROADMAP-3.0.md`）；随后 `chore: update refactor state` 单独提交本文件与 `.refactor/ROADMAP-3.0.md` 的完成状态。
 - 本轮到此停止：A1 完成；B/C 未开始，等待后续指示。
+
+## 3.0 准备第二阶段 — A2（已完成）
+
+- 2026-12-26：按用户指示把 **2.0.10 正式发布到阿里云对象存储镜像和 GitHub，供真机下载测试**；本轮只做 A2，未进入 B/C。
+- 发布前检查（全部通过；未打印任何密钥、token 或 `.env` 内容）：`gh auth status` 已登录 `SeanCSLegion`；根 `.env` 存在（mode 600）且 `JUSTDIARY_OSS_PUBLISHER_ACCESS_KEY_ID` / `JUSTDIARY_OSS_PUBLISHER_ACCESS_KEY_SECRET` 均非空；`keystore.properties` 的 `storeFile` / `storePassword` / `keyAlias` / `keyPassword` 均已设置且 `signing/justdiary-release.jks` 存在；`local.properties` 的 `justdiary.updateManifestUrl` 指向 `https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/update.json`；`origin` 可访问（推送前 `origin/main` = `5222bba`）。
+- 基线验证：HEAD `928b2f1`（A1 完成）时 `./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain` 通过；追加 `--rerun-tasks` 重跑 26s：**88 suites / 762 tests，0 failures / 0 errors / 0 skipped**。
+- 版本与文档：`version.properties` → `VERSION_CODE=24` / `VERSION_NAME=2.0.10`；新建 `docs/release-notes/2.0.10.md`（草稿后台 / 返回同步保存、编辑器大文本输入性能、全 SKIP 导入跳过全库索引重建、测试 762；明确未真机验证，schema v6 / formatVersion 2 / ContentDocument v3 未变）；更新 `README.md` 与 `docs/release.md` 的当前版本（及示例）；`python3 tools/verify_docs.py` PASS。提交 `d95ef62 chore(release): 2.0.10`（4 文件，+28/−6）。
+- tag 与推送：在 `d95ef62` 创建 tag `v2.0.10`；`git push origin main`（`5222bba..d95ef62`）与 `git push origin v2.0.10` 成功；`git ls-remote` 确认 `refs/heads/main` 与 `refs/tags/v2.0.10` 都指向 `d95ef62a5c6d262b5a956bee0bb5e0572836630c`（= HEAD）。
+- 发布（保留原始失败记录；均在任何上传之前停下）：
+  - 第 1 次 `./gradlew publishRelease -PnotesFile=docs/release-notes/2.0.10.md`：`:app:testDebugUnitTest` / `:app:assembleRelease` / `:app:bundleRelease` 均通过，随后 `:publishRelease FAILED`，原始错误 `publish failed: Working tree is not clean. Commit the release before publishing.`（构建刚结束的短暂未跟踪 `.kotlin/sessions` 文件导致；随后 `git status` 已干净）。此刻未上传：公开清单仍 2.0.9/23，`gh release view v2.0.10` 为 “release not found”。
+  - 第 2 次：直接 `python3 tools/publish_release.py --notes-file docs/release-notes/2.0.10.md --skip-tests --skip-build`（未设 `JAVA_HOME`），在 `verify_release_apk.py` 失败，原始错误 `The operation couldn’t be completed. Unable to locate a Java Runtime.`（仍未上传）。
+  - 第 3 次：设置本机项目 `JAVA_HOME` 后，用已通过测试 / 构建与校验的同一产物按文档允许的重试路径（`--skip-tests --skip-build`）成功：V4 签名 GET 校验 APK → 创建 GitHub Release → 最后上传 update.json 并公开校验。未手工上传、未修改 update.json、未绕过校验。
+- 发布结果：APK `app/build/outputs/apk/release/app-release.apk` **4,472,878 bytes**，sha256 `b454298a76a5c502b9355773e43f952cac4f895d0f565499e453a7775289bc2a`；AAB 6,559,616 bytes，sha256 `70afb1012436f542343a166ee265fa2a2fa7e3603a2ed31f37a66f12094f19af`；签名证书与 2.0.9 相同（Signer #1 SHA-256 `885ef7ddaba8f4c17680ca92263a63bd8440b3de96667b75e91c9ab8d3b9dcb9`）。
+  - GitHub Release：https://github.com/SeanCSLegion/JustGDiary/releases/tag/v2.0.10（asset `JustGDiary-2.0.10.apk` 4,472,878 bytes，digest 匹配）。
+  - 镜像 APK：https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/apk/JustGDiary-2.0.10.apk
+  - update.json：https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/update.json（version 2.0.10 / 24；公开 manifest sha256 `60f35f9bf565fdb28fa6356f8caf9b5bd3fcacfe9306cd93f59784063628c333`；响应 `Cache-Control: no-cache`）。
+  - 发布后验证：重跑 `:app:assembleDebug :app:testDebugUnitTest` → **88 suites / 762 tests，0 failures / 0 errors / 0 skipped**；`python3 -m unittest discover -s tools -p 'test_*.py'` → 4 tests OK；`verify_sqlite_schema.py` / `verify_backup_contract.sh` / `verify_docs.py` 均 PASS。
+- 发布后记录：`docs/ui-audit/2.0.10/release-verification.txt`（真实版本 / 大小 / SHA-256 / 762 tests / 脚本结果 / 失败与重试说明）；`docs/update-source-mirror.md` 当前状态改为“**2.0.10 已发布，待真机验证**”，待办保持未勾选（2.0.9 → 2.0.10 升级与草稿 / 输入验证；2.0.9 加密镜像凭证恢复）。提交 `9d63063 docs: record successful 2.0.10 automated publish`（2 文件，+54/−2），已 `git push origin main`。
+- 仍待真机验证（未声称已完成）：从 2.0.9 检查更新到 2.0.10 并确认更新源显示对象存储镜像；升级安装；切后台 / 返回后的草稿保存；大文本输入体验；2.0.9 起的加密镜像凭证备份 / 恢复；以及文档中既有的镜像回退、校验拒绝、费用告警等手动项。B/C 尚未开始。
