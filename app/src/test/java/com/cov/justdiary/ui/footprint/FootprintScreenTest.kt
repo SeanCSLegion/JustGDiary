@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.data.FootprintCardId
 import com.cov.justdiary.data.FootprintLayoutDefaults
@@ -261,5 +262,15 @@ class FootprintScreenTest {
         )
         rule.onNodeWithContentDescription("Show Best months").performClick()
         assertEquals(FootprintCardId.MonthlyBest, toggled.last())
+    }
+
+    @Test
+    fun `default fonts keep card heights while large text raises them`() {
+        assertEquals(140.dp, footprintCardHeightFor(units = 2, fontScale = 1f))
+        assertEquals(292.dp, footprintCardHeightFor(units = 4, fontScale = 1f))
+        assertEquals(140.dp, footprintCardHeightFor(units = 2, fontScale = 1.49f))
+        assertEquals(380.dp, footprintCardHeightFor(units = 2, fontScale = 1.5f))
+        assertEquals(380.dp, footprintCardHeightFor(units = 2, fontScale = 2f))
+        assertEquals(540.dp, footprintCardHeightFor(units = 4, fontScale = 2f))
     }
 }

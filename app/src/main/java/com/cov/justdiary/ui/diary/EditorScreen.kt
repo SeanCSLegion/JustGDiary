@@ -28,7 +28,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -66,6 +65,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cov.justdiary.R
+import com.cov.justdiary.ui.components.DiaryHorizontalDivider
 import com.cov.justdiary.model.ContentFlatten
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
@@ -88,6 +88,9 @@ import com.cov.justdiary.ui.components.ReadLayout
 import com.cov.justdiary.ui.components.locPrecisionLabel
 import com.cov.justdiary.ui.theme.DynamicTypeMetrics
 import com.cov.justdiary.ui.theme.EditorTypography
+import com.cov.justdiary.ui.theme.JustDiaryElevation
+import com.cov.justdiary.ui.theme.LocalIncreasedContrast
+import com.cov.justdiary.ui.theme.LocalJustDiaryColors
 import com.cov.justdiary.ui.theme.Radius
 import com.cov.justdiary.ui.theme.Spacing
 import com.cov.justdiary.ui.theme.TypeSize
@@ -632,7 +635,7 @@ fun EditorScreen(
                             },
                         )
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    DiaryHorizontalDivider()
                     AnchoredMenuItem(
                         label = stringResource(R.string.location_card_delete),
                         selected = false,
@@ -798,7 +801,12 @@ private fun TimeCapsule(label: String) {
 private fun rememberLocationCardStyle(fontScale: Float): LocationCardStyle {
     val density = LocalDensity.current
     val background = MaterialTheme.colorScheme.surfaceContainerLow
-    val border = MaterialTheme.colorScheme.outlineVariant
+    val border = LocalJustDiaryColors.current.contentBorder
+    val borderWidth = if (LocalIncreasedContrast.current) {
+        JustDiaryElevation.borderWidthStrong
+    } else {
+        JustDiaryElevation.borderWidth
+    }
     val pin = MaterialTheme.colorScheme.primary
     val text = MaterialTheme.colorScheme.onSurface
     val label = MaterialTheme.colorScheme.onSurfaceVariant
@@ -806,13 +814,15 @@ private fun rememberLocationCardStyle(fontScale: Float): LocationCardStyle {
     // 14sp 正文封顶 1.65x，11sp 标签封顶 1.75x；不能直接 sp.toPx() 线性乘 fontScale。
     val bodyMultiplier = DynamicTypeMetrics.effectiveMultiplier(14f, fontScale)
     val labelMultiplier = DynamicTypeMetrics.effectiveMultiplier(11f, fontScale)
-    return remember(density, background, border, pin, text, label, bodyMultiplier, labelMultiplier) {
+    return remember(
+        density, background, border, borderWidth, pin, text, label, bodyMultiplier, labelMultiplier,
+    ) {
         val cardHeight = (LocationCardMetrics.minHeight.value * bodyMultiplier) * density.density
         LocationCardStyle(
             widthPx = 0,
             backgroundColor = background.toArgb(),
             borderColor = border.toArgb(),
-            borderWidthPx = with(density) { 1.dp.toPx() },
+            borderWidthPx = with(density) { borderWidth.toPx() },
             pinColor = pin.toArgb(),
             textColor = text.toArgb(),
             labelColor = label.toArgb(),
@@ -952,7 +962,7 @@ private fun rememberImageStyle(): ImageStyle {
  * 宽度与高度由 [EditorTextArea] 按实际可用宽度算成 px。
  */
 @Composable
-private fun rememberGalleryStyle(): GalleryStyle {
+internal fun rememberGalleryStyle(): GalleryStyle {
     val density = LocalDensity.current
     val placeholder = MaterialTheme.colorScheme.surfaceContainerHighest
     val indicatorBackground = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f)
@@ -969,7 +979,10 @@ private fun rememberGalleryStyle(): GalleryStyle {
             placeholderColor = placeholder.toArgb(),
             indicatorBackgroundColor = indicatorBackground.toArgb(),
             indicatorTextColor = indicatorText.toArgb(),
-            indicatorTextSizePx = with(density) { 11.sp.toPx() },
+            // 「2 / 5」角标也走 DynamicTypeMetrics 的逐档封顶，不再直接 11.sp × 系统 fontScale。
+            indicatorTextSizePx = with(density) {
+                DynamicTypeMetrics.effectiveSp(11.dp, density.fontScale).toPx()
+            },
             indicatorPaddingPx = with(density) { 6.dp.toPx() }.toInt(),
             paragraphSpacingPx = with(density) { BlockGeometry.ParagraphGap.toPx() }.toInt(),
         )

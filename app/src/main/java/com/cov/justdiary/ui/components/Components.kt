@@ -167,6 +167,8 @@ fun AssistPill(
     variant: PillVariant = PillVariant.Outlined,
 ) {
     val shape = CircleShape
+    val increasedContrast = LocalIncreasedContrast.current
+    val justDiaryColors = LocalJustDiaryColors.current
     val colors = if (variant == PillVariant.Elevated) {
         AssistChipDefaults.assistChipColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -189,8 +191,12 @@ fun AssistPill(
         colors = colors,
         border = if (variant == PillVariant.Elevated) null else AssistChipDefaults.assistChipBorder(
             enabled = true,
-            borderColor = MaterialTheme.colorScheme.outlineVariant,
-            borderWidth = JustDiaryElevation.borderWidth,
+            borderColor = justDiaryColors.contentBorder,
+            borderWidth = if (increasedContrast) {
+                JustDiaryElevation.borderWidthStrong
+            } else {
+                JustDiaryElevation.borderWidth
+            },
         ),
         elevation = if (variant == PillVariant.Elevated) {
             AssistChipDefaults.assistChipElevation(elevation = JustDiaryElevation.raised)

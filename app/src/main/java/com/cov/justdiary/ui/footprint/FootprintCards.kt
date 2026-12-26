@@ -14,22 +14,25 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
 import com.cov.justdiary.R
+import com.cov.justdiary.ui.components.DiaryHorizontalDivider
 import com.cov.justdiary.data.FootprintCardConfig
 import com.cov.justdiary.data.FootprintCardId
 import com.cov.justdiary.data.WritingStats
 import com.cov.justdiary.model.AppSettings
+import com.cov.justdiary.ui.theme.DynamicTypeMetrics
 import java.text.NumberFormat
 import java.time.DayOfWeek
 import java.time.Month
@@ -122,44 +125,93 @@ internal fun FootprintCardBody(
     locale: Locale,
     progress: Float,
 ) {
+    val largeText = LocalDensity.current.fontScale >= FOOTPRINT_LARGE_TEXT_SCALE
     when (config.id) {
-        FootprintCardId.Overview -> OverviewCard(config.height, stats, locale)
-        FootprintCardId.Streak -> StreakCard(config.height, stats, progress)
+        FootprintCardId.Overview -> OverviewCard(config.height, stats, locale, largeText)
+        FootprintCardId.Streak -> StreakCard(config.height, stats, progress, largeText)
         FootprintCardId.TimeOfDay -> TimeOfDayCard(config.height, config.width, stats, progress)
-        FootprintCardId.Weekday -> WeekdayCard(config.height, config.width, stats, weekStart, locale, progress)
-        FootprintCardId.Monthly -> MonthlyCard(config.height, config.width, stats, locale, progress)
+        FootprintCardId.Weekday -> WeekdayCard(
+            config.height, config.width, stats, weekStart, locale, progress, largeText,
+        )
+        FootprintCardId.Monthly -> MonthlyCard(
+            config.height, config.width, stats, locale, progress, largeText,
+        )
         FootprintCardId.MonthlyBest -> MonthlyBestCard(config.height, stats, locale)
     }
 }
 
 @Composable
-private fun OverviewCard(heightUnits: Int, stats: WritingStats, locale: Locale) {
-    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            StatCell(stats.totalDays, stringResource(R.string.footprint_days), locale)
-            StatCell(stats.totalBlocks, stringResource(R.string.footprint_blocks), locale)
-            StatCell(stats.totalChars, stringResource(R.string.footprint_chars), locale)
-            StatCell(stats.totalImages, stringResource(R.string.footprint_images), locale)
-            StatCell(stats.totalLocations, stringResource(R.string.footprint_locations), locale)
-        }
+private fun OverviewCard(
+    heightUnits: Int,
+    stats: WritingStats,
+    locale: Locale,
+    largeText: Boolean,
+) {
+    val primaryStats = listOf(
+        stats.totalDays to stringResource(R.string.footprint_days),
+        stats.totalBlocks to stringResource(R.string.footprint_blocks),
+        stats.totalChars to stringResource(R.string.footprint_chars),
+        stats.totalImages to stringResource(R.string.footprint_images),
+        stats.totalLocations to stringResource(R.string.footprint_locations),
+    )
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(if (largeText) 8.dp else 14.dp),
+    ) {
+        OverviewStatGroup(primaryStats, locale, largeText)
         if (heightUnits >= 4) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                StatCell(stats.distinctPlaces, stringResource(R.string.footprint_stat_places), locale)
-                StatCell(stats.thisMonthDays, stringResource(R.string.footprint_this_month_days), locale)
-                StatCell(stats.thisMonthBlocks, stringResource(R.string.footprint_this_month_blocks), locale)
-                StatCell(
-                    if (stats.totalDays > 0) stats.totalChars / stats.totalDays else 0,
-                    stringResource(R.string.footprint_avg_chars),
-                    locale,
-                )
+            DiaryHorizontalDivider()
+            OverviewStatGroup(
+                stats = listOf(
+                    stats.distinctPlaces to stringResource(R.string.footprint_stat_places),
+                    stats.thisMonthDays to stringResource(R.string.footprint_this_month_days),
+                    stats.thisMonthBlocks to stringResource(R.string.footprint_this_month_blocks),
+                    (if (stats.totalDays > 0) stats.totalChars / stats.totalDays else 0) to
+                        stringResource(R.string.footprint_avg_chars),
+                ),
+                locale = locale,
+                largeText = largeText,
+            )
+        }
+    }
+}
+
+@Composable
+private fun OverviewStatGroup(
+    stats: List<Pair<Int, String>>,
+    locale: Locale,
+    largeText: Boolean,
+) {
+    if (!largeText) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            stats.forEach { (value, label) -> StatCell(value, label, locale) }
+        }
+        return
+    }
+    // 2.0× 字号下五列等宽只剩 ~59dp：数值（如 86,420）会被裁掉。大字号改为两列，
+    // 卡片高度同步由 footprintCardHeightFor 抬高；标签最多两行。
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        stats.chunked(2).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                row.forEach { (value, label) ->
+                    StatCell(value, label, locale, maxLabelLines = 2)
+                }
+                if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
             }
         }
     }
 }
 
 @Composable
-private fun RowScope.StatCell(value: Int, label: String, locale: Locale) {
+private fun RowScope.StatCell(
+    value: Int,
+    label: String,
+    locale: Locale,
+    maxLabelLines: Int = 1,
+) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
         Text(
             text = formatNumber(value.toDouble(), locale),
@@ -172,43 +224,48 @@ private fun RowScope.StatCell(value: Int, label: String, locale: Locale) {
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            maxLines = maxLabelLines,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
 @Composable
-private fun StreakCard(heightUnits: Int, stats: WritingStats, progress: Float) {
+private fun StreakCard(
+    heightUnits: Int,
+    stats: WritingStats,
+    progress: Float,
+    largeText: Boolean,
+) {
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = formatNumber(stats.currentStreak.toDouble(), Locale.getDefault()),
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                )
-                Text(
-                    text = stringResource(R.string.footprint_current_streak),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        val currentLabel = stringResource(R.string.footprint_current_streak)
+        val longestLabel = stringResource(R.string.footprint_longest_streak)
+        if (largeText) {
+            // 2 列并排时每列只有 ~58dp，Current streak / Longest streak 会被按词截断。
+            // 大字号下改为上下排列，整行宽度给标签。
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                StreakStat(stats.currentStreak, currentLabel, primary = true)
+                StreakStat(stats.longestStreak, longestLabel, primary = false)
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = formatNumber(stats.longestStreak.toDouble(), Locale.getDefault()),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                StreakStat(
+                    stats.currentStreak,
+                    currentLabel,
+                    primary = true,
+                    modifier = Modifier.weight(1f),
                 )
-                Text(
-                    text = stringResource(R.string.footprint_longest_streak),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                StreakStat(
+                    stats.longestStreak,
+                    longestLabel,
+                    primary = false,
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -244,6 +301,36 @@ private fun StreakCard(heightUnits: Int, stats: WritingStats, progress: Float) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun StreakStat(
+    value: Int,
+    label: String,
+    primary: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = formatNumber(value.toDouble(), Locale.getDefault()),
+            style = if (primary) {
+                MaterialTheme.typography.displaySmall
+            } else {
+                MaterialTheme.typography.headlineSmall
+            },
+            color = if (primary) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+            maxLines = 1,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -312,6 +399,7 @@ private fun WeekdayCard(
     weekStart: String,
     locale: Locale,
     progress: Float,
+    largeText: Boolean,
 ) {
     val labels = weekdayLabels(weekStart, locale)
     val max = stats.byWeekday.maxOrNull() ?: 0
@@ -323,7 +411,7 @@ private fun WeekdayCard(
             progress = progress,
             // 半宽卡（2 列）在放大字号下 7 组「数值 + 星期」会互相挤压；
             // 只留图形与标签，数值仍由合并语义摘要提供。
-            showValues = heightUnits >= 4 && widthUnits >= 4,
+            showValues = heightUnits >= 4 && widthUnits >= 4 && !largeText,
             highlightMax = true,
         )
         if (heightUnits >= 4) {
@@ -349,17 +437,32 @@ private fun MonthlyCard(
     stats: WritingStats,
     locale: Locale,
     progress: Float,
+    largeText: Boolean,
 ) {
     // 半宽只画最近 6 个月，标签不挤在一起；默认整宽仍是 12 个月。
     val months = if (heightUnits >= 4 && widthUnits >= 4) stats.byMonth else stats.byMonth.takeLast(6)
+    // 12 根柱 + 12 个完整月份名在 2.0× 字号下会挤成 "1013" 这种连读甚至被截成 "O"/"Fe"；
+    // 大字号下用半速的紧凑数字轴（10/11/12…）并隐藏逐柱数值（数值仍由合并语义摘要完整
+    // 提供）。柱本身仍是 12 个月，正常字号保持原月份名。
+    val chartLabels = if (largeText) {
+        months.map { it.month.toString() }
+    } else {
+        months.map { monthLabel(it.month, locale) }
+    }
+    val chartLabelFontSize = if (largeText) {
+        DynamicTypeMetrics.calendarSp(11.dp, LocalDensity.current.fontScale)
+    } else {
+        null
+    }
     Column(modifier = Modifier.fillMaxSize()) {
         VerticalBars(
             values = months.map { it.days },
-            labels = months.map { monthLabel(it.month, locale) },
+            labels = chartLabels,
             modifier = Modifier.weight(1f),
             progress = progress,
-            showValues = heightUnits >= 4 && widthUnits >= 4,
+            showValues = heightUnits >= 4 && widthUnits >= 4 && !largeText,
             highlightIndex = months.lastIndex,
+            labelFontSize = chartLabelFontSize,
         )
         if (heightUnits >= 4) {
             Text(
@@ -470,6 +573,7 @@ private fun VerticalBars(
     showValues: Boolean,
     highlightMax: Boolean = false,
     highlightIndex: Int? = null,
+    labelFontSize: TextUnit? = null,
 ) {
     val max = values.maxOrNull() ?: 0
     Column(modifier = modifier.fillMaxWidth()) {
@@ -523,7 +627,11 @@ private fun VerticalBars(
                 labels.forEach { label ->
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = if (labelFontSize != null) {
+                            MaterialTheme.typography.labelSmall.copy(fontSize = labelFontSize)
+                        } else {
+                            MaterialTheme.typography.labelSmall
+                        },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         maxLines = 1,

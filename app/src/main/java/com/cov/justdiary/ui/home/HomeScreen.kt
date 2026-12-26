@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -47,6 +46,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
+import com.cov.justdiary.ui.components.DiaryVerticalDivider
 import com.cov.justdiary.app.DebugFlags
 import com.cov.justdiary.model.DateUtil
 import com.cov.justdiary.model.EditBlock
@@ -547,7 +547,11 @@ fun HomeScreen(
         val bandH = maxOf(0f, availableH - topBarH)
         // 分栏（横屏）用紧凑的标题槽 / 星期栏：横屏只有 ~400dp 高，标题每多占 1dp
         // 就是从日期行里扣 1dp（与 iOS 的 `compactMonthTitleH` 同一组数）。
-        val titleH = if (split) CalendarLayout.COMPACT_MONTH_TITLE_H else CalendarLayout.BIG_TITLE_H
+        val titleH = if (split) {
+            CalendarLayout.compactMonthTitleHeight(fontScale)
+        } else {
+            CalendarLayout.BIG_TITLE_H
+        }
         val weekdayH = if (split) {
             CalendarLayout.COMPACT_WEEKDAY_HEADER_H
         } else {
@@ -762,11 +766,7 @@ fun HomeScreen(
                         modifier = Modifier.align(Alignment.TopCenter),
                     )
                 }
-                VerticalDivider(
-                    modifier = Modifier.fillMaxHeight(),
-                    thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                )
+                DiaryVerticalDivider(modifier = Modifier.fillMaxHeight())
                 DayPanel(
                     blocks = dayBlocks,
                     selectedDate = selectedDate,

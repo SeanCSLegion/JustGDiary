@@ -11,8 +11,11 @@ import androidx.compose.ui.graphics.Color
  *
  * 这里**不引入新的十六进制色值**：除 §9.1 明确写为“唯一不随主题的例外”的
  * [onImage] 固定白以外，所有字段都从当前 [ColorScheme] 派生；高对比描边也跟随
- * [LocalIncreasedContrast]。B4 第二批已在 `DiaryCard` 边框与 `BusyOverlay`
- * 遮罩采用；其它字段 / 调用点留待 B5。
+ * [LocalIncreasedContrast]。B4 第二批已在 `DiaryCard` 边框与 `BusyOverlay` 遮罩
+ * 采用；B6 第二批把 `contentBorder` / `contentBorderStrong` 扩到常用分隔线、
+ * LocationCard / DayBlockCard / Footprint 卡片、DateRangeSheet、OutlinedTextField
+ * 与 AssistPill 的边界（普通对比度逐项不变，只有高对比色加深 / 加粗）。chart* 字段
+ * 仍是后续图表迁移的等值别名。
  */
 @Immutable
 data class JustDiaryColors(

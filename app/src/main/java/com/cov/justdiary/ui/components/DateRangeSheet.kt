@@ -1,5 +1,6 @@
 package com.cov.justdiary.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DatePicker
@@ -11,11 +12,14 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -42,6 +47,9 @@ import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.data.DayKeyInput
 import com.cov.justdiary.data.TimeRangeKind
+import com.cov.justdiary.ui.theme.JustDiaryElevation
+import com.cov.justdiary.ui.theme.LocalIncreasedContrast
+import com.cov.justdiary.ui.theme.LocalJustDiaryColors
 import com.cov.justdiary.ui.theme.Spacing
 import java.time.LocalDate
 
@@ -56,7 +64,7 @@ import java.time.LocalDate
  * 不做校验的后果很隐蔽 —— 范围过滤是字符串比较，`2026-9-1` 会算出空区间，
  * 界面上只表现为"没有找到匹配的日记"（见 [DayKeyInput]）。
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun DateRangeSheet(
     initialFrom: String?,
@@ -79,6 +87,7 @@ fun DateRangeSheet(
     // 这里仍走一遍归一化：面板可能被传入**历史脏值**（旧版本存的 `2026-9-1`），
     // 那种值一样会让字符串比较算出空区间。
     val normalized = DayKeyInput.normalizeRange(from, to)
+    val largeText = LocalDensity.current.fontScale >= 1.5f
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(modifier = Modifier.padding(horizontal = Spacing.xl)) {
@@ -87,9 +96,12 @@ fun DateRangeSheet(
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Row(
+            // 2.0× 字号下三枚 FilterChip 会超出一行，第三枚直接消失。FlowRow 允许换行；
+            // 正常字号三枚仍在同一行，布局与之前一致。
+            FlowRow(
                 modifier = Modifier.padding(top = Spacing.lg),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
                 FilterChip(
                     selected = false,
@@ -107,25 +119,50 @@ fun DateRangeSheet(
                     label = { Text(stringResource(R.string.search_time_year)) },
                 )
             }
-            Row(
-                modifier = Modifier.padding(top = Spacing.lg),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-            ) {
-                RangeDayField(
-                    label = stringResource(R.string.search_time_from),
-                    value = from,
-                    onValueChange = { from = it },
-                    modifier = Modifier.weight(1f),
-                    // 结束日不能早于开始日（反之亦然）：从源头上不给"空区间"的机会
-                    maxDate = DayKeyInput.parse(to),
-                )
-                RangeDayField(
-                    label = stringResource(R.string.search_time_to),
-                    value = to,
-                    onValueChange = { to = it },
-                    modifier = Modifier.weight(1f),
-                    minDate = DayKeyInput.parse(from),
-                )
+            if (largeText) {
+                // 两个日期并排时每个字段只剩 ~155dp，2026-09-01 会被折成「2026-0 / 9-01」。
+                // 大字号改为上下排列，字段获得整行宽度，日期保持单行可读。
+                Column(
+                    modifier = Modifier.padding(top = Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                ) {
+                    RangeDayField(
+                        label = stringResource(R.string.search_time_from),
+                        value = from,
+                        onValueChange = { from = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        // 结束日不能早于开始日（反之亦然）：从源头上不给"空区间"的机会
+                        maxDate = DayKeyInput.parse(to),
+                    )
+                    RangeDayField(
+                        label = stringResource(R.string.search_time_to),
+                        value = to,
+                        onValueChange = { to = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        minDate = DayKeyInput.parse(from),
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier.padding(top = Spacing.lg),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                ) {
+                    RangeDayField(
+                        label = stringResource(R.string.search_time_from),
+                        value = from,
+                        onValueChange = { from = it },
+                        modifier = Modifier.weight(1f),
+                        // 结束日不能早于开始日（反之亦然）：从源头上不给"空区间"的机会
+                        maxDate = DayKeyInput.parse(to),
+                    )
+                    RangeDayField(
+                        label = stringResource(R.string.search_time_to),
+                        value = to,
+                        onValueChange = { to = it },
+                        modifier = Modifier.weight(1f),
+                        minDate = DayKeyInput.parse(from),
+                    )
+                }
             }
             Row(
                 modifier = Modifier
@@ -168,6 +205,8 @@ internal fun RangeDayField(
 ) {
     var picking by remember { mutableStateOf(false) }
     val display = DayKeyInput.normalize(value)
+    val increasedContrast = LocalIncreasedContrast.current
+    val justDiaryColors = LocalJustDiaryColors.current
     val pickDateLabel = stringResource(R.string.search_time_pick)
     val fieldDescription = stringResource(
         R.string.a11y_date_field,
@@ -191,6 +230,14 @@ internal fun RangeDayField(
                     onClick(label = pickDateLabel, action = null)
                 },
             shape = MaterialTheme.shapes.medium,
+            border = if (increasedContrast) {
+                BorderStroke(
+                    JustDiaryElevation.borderWidthStrong,
+                    justDiaryColors.contentBorderStrong,
+                )
+            } else {
+                CardDefaults.outlinedCardBorder()
+            },
         ) {
             Row(
                 modifier = Modifier

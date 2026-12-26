@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cov.justdiary.JustDiaryApplication
 import com.cov.justdiary.R
+import com.cov.justdiary.ui.components.diaryOutlinedTextFieldColors
 import com.cov.justdiary.data.ImportMode
 import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.service.DateFormats
@@ -336,12 +337,14 @@ private fun MirrorAuthDialog(
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 Text(stringResource(R.string.update_mirror_auth_hint))
                 OutlinedTextField(
+                    colors = diaryOutlinedTextFieldColors(),
                     value = accessKeyId,
                     onValueChange = { accessKeyId = it },
                     label = { Text(stringResource(R.string.update_mirror_auth_key_id)) },
                     singleLine = true,
                 )
                 OutlinedTextField(
+                    colors = diaryOutlinedTextFieldColors(),
                     value = accessKeySecret,
                     onValueChange = { accessKeySecret = it },
                     label = { Text(stringResource(R.string.update_mirror_auth_key_secret)) },

@@ -30,7 +30,6 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -62,6 +61,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
+import com.cov.justdiary.ui.components.diaryOutlinedTextFieldColors
+import com.cov.justdiary.ui.components.DiaryHorizontalDivider
 import com.cov.justdiary.data.SearchFilterItem
 import com.cov.justdiary.data.SearchUiState
 import com.cov.justdiary.data.TimeRangeKind
@@ -147,6 +148,7 @@ fun SearchScreen(
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
             OutlinedTextField(
+                colors = diaryOutlinedTextFieldColors(),
                 value = state.keyword,
                 onValueChange = onKeywordChange,
                 modifier = Modifier
@@ -357,11 +359,10 @@ fun SearchScreen(
                 timeFilter()
                 summaryRow()
             }
-            HorizontalDivider(
+            DiaryHorizontalDivider(
                 modifier = Modifier
                     .fillMaxHeight()
                     .width(1.dp),
-                color = MaterialTheme.colorScheme.outlineVariant,
             )
             Box(modifier = Modifier.weight(1f).padding(horizontal = Spacing.page, vertical = Spacing.sm)) {
                 results()
@@ -380,10 +381,7 @@ fun SearchScreen(
                 timeFilter()
                 summaryRow()
             }
-            HorizontalDivider(
-                modifier = Modifier.padding(top = Spacing.sm),
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
+            DiaryHorizontalDivider(modifier = Modifier.padding(top = Spacing.sm))
             results(
                 modifier = Modifier
                     .weight(1f)

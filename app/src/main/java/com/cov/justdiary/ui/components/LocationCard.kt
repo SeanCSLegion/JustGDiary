@@ -27,6 +27,9 @@ import com.cov.justdiary.R
 import com.cov.justdiary.model.ContentLocation
 import com.cov.justdiary.service.LocationCardRules
 import com.cov.justdiary.ui.theme.DynamicTypeMetrics
+import com.cov.justdiary.ui.theme.JustDiaryElevation
+import com.cov.justdiary.ui.theme.LocalIncreasedContrast
+import com.cov.justdiary.ui.theme.LocalJustDiaryColors
 import com.cov.justdiary.ui.theme.Radius
 
 /**
@@ -64,6 +67,8 @@ fun LocationCard(
     val precisionText = locPrecisionLabel(precision)
     val description = stringResource(R.string.location_card_a11y, address, precisionText)
     val fontScale = LocalDensity.current.fontScale
+    val increasedContrast = LocalIncreasedContrast.current
+    val justDiaryColors = LocalJustDiaryColors.current
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -71,7 +76,14 @@ fun LocationCard(
             .clearAndSetSemantics { contentDescription = description },
         shape = RoundedCornerShape(Radius.field),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(
+            width = if (increasedContrast) {
+                JustDiaryElevation.borderWidthStrong
+            } else {
+                JustDiaryElevation.borderWidth
+            },
+            color = justDiaryColors.contentBorder,
+        ),
     ) {
         Row(
             modifier = Modifier.padding(

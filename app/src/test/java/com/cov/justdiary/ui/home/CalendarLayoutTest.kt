@@ -391,4 +391,15 @@ class CalendarLayoutTest {
         assertEquals(week[3], CalendarLayout.weekDayAt(CalendarLayout.cellCenterX(3, metrics.cellW), metrics, week))
         assertNull(CalendarLayout.weekDayAt(metrics.cellW * 7f + 1f, metrics, week))
     }
+
+    @Test
+    fun `compact month title grows for large text and stays 34dp at normal scale`() {
+        assertEquals(34f, CalendarLayout.compactMonthTitleHeight(1f), 0f)
+        // 32dp display × 1.40 ceiling = 44.8dp 的字面高度；34dp 槽放不下。
+        val large = CalendarLayout.compactMonthTitleHeight(2f)
+        assertEquals(57f, large, 0f)
+        assertTrue("大字号 compact 标题槽要能容纳完整大标题", large >= 44.8f)
+        assertTrue(large >= 32f * 1.4f + 12f)
+        assertEquals(large, CalendarLayout.compactMonthTitleHeight(1.5f), 0f)
+    }
 }

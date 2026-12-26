@@ -1,5 +1,6 @@
 package com.cov.justdiary.ui.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,7 +24,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Image
 import com.cov.justdiary.R
+import com.cov.justdiary.ui.components.DiaryHorizontalDivider
 import com.cov.justdiary.model.CardImage
 import com.cov.justdiary.model.ContentFlatten
 import com.cov.justdiary.model.ContentPart
@@ -65,6 +66,9 @@ import com.cov.justdiary.ui.components.MarkerRow
 import com.cov.justdiary.ui.components.PillVariant
 import com.cov.justdiary.ui.components.ReadLayout
 import com.cov.justdiary.ui.theme.EditorTypography
+import com.cov.justdiary.ui.theme.JustDiaryElevation
+import com.cov.justdiary.ui.theme.LocalIncreasedContrast
+import com.cov.justdiary.ui.theme.LocalJustDiaryColors
 import com.cov.justdiary.ui.theme.Spacing
 import java.time.Instant
 import java.time.LocalDate
@@ -165,7 +169,7 @@ internal fun DayPanel(
                     )
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            DiaryHorizontalDivider()
         }
 
         Box(
@@ -278,6 +282,8 @@ internal fun DayBlockCard(
     imageLoader: suspend (String) -> ImageBitmap?,
     onOpenDay: () -> Unit,
 ) {
+    val increasedContrast = LocalIncreasedContrast.current
+    val justDiaryColors = LocalJustDiaryColors.current
     // `auto_time` 关闭时不显示开始时间。地点是正文里的内容卡，不再做片段抬头。
     val startLine = buildString {
         if (showTime && block.startTimeUtc > 0) {
@@ -291,6 +297,12 @@ internal fun DayBlockCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
+        // 普通对比度不加边界（保持原外观）；高对比时补上与 DiaryCard 同值的强描边。
+        border = if (increasedContrast) {
+            BorderStroke(JustDiaryElevation.borderWidthStrong, justDiaryColors.contentBorderStrong)
+        } else {
+            null
+        },
     ) {
         Column(
             modifier = Modifier.padding(Spacing.card),

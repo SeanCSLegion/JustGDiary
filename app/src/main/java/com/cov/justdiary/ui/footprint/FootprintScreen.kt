@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -77,6 +78,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
@@ -91,18 +93,35 @@ import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.ui.components.AppIcons
 import com.cov.justdiary.ui.components.PageHeader
 import com.cov.justdiary.ui.theme.JustDiaryEasing
+import com.cov.justdiary.ui.theme.JustDiaryElevation
 import com.cov.justdiary.ui.theme.JustDiaryMotion
+import com.cov.justdiary.ui.theme.LocalIncreasedContrast
+import com.cov.justdiary.ui.theme.LocalJustDiaryColors
 import com.cov.justdiary.ui.theme.Radius
 import com.cov.justdiary.ui.theme.Spacing
 import com.cov.justdiary.ui.theme.rememberReduceMotion
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** 2 个高度单位 ≈ 140dp；4 个 ≈ 292dp。 */
+/** 2 个高度单位 ≈ 140dp；4 个 ≈ 292dp。大字号下另有 [footprintCardHeightFor]。 */
 private val SHORT_CARD_HEIGHT = 140.dp
 private val TALL_CARD_HEIGHT = 292.dp
 
-private fun heightFor(units: Int) = if (units >= 4) TALL_CARD_HEIGHT else SHORT_CARD_HEIGHT
+/** 大字号（系统字号 ≥1.5×）下足迹卡改用分行布局；高度由 [footprintCardHeightFor] 抬高。 */
+internal const val FOOTPRINT_LARGE_TEXT_SCALE = 1.5f
+
+/**
+ * 足迹卡的固定高度。
+ *
+ * 普通字号保持 140 / 292dp 不变（默认截图零差异）。系统字号 ≥1.5× 时，卡片内部把
+ * 五列统计改成两列、把 Streak 两列改成上下排列并隐藏月图的密集数值；内容需要更多
+ * 垂直空间，因此同步把短卡抬到 330dp、高卡抬到 540dp。字体本身继续走 M3 的逐档封顶。
+ */
+internal fun footprintCardHeightFor(units: Int, fontScale: Float): Dp {
+    val base = if (units >= 4) TALL_CARD_HEIGHT else SHORT_CARD_HEIGHT
+    if (fontScale < FOOTPRINT_LARGE_TEXT_SCALE) return base
+    return if (units >= 4) 540.dp else 380.dp
+}
 
 /** 拖角标时每跨过这么多（对角位移的平均）才切到相邻尺寸。 */
 private val RESIZE_STEP = 36.dp
@@ -523,6 +542,8 @@ private fun FootprintCardSlot(
     modifier: Modifier = Modifier,
 ) {
     var appeared by remember { mutableStateOf(false) }
+    val increasedContrast = LocalIncreasedContrast.current
+    val justDiaryColors = LocalJustDiaryColors.current
     LaunchedEffect(Unit) { appeared = true }
     val progress by animateFloatAsState(
         targetValue = if (appeared || reduceMotion) 1f else 0f,
@@ -571,7 +592,7 @@ private fun FootprintCardSlot(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(heightFor(config.height))
+            .height(footprintCardHeightFor(config.height, LocalDensity.current.fontScale))
             .graphicsLayer {
                 if (dragging) {
                     scaleX = 1.03f
@@ -600,6 +621,12 @@ private fun FootprintCardSlot(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         tonalElevation = if (dragging) 4.dp else 0.dp,
         shadowElevation = if (dragging) 8.dp else 0.dp,
+        // 普通对比度维持无描边；高对比时与 DiaryCard 同值的强描边，让 dashboard 卡片边界可见。
+        border = if (increasedContrast) {
+            BorderStroke(JustDiaryElevation.borderWidthStrong, justDiaryColors.contentBorderStrong)
+        } else {
+            null
+        },
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.fillMaxSize()) {

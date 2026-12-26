@@ -1,6 +1,7 @@
 package com.cov.justdiary.ui.home
 
 import com.cov.justdiary.model.DateUtil
+import com.cov.justdiary.ui.theme.DynamicTypeMetrics
 import java.time.LocalDate
 import kotlin.math.floor
 import kotlin.math.max
@@ -77,6 +78,20 @@ object CalendarLayout {
     /** 横屏：紧凑的月标题与星期栏。 */
     const val COMPACT_MONTH_TITLE_H = 34f
     const val COMPACT_WEEKDAY_HEADER_H = 26f
+
+    /**
+     * 横屏紧凑月标题槽的高度。
+     *
+     * 普通字号仍为 34dp（默认外观不变）。系统字号放大时 32dp 大标题最多长到 44.8dp
+     * 并带默认行高，34dp 槽会裁掉上下沿；按 `effectiveMultiplier(32sp)` 推导并留 12dp
+     * 余量（≥1.5× 时 57dp）。只影响分栏在放大字号下的标题槽；行高仍由
+     * [flowCellHeightFor] 自动重算，不硬改日历格几何。
+     */
+    fun compactMonthTitleHeight(fontScale: Float): Float {
+        if (fontScale <= 1f) return COMPACT_MONTH_TITLE_H
+        val displayHeight = 32f * DynamicTypeMetrics.effectiveMultiplier(32f, fontScale)
+        return maxOf(COMPACT_MONTH_TITLE_H, kotlin.math.ceil(displayHeight + 12f))
+    }
 
     /**
      * 周条高度。

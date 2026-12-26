@@ -21,6 +21,11 @@ import com.android.tools.screenshot.PreviewTest
 import com.cov.justdiary.data.SearchFilterItem
 import com.cov.justdiary.data.SearchUiState
 import com.cov.justdiary.data.TimeRangeKind
+import com.cov.justdiary.data.FootprintLayoutDefaults
+import com.cov.justdiary.data.MonthBucket
+import com.cov.justdiary.data.MonthlyBest
+import com.cov.justdiary.data.DiaryTopBarState
+import com.cov.justdiary.data.WritingStats
 import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.model.ContentFlatten
 import com.cov.justdiary.model.ContentPart
@@ -31,14 +36,24 @@ import com.cov.justdiary.model.SearchResultItem
 import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.ui.adaptive.AdaptiveLayout
 import com.cov.justdiary.ui.adaptive.LocalAdaptiveLayout
+import com.cov.justdiary.ui.components.DateRangeSheet
 import com.cov.justdiary.ui.diary.DiaryFormatBar
 import com.cov.justdiary.ui.diary.DiaryReadScreen
+import com.cov.justdiary.ui.diary.DiaryTopBar
 import com.cov.justdiary.ui.diary.EditorBlockStyle
 import com.cov.justdiary.ui.diary.InlineFlags
 import com.cov.justdiary.ui.diary.ReadBlock
+import com.cov.justdiary.ui.footprint.FootprintScreen
+import com.cov.justdiary.ui.home.CalendarLayout
 import com.cov.justdiary.ui.home.DayPanel
+import com.cov.justdiary.ui.home.HomeTopBar
+import com.cov.justdiary.ui.home.HomeViewMode
+import com.cov.justdiary.ui.home.MonthPinnedHeader
 import com.cov.justdiary.ui.search.SearchScreen
+import com.cov.justdiary.ui.theme.JustDiaryColors
 import com.cov.justdiary.ui.theme.JustDiaryTheme
+import com.cov.justdiary.ui.theme.LocalIncreasedContrast
+import com.cov.justdiary.ui.theme.LocalJustDiaryColors
 import java.time.LocalDate
 
 /**
@@ -55,13 +70,22 @@ private fun PreviewFrame(
     dark: Boolean,
     widthDp: Int,
     heightDp: Int,
+    highContrast: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     JustDiaryTheme(
         themeMode = if (dark) AppSettings.THEME_DARK else AppSettings.THEME_LIGHT,
         dynamicColor = false,
     ) {
+        val increasedContrast = LocalIncreasedContrast.current || highContrast
+        val justDiaryColors = if (highContrast) {
+            JustDiaryColors.from(MaterialTheme.colorScheme, increasedContrast = true)
+        } else {
+            LocalJustDiaryColors.current
+        }
         CompositionLocalProvider(
+            LocalIncreasedContrast provides increasedContrast,
+            LocalJustDiaryColors provides justDiaryColors,
             LocalAdaptiveLayout provides AdaptiveLayout(
                 width = widthDp.toFloat(),
                 height = heightDp.toFloat(),
@@ -390,11 +414,16 @@ private val previewSearchFilters = listOf(
 )
 
 @Composable
-private fun SearchPreviewContent(dark: Boolean, wide: Boolean = false) {
+private fun SearchPreviewContent(
+    dark: Boolean,
+    wide: Boolean = false,
+    highContrast: Boolean = false,
+) {
     PreviewFrame(
         dark = dark,
         widthDp = if (wide) 840 else 360,
         heightDp = if (wide) 420 else 720,
+        highContrast = highContrast,
     ) {
         SearchScreen(
             state = previewSearchState,
@@ -451,4 +480,262 @@ fun SearchScreenDarkPreview() {
 @Composable
 fun SearchScreenWidePreview() {
     SearchPreviewContent(dark = false, wide = true)
+}
+
+// ---------------------------------------------------------------------- B6 第二批：大字号 / 高对比
+
+@PreviewTest
+@Preview(
+    name = "diary_read_font_scale_2",
+    group = "b6_accessibility",
+    widthDp = 360,
+    heightDp = 800,
+    locale = "en-rUS",
+    fontScale = 2f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun DiaryReadFontScale2Preview() {
+    DiaryReadPreviewContent(dark = false)
+}
+
+@PreviewTest
+@Preview(
+    name = "home_day_panel_font_scale_2",
+    group = "b6_accessibility",
+    widthDp = 360,
+    heightDp = 720,
+    locale = "en-rUS",
+    fontScale = 2f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun HomeDayPanelFontScale2Preview() {
+    HomeDayPanelPreviewContent(dark = false)
+}
+
+private val previewFootprintStats = WritingStats(
+    totalDays = 128,
+    totalBlocks = 342,
+    totalChars = 86420,
+    totalImages = 57,
+    totalLocations = 23,
+    distinctPlaces = 18,
+    currentStreak = 6,
+    longestStreak = 21,
+    byHour = listOf(
+        0, 0, 0, 0, 0, 1, 3, 6, 9, 12, 8, 5,
+        4, 3, 4, 5, 7, 10, 12, 8, 5, 3, 1, 0,
+    ),
+    byWeekday = listOf(8, 12, 15, 10, 18, 9, 7),
+    byMonth = List(12) { index ->
+        MonthBucket(
+            year = 2025 + (index + 9) / 12,
+            month = (index + 9) % 12 + 1,
+            days = 4 + (index * 3) % 10,
+            blocks = 8 + index,
+        )
+    },
+    monthlyBest = MonthlyBest(
+        bestMonth = 9,
+        bestValue = 14.0,
+        worstMonth = 2,
+        worstValue = 5.0,
+        yearsCovered = 3,
+        insufficientSample = false,
+        averageDaysPerMonth = 9.6,
+    ),
+    thisMonthDays = 9,
+    thisMonthBlocks = 12,
+    recent28 = List(28) { it % 4 != 0 },
+)
+
+@Composable
+private fun FootprintPreviewContent(
+    dark: Boolean,
+    highContrast: Boolean = false,
+    heightDp: Int = 800,
+    stats: WritingStats = previewFootprintStats,
+) {
+    PreviewFrame(
+        dark = dark,
+        widthDp = 360,
+        heightDp = heightDp,
+        highContrast = highContrast,
+    ) {
+        FootprintScreen(
+            stats = stats,
+            layout = FootprintLayoutDefaults.DEFAULT,
+            appLanguage = AppSettings.LANGUAGE_EN,
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "footprint_font_scale_2",
+    group = "b6_accessibility",
+    widthDp = 360,
+    heightDp = 2000,
+    locale = "en-rUS",
+    fontScale = 2f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun FootprintFontScale2Preview() {
+    // 2000dp 高：同一张基线里既看顶部的短卡，也看下方所有 4 单位高卡的大字号排版。
+    FootprintPreviewContent(dark = false, heightDp = 2000)
+}
+
+@PreviewTest
+@Preview(
+    name = "search_screen_high_contrast",
+    group = "b6_accessibility",
+    widthDp = 360,
+    heightDp = 720,
+    locale = "en-rUS",
+    fontScale = 1f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun SearchScreenHighContrastPreview() {
+    SearchPreviewContent(dark = false, highContrast = true)
+}
+
+@PreviewTest
+@Preview(
+    name = "footprint_high_contrast",
+    group = "b6_accessibility",
+    widthDp = 360,
+    heightDp = 800,
+    locale = "en-rUS",
+    fontScale = 1f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun FootprintHighContrastPreview() {
+    // 高对比预览用较小的字符总数：1.0× 的 Overview 仍是原来的五列布局，86,420 在
+    // 360dp 预览里会被既有五列宽度裁掉（与本批高对比改动无关，已单独记录为后续风险）。
+    FootprintPreviewContent(
+        dark = false,
+        highContrast = true,
+        stats = previewFootprintStats.copy(totalChars = 8420),
+    )
+}
+
+@PreviewTest
+@Preview(
+    name = "date_range_sheet_font_scale_2",
+    group = "b6_accessibility",
+    widthDp = 360,
+    heightDp = 720,
+    locale = "en-rUS",
+    fontScale = 2f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun DateRangeSheetFontScale2Preview() {
+    PreviewFrame(dark = false, widthDp = 360, heightDp = 720) {
+        DateRangeSheet(
+            initialFrom = "2026-09-01",
+            initialTo = "2026-09-30",
+            onQuickPick = {},
+            onApply = { _, _ -> },
+            onClear = {},
+            onDismiss = {},
+        )
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "home_top_bar_font_scale_2",
+    group = "b6_accessibility",
+    widthDp = 360,
+    heightDp = 140,
+    locale = "en-rUS",
+    fontScale = 2f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun HomeTopBarFontScale2Preview() {
+    PreviewFrame(dark = false, widthDp = 360, heightDp = 140) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            HomeTopBar(
+                leftLabel = "September",
+                showLeft = true,
+                todayLabel = "Today",
+                onLeftClick = {},
+                onToday = {},
+                mode = HomeViewMode.MONTH,
+            )
+        }
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "diary_top_bar_font_scale_2",
+    group = "b6_accessibility",
+    widthDp = 360,
+    heightDp = 110,
+    locale = "en-rUS",
+    fontScale = 2f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun DiaryTopBarFontScale2Preview() {
+    PreviewFrame(dark = false, widthDp = 360, heightDp = 110) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            DiaryTopBar(
+                state = DiaryTopBarState(
+                    mode = DiaryTopBarState.Mode.Select,
+                    canWrite = true,
+                    doneCount = 0,
+                    totalCount = 0,
+                    searchActive = false,
+                    selectedCount = 3,
+                ),
+                onBack = {},
+                onToggleSearch = {},
+                onWrite = {},
+                onShare = {},
+                onExitSelect = {},
+                onDeleteSelected = {},
+            )
+        }
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "compact_month_title_font_scale_2",
+    group = "b6_accessibility",
+    widthDp = 360,
+    heightDp = 110,
+    locale = "en-rUS",
+    fontScale = 2f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun CompactMonthTitleFontScale2Preview() {
+    PreviewFrame(dark = false, widthDp = 360, heightDp = 110) {
+        MonthPinnedHeader(
+            title = "September",
+            widthDp = 360f,
+            titleHeight = CalendarLayout.compactMonthTitleHeight(fontScale = 2f),
+            weekdayHeight = CalendarLayout.COMPACT_WEEKDAY_HEADER_H,
+            weekStart = AppSettings.WEEK_START_MONDAY,
+        )
+    }
 }

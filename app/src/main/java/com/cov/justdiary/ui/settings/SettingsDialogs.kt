@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
+import com.cov.justdiary.ui.components.diaryOutlinedTextFieldColors
 import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.service.MirrorCredentialBackup
 import com.cov.justdiary.ui.theme.Spacing
@@ -191,6 +192,7 @@ internal fun ExportBackupDialog(
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Text(stringResource(R.string.backup_export_passphrase_msg))
                 OutlinedTextField(
+                    colors = diaryOutlinedTextFieldColors(),
                     value = passphrase,
                     onValueChange = {
                         passphrase = it
@@ -207,6 +209,7 @@ internal fun ExportBackupDialog(
                     },
                 )
                 OutlinedTextField(
+                    colors = diaryOutlinedTextFieldColors(),
                     value = confirmation,
                     onValueChange = { confirmation = it },
                     enabled = passphrase.isNotEmpty(),
@@ -252,6 +255,7 @@ internal fun ImportCredentialPassphraseDialog(
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Text(stringResource(R.string.backup_import_passphrase_msg))
                 OutlinedTextField(
+                    colors = diaryOutlinedTextFieldColors(),
                     value = passphrase,
                     onValueChange = { passphrase = it },
                     label = { Text(stringResource(R.string.backup_import_passphrase_label)) },

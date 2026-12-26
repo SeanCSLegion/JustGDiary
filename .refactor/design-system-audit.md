@@ -10,7 +10,7 @@
 
 ---
 
-> **B2–B6 增补（2026-12-27）**：§13 B2 试点、§14 B2 扩展、§15 B3 material3 1.5.0 升级结果、§16 B4 第一批主题 token 基础层、§17 B4 第二批共享组件 / Settings / Search 等值采用（B4 完成）、§18 B5 第一批 D2 共享组件归位、§19 B5 第二批统一 reduce-motion / motion token / bottom sheet API（B5 完成）、§20 B6 第一批无障碍语义与触控目标修复（B6 进行中，第一批完成，仍未勾选）；§1–§12 保持 B1 时点（只读审计）的文字。B2/B3 未改生产业务代码；B4 做 token 与等值采用，未改数值/外观；B5 第一批只移动文件 / 改包声明 / import，第二批只改 reduce 分支、token 和 bottom sheet API；B6 第一批只改触控目标 / 读屏语义 / 测试与文档，不做视觉改版、不做性能测量。**B2–B5 已完成；B6 第一批完成，第二/三批待做，B6 仍未勾选。**
+> **B2–B6 增补（2026-12-27）**：§13 B2 试点、§14 B2 扩展、§15 B3 material3 1.5.0 升级结果、§16 B4 第一批主题 token 基础层、§17 B4 第二批共享组件 / Settings / Search 等值采用（B4 完成）、§18 B5 第一批 D2 共享组件归位、§19 B5 第二批统一 reduce-motion / motion token / bottom sheet API（B5 完成）、§20 B6 第一批无障碍语义与触控目标修复、§21 B6 第二批大字号与高对比修复（B6 进行中，第一、二批完成，仍未勾选）；§1–§12 保持 B1 时点（只读审计）的文字。B2/B3 未改生产业务代码；B4 做 token 与等值采用，未改数值/外观；B5 第一批只移动文件 / 改包声明 / import，第二批只改 reduce 分支、token 和 bottom sheet API；B6 第一批只改触控目标 / 读屏语义 / 测试与文档，第二批只改大字号 / 高对比边界、预览与测试，不做视觉改版、不做性能测量。**B2–B5 已完成；B6 第一、二批完成，第三批待做，B6 仍未勾选。**
 
 ## 0. 结论摘要
 
@@ -1023,11 +1023,11 @@ RootScreen:173-196     AnimatedVisibility 覆盖路由 → DiaryPageScreen (:186
 | **B3** | Material3 升级（1.4.0 → 1.5.0） | **已完成（2026-12-26）** | 仅 `libs.versions.toml:9` 1.4.0→1.5.0；BOM 2026.09.00 / Compose 1.12.1 不动；18 张 screenshot baseline 通过（2 张差异已人工接受，属 1.5.0 默认样式）；88/762 单测通过；2 条 `rememberModalBottomSheetState` 弃用 warning 留 B4/B5；结果见 §15 |
 | **B4** | 主题 token | **已完成（2026-12-26）** | 第一批（§16）token 层；第二批（§17）共享组件 + Settings/Search 等值采用 70 处 token 引用、18 张截图零差异、90 suites / 773 tests；未迁移的其它调用点交给 B5；`MotionScheme` / `MaterialExpressiveTheme` / `rememberModalBottomSheetState` 未做 |
 | **B5** | 动效与共享组件 | **已完成（2026-12-26）** | 第一批（§18）D2 共享组件归位；第二批（§19）统一 `rememberReduceMotion()`、9 个审计缺口补 reduce 分支、等值采用 motion tokens、两个 bottom sheet 迁移到 `rememberBottomSheetState`；18 张截图零差异、93 suites / 781 tests；D1、D3–D8 延后至 3.0 设计实施阶段评估；直接跟手手势与 M3 默认动效未覆盖 |
-| **B6** | 无障碍与性能测量 | **进行中：第一批（无障碍语义与触控目标）完成；第二/三批待做，仍未勾选** | 第一批（§20）：待办行 48dp、样式菜单 48dp、heading / paneTitle / onClickLabel / date field description / liveRegion、locale 逗号、9 个稳定测试；4 张触控截图已审查更新；未做：FormatButton 40、月格 44、单图 40、大字号/高对比、性能与最终验收 |
+| **B6** | 无障碍与性能测量 | **进行中：第一、二批完成；第三批（性能测量、最终验收）待做，仍未勾选** | 第一批（§20）：触控 / heading / paneTitle / onClickLabel / date field / liveRegion / locale 逗号；第二批（§21）：9 张新预览（fontScale=2.0 × 7 + 高对比 × 2）→ 27 张 baseline、Footprint 卡高大字号自适应、DateRangeSheet FlowRow / 上下字段、compact 月标题槽 34→57dp、Editor 角标走 DynamicTypeMetrics、高对比边界扩展；99 suites / 794 tests；未做：CalendarDayGrid 日号（几何）、正常字号 Footprint 五列大数值硬裁（既有）、第三批性能与最终验收 |
 
 > 顺序说明：原 ROADMAP 的 B 主题顺序是「视觉与行为验证基线 → Material3 升级 → 主题 token → 动效与共享组件 → 无障碍与性能测量」，本表按 B1=审计、B2–B6 沿用该顺序编号。**B4 的 token 定义部分在 1.4.0 也能做**（shapes/color/spacing/elevation/motion 常量）；把它排在 B3 之后，是为了 B4 可以直接接 `MaterialTheme(motionScheme=...)` / `MaterialExpressiveTheme`。若评审希望先做零视觉 token 层，可将 B4 的“只加层”批次作为 B3 前置单独拉出（不改变 B2→B3 的依赖关系与 B2 必须先行的原则）。
 >
-> **B1 时点边界**：B1 轮只做审计与路线图/状态记录（当时未启动 B2–B6，也未改业务代码/依赖/资源/测试）。随后 B2 试点（§13）/扩展（§14）、B3 升级（§15）与 B4 token 基础层（§16）及共享组件 / Settings / Search 等值采用（§17）已完成（B4 完成）；B5 第一批 D2 共享组件归位（§18）与第二批统一 reduce-motion / motion token / bottom sheet API（§19）已完成（B5 完成）；B6 第一批无障碍语义与触控目标修复（§20）已完成（B6 进行中，仍未勾选），第二/三批尚未开始。所有“建议/推荐”都不是已实施的事实。
+> **B1 时点边界**：B1 轮只做审计与路线图/状态记录（当时未启动 B2–B6，也未改业务代码/依赖/资源/测试）。随后 B2 试点（§13）/扩展（§14）、B3 升级（§15）与 B4 token 基础层（§16）及共享组件 / Settings / Search 等值采用（§17）已完成（B4 完成）；B5 第一批 D2 共享组件归位（§18）与第二批统一 reduce-motion / motion token / bottom sheet API（§19）已完成（B5 完成）；B6 第一批无障碍语义与触控目标修复（§20）与第二批大字号 / 高对比修复（§21）已完成（B6 进行中，仍未勾选），第三批尚未开始。所有“建议/推荐”都不是已实施的事实。
 
 ---
 
@@ -1420,3 +1420,25 @@ RootScreen:173-196     AnimatedVisibility 覆盖路由 → DiaryPageScreen (:186
   - 编译 warning 仍为 **29 条**（与 B5 完成时相同；没有新增；3 条既有 `EditorCardAccessibilityHelper` + 既有测试 `createComposeRule` 等仍在）；`python3 tools/verify_docs.py` PASS；`git diff --check` exit 0。
 - **未做 / 延后**：`FormatButton` 宽度、月历 44dp、单图卡 40dp；`AnchoredMenu` 焦点约束 / 长按多选 / 图片缩放手势的等价读屏动作；年历 Canvas 标题 / 生肖 / 星期栏独立语义；TalkBack 真机与对比度实测；大字号渲染 / 高对比全量（B6 第二批）；性能测量与最终验收（B6 第三批）。**B6 仍未勾选。**
 - 提交：`fix(a11y): improve touch targets and semantics`（代码、资源、测试、4 张 reference、本 §20、ROADMAP B6 进度与差异报告）；随后 `chore: update refactor state`。
+
+
+## 21. B6 第二批：大字号与高对比（B6 进行中，第二批完成）
+
+- 记录时间：2026-12-27（Asia/Shanghai）；起点 HEAD `092b5ce chore: update refactor state`。本轮只做无障碍相关的大字号 / 高对比改进与证据预览；不做视觉改版、不做性能测量。**B6 仍未勾选**；第三批（性能测量、最终验收）待做。
+- **截图防线（18 → 27 张）**：新增 9 张 preview，全部为真实组件 + 现有静态状态：7 张 `fontScale=2.0`（`diary_read_font_scale_2`、`home_day_panel_font_scale_2`、`footprint_font_scale_2`、`date_range_sheet_font_scale_2`、`home_top_bar_font_scale_2`、`diary_top_bar_font_scale_2`、`compact_month_title_font_scale_2`）与 2 张高对比（`search_screen_high_contrast`、`footprint_high_contrast`）。**原有 18 张 reference 全部零字节变化**；没有修改任何原有 reference；新增 9 张经 before / after / diff 审查，详见 [b6-batch2-accessibility-diff-report.md](b6-batch2-accessibility-diff-report.md) 与 `b6-batch2-diff/`。`PreviewFrame` 增加 `highContrast` 参数：`LocalIncreasedContrast provides true` + `LocalJustDiaryColors provides JustDiaryColors.from(colorScheme, true)`。
+- **大字号修复**：
+  - **Footprint 固定卡高**（最重要）：新增 `FOOTPRINT_LARGE_TEXT_SCALE=1.5f` 与 `footprintCardHeightFor(units,fontScale)`：普通仍 140 / 292dp；≥1.5× 时短卡 **380dp**、高卡 **540dp**。`FootprintCardBody` 读 `LocalDensity.fontScale`，大字号下：`OverviewCard` 从五列改 **2 列**（`OverviewStatGroup`，标签最多 2 行）、`StreakCard` 从并排改**上下排列**（`StreakStat` 共用）、`MonthlyCard` 用半速 `calendarSp(11dp)` 的**数字月轴**替代 12 个完整月份名并隐藏逐柱数值（柱仍 12 个月）、4×4 Weekday 也隐藏大字号数值。初始 800dp 预览在 2.0× 下暴露 `86,42(` 硬裁、`Curre/Longe`、`Highest`/`days` 丢行、`1013` 挤成连读；修复后 360×2000dp 完整预览（覆盖全部高卡）无裁切 / 重叠。普通字号布局逐项保持。
+  - **DateRangeSheet**：chip 行由 `Row` 改 `FlowRow`（普通三枚仍一行；2.0× 下 `This year` 换行出现，不再消失）；`fontScale≥1.5` 时 From / To 从并排改上下 `Column`，`2026-09-01` 恢复单行（原 2.0× 折成 `2026-0 / 9-01`）。普通 `m3_upgrade_date_range_sheet` reference 未变。
+  - **紧凑月标题槽**：新增 `CalendarLayout.compactMonthTitleHeight(fontScale)`：≤1× 仍 34dp；>1× 时 `max(34, ceil(32×effectiveMultiplier(32,fs)+12))` → ≥1.5× **57dp**（32dp display 在 2× 的实际字面 44.8dp）。`HomeScreen` 仅分栏 `titleH` 改用它；竖屏 `BIG_TITLE_H` 与日历格几何常量未改（`flowCellHeightFor` 仍自行重算）。新增 `compact_month_title_font_scale_2` 预览；`CalendarLayoutTest` 断言 1×=34dp、2×=57dp。
+  - **EditorScreen 11sp 角标**：`rememberGalleryStyle` 的 `indicatorTextSizePx` 从 `11.sp.toPx()` 改为 `DynamicTypeMetrics.effectiveSp(11.dp, density.fontScale).toPx()`（封顶 1.75×；2.0× 为 19.25px 而非 22px）；`rememberGalleryStyle` 放宽为 internal 供测试；`GalleryIndicatorFontScaleTest` 断言。
+  - **顶栏 / AssistPill 检查**：`home_top_bar_font_scale_2`（真实 `HomeTopBar` + 两枚 AssistPill）与 `diary_top_bar_font_scale_2`（真实 `DiaryTopBar` 多选态）均完整无裁切，无需改代码；`AssistPill` 仅新增高对比边框（见下）。
+  - **未改 / 延后**：`CalendarDayGrid` 日号 / 固定行高（需 C 阶段在完整月格 / morph / 分栏上验证，不硬改日历几何）；`CalendarWeekdayHeader` 固定 26/30dp 常量（compact 预览中 2× 下完整）；**新发现既有普通字号（1×）Footprint Overview 五列在 360dp 下会把 `86,420` 裁成 `86,42(`** —— 与本批无关的既有问题，修它需改正常字号布局；大字号已用两列处理（`86,420` 完整），高对比预览用 `totalChars=8,420` 以避免引入无关裁切，风险留 C。
+- **高对比扩展**（只改边界 / 不盲改所有颜色；普通状态逐项同值）：
+  - 新增 `ui/components/DiaryContrast.kt`：`DiaryHorizontalDivider` / `DiaryVerticalDivider`（普通 1dp `outlineVariant`；高对比 1.5dp `contentBorder` = `onSurfaceVariant`）替换 Settings RowDivider、Search 2 处、HomeDayPanel、HomeCalendarLayers、Footprint Overview、Editor 菜单、HomeScreen split 竖分隔线。
+  - 卡片边界：`LocationCard` 1dp `outlineVariant` → 高对比 1.5dp `contentBorder`；`DayBlockCard` / `FootprintCardSlot` 普通无描边不变、**仅高对比**加 1.5dp `contentBorderStrong` 描边；`DateRangeSheet` 的 `OutlinedCard` 高对比用 1.5dp strong（普通仍 `CardDefaults.outlinedCardBorder()`）；`DiaryCard` 既有不变；`EditorScreen.rememberLocationCardStyle` 的 Canvas 地点卡边框跟随。
+  - 输入 / 胶囊：`diaryOutlinedTextFieldColors()` 普通直接 `OutlinedTextFieldDefaults.colors()`；高对比只加深 focused/unfocused/disabled 边框（`contentBorderStrong`/`contentBorder`），error 保持 `error`，文本 / 容器 / 光标 / label 保持默认；接到 Search 1 + SettingsScreen 2 + SettingsDialogs 3 个 `OutlinedTextField`。`AssistPill` Outlined 边框普通 `outlineVariant` 1dp、高对比 `contentBorder` 1.5dp；`InputPill` / FilterChip 填充形态、ShareSheet 预览边框、图表填充 / track 等未改。
+  - 验证：`search_screen_high_contrast` diff 46,917 px（2.39%）仅搜索框边框 / 分隔线 / 结果卡边界；`footprint_high_contrast` diff 65,223 px（2.99%，含 totalChars 86,420→8,420 的示例数据变化，不能当纯边界 diff）；普通 18 张与所有非高对比新预览逐字节未变。新增 `DiaryContrastTest` 断言输入框边框颜色在高对比下的取值及普通 = Material 默认，其余文字 / 容器 / 光标 / label 默认不变。
+- **测试**：**+2 suites / +4 tests → 99 suites / 794 tests / 0 failures / 0 errors / 0 skipped**（起点 97 / 790）：新 `DiaryContrastTest`（1）、`GalleryIndicatorFontScaleTest`（1）；`FootprintScreenTest` +1（`footprintCardHeightFor` 1× 140/292、1.5×/2× 380/540）；`CalendarLayoutTest` +1（compact 标题槽 1×=34、2×=57）。全部不依赖真实时间 / 帧率。
+- **验证**：`./gradlew :app:assembleDebug :app:testDebugUnitTest --rerun-tasks --console=plain` → **BUILD SUCCESSFUL in 25s**（49 executed）；**99 suites / 794 tests / 0-0-0**。`./gradlew :app:testDebugScreenshotTestDefaultTestSuite --rerun-tasks --console=plain` → **BUILD SUCCESSFUL in 15s**（32 executed）；**27 tests / 0 failures / 0 errors / 0 skipped**，27 张 reference SHA 与接受后清单一致（原 18 不变 + 新 9）。修正 `CalendarLayout` 冗余 `.toFloat()` 后 warning **29 条**（与 B5 相同，无新增）；`python3 tools/verify_docs.py` PASS；`git diff --check` exit 0。
+- **未做 / 延后**：见 §4 与报告 §4——CalendarDayGrid 日号 / 固定行高、既有普通字号 Footprint 五列大数值硬裁、CalendarWeekdayHeader 常量、Dialog / Snackbar / M3 组件层大字号与高对比逐项、TalkBack / 对比度实测；B6 第三批（性能测量、最终验收）待做。**B6 仍未勾选。**
+- 提交：`fix(a11y): improve large-text and high-contrast support`（代码、资源、9 张新 preview、测试、本 §21、ROADMAP B6 进度、差异报告与 before/after/diff 证据）；随后 `chore: update refactor state`。
