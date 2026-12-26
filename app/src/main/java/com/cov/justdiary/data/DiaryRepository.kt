@@ -12,7 +12,6 @@ import com.cov.justdiary.model.ImagePathUtil
 import com.cov.justdiary.model.SearchPageResult
 import com.cov.justdiary.model.SearchResultItem
 import com.cov.justdiary.service.FtsSegment
-import com.cov.justdiary.service.Log
 import com.cov.justdiary.service.SearchUtil
 import com.cov.justdiary.service.SettingsStore
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +41,11 @@ class DiaryRepository(
     private val helper = JustDiaryOpenHelper(appContext)
     private val singleThread: CoroutineContext = Dispatchers.IO.limitedParallelism(1)
     private val writeMutex = Mutex()
+    private val searchIndex = DiarySearchIndex(
+        settings = settings,
+        ftsSupported = { helper.ftsSupported },
+        isFtsTablePresent = helper::isFtsTablePresent,
+    )
 
     val imagesDir: File get() = File(appContext.filesDir, ImagePathUtil.IMAGE_DIR_NAME)
 
@@ -56,24 +60,16 @@ class DiaryRepository(
             withContext(singleThread) {
                 val db = helper.writableDatabase
                 imagesDir.mkdirs()
-                rebuildIndexIfNeeded(db)
+                searchIndex.ensureSearchIndex(db)
             }
         }
     }
 
-    fun searchIndexReady(): Boolean = !settings.load().needsSearchIndexRebuild
-
-    private fun rebuildIndexIfNeeded(db: SQLiteDatabase) {
-        if (searchIndexReady()) {
-            if (ftsSupported && helper.isFtsTablePresent(db)) return
-            if (!ftsSupported) return
-        }
-        rebuildSearchIndex(db)
-    }
+    fun searchIndexReady(): Boolean = searchIndex.searchIndexReady()
 
     suspend fun ensureSearchIndex() {
         writeMutex.withLock {
-            withContext(singleThread) { rebuildIndexIfNeeded(helper.writableDatabase) }
+            withContext(singleThread) { searchIndex.ensureSearchIndex(helper.writableDatabase) }
         }
     }
 
@@ -225,46 +221,7 @@ class DiaryRepository(
 
     suspend fun rebuildSearchIndex() {
         writeMutex.withLock {
-            withContext(singleThread) { rebuildSearchIndex(helper.writableDatabase) }
-        }
-    }
-
-    private fun rebuildSearchIndex(db: SQLiteDatabase) {
-        val blocks = db.rawQuery(JustDiarySchema.SELECT_BLOCKS_FOR_INDEX, null).use { c ->
-            buildList { while (c.moveToNext()) add(c.getLong(0) to (c.getString(1) ?: "[]")) }
-        }
-
-        blocks.chunked(JustDiarySchema.REBUILD_CHUNK).forEach { chunk ->
-            db.beginTransactionNonExclusive()
-            try {
-                for ((id, json) in chunk) {
-                    val normalized = ImagePathUtil.normalizeContent(json)
-                    val text = com.cov.justdiary.model.ContentFlatten.flattenContent(normalized)
-                    db.execSQL(JustDiarySchema.UPDATE_BLOCK_INDEX_TEXT, arrayOf<Any?>(normalized, text, id))
-                }
-                db.setTransactionSuccessful()
-            } finally {
-                db.endTransaction()
-            }
-        }
-
-        db.execSQL(JustDiarySchema.RECOMPUTE_ALL_DIARY_TEXTS)
-
-        if (ftsSupported) {
-            db.execSQL(JustDiarySchema.FTS_DELETE_ALL)
-            db.rawQuery(JustDiarySchema.FTS_SOURCE_ROWS, null).use { c ->
-                while (c.moveToNext()) upsertFtsEntry(db, c.getLong(0), c.getString(1) ?: "")
-            }
-        }
-
-        settings.searchIndexVersion = JustDiarySchema.SEARCH_INDEX_VERSION
-        Log.db.i("搜索索引重建完成：${blocks.size} 个片段，fts=${ftsSupported}")
-    }
-
-    private fun upsertFtsEntry(db: SQLiteDatabase, diaryId: Long, searchText: String) {
-        db.execSQL(JustDiarySchema.FTS_DELETE_BY_DIARY, arrayOf(diaryId))
-        if (searchText.isNotEmpty()) {
-            db.execSQL(JustDiarySchema.FTS_INSERT, arrayOf<Any?>(diaryId, FtsSegment.segment(searchText)))
+            withContext(singleThread) { searchIndex.rebuildSearchIndex(helper.writableDatabase) }
         }
     }
 
@@ -431,13 +388,13 @@ class DiaryRepository(
                                         JustDiarySchema.SELECT_DIARY_SUMMARY_FOR_FTS,
                                         arrayOf(newDiaryId.toString()),
                                     ).use { c ->
-                                        if (c.moveToFirst()) upsertFtsEntry(mainDb, c.getLong(0), c.getString(1) ?: "")
+                                        if (c.moveToFirst()) searchIndex.upsertFtsEntry(mainDb, c.getLong(0), c.getString(1) ?: "")
                                     }
                                 }
                             }
                         }
 
-                        rebuildSearchIndex(mainDb)
+                        searchIndex.rebuildSearchIndex(mainDb)
                         mainDb.setTransactionSuccessful()
                     } finally {
                         mainDb.endTransaction()
@@ -497,7 +454,7 @@ class DiaryRepository(
         db.execSQL(JustDiarySchema.TOUCH_DIARY, arrayOf(diaryId, diaryId, updatedUtc, diaryId))
         if (ftsSupported) {
             db.rawQuery(JustDiarySchema.SELECT_DIARY_SUMMARY_FOR_FTS, arrayOf(diaryId.toString())).use { c ->
-                if (c.moveToFirst()) upsertFtsEntry(db, c.getLong(0), c.getString(1) ?: "")
+                if (c.moveToFirst()) searchIndex.upsertFtsEntry(db, c.getLong(0), c.getString(1) ?: "")
             }
         }
     }
