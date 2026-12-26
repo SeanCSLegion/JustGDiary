@@ -1,13 +1,8 @@
 package com.cov.justdiary.ui.home
 
 import androidx.compose.ui.semantics.semantics
-import android.animation.ValueAnimator
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -58,7 +53,7 @@ import com.cov.justdiary.model.EditBlock
 import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.service.Log
 import com.cov.justdiary.ui.adaptive.LocalAdaptiveLayout
-import com.cov.justdiary.ui.theme.LocalReduceMotion
+import com.cov.justdiary.ui.theme.rememberReduceMotion
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -206,14 +201,7 @@ fun HomeScreen(
     // 「减弱动态效果」：系统关掉动画时两条 morph 退化为 180ms 纯交叉淡入（规范 §6.1）。
     // 判据同时认 `LocalReduceMotion`（设置里的"移除动画"）与
     // `ValueAnimator.areAnimatorsEnabled`（开发者选项 / 无障碍），任一为真即降级。
-    val systemReduceMotion = LocalReduceMotion.current
-    val animatorsEnabled = remember(systemReduceMotion) {
-        if (systemReduceMotion) {
-            false
-        } else {
-            runCatching { ValueAnimator.areAnimatorsEnabled() }.getOrDefault(true)
-        }
-    }
+    val reduceMotion = rememberReduceMotion()
     // morph 的动画规格 —— **Material 3 的官方令牌**：
     //   时长 `long4 = 600ms`、缓动 `easing.emphasized.decelerate = cubic-bezier(0.05, 0.7, 0.1, 1)`。
     //
@@ -222,33 +210,8 @@ fun HomeScreen(
     // 用户实测"400ms 太快了"，而且 `emphasized` 的慢起步会让开头一段几乎不动（iOS 的注释
     // 也专门讲过这一点）。两处都改回来：600ms 本身就是 M3 令牌（`long4`），
     // 而 `emphasizedDecelerate` 是 M3 里"起步带速度、尾部减速"的那条，意图与 iOS 一致。
-    val morphSpec = remember(animatorsEnabled, DebugFlags.slowMorph) {
-        when {
-            // 「减弱动态效果」优先于一切调试开关：线性、短时长（Android 无障碍要求）
-            !animatorsEnabled -> tween<Float>(
-                durationMillis = CalendarLayout.REDUCED_MORPH_DURATION_MS,
-                easing = LinearEasing,
-            )
-            // 调试慢放：同样给线性，便于逐帧核对几何
-            DebugFlags.slowMorph -> tween<Float>(
-                durationMillis = DebugFlags.SLOW_MORPH_DURATION_MS,
-                easing = LinearEasing,
-            )
-            else -> tween<Float>(
-                durationMillis = CalendarLayout.MORPH_DURATION_MS,
-                // ⚠️ 必须用 **iOS 那条** `timingCurve(0.2, 0.75, 0.3, 1.0)`
-                //（`CalendarLayout.morphSlideAnimation`）。之前用的是 M3 的
-                // `emphasizedDecelerate`：它在 **6% 时长**就走完一半路程（iOS 是 15%），
-                // 于是"开头一瞬全到位、后面大半时间几乎不动" —— 观感就是"动画太快"，
-                // 而且任何后段淡入（小标题、年层）都被压成瞬间。
-                easing = CubicBezierEasing(
-                    CalendarLayout.IOS_MORPH_CURVE[0],
-                    CalendarLayout.IOS_MORPH_CURVE[1],
-                    CalendarLayout.IOS_MORPH_CURVE[2],
-                    CalendarLayout.IOS_MORPH_CURVE[3],
-                ),
-            )
-        }
+    val morphSpec = remember(reduceMotion, DebugFlags.slowMorph) {
+        homeMorphSpec(reduceMotion, DebugFlags.slowMorph)
     }
 
     /**
@@ -687,13 +650,9 @@ fun HomeScreen(
                         scope.launch {
                             settleAnim.animateTo(
                                 targetValue = commitPx - dragOffsetPx,
-                                animationSpec = tween(
-                                    durationMillis = if (settled) {
-                                        CalendarLayout.DragPagerMath.PAGE_SETTLE_MS
-                                    } else {
-                                        CalendarLayout.DragPagerMath.PAGE_CANCEL_MS
-                                    },
-                                    easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                                animationSpec = dragPagerSettleSpec(
+                                    reduceMotion = reduceMotion,
+                                    settled = settled,
                                 ),
                             )
                             if (settled) pageMonth(step * 12)

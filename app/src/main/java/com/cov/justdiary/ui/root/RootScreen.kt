@@ -17,6 +17,7 @@ import androidx.compose.animation.fadeIn as visibilityFadeIn
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -52,7 +53,9 @@ import com.cov.justdiary.ui.home.HomeScreen
 import com.cov.justdiary.ui.search.SearchScreen
 import com.cov.justdiary.ui.search.SearchViewModel
 import com.cov.justdiary.ui.settings.SettingsScreen
-import com.cov.justdiary.ui.theme.LocalReduceMotion
+import com.cov.justdiary.ui.theme.JustDiaryEasing
+import com.cov.justdiary.ui.theme.JustDiaryMotion
+import com.cov.justdiary.ui.theme.rememberReduceMotion
 
 /**
  * 根界面：主导航宿主。几何只在此读取一次并经 LocalAdaptiveLayout 下发；
@@ -71,7 +74,7 @@ fun RootScreen(modifier: Modifier = Modifier) {
     // 日记页也要（`DiaryPageViewModel.refreshSettings` 原先没有任何调用点）：
     // 回前台时重新计算本地自然日，避免跨午夜后页面仍显示旧日期。
     val settingsVersion by container.settings.version.collectAsState()
-    val reduceMotion = LocalReduceMotion.current
+    val reduceMotion = rememberReduceMotion()
 
     // 全屏的日记页（阅读/编辑）在标签页之上：对应 iOS 的 `.fullScreenCover`。
     //
@@ -151,7 +154,12 @@ fun RootScreen(modifier: Modifier = Modifier) {
                 AnimatedContent(
                     targetState = selected,
                     transitionSpec = {
-                        fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                        if (reduceMotion) {
+                            (fadeIn(snap()) togetherWith fadeOut(snap())).using(null)
+                        } else {
+                            fadeIn(tween(180, easing = JustDiaryEasing.Standard)) togetherWith
+                                fadeOut(tween(JustDiaryMotion.FastMs, easing = JustDiaryEasing.Standard))
+                        }
                     },
                     label = "tab-content-transition",
                 ) { tab ->
@@ -172,13 +180,14 @@ fun RootScreen(modifier: Modifier = Modifier) {
         // 普通返回与预测性返回都能露出真实日历，AnimatedVisibility 负责完整进退场。
         AnimatedVisibility(
             visibleState = diaryVisibility,
-            enter = if (reduceMotion) visibilityFadeIn(tween(120)) else {
-                slideInHorizontally(tween(260)) { it } + visibilityFadeIn(tween(220))
+            enter = if (reduceMotion) visibilityFadeIn(snap()) else {
+                slideInHorizontally(tween(260, easing = JustDiaryEasing.Standard)) { it } +
+                    visibilityFadeIn(tween(JustDiaryMotion.DefaultMs, easing = JustDiaryEasing.Standard))
             },
             // Keep the diary fully opaque while it leaves. Fading it exposes the live
             // calendar underneath before the two pages have separated, producing ghosted text.
-            exit = if (reduceMotion) slideOutHorizontally(tween(120)) else {
-                slideOutHorizontally(tween(240)) { it }
+            exit = if (reduceMotion) slideOutHorizontally(snap()) { it } else {
+                slideOutHorizontally(tween(240, easing = JustDiaryEasing.Standard)) { it }
             },
         ) {
             val dayKey = openDayKey ?: lastOpenDayKey ?: return@AnimatedVisibility

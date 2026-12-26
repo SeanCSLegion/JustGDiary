@@ -1,7 +1,6 @@
 package com.cov.justdiary.ui.home
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.offset
@@ -52,6 +51,7 @@ internal suspend fun PointerInputScope.flowDrag(
     density: Float,
     scope: CoroutineScope,
     onSettle: (Int) -> Unit,
+    reduceMotion: Boolean,
 ) {
     val slopPx = 2.dp.toPx()
     awaitEachGesture {
@@ -104,7 +104,7 @@ internal suspend fun PointerInputScope.flowDrag(
             val translationDp = accumulatedPx / density
             val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
                 try {
-                settle(scroll, layout, viewportH, origin, translationDp, velocityDp)
+                settle(scroll, layout, viewportH, origin, translationDp, velocityDp, reduceMotion)
                 val index = layout.dominantBlockIndex(scroll.offsetDp, viewportH)
                 layout.blocks.getOrNull(index)?.let { onSettle(it.key) }
                 } finally {
@@ -131,6 +131,7 @@ private suspend fun settle(
     origin: Float,
     translationDp: Float,
     velocityDpPerSec: Float,
+    reduceMotion: Boolean,
 ) {
     val maxOff = layout.maxOffset(viewportH)
     val target = MonthFlowPhysics.projectedTarget(origin, translationDp, velocityDpPerSec, maxOff)
@@ -147,12 +148,8 @@ private suspend fun settle(
     animateOffset(
         scroll = scroll,
         target = target,
-        spec = spring(
-            dampingRatio = MonthFlowPhysics.SPRING_DAMPING_RATIO,
-            stiffness = MonthFlowPhysics.SPRING_STIFFNESS,
-            visibilityThreshold = 0.5f,
-        ),
-        initialVelocity = initial,
+        spec = monthFlowFlingSpec(reduceMotion),
+        initialVelocity = if (reduceMotion) 0f else initial,
     )
 }
 

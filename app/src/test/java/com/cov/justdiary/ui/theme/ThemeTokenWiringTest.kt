@@ -1,10 +1,12 @@
 package com.cov.justdiary.ui.theme
 
+import android.animation.ValueAnimator
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.cov.justdiary.model.AppSettings
@@ -69,5 +71,31 @@ class ThemeTokenWiringTest {
             JustDiaryColors.from(lightColorScheme(), increasedContrast = false),
             colors,
         )
+    }
+
+    @Test
+    fun `reduce motion helper honors local reduce motion`() {
+        var reduceMotion: Boolean? = null
+        rule.setContent {
+            CompositionLocalProvider(LocalReduceMotion provides true) {
+                reduceMotion = rememberReduceMotion()
+            }
+        }
+        rule.waitForIdle()
+
+        assertEquals(true, reduceMotion)
+    }
+
+    @Test
+    fun `reduce motion helper follows animator availability when local is false`() {
+        var reduceMotion: Boolean? = null
+        rule.setContent {
+            CompositionLocalProvider(LocalReduceMotion provides false) {
+                reduceMotion = rememberReduceMotion()
+            }
+        }
+        rule.waitForIdle()
+
+        assertEquals(!ValueAnimator.areAnimatorsEnabled(), reduceMotion)
     }
 }

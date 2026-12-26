@@ -1,8 +1,6 @@
 package com.cov.justdiary.ui.diary
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -58,7 +56,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.cov.justdiary.R
 import com.cov.justdiary.ui.components.ImagePreviewOrigin
-import com.cov.justdiary.ui.theme.LocalReduceMotion
+import com.cov.justdiary.ui.theme.JustDiaryEasing
+import com.cov.justdiary.ui.theme.JustDiaryMotion
+import com.cov.justdiary.ui.theme.rememberReduceMotion
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.max
@@ -83,7 +83,7 @@ fun DiaryImagePreview(
     onDismiss: () -> Unit,
     origin: ImagePreviewOrigin? = null,
 ) {
-    val reduceMotion = LocalReduceMotion.current
+    val reduceMotion = rememberReduceMotion()
     val scope = rememberCoroutineScope()
     val progress = remember { Animatable(if (reduceMotion || origin == null) 1f else 0f) }
     var closing by remember { mutableStateOf(false) }
@@ -99,7 +99,7 @@ fun DiaryImagePreview(
             return
         }
         scope.launch {
-            progress.animateTo(0f, tween(200, easing = FastOutSlowInEasing))
+            progress.animateTo(0f, tween(200, easing = JustDiaryEasing.Standard))
             onDismiss()
         }
     }
@@ -108,7 +108,7 @@ fun DiaryImagePreview(
         if (origin == null || reduceMotion) {
             progress.snapTo(1f)
         } else {
-            progress.animateTo(1f, tween(220, easing = FastOutSlowInEasing))
+            progress.animateTo(1f, tween(JustDiaryMotion.DefaultMs, easing = JustDiaryEasing.Standard))
         }
     }
 
@@ -150,7 +150,7 @@ fun DiaryImagePreview(
                         if (!reduceMotion) {
                             val target = (if (offset < 0f) -1f else 1f) * (viewportHeightPx + abs(offset))
                             val anim = Animatable(offset)
-                            anim.animateTo(target, tween(180, easing = FastOutLinearInEasing)) {
+                            anim.animateTo(target, tween(180, easing = JustDiaryEasing.Exit)) {
                                 dragOffsetY = value
                             }
                         }
@@ -162,7 +162,7 @@ fun DiaryImagePreview(
                             dragOffsetY = 0f
                         } else {
                             val anim = Animatable(offset)
-                            anim.animateTo(0f, tween(180, easing = FastOutSlowInEasing)) {
+                            anim.animateTo(0f, tween(180, easing = JustDiaryEasing.Standard)) {
                                 dragOffsetY = value
                             }
                         }
@@ -205,7 +205,7 @@ fun DiaryImageGalleryPreview(
     origin: ImagePreviewOrigin? = null,
 ) {
     if (sources.isEmpty()) return
-    val reduceMotion = LocalReduceMotion.current
+    val reduceMotion = rememberReduceMotion()
     val scope = rememberCoroutineScope()
     val progress = remember { Animatable(if (reduceMotion || origin == null) 1f else 0f) }
     var closing by remember { mutableStateOf(false) }
@@ -221,7 +221,7 @@ fun DiaryImageGalleryPreview(
             return
         }
         scope.launch {
-            progress.animateTo(0f, tween(200, easing = FastOutSlowInEasing))
+            progress.animateTo(0f, tween(200, easing = JustDiaryEasing.Standard))
             onDismiss()
         }
     }
@@ -230,7 +230,7 @@ fun DiaryImageGalleryPreview(
         if (origin == null || reduceMotion) {
             progress.snapTo(1f)
         } else {
-            progress.animateTo(1f, tween(220, easing = FastOutSlowInEasing))
+            progress.animateTo(1f, tween(JustDiaryMotion.DefaultMs, easing = JustDiaryEasing.Standard))
         }
     }
 
@@ -287,7 +287,7 @@ fun DiaryImageGalleryPreview(
                         if (!reduceMotion) {
                             val target = (if (offset < 0f) -1f else 1f) * (viewportHeightPx + abs(offset))
                             val anim = Animatable(offset)
-                            anim.animateTo(target, tween(180, easing = FastOutLinearInEasing)) {
+                            anim.animateTo(target, tween(180, easing = JustDiaryEasing.Exit)) {
                                 dragOffsetY = value
                             }
                         }
@@ -299,7 +299,7 @@ fun DiaryImageGalleryPreview(
                             dragOffsetY = 0f
                         } else {
                             val anim = Animatable(offset)
-                            anim.animateTo(0f, tween(180, easing = FastOutSlowInEasing)) {
+                            anim.animateTo(0f, tween(180, easing = JustDiaryEasing.Standard)) {
                                 dragOffsetY = value
                             }
                         }

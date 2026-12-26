@@ -1,6 +1,7 @@
 package com.cov.justdiary.ui.search
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.horizontalScroll
@@ -74,6 +75,7 @@ import com.cov.justdiary.ui.components.InputPill
 import com.cov.justdiary.ui.components.PageHeader
 import com.cov.justdiary.ui.components.SkeletonRows
 import com.cov.justdiary.ui.theme.Spacing
+import com.cov.justdiary.ui.theme.rememberReduceMotion
 import java.time.Instant
 import java.time.LocalDate
 
@@ -193,10 +195,11 @@ fun SearchScreen(
 
     @Composable
     fun summaryRow(modifier: Modifier = Modifier) {
+        val reduceMotion = rememberReduceMotion()
         AnimatedVisibility(
             visible = filterItems.isNotEmpty(),
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = if (reduceMotion) fadeIn(snap()) else fadeIn(),
+            exit = if (reduceMotion) fadeOut(snap()) else fadeOut(),
             modifier = modifier,
         ) {
             Row(

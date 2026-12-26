@@ -1,8 +1,6 @@
 package com.cov.justdiary.ui.home
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.ui.theme.DynamicTypeMetrics
+import com.cov.justdiary.ui.theme.rememberReduceMotion
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlinx.coroutines.delay
@@ -223,6 +222,7 @@ fun MonthFlow(
 ) {
     val density = LocalDensity.current.density
     val scope = rememberCoroutineScope()
+    val reduceMotion = rememberReduceMotion()
     val scroll = remember { FlowScroll(initialOffsetDp) }
     val labelBandH = remember(compact) { CalendarLayout.flowLabelBandHeight(compact) }
     // 各块 / 各小标题的**实测**位置（morph 冻结源要用真实值，见 `FlowGeometryProbe`）
@@ -259,7 +259,7 @@ fun MonthFlow(
             return@LaunchedEffect
         }
         scroll.animJob = launch {
-            animateOffset(scroll, target, tween(CalendarLayout.PAGE_SETTLE_DURATION_MS, easing = FastOutSlowInEasing))
+            animateOffset(scroll, target, monthFlowJumpSpec(reduceMotion))
         }
     }
 
@@ -378,9 +378,9 @@ fun MonthFlow(
                     clip = true
                     alpha = contentAlpha()
                 }
-                .pointerInput(layout, viewportH, enabled) {
+                .pointerInput(layout, viewportH, enabled, reduceMotion) {
                     if (!enabled) return@pointerInput
-                    flowDrag(scroll, layout, viewportH, density, scope, onSettle)
+                    flowDrag(scroll, layout, viewportH, density, scope, onSettle, reduceMotion)
                 }
                 .semantics { if (!visible) hideFromAccessibility() },
         ) {

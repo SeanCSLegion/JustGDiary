@@ -4,8 +4,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.model.EditBlock
 import com.cov.justdiary.service.DateFormats
+import com.cov.justdiary.ui.theme.rememberReduceMotion
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -336,6 +335,7 @@ internal fun WeekStrip(
     val tracker = remember { VelocityTracker() }
     val scope = rememberCoroutineScope()
     val settleAnim = remember { Animatable(0f) }
+    val reduceMotion = rememberReduceMotion()
     val pageDp = stripWidth
 
     Box(
@@ -384,13 +384,9 @@ internal fun WeekStrip(
                             // 年份翻页 `commitPx = -step * pagePx` 也是同一个约定。
                             settleAnim.animateTo(
                                 targetValue = -step * pageDp - dragDp,
-                                animationSpec = tween(
-                                    durationMillis = if (step != 0) {
-                                        CalendarLayout.DragPagerMath.PAGE_SETTLE_MS
-                                    } else {
-                                        CalendarLayout.DragPagerMath.PAGE_CANCEL_MS
-                                    },
-                                    easing = FastOutSlowInEasing,
+                                animationSpec = dragPagerSettleSpec(
+                                    reduceMotion = reduceMotion,
+                                    settled = step != 0,
                                 ),
                             )
                             // 落定：把"选中日"挪一周（与 iOS `onPageChange` → `vm.select(+7天)` 一致），

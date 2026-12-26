@@ -10,7 +10,7 @@
 
 ---
 
-> **B2–B5 增补（2026-12-26）**：§13 B2 试点、§14 B2 扩展、§15 B3 material3 1.5.0 升级结果、§16 B4 第一批主题 token 基础层、§17 B4 第二批共享组件 / Settings / Search 等值采用（B4 完成）、§18 B5 第一批 D2 共享组件归位；§1–§12 保持 B1 时点（只读审计）的文字。B2/B3 未改生产业务代码；B4 做 token 与等值采用，未改数值/外观；B5 第一批只移动文件 / 改包声明 / import。**B2–B4 已完成；B5 第一批完成、第二批（动效 / reduce-motion）待做，B5 仍未勾选；B6 未开始。**
+> **B2–B5 增补（2026-12-26）**：§13 B2 试点、§14 B2 扩展、§15 B3 material3 1.5.0 升级结果、§16 B4 第一批主题 token 基础层、§17 B4 第二批共享组件 / Settings / Search 等值采用（B4 完成）、§18 B5 第一批 D2 共享组件归位、§19 B5 第二批统一 reduce-motion / motion token / bottom sheet API（B5 完成）；§1–§12 保持 B1 时点（只读审计）的文字。B2/B3 未改生产业务代码；B4 做 token 与等值采用，未改数值/外观；B5 第一批只移动文件 / 改包声明 / import，第二批只改 reduce 分支、token 和 bottom sheet API。**B2–B5 已完成；B6 未开始。**
 
 ## 0. 结论摘要
 
@@ -1022,12 +1022,12 @@ RootScreen:173-196     AnimatedVisibility 覆盖路由 → DiaryPageScreen (:186
 | **B2** | 视觉与行为验证基线 | **静态基线完成，CI 接入暂缓** | 方案 A 在 material3 1.4.0 上跑通；§13 试点 2 个 `@PreviewTest`，§14 扩展 10 个（4 类区块、light/dark、fontScale 1.5、840×420 宽屏），共 12 张 reference PNG；update/validate×2 与 88/762 单测通过；**CI 接入未做（暂缓）**；B3 未开始 |
 | **B3** | Material3 升级（1.4.0 → 1.5.0） | **已完成（2026-12-26）** | 仅 `libs.versions.toml:9` 1.4.0→1.5.0；BOM 2026.09.00 / Compose 1.12.1 不动；18 张 screenshot baseline 通过（2 张差异已人工接受，属 1.5.0 默认样式）；88/762 单测通过；2 条 `rememberModalBottomSheetState` 弃用 warning 留 B4/B5；结果见 §15 |
 | **B4** | 主题 token | **已完成（2026-12-26）** | 第一批（§16）token 层；第二批（§17）共享组件 + Settings/Search 等值采用 70 处 token 引用、18 张截图零差异、90 suites / 773 tests；未迁移的其它调用点交给 B5；`MotionScheme` / `MaterialExpressiveTheme` / `rememberModalBottomSheetState` 未做 |
-| **B5** | 动效与共享组件 | **进行中：第一批（D2 共享组件归位）完成，第二批（动效 / reduce-motion）待做** | 第一批（§18）：D2 三组件与共享 helper 迁入 `ui/components`；18 张截图零差异、90 suites / 773 tests；D1、D3–D8 本轮不实施，转入 3.0 设计实施阶段评估；B5 仍未勾选 |
+| **B5** | 动效与共享组件 | **已完成（2026-12-26）** | 第一批（§18）D2 共享组件归位；第二批（§19）统一 `rememberReduceMotion()`、9 个审计缺口补 reduce 分支、等值采用 motion tokens、两个 bottom sheet 迁移到 `rememberBottomSheetState`；18 张截图零差异、93 suites / 781 tests；D1、D3–D8 延后至 3.0 设计实施阶段评估；直接跟手手势与 M3 默认动效未覆盖 |
 | **B6** | 无障碍与性能测量 | 未开始 | §7 缺口（触控 48、高对比、reduce motion、heading、字号风险）；对比度/真机；周 morph 重组/滚动性能；最终验收 |
 
 > 顺序说明：原 ROADMAP 的 B 主题顺序是「视觉与行为验证基线 → Material3 升级 → 主题 token → 动效与共享组件 → 无障碍与性能测量」，本表按 B1=审计、B2–B6 沿用该顺序编号。**B4 的 token 定义部分在 1.4.0 也能做**（shapes/color/spacing/elevation/motion 常量）；把它排在 B3 之后，是为了 B4 可以直接接 `MaterialTheme(motionScheme=...)` / `MaterialExpressiveTheme`。若评审希望先做零视觉 token 层，可将 B4 的“只加层”批次作为 B3 前置单独拉出（不改变 B2→B3 的依赖关系与 B2 必须先行的原则）。
 >
-> **B1 时点边界**：B1 轮只做审计与路线图/状态记录（当时未启动 B2–B6，也未改业务代码/依赖/资源/测试）。随后 B2 试点（§13）/扩展（§14）、B3 升级（§15）与 B4 token 基础层（§16）及共享组件 / Settings / Search 等值采用（§17）已完成（B4 完成）；B5 第一批 D2 共享组件归位（§18）已完成（B5 进行中：第一批完成，第二批待做，仍未勾选）；B6 尚未开始。所有“建议/推荐”都不是已实施的事实。
+> **B1 时点边界**：B1 轮只做审计与路线图/状态记录（当时未启动 B2–B6，也未改业务代码/依赖/资源/测试）。随后 B2 试点（§13）/扩展（§14）、B3 升级（§15）与 B4 token 基础层（§16）及共享组件 / Settings / Search 等值采用（§17）已完成（B4 完成）；B5 第一批 D2 共享组件归位（§18）与第二批统一 reduce-motion / motion token / bottom sheet API（§19）已完成（B5 完成）；B6 尚未开始。所有“建议/推荐”都不是已实施的事实。
 
 ---
 
@@ -1342,3 +1342,43 @@ RootScreen:173-196     AnimatedVisibility 覆盖路由 → DiaryPageScreen (:186
 - 文档链接：`performance-baseline.md` Q2 的 `ReadLayout.kt:285`（`findMatches`）改链到 `DiarySearch.kt:54`（该函数随 diary-only 搜索留在 diary）；`verify_docs.py` 通过。
 - 未做 / 后续：**D1、D3–D8 本轮不实施，转入 3.0 设计实施阶段评估**（D9/D10 仍不建议合并）；B5 第二批（统一 reduce-motion 入口、补 tab / 搜索摘要 / 翻页 settle / 滚动等动效）与 B4 尚未迁移的其它调用点仍待做；`rememberModalBottomSheetState` 弃用未修。**B5 仍未勾选**；B6 未开始。
 - 提交：`refactor(ui): move shared cards to components`（文件移动 + import + 单测 import + 本文 §18 + ROADMAP B5 第一批状态）；随后 `chore: update refactor state`。
+
+
+## 19. B5 第二批：统一 reduce-motion、motion token 与 bottom sheet API（B5 已完成）
+
+- 记录时间：2026-12-26（Asia/Shanghai）；起点 HEAD `635c043`。只做 reduce-motion 统一、等值 motion token 采用、两处 `rememberModalBottomSheetState` 迁移与稳定单测；未做 D1、D3–D8（延后），未做 B6 / 真机验证，未改任何 UI 数值或布局。
+- **统一入口**：新增 `ui/theme/ReduceMotion.kt` 的 `@Composable fun rememberReduceMotion()`；判据 = `LocalReduceMotion.current || !ValueAnimator.areAnimatorsEnabled()`（与原 HomeScreen 的合并方式一致）。`LocalReduceMotion` 的 provider / `isReduceMotionEnabled` 语义未变；原有 5 个 `LocalReduceMotion.current` 读取点（HomeScreen、RootScreen、FootprintScreen、DiaryImagePreview ×2）全部改走 helper，新 reduce 点也只用 helper；生产代码中 `LocalReduceMotion.current` 只剩 helper 内部。
+- **补上的 reduce 分支（正常路径逐项保持）**：
+  | 位置 | 原正常 spec | reduce 行为 |
+  |---|---|---|
+  | `RootScreen` tab `AnimatedContent` | `tween(180)` fadeIn + `tween(120→FastMs)` fadeOut，default FOSI | `fadeIn(snap()) togetherWith fadeOut(snap())` + `.using(null)`（无 size transform） |
+  | `RootScreen` 日记层 `AnimatedVisibility` | enter 260 slide + 220→`DefaultMs` fade；exit 240 slide | enter `visibilityFadeIn(snap())`；exit `slideOutHorizontally(snap())`（保留原有 enter 无 slide / exit 有 slide 的形态） |
+  | `SearchScreen` 摘要行 `AnimatedVisibility` | 默认 `fadeIn()` / `fadeOut()` | `fadeIn(snap())` / `fadeOut(snap())` |
+  | `MonthFlowCanvas` 滚动条 alpha | `tween(180, Standard)` | `snap()`；700ms 隐藏等待逻辑不变 |
+  | `HomeScreen` 翻年 settle | 220→`DefaultMs` / 180 cancel + `Standard` | `snap()`（`dragPagerSettleSpec`） |
+  | `HomeCalendarLayers` 翻周 settle | 220→`DefaultMs` / 180 cancel + `Standard` | `snap()`（同一 `dragPagerSettleSpec`） |
+  | `MonthFlow` 外部跳月 | 300 + `Standard` | `snap()`（`monthFlowJumpSpec`） |
+  | `MonthFlowPhysics` 松手惯性 | spring(damping 1.14 / stiffness 130 / visibilityThreshold 0.5) + initialVelocity | `snap()`（`monthFlowFlingSpec`）；**目标仍是同一个 `projectedTarget`**，仍走同一 `animateOffset → onSettle → animJob 清理` 路径；仅 reduce 时把 `initialVelocity` 设为 0。无额外状态机、最终 offset 与 onSettle 的 dominant index 一致。 |
+  | `DiaryReadScreen` 命中定位 | `animateScrollToItem(index, -viewport/3)` | `scrollToItem(index, -viewport/3)`，索引与偏移相同 |
+  - 既有 reduce 点保持：Home morph 的 180ms 降级、FootprintScreen 的 `tween(0)`、DiaryImagePreview 的 snap 分支；这些现在也走 `rememberReduceMotion()`。
+  - **morph 保留**：600ms + iOS cubic 现在由 `JustDiaryMotion.MorphMs` / `JustDiaryEasing.Morph` 表达（值不变）；180ms reduce 分支用 `ReducedMorphMs` + `Linear`；`-slow-morph` 3000ms 仍用 `DebugFlags.SLOW_MORPH_DURATION_MS` + `Linear`。其它 180ms（翻页取消 / 滚动条 / 图片预览 fly-out 与回弹）没有误用 `ReducedMorphMs`，保持原字面量 / 本地常量。300ms（跳月）、200ms（图片预览关闭）、260 / 240ms（日记层 slide）无同值 token，继续保留本地常量/字面量。
+- **motion token 采用**：生产代码新增 `JustDiaryMotion` 9 处引用（5 个值各用到：FastMs / DefaultMs / SlowMs / MorphMs / ReducedMorphMs）与 `JustDiaryEasing` 21 处引用（Standard 16 / Exit 2 / Linear 2 / Morph 1，四个 token 都用到）；全部按对应原值替换，无新数值。新增 `ui/home/HomeMotion.kt` 集中 5 个规格选择函数（`homeMorphSpec`、`dragPagerSettleSpec`、`monthFlowJumpSpec`、`flowScrollIndicatorSpec`、`monthFlowFlingSpec`），以便不依赖时间/帧率地断言 reduce 分支。`FootprintScreen` 的 220 / 350 也改为 `DefaultMs` / `SlowMs` 并显式 `Standard`。
+- **bottom sheet API 迁移**：`DateRangeSheet.kt:65` 与 `ShareSheet.kt:90` 从 `rememberModalBottomSheetState(skipPartiallyExpanded = true)` 改为
+  `rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))`。
+  1.5.0 中 `SheetState.skipPartiallyExpanded` 由 `enabledValues` 推导；没有 PartiallyExpanded 时 `isPartiallyExpandedAnchorAvailable` 必为 false，`calculatePartiallyExpandedOffset` / `shouldPromoteToExpanded` 与该锚点无关；初始值 Hidden 与原 API 一致，`confirmValueChange` 仍为默认 `{ true }`。新 flag 的 deterministic 行为只影响 PartiallyExpanded 锚点，故两处锚点等价。`BottomSheetStateMigrationTest` 断言：初始 Hidden、`hasPartiallyExpandedState == false`、`partialExpand()` 抛 `IllegalStateException`。仓库内 `rememberModalBottomSheetState` 归零，两条弃用 warning 随之消失（31 → 29 条既有 warning）；`ModalBottomSheet` 调用与视觉无改。
+- **新增测试**（**+3 suites / +8 tests → 93 suites / 781 tests**）：
+  - `ReduceMotionTest`（1）：`reduceMotionFor` 真值表（local / animator 任一为真）。
+  - `HomeMotionTest`（4）：morph 的 600ms + Morph / 180 Linear / 3000 Linear 与 reduce 优先；翻页 settle 的 reduce Snap / 正常 220 与 180 + Standard；跳月 300 与滚动条 180 的 reduce Snap；松手惯性的 Spring 参数与 reduce Snap。
+  - `BottomSheetStateMigrationTest`（1，Robolectric）：新 `rememberBottomSheetState` 的 Hidden 初始值、不含 PartiallyExpanded、partialExpand 被拒。
+  - `ThemeTokenWiringTest` +2：`rememberReduceMotion()` 在 `LocalReduceMotion=true` 时返回 true；local=false 时跟随 `ValueAnimator.areAnimatorsEnabled()`。
+  - 上述测试都是纯函数 / `AnimationSpec` 类型与参数断言 / Robolectric 组合断言，不依赖真实时间、延迟或设备帧率。
+- **验证**：
+  - `./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain` → **BUILD SUCCESSFUL in 17s**（4 executed, 45 up-to-date），**93 suites / 781 tests / 0 failures / 0 errors / 0 skipped**；`--rerun-tasks` → **BUILD SUCCESSFUL in 29s**（49 executed），同样 **93 / 781 / 0 / 0 / 0**。
+  - `./gradlew :app:testDebugScreenshotTestDefaultTestSuite --console=plain` → **BUILD SUCCESSFUL in 7s**（2 executed, 30 up-to-date），**18 tests / 0 failures / 0 errors / 0 skipped**；`--rerun-tasks` → **BUILD SUCCESSFUL in 15s**（32 executed），18 tests 全过；18 张 reference SHA-256 与改动前逐一一致（**零视觉变化**，未 update）。
+  - 警告：31→**29 条既有 warning**（两条 `rememberModalBottomSheetState` 弃用消失）；无新增 error；既有 `EditorScreen` / `createComposeRule` / `EditorCardAccessibilityHelper` 等 warning 仍在。`rememberReduceMotion` / `HomeMotion` / 新测试未产生 warning。
+- **未覆盖（记录，不假装已做）**：
+  - **直接跟手手势**：DiaryPageScreen 的 `PredictiveBackHandler` 跟手右移、MonthFlow / WeekStrip / HomeScreen 的拖动本身仍跟手（reduce 只影响松手后的 settle / fling）；本轮按要求不改手势模型。
+  - **Material 3 自带组件默认动效**（NavigationBar 指示器、FilterChip、Switch、AlertDialog、ModalBottomSheet、Snackbar、ProgressIndicator、ripple 等）仍由 material3 1.5.0 控制，未逐项覆盖；系统 `MotionDurationScale` / `ValueAnimator` 只能整体影响。
+  - `DiaryEditText` 的 Android `ValueAnimator` 越界回弹直接读 `areAnimatorsEnabled()`（非 Composable；不在 `rememberReduceMotion` 路径内），保持原样；`MonthFlowCanvas` 的 700ms 隐藏等待不是动画，保持原样。
+  - **D1、D3–D8 延后**，转入 3.0 设计实施阶段评估；D9/D10 仍不建议合并。B6 未开始。
+- 提交：`refactor(motion): unify reduce-motion handling`（同一提交也包含 motion token 采用、两处 bottom-sheet API 迁移、新测试、本文 §19 与 ROADMAP B5 完成状态）；随后 `chore: update refactor state`。

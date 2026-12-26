@@ -107,6 +107,7 @@ import com.cov.justdiary.ui.theme.EditorTypography
 import com.cov.justdiary.ui.theme.Radius
 import com.cov.justdiary.ui.theme.Spacing
 import com.cov.justdiary.ui.theme.TypeSize
+import com.cov.justdiary.ui.theme.rememberReduceMotion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -177,6 +178,7 @@ fun DiaryReadScreen(
     val columnWidth: Dp = LocalAdaptiveLayout.current
         .contentColumn(ReadLayout.CONTENT_MAX_WIDTH.toFloat()).dp
     val listState = rememberLazyListState()
+    val reduceMotion = rememberReduceMotion()
 
     // 命中定位：滚到命中的那张卡（iOS 是 `scrollTo(anchor: .center)`；
     // LazyColumn 没有 anchor 参数，用"视口 1/3 处"近似居中）
@@ -185,11 +187,14 @@ fun DiaryReadScreen(
         val index = blocks.indexOfFirst { it.id == target }
         if (index >= 0) {
             val viewport = listState.layoutInfo.viewportEndOffset - listState.layoutInfo.viewportStartOffset
-            listState.animateScrollToItem(
-                index = DiaryScroll.itemIndexForBlock(index),
-                // 负偏移 = 让目标停在视口偏上 1/3 处（近似 iOS 的 `anchor: .center`）
-                scrollOffset = -viewport / 3,
-            )
+            val targetIndex = DiaryScroll.itemIndexForBlock(index)
+            // 负偏移 = 让目标停在视口偏上 1/3 处（近似 iOS 的 `anchor: .center`）
+            val targetOffset = -viewport / 3
+            if (reduceMotion) {
+                listState.scrollToItem(index = targetIndex, scrollOffset = targetOffset)
+            } else {
+                listState.animateScrollToItem(index = targetIndex, scrollOffset = targetOffset)
+            }
         }
         onScrollTargetConsumed()
     }

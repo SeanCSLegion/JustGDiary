@@ -90,9 +90,11 @@ import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.ui.components.AppIcons
 import com.cov.justdiary.ui.components.PageHeader
-import com.cov.justdiary.ui.theme.LocalReduceMotion
+import com.cov.justdiary.ui.theme.JustDiaryEasing
+import com.cov.justdiary.ui.theme.JustDiaryMotion
 import com.cov.justdiary.ui.theme.Radius
 import com.cov.justdiary.ui.theme.Spacing
+import com.cov.justdiary.ui.theme.rememberReduceMotion
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -138,7 +140,7 @@ fun FootprintScreen(
     onDismissReset: () -> Unit = {},
 ) {
     val locale = remember(appLanguage) { DateFormats.localeFor(appLanguage) }
-    val reduceMotion = LocalReduceMotion.current
+    val reduceMotion = rememberReduceMotion()
     val visible = remember(layout) { layout.visibleCards() }
     val hidden = remember(layout) { layout.cards.filterNot { it.visible } }
     val visibleIds = remember(visible) { visible.map { it.id }.toSet() }
@@ -374,7 +376,10 @@ fun FootprintScreen(
                                 },
                                 modifier = Modifier
                                     .animateContentSize(
-                                        animationSpec = tween(if (reduceMotion) 0 else 220),
+                                        animationSpec = tween(
+                                            durationMillis = if (reduceMotion) 0 else JustDiaryMotion.DefaultMs,
+                                            easing = JustDiaryEasing.Standard,
+                                        ),
                                     )
                                     // 被拖起的卡片本体留在原槽位当占位（保持尺寸不跳动），
                                     // 可见的浮层在页面最上面的 Box 里跟着指针走。
@@ -521,7 +526,10 @@ private fun FootprintCardSlot(
     LaunchedEffect(Unit) { appeared = true }
     val progress by animateFloatAsState(
         targetValue = if (appeared || reduceMotion) 1f else 0f,
-        animationSpec = tween(if (reduceMotion) 0 else 350),
+        animationSpec = tween(
+            durationMillis = if (reduceMotion) 0 else JustDiaryMotion.SlowMs,
+            easing = JustDiaryEasing.Standard,
+        ),
         label = "footprint-card-${config.id.name}",
     )
     val summary = footprintCardSummary(config, stats, locale, weekStart)

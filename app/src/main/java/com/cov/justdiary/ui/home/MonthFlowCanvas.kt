@@ -4,7 +4,6 @@ import android.content.Context
 import android.view.accessibility.AccessibilityManager
 import com.cov.justdiary.R
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -51,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.cov.justdiary.model.DateUtil
 import com.cov.justdiary.ui.theme.DynamicTypeMetrics
 import com.cov.justdiary.ui.theme.TypeSize
+import com.cov.justdiary.ui.theme.rememberReduceMotion
 import java.time.LocalDate
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -585,6 +585,7 @@ internal fun BoxScope.FlowScrollIndicator(
     layout: MonthFlowLayout,
     viewportH: Float,
 ) {
+    val reduceMotion = rememberReduceMotion()
     var show by remember { mutableStateOf(false) }
     LaunchedEffect(scroll.dragging) {
         if (scroll.dragging) {
@@ -595,7 +596,10 @@ internal fun BoxScope.FlowScrollIndicator(
         }
     }
 
-    val alpha by animateFloatAsState(if (show) 0.35f else 0f, tween(180))
+    val alpha by animateFloatAsState(
+        targetValue = if (show) 0.35f else 0f,
+        animationSpec = flowScrollIndicatorSpec(reduceMotion),
+    )
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     Box(
         modifier = Modifier
