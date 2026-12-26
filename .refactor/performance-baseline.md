@@ -511,3 +511,128 @@ exact streaming method trace（单键，主线程）的关键计数：
 - 文本长度/前缀核对：`/tmp/jdperf/e1_post_after1_ui.xml`、`e1_post_after_stream_ui.xml`、`e1_post_after_extra_ui.xml`、`e1_post_after_b2_ui.xml`、`e1_post_after_b3_ui.xml`、`e1_post_reopen_ui.xml`、`e1_post_after_c3_ui.xml`（按键前 56,424；依次 56,425→56,426→56,427→56,428→56,429；重开 56,429→c1 56,430→c2 56,431→c3 56,432，均 251 行）。
 - 基线证据与脚本（`e1_sampling*.trace`、`e1_stream.trace` 等）见 §8.6；性能基线原值见 §8.3/§8.4。
 - 等价性 gate：测试文件与 `ec69bd6` / `8626b25` 两个提交；消费者搜索命令：`grep -RIn --exclude-dir=build --exclude-dir=.git --exclude='*.md' 'currentSelection(' app/src/main`（生产代码只命中定义与两个 `state.onSelectionChanged(...)` 调用点）。
+
+## 10. B1 准备：全 SKIP 导入与搜索索引重建（2026-12-26）
+
+> 本轮只做 B1 准备：确认判断、补 characterization 测试、给跳过条件与成功标准。**未修改生产代码、未实施条件跳过**。新增测试 `DiaryImportSearchIndexContractTest`（6 个用例），提交 `daf0ae6 test: characterize B1 import search index rebuild`。
+
+### 10.1 判断确认：全 SKIP 时 merge 到底写了什么
+
+**结论：全 SKIP 时，`DiaryBackupMerger.merge` 在重建之前确实没有其它主库写操作；它的唯一 SQLite 写是末尾无条件的 `searchIndex.rebuildSearchIndex(mainDb)`。** 但“整个导入流程”并非无副作用——设置/镜像凭证的 SharedPreferences 写、成功后的孤儿图片文件清理在后面的层发生，且与 SQLite 无关。
+
+**merge 路径（`DiaryRepository.mergeBackupDatabase` → `DiaryBackupMerger.merge`）**：
+
+- `requireBackupSchema`（`DiaryBackupReads.kt:46`）与 `validateBackupImageSources`（`:29`）：只读备份库；备份库以 `OPEN_READONLY` 打开（`DiaryRepository.kt:303`）。无主库写。
+- 外层事务从 `mainDb.beginTransactionNonExclusive()` 开始（`DiaryBackupMerger.kt:38`）。对备份里每一天：`SELECT id FROM diary WHERE day_key = ?`（`:43-46`）；全 SKIP 时 `mode == ImportMode.SKIP && existingId != null` 分支只做 `skippedDays += 1; continue`（`:48-51`）——**不读 blocks、不调 `copyImage`、不 delete/insert/update、不做 FTS upsert**。`removedImageSrcs` 为空。
+- 循环后 `searchIndex.rebuildSearchIndex(mainDb)`（`:117`）**无条件执行**；这是全 SKIP 时 merge 的唯一主库写。它在当前 merge 外层事务内完成：
+  1. 每个 `edit_block`（500 行一个 chunk）执行 `UPDATE edit_block SET content_json=?, search_text=? WHERE id=?`（`DiarySearchIndex.kt:37-49`）——**同时做 `normalizeContent` 与 `flattenContent`**；
+  2. `UPDATE diary SET summary=..., search_text=...` 全表重算（`DiarySearchIndex.kt:51`、`JustDiarySchema.kt:150-154`）；
+  3. 若 `ftsSupported`：`DELETE FROM diary_fts` 后按 `diary.search_text` 逐条 `DELETE+INSERT`（`DiarySearchIndex.kt:53-58`）；
+  4. `settings.searchIndexVersion = JustDiarySchema.SEARCH_INDEX_VERSION`（`DiarySearchIndex.kt:60`；SharedPreferences `just_diary_settings` 的 `search_index_version` key，**不是 SQLite，也不随 DB 事务回滚**）；
+  5. 打印 `搜索索引重建完成：N 个片段，fts=...`。
+- 之后 `setTransactionSuccessful()` / `endTransaction()`（`DiaryBackupMerger.kt:118-120`）。
+- `DiaryRepository.mergeBackupDatabase` 返回前的 `deleteImagesIfUnreferenced(..., merged.removedImageSrcs)`（`DiaryRepository.kt:312`）：`srcs.isEmpty()` 时在 `DiaryImageFiles.kt:63` 直接 return——全 SKIP 时没有查询、没有删文件。
+
+**非全 SKIP 时 merge 内的额外 DB 写**（对照，便于确认全 SKIP 的写面）：新增日只做 `INSERT diary`、每个 block 的 `INSERT edit_block`、`UPDATE diary` 文本列、可选 FTS upsert；覆盖日在此基础上先 `DELETE edit_block`、`DELETE diary`、可选 `DELETE diary_fts` 再重插（`DiaryBackupMerger.kt:57-113`）。图片文件只在写入非 SKIP 的天时由 `copyImage` 落盘；覆盖日的旧图在事务提交后由 `deleteImagesIfUnreferenced` 删除。
+
+**merge 之后的导入调用链（SQLite 写：无）**：
+
+- `BackupService.importBackup`（`BackupService.kt:86-164`）：merge 之后只做统计 copy、解析 `manifest.settingsJson` 并把它放进 `stats.restoredSettings`（**不在服务层写设置**）、必要时 `mirrorCredentials.save(...)`。后者写的是 SharedPreferences `update_mirror_auth`（`OssCredentialStore.kt:23-31`），不是 SQLite；它在全 SKIP 且备份带加密镜像凭证时仍会发生。`workDir` 解压/删除是缓存文件操作。**merge 之后没有其它主库 SQL 写。**
+- `SettingsBackupCoordinator.runImport`（`SettingsBackupCoordinator.kt:112-165`）：成功后先 `cleanupOrphanImages(protected)`（`:131-135`；`DiaryImageFiles.kt:17-44` 只 `SELECT_ALL_BLOCKS` 读库、删除孤儿图片文件，**无 SQLite 写**）；若 `stats.restoredSettings != null`，`appSettingsApplier.applyImported(...)`（`:147`）→ `SettingsEffectExecutor.applyImported` 调用 `settings.save(new)`（`SettingsEffectExecutor.kt:34-49`，SharedPreferences 写 11 个业务项，**不写 `search_index_version`**），可能重排提醒/应用语言/主题；否则也 rearm 一次提醒。这些都不是主库 DB 写，但全 SKIP 仍可能发生（设置、凭证、孤儿图片文件、提醒）。
+- 全 SKIP 时 `importedImages` 为 0：`BackupImageImporter.copyImage` 从未被调用（只在 `:78-82` 的非 SKIP block 写入时调用）。
+
+因此，**若把 B1 的“只跳过 rebuild”成立**，全 SKIP 的 merge 事务将退化为只读查询 + 空事务；导入链仍可能写设置 prefs / 镜像凭证 prefs / 清理孤儿图片文件——这些不属于 B1 要消除的 SQLite 全库重建，也不是本次判断把它误当作“全 SKIP 无写”的理由。
+
+### 10.2 最小安全跳过条件（方案，未实施）
+
+把“没有导入数据变化 + 索引本来可用”作为跳过条件，且必须把 merge 事务的版本写入时序一并修好：
+
+```text
+hasDataChange = importedDays > 0 || overwrittenDays > 0
+indexUsable   = searchIndexReady() &&
+                (!ftsSupported || isFtsTablePresent(mainDb))
+
+可以跳过 rebuild  ⇔  !hasDataChange && indexUsable && 已修复 10.2.1 的原子性缺口
+```
+
+（实现时可在 `DiarySearchIndex` 内复用 `ensureSearchIndex` 同一套 `searchIndexReady + FTS 表存在` 判定；`importedBlocks == 0` 可作防御性附加条件。）
+
+**必须保留 rebuild 的情形**：
+
+- **有新增或覆盖**：`importedDays > 0 || overwrittenDays > 0`。merge 本身就改了行；全量 rebuild 还负责全库 `normalizeContent`、`RECOMPUTE_ALL_DIARY_TEXTS`、FTS 重建，以及修复本次未涉及但已陈旧的索引行。测试 3/4 用“未受本次导入影响、被故意改坏的日期”证明当前/未来都应全量重建并立即可搜。
+- **`searchIndexReady() == false` / `searchIndexVersion < SEARCH_INDEX_VERSION`（版本过期）**：即使全 SKIP / 空备份也必须重建（测试 2/6）。`searchIndexReady()` 只比较 `searchIndexVersion >= 4`（`AppSettings.kt:139-140`、`DiarySearchIndex.kt:22`）。
+- **FTS 支持但 FTS 表缺失**：必须与 `ensureSearchIndex` 一样重建；否则搜索会走 FTS 分支却查不到（`SearchSql.kt:53-68`）。本环境 Robolectric `ftsSupported=false`，此分支要 FTS5 设备验证。
+- **空备份**：`importedDays = overwrittenDays = skippedDays = 0`，没有数据变化。索引可用时可以跳过（无写入，天然安全）；索引版本过期/字段陈旧时必须重建（测试 5/6）。
+- **已知原子性缺口未修复时**：不能只凭 `searchIndexReady()` 跳过（见 10.2.1）。
+
+#### 10.2.1 必须先处理的原子性缺口
+
+- 当前 `rebuildSearchIndex` 在 `DiarySearchIndex.kt:60` 写 `settings.searchIndexVersion`，它在 `DiaryBackupMerger.merge` 的数据库事务内（`:38` 开始）、在 `setTransactionSuccessful`/`endTransaction` 之前（`:118-120`）。SharedPreferences 写不会随 SQLite 回滚。若事务在提交阶段失败（或进程在 prefs 写入后、提交前被杀），DB/FTS 的 rebuild 内容会回滚，但 disk prefs 里的 `search_index_version` 可能已经变成 4 → `searchIndexReady()` 为 true，而索引仍是旧内容。此后任何基于 ready 的跳过（包括本就存在的 `ensureSearchIndex` 早退）都会信任这个 false-ready。
+- 只有“merge 前索引本就不 ready”时该缺口才致命：rollback 会退回一个旧索引而版本已升；merge 前索引本来 current 且有效时，rollback 退回的旧索引仍有效。但代码不能假定这一点。
+- 独立（非 merge）rebuild 的失败方向是安全的：block chunks 各自事务提交、`RECOMPUTE`/FTS 循环未包在一个事务里，但 `searchIndexVersion` 最后才写；中途失败时版本保持旧 → 下次 `ensureSearchIndex` 可重建。例外是“版本已 current、只是 FTS 表缺失”触发的 repair：失败中途时版本仍 current，可能留下部分 FTS。
+- **建议（下一轮实施前置）**：把版本写入从 merge 事务中移出——例如 `rebuildSearchIndex` 返回/暴露“已重建”信号，等 `endTransaction` 成功后再写 `settings.searchIndexVersion`；并考虑在重建开始前把 readiness 置为不可信（或对 FTS-missing repair 同样处理）。这些是本轮不改生产的方案内容。
+- 现有测试无法注入“rebuild 后 commit 失败”的钩子，因此这个缺口只有代码路径证据，本轮不假装有 overlay 测试；B1 实施前应先补一个可注入的失败测试或采用上述顺序修复。
+
+#### 10.2.2 为什么没有选择更激进的跳过
+
+- 不能用 `importedDays + skippedDays` 或“有备份天就重建”做条件：D2 全 SKIP 恰恰是 88 天都存在；空备份则需要另一种分支。
+- 不能只判断 `stats` 后就直接跳过：`searchIndexReady()` 的版本过期/FTS 缺失仍必须重建。
+- 不建议在 skip 中顺便省略 `normalizeContent` 而只做“没增删就不重建”：`rebuildSearchIndex` 的 normalize/recompute 是索引格式契约的一部分；只有 `searchIndexVersion` 当前时才能假定它们已经完成。
+
+### 10.3 现有测试覆盖与缺口
+
+现有相关测试（都通过）：
+
+- `DiarySearchIndexContractTest`：`searchIndexReady reads the persisted index version synchronously`（版本→ready）；`ensureSearchIndex rebuilds stale index fields and writes the index version`、`ensureSearchIndex does not rebuild while the index version is current`（`ensureSearchIndex` 的 stale/current 语义）；`rebuildSearchIndex rewrites block and diary fields...`；`merge path rebuilds the index...`（**overwrite** + version 0 时经 import 重建）；分页、取消、LIKE 降级。
+- `DiaryBackupMergeContractTest`：`skip mode leaves existing diary rows untouched and imports only missing days`（**1 新增 + 1 跳过**的混合 SKIP，断言搜索）；`overwrite deletes old blocks...`（覆盖后旧内容搜不到/新内容可搜）；`merge keeps its transaction open...`（覆盖+version0→ready/current/search）；回滚/图片/事务边界等。
+- `BackupServiceRobolectricTest`：`skip mode keeps existing day and overwrite replaces it`（跳过 1 天+覆盖；直接看 block.searchText，不做索引状态断言）；`imports the generated showcase package...`（**第二次 SKIP 仅断言 stats**：0 新增、skipped>=80）；`generated package days are searchable after import`（首次新增导入可搜）。
+- 没有测试覆盖的：全 SKIP（0 新增/0 覆盖）后搜索结果/row 不变与 `searchIndexReady`/`searchIndexVersion`；全 SKIP 且索引已过期；空备份（0 天）；新增/覆盖导入要修复“未受影响的陈旧索引行”；上述原子性缺口。D2 全 SKIP 的旧日志也未保存 `搜索索引重建完成` 行，所以“重建占比”此前只有代码判断和 377ms 总量。
+
+新增 `app/src/test/java/com/cov/justdiary/data/DiaryImportSearchIndexContractTest.kt`（6 个用例，Robolectric，全部通过；不改生产代码）：
+
+| 新测试 | 固定下来的行为 |
+|---|---|
+| `all skipped import keeps existing search results and index state` | 2 天备份全 SKIP：stats（imported0/overwritten0/skipped2/blocks0/images0）；`search("全跳过检索词")` 结果（含 snippet/updatedUtc/ids）前后完全相等；`diary`/`edit_block` 行完全不变；`searchIndexReady=true`；`searchIndexVersion=4` |
+| `all skipped import rebuilds a stale index so search works immediately` | 先破坏 `search_text` 并把 version 降到 3：ready=false；全 SKIP 后 ready=true、version=4、搜索命中 2 天（没有额外 ensure 调用） |
+| `skip import adding one day rebuilds the whole index and is immediately searchable` | 1 跳过 + 1 新增：新增日立即可搜，且未被导入、被故意改坏的已有日被全量重建修复 |
+| `overwrite import still rebuilds the whole index and is immediately searchable` | 覆盖 1 天：新内容可搜、旧内容消失；未受影响的另一日陈旧索引被全量重建修复 |
+| `empty backup with a ready index changes nothing and keeps search intact` | 空备份（0 天）：stats 全 0；数据与搜索结果不变；ready/version 保持当前 |
+| `empty backup with a stale index still rebuilds so search works` | 空备份 + version 3/字段坏：仍重建，ready=true、version=4、搜索恢复 |
+
+全量 `./gradlew :app:testDebugUnitTest`：**87 suites / 749 tests，0 失败/0 跳过**（新增 6 个；基线 743）。
+
+### 10.4 成功标准（下一轮 B1 实施验收）
+
+**测量口径与复测命令**（沿用 §3.5.2 同一 UIAutomator / T0 / logcat 口径，不用 harness 的 `importMs`——基线里该列是 `-1`）：
+
+- D2 fixture（3,088 天 / 3,642 block）在模拟器上；`/sdcard/Download/JustDiary_test.jdiary` 为同一备份包；把 `perf.jar` push 到 `/data/local/tmp/perf.jar`。
+- 命令骨架：
+
+  ```sh
+  adb logcat -c
+  adb logcat -v epoch JustDiary.backup:I JustDiary.db:I '*:S' > /tmp/jdperf/b1-import-skip.log &
+  adb shell uiautomator runtest /data/local/tmp/perf.jar -c com.cov.perf.ImportPerfTest -e runs 3 -e mode skip
+  grep -E '搜索索引重建完成|导入完成' /tmp/jdperf/b1-import-skip.log
+  ```
+
+  每次 run 的 **T0 = 点击 `Skip existing` 前的设备 epoch**，**END = logcat `JustDiary.backup: 导入完成` 的 epoch**（与基线 §3.5.2 完全一致；T0 包含按键注入延迟、END 是完成日志，不是对话框首帧）。首轮建议先用未改代码重采一次带完整 logcat 的 baseline（基线 D2 没保存 rebuild 行），再与改动后按 3 次中位比较。
+- **基线**：D2 Skip 0 天导入 3 次 `T0→导入完成` = 349 / 396 / 377ms，**中位 377ms、P95 396ms**；`导入完成` 前应有 `搜索索引重建完成：...`。
+- **耗时成功标准**：改动后同一 fixture、同一设备、同 3 次中位，**最低通过线 ≤ 283ms（−94ms，−25%）且 3 次都 < 377ms**；**目标 ≤ 200ms（−47%）**。若中位仍 ≥ 340ms（<10% 改善）或分布与基线重叠，则视为 B1 收益未被证实，不提交跳过条件。预期量级：省掉 3,642 block 的全库 normalize/flatten + 3,088 diary 重算 + 全量 FTS（本环境无 FTS）的 rebuild，估计约 150–250ms；准确拆分待下一轮分段计时/Perfetto。
+- **跳过必须真的发生**：`index` 当前且全 SKIP 的 run 中，logcat **不得出现** `搜索索引重建完成`（或方法计数里 `DiarySearchIndex.rebuildSearchIndex` 为 0）；如果时间降了但 rebuild 日志仍在，不能算 B1 生效。
+
+**必须保持的正确性断言**（任何一条失败就不提交/不宣称成功）：
+
+1. 全 SKIP（无设置/凭证变化）后：`importedDays=0`、`overwrittenDays=0`、`skippedDays` 等于备份天数 / 覆盖天数为 0、`importedBlocks=0`、`importedImages=0`；`search()` 的 `SearchPageResult` 前后完全相等；`diary` 与 `edit_block` 行（id/时间戳/content_json/search_text）不变；`searchIndexReady()==true`、`searchIndexVersion==4`。
+2. `searchIndexReady()==false`（版本过期 3 或字段陈旧）时全 SKIP / 空备份仍重建；之后 ready=true、version=4、无需额外 `ensureSearchIndex` 即可搜。
+3. 有新增日或覆盖日时仍全量重建：新/覆盖内容立即可搜；覆盖后旧内容消失；**未受本次导入影响但索引字段被改坏的已有日也必须被修复**（证明“全量”而不仅是逐日 upsert）。
+4. 空备份：stats 全 0、数据/搜索不变；索引过期时仍恢复。
+5. FTS 分支（FTS5 可用设备）：`ftsSupported=true` 且 FTS 表缺失时必须重建；全 SKIP 正常跳过时 FTS 搜索与 LIKE 路径结果一致。当前 Robolectric 环境 `ftsSupported=false`，需要设备验证；不得因为跳过损坏 FTS。
+6. 原子性：merge 事务失败/回滚后不得留下 `searchIndexReady()==true` 而索引未重建的 false-ready 状态（需先修 10.2.1；建议下一轮先加失败注入测试）。
+7. 全量现有测试 + 新增 6 个 characterization 测试必须继续通过；全 SKIP 之外（新增、覆盖、空备份、未就绪、FTS）均不得回归。
+
+### 10.5 证据与限制
+
+- 新测试：`app/src/test/java/com/cov/justdiary/data/DiaryImportSearchIndexContractTest.kt`（6 cases；提交 `daf0ae6 test: characterize B1 import search index rebuild`）。
+- 命令：`./gradlew :app:testDebugUnitTest --console=plain` → 87 suites / 749 tests / 0 failures / 0 skipped。
+- 现有测试中可复用的基准值：§3.5.2 的 D2 Skip 377ms、§5.1 B1 行；本次没有重新运行 D2 导入或做新的耗时测量（因为未实施跳过；本轮不改生产代码）。
+- 限制：FTS5 分支未测（Robolectric `ftsSupported=false`）；`rebuild` 在 377ms 中的精确占比未测；原子性缺口只能代码路径确认，缺少 commit-after-rebuild 失败注入；D2 旧日志缺 `搜索索引重建完成` 行，需下一轮按上面命令重采基线日志。

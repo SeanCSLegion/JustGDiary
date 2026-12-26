@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-26（Asia/Shanghai）
-- 本次状态更新前 HEAD：`8626b25 perf: reuse decoded lines for editor selection`
-- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”。本文件由单独的 `chore: update refactor state` 提交持久化。
+- 本次状态更新前 HEAD：`daf0ae6 test: characterize B1 import search index rebuild`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”，B1 准备见“性能优化大阶段 — B1 准备（已完成，未实施）”。本文件由单独的 `chore: update refactor state` 提交持久化。
 
 ## 目标与禁止事项
 
@@ -234,6 +234,7 @@
 
 - 性能基线阶段（只读）已完成（`b7477fe`）；E1 确认性 profiling 已完成（报告 §8，`2c0b736`）。
 - **E1 方案 A 已实施**（`8626b25 perf: reuse decoded lines for editor selection`）：两处选区换算复用同一时刻 `state.lines`，不再重复整篇 `fromSpannable`；收窄后的等价性 gate、测试、测量见报告 §9 与下节。**未实施方案 B**；其它候选（B1、U1、H1、SH1、B3 等）暂停，等待人工指示。
+- **B1 准备已完成**（报告 §10，测试 `daf0ae6`）：只补 characterization 测试与方案，**未改生产代码、未实施条件跳过**；等待人工决定是否按 §10.2 的最小安全条件（先修原子性缺口）进入 B1 实施。
 - 其它性能候选（B1、U1、H1、SH1、B3 等）暂停，不自动推进；FTS5 搜索路径、应用内更新下载、真机/硬件 GPU、Macrobenchmark/Baseline Profile 等未测项见报告 §4。
 - 原解耦分析报告已丢失，无法确认原计划的下一候选；重新生成报告或用户明确指定前，不启动任何新候选。
 - 边界记录仍有效：X1–X6 未改；S1、S2 已完成；S7、U5、U6、U7、U9 需人工确认。
@@ -249,7 +250,7 @@
 
 - `.refactor/diagnosis.md`：只读清理诊断报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
 - `.refactor/decoupling-report.md`：解耦分析报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
-- `.refactor/performance-baseline.md`：性能基线报告（只读测量、环境、已测项与未测项、候选瓶颈清单）+ §8 E1 确认性 profiling（调用次数、时间归因、长度缩放、候选方案）+ §9 E1 方案 A 收窄 gate、实施、测试与前后测量；`b7477fe docs: record performance baseline`、`2c0b736 docs: add E1 editor input profiling`、`8626b25 perf: reuse decoded lines for editor selection`。
+- `.refactor/performance-baseline.md`：性能基线报告（只读测量、环境、已测项与未测项、候选瓶颈清单）+ §8 E1 确认性 profiling + §9 E1 方案 A 收窄 gate、实施、测试与前后测量 + §10 B1 准备（写面、跳过条件、现有/新增测试、成功标准）；`b7477fe docs: record performance baseline`、`2c0b736 docs: add E1 editor input profiling`、`8626b25 perf: reuse decoded lines for editor selection`、`daf0ae6 test: characterize B1 import search index rebuild`。
 
 ## 性能优化大阶段
 
@@ -285,3 +286,13 @@
   - `fromSpannable` 总耗时中位 **82.1→19.0ms**（−76.9%）；`onUserText` 53.8→26.0ms；`currentSelection` 36.5→≤2.5ms。
   - 条件：post 主 3 轮在重开进程后采集（56,429–56,431 字 vs 基线 56,424–56,428，均 251 行、同一行首、同一单键）；stream 前 56,424 字 post 轮 W1=373.5ms。stream 后未重开进程直接采的 2 条 post 轨迹 W1=649.4/594.5ms（整体阶段放大）不纳入主对比。绝对秒数受 emulator/SwiftShader 放大，不外推真机；未重测 120 字符端到端。
 - 本轮止于 E1 方案 A；方案 B 及其它候选未实施，等待人工指示。
+
+### B1 准备（已完成，未实施）
+
+- 2026-12-26：按用户指示只做 B1（导入后无条件全库 rebuildSearchIndex，包括全 SKIP）的准备；**未改生产代码、未实施条件跳过**；报告 §10，新增测试提交 `daf0ae6 test: characterize B1 import search index rebuild`。
+- 判断确认：全 SKIP 时 `DiaryBackupMerger.merge` 的删改不发生在 SKIP 分支（`skippedDays++` 后 `continue`，不读 blocks、不 copyImage、不写）；唯一主库 SQLite 写是 `:117` 的无条件 `rebuildSearchIndex`（3,642 block 的 normalize/flatten update + 3,088 diary RECOMPUTE + 可选 FTS 全重建 + `settings.searchIndexVersion`）；该 rebuild 及 FTS 在 merge 外层事务内，version 走 SharedPreferences。merge 后 `deleteImagesIfUnreferenced` 空列表直接 return；BackupService 的 settings 只解析进 stats、mirror credential 写 SharedPreferences；Coordinator 的 cleanupOrphanImages 只读库删文件、applyImported 写 SharedPreferences 业务设置（不写 search_index_version）——**merge 之后无其它主库 DB 写**。全 SKIP 仍可能有 prefs/凭证/孤儿图片文件/提醒副作用。
+- 最小安全跳过条件（方案）：`importedDays==0 && overwrittenDays==0 && searchIndexReady() && (!ftsSupported || isFtsTablePresent(mainDb))`，且必须先修原子性缺口。必须保留 rebuild：有新增或覆盖；searchIndexReady false / 版本过期；FTS 表缺失；空备份但索引未就绪；原子性缺口未修。空备份且索引可用可跳过。
+- 原子性缺口：merge 中 `DiarySearchIndex.kt:60` 在 DB 事务提交（`DiaryBackupMerger.kt:118-120`）前写 `searchIndexVersion`，SharedPreferences 不回滚；若 merge 前索引不 ready 且提交失败/进程在写入后死掉，会留 ready=true 的旧索引。建议前置修复：transaction 成功后再写 version。本轮未改生产。
+- 新增测试：`app/src/test/java/com/cov/justdiary/data/DiaryImportSearchIndexContractTest.kt`（6 cases，全绿）：全 SKIP 搜索结果/行不变+版本/ready；全 SKIP 过期索引仍重建并可搜；新增 1 天仍全量重建（修复未受影响陈旧日）；覆盖仍全量重建；空备份 ready 无改动；空备份过期索引仍重建。全量 `:app:testDebugUnitTest` 87 suites / **749 tests** 通过（基线 743）。
+- 成功标准（下一轮）：同 §3.5.2 的 UIAutomator `ImportPerfTest -e runs 3 -e mode skip` + logcat T0→`导入完成`；D2 基线 349/396/377ms（中位 377）；最低通过线中位 **≤283ms（−25%）且 3 次<377ms**，目标 **≤200ms**；全 SKIP/ready 不得再出现 `搜索索引重建完成`；`:app:testDebugUnitTest` 749+、全部正确性断言（全 SKIP 结果/行不变、过期索引重建、新增/覆盖全量重建且即搜、空备份、FTS 分支、原子性）必须保持。
+- 本轮止于 B1 准备报告与测试；未实施跳过，等待人工指示。
