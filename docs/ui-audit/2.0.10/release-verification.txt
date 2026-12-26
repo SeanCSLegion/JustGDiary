@@ -1,0 +1,51 @@
+2.0.10 release verification — 2026-12-26
+APK: app/build/outputs/apk/release/app-release.apk
+versionName: 2.0.10
+versionCode: 24
+size: 4472878 bytes
+sha256: b454298a76a5c502b9355773e43f952cac4f895d0f565499e453a7775289bc2a
+AAB: app/build/outputs/bundle/release/app-release.aab (6559616 bytes, sha256 70afb1012436f542343a166ee265fa2a2fa7e3603a2ed31f37a66f12094f19af)
+signing: same certificate as 2.0.9 (Signer #1 SHA-256 885ef7ddaba8f4c17680ca92263a63bd8440b3de96667b75e91c9ab8d3b9dcb9)
+verify: python3 tools/verify_release_apk.py -> APK verified: com.cov.justdiary 2.0.10 (versionCode 24), signed
+
+Unit/Robolectric: 762 tests, 0 failures/errors
+Tools:
+  verify_sqlite_schema.py -> PASS
+  verify_backup_contract.sh -> PASS
+  verify_docs.py -> PASS
+  python3 -m unittest discover -s tools -p 'test_*.py' -> 4 tests PASS
+Build: :app:assembleDebug / :app:testDebugUnitTest / :app:assembleRelease / :app:bundleRelease -> PASS
+
+Changes:
+  - Editor drafts are flushed synchronously when the app goes to the background
+    (ON_STOP) and on predictive/top-bar back, instead of only restarting the 250ms
+    debounce. Normal debounce and save/discard/clear semantics are unchanged.
+  - Editor large-text input: selection mapping reuses the decoded line model. On a
+    ~56k-character / 251-line document in Pixel 10 Pro AVD (debug, SwiftShader),
+    single-key input median went 501.2ms -> 395.9ms (-21.0%).
+  - All-SKIP backup imports with a usable search index skip the full index rebuild;
+    D2 all-SKIP import median went 377ms -> 41ms (-89.1%) on the same AVD.
+  - No schema / backup format / ContentDocument change: schema v6, formatVersion 2,
+    ContentDocument v3.
+
+Mirror publish: PASS. The first ./gradlew publishRelease -PnotesFile=docs/release-notes/2.0.10.md
+run completed :app:testDebugUnitTest / :app:assembleRelease / :app:bundleRelease, but its
+publisher preflight stopped with "Working tree is not clean. Commit the release before
+publishing." because an untracked .kotlin/sessions file from the just-finished Kotlin
+compile was still present. No upload started (public manifest still 2.0.9/23; GitHub
+release v2.0.10 did not exist). After git status returned clean, the same already-verified
+artifact was retried through the documented retry path:
+  JAVA_HOME=... python3 tools/publish_release.py --notes-file docs/release-notes/2.0.10.md --skip-tests --skip-build
+The retry uploaded the APK first (V4-signed GET verified 4472878 bytes and the sha256
+above), created GitHub Release v2.0.10 (asset size/digest match), then uploaded
+update.json with Cache-Control: no-cache and verified its public hash and version.
+GitHub release: https://github.com/SeanCSLegion/JustGDiary/releases/tag/v2.0.10
+Asset: JustGDiary-2.0.10.apk (4472878 bytes, sha256 digest matches local build; GitHub asset digest sha256:b454298a76a5c502b9355773e43f952cac4f895d0f565499e453a7775289bc2a)
+Mirror APK: https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/apk/JustGDiary-2.0.10.apk
+update.json: https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/update.json
+  (version 2.0.10 / 24; manifest sha256 60f35f9bf565fdb28fa6356f8caf9b5bd3fcacfe9306cd93f59784063628c333)
+
+Manual pass: pending: install 2.0.9 → check update → confirm source 对象存储镜像 → install
+2.0.10 → verify the latest draft survives background/return and compare large-text input
+on a real device. The 2.0.9 encrypted mirror-credential backup/restore is also still
+pending on a physical device.
