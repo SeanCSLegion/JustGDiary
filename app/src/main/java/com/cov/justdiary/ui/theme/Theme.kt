@@ -77,12 +77,17 @@ fun JustDiaryTheme(
         else -> FallbackLightScheme
     }
 
+    val increasedContrast = isHighContrastEnabled(context)
+    val justDiaryColors = JustDiaryColors.from(colorScheme, increasedContrast)
+
     CompositionLocalProvider(
-        LocalIncreasedContrast provides isHighContrastEnabled(context),
+        LocalIncreasedContrast provides increasedContrast,
         LocalReduceMotion provides isReduceMotionEnabled(context),
+        LocalJustDiaryColors provides justDiaryColors,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
+            shapes = JustDiaryShapes,
             typography = justDiaryTypography(fontScale),
             content = content,
         )

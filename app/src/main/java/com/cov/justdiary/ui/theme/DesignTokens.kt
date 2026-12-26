@@ -1,5 +1,12 @@
 package com.cov.justdiary.ui.theme
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -29,6 +36,9 @@ object Radius {
     /** 卡片内联图片。M3 `medium`。 */
     val image: Dp = 12.dp
 
+    /** 小圆角。M3 `small`；供自绘内容与 `JustDiaryShapes.small` 对齐。 */
+    val small: Dp = 8.dp
+
     /** 图标徽章与小色块。M3 `medium`。 */
     val badge: Dp = 12.dp
 
@@ -47,8 +57,38 @@ object Radius {
     fun concentric(outer: Dp, inset: Dp): Dp = (outer - inset).coerceAtLeast(0.dp)
 }
 
+/**
+ * 本项目的 Material 3 形状梯级（按审计 §9.3）。
+ *
+ * 数值与 Material 3 默认 [Shapes] 完全一致，因此在 `JustDiaryTheme` 中显式传入
+ * `MaterialTheme(shapes = JustDiaryShapes)` 是零视觉变化；同时把“M3 主题形状”和
+ * 自绘使用的 [Radius] 锁在同一组数值上。本轮不迁移调用点，也不引入 1.5.0 新增的
+ * `largeIncreased` / `extraLargeIncreased` / `extraExtraLarge` 或 `MaterialShapes`。
+ */
+val JustDiaryShapes: Shapes = Shapes(
+    extraSmall = RoundedCornerShape(Radius.bar),
+    small = RoundedCornerShape(Radius.small),
+    medium = RoundedCornerShape(Radius.field),
+    large = RoundedCornerShape(Radius.card),
+    extraLarge = RoundedCornerShape(Radius.panel),
+)
+
 /** 间距令牌（只收敛已被重复使用的值，不重新排版）。 */
 object Spacing {
+    /**
+     * B4 新增的全站间距梯级。
+     *
+     * 本轮只定义常量；调用点迁移留待 B4 第二批，不在本批替换任何 padding / spacedBy。
+     */
+    val xxs: Dp = 2.dp
+    val xs: Dp = 4.dp
+    val sm: Dp = 8.dp
+    val md: Dp = 12.dp
+    val lg: Dp = 16.dp
+    val xl: Dp = 24.dp
+    val xxl: Dp = 32.dp
+    val xxxl: Dp = 48.dp
+
     val card: Dp = 12.dp
 
     /** 卡片图标徽章与文字之间的距离。 */
@@ -65,6 +105,71 @@ object Spacing {
 
     /** 页面统一边距（iOS 侧十六处一致）。 */
     val page: Dp = 16.dp
+}
+
+/**
+ * 高度 / 边界宽度 token（按审计 §9.6）。
+ *
+ * 只收编现有值，不新建 AlertDialog / BottomSheet 的高度；`shadowElevation` 与
+ * `tonalElevation` 仍由调用点分开使用。本轮只定义，不迁移组件。
+ */
+object JustDiaryElevation {
+    /** 无阴影、无 tonal：内容卡仅描边。 */
+    val flat: Dp = 0.dp
+
+    /** Elevated AssistPill 的 1dp shadow。 */
+    val raised: Dp = 1.dp
+
+    /** 阅读页浮层、格式栏与锚定菜单的 2dp shadow。 */
+    val floating: Dp = 2.dp
+
+    /** BusyOverlay 的 6dp shadow。 */
+    val modal: Dp = 6.dp
+
+    /** 足迹拖拽状态（阴影）：与 [draggingTonal] 一起只用于拖拽态。 */
+    val draggingShadow: Dp = 8.dp
+
+    /** 足迹拖拽状态（tonal）：与 [draggingShadow] 一起只用于拖拽态。 */
+    val draggingTonal: Dp = 4.dp
+
+    /** 普通内容边界的描边宽度（与 `contentBorder` 配对）。 */
+    val borderWidth: Dp = 1.dp
+
+    /** 高对比内容边界的描边宽度（与 `contentBorderStrong` 配对）。 */
+    val borderWidthStrong: Dp = 1.5.dp
+}
+
+/**
+ * 动效时长 token（毫秒），数值来自现状（审计 §9.5）。
+ *
+ * 本轮只定义，不改任何 `tween` / `anim` 调用点；`MorphMs = 600` 与
+ * `ReducedMorphMs = 180` 是已确认的首页 morph 例外，不用 `MotionScheme` 换算。
+ */
+object JustDiaryMotion {
+    const val FastMs: Int = 120
+    const val DefaultMs: Int = 220
+    const val SlowMs: Int = 350
+    const val MorphMs: Int = 600
+    const val ReducedMorphMs: Int = 180
+}
+
+/**
+ * 动效缓动 token，数值来自现状（审计 §9.5）。
+ *
+ * 本轮只定义，不改动画调用点；不使用 `MotionScheme.expressive()`。
+ */
+object JustDiaryEasing {
+    /** 大多数进入 / 定位。 */
+    val Standard: Easing = FastOutSlowInEasing
+
+    /** 下拉飞出 / 快速离开。 */
+    val Exit: Easing = FastOutLinearInEasing
+
+    /** 仅首页 morph 的 iOS 曲线 `(0.2, 0.75, 0.3, 1.0)`。 */
+    val Morph: Easing = CubicBezierEasing(0.2f, 0.75f, 0.3f, 1f)
+
+    /** 仅明确要求线性（reduce motion / debug）。 */
+    val Linear: Easing = LinearEasing
 }
 
 /**

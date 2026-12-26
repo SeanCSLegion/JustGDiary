@@ -71,6 +71,23 @@ fun justDiaryTypography(fontScale: Float): Typography {
         labelLarge = base.labelLarge.scaledRole(),
         labelMedium = base.labelMedium.scaledRole(),
         labelSmall = base.labelSmall.scaledRole(),
+        // 1.5.0 新增的 15 个 emphasized 角色同样必须经过 scaledRole()；
+        // 保留 Typography() 的默认值会让它们绕开 DynamicTypeMetrics 的逐档封顶。
+        displayLargeEmphasized = base.displayLargeEmphasized.scaledRole(),
+        displayMediumEmphasized = base.displayMediumEmphasized.scaledRole(),
+        displaySmallEmphasized = base.displaySmallEmphasized.scaledRole(),
+        headlineLargeEmphasized = base.headlineLargeEmphasized.scaledRole(),
+        headlineMediumEmphasized = base.headlineMediumEmphasized.scaledRole(),
+        headlineSmallEmphasized = base.headlineSmallEmphasized.scaledRole(),
+        titleLargeEmphasized = base.titleLargeEmphasized.scaledRole(),
+        titleMediumEmphasized = base.titleMediumEmphasized.scaledRole(),
+        titleSmallEmphasized = base.titleSmallEmphasized.scaledRole(),
+        bodyLargeEmphasized = base.bodyLargeEmphasized.scaledRole(),
+        bodyMediumEmphasized = base.bodyMediumEmphasized.scaledRole(),
+        bodySmallEmphasized = base.bodySmallEmphasized.scaledRole(),
+        labelLargeEmphasized = base.labelLargeEmphasized.scaledRole(),
+        labelMediumEmphasized = base.labelMediumEmphasized.scaledRole(),
+        labelSmallEmphasized = base.labelSmallEmphasized.scaledRole(),
     )
 }
 

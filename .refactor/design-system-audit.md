@@ -10,7 +10,7 @@
 
 ---
 
-> **B2/B3 增补（2026-12-26）**：§13 B2 试点、§14 B2 扩展、§15 B3 material3 1.5.0 升级结果；§1–§12 保持 B1 时点（只读审计）的文字。B2/B3 已运行 Gradle 并新增 screenshot 测试/参考图；**未改任何生产业务代码；B4 未开始**。
+> **B2–B4 增补（2026-12-26）**：§13 B2 试点、§14 B2 扩展、§15 B3 material3 1.5.0 升级结果、§16 B4 第一批主题 token 基础层（零视觉变化）；§1–§12 保持 B1 时点（只读审计）的文字。B2/B3 未改生产业务代码；B4 第一批只改 `ui/theme` 的 token / 主题接线，未改组件样式与调用点。**B2、B3 已完成；B4 第一批完成、第二批迁移待做（B4 仍未勾选）；B5–B6 未开始。**
 
 ## 0. 结论摘要
 
@@ -1021,13 +1021,13 @@ RootScreen:173-196     AnimatedVisibility 覆盖路由 → DiaryPageScreen (:186
 | **B1** | 3.0 设计系统审计 | **已完成（本轮）** | 只读；本文件 + ROADMAP + STATE；未改代码/依赖/资源/测试 |
 | **B2** | 视觉与行为验证基线 | **静态基线完成，CI 接入暂缓** | 方案 A 在 material3 1.4.0 上跑通；§13 试点 2 个 `@PreviewTest`，§14 扩展 10 个（4 类区块、light/dark、fontScale 1.5、840×420 宽屏），共 12 张 reference PNG；update/validate×2 与 88/762 单测通过；**CI 接入未做（暂缓）**；B3 未开始 |
 | **B3** | Material3 升级（1.4.0 → 1.5.0） | **已完成（2026-12-26）** | 仅 `libs.versions.toml:9` 1.4.0→1.5.0；BOM 2026.09.00 / Compose 1.12.1 不动；18 张 screenshot baseline 通过（2 张差异已人工接受，属 1.5.0 默认样式）；88/762 单测通过；2 条 `rememberModalBottomSheetState` 弃用 warning 留 B4/B5；结果见 §15 |
-| **B4** | 主题 token | 未开始 | 复用 §9 草案；`shapes` 接入、`LocalJustDiaryColors`、`Spacing` 扩展、`JustDiaryElevation`、`JustDiaryMotion`；`MaterialExpressiveTheme`/`MotionScheme` 仅在 B3 后；先零视觉加层 |
+| **B4** | 主题 token | **进行中：第一批完成，第二批迁移待做** | 第一批（§16，零视觉变化）：`JustDiaryShapes` + `Radius.small`、`Spacing` 扩 8 档、`JustDiaryElevation`、`JustDiaryMotion`/`JustDiaryEasing`、`LocalJustDiaryColors` 派生接入、15 个 `*Emphasized` 缩放；18 张截图零差异、90 suites / 771 tests。未做调用点迁移 / 共享组件样式 / `MotionScheme` / `MaterialExpressiveTheme` / `rememberModalBottomSheetState` 迁移 |
 | **B5** | 动效与共享组件 | 未开始 | 统一 reduce motion；`DiaryImageCard`/`LocationCard`/`MarkerRow` 归位；D1–D8 包装候选逐个评审；morph 600ms 保留；Settings/Search 先试点 |
 | **B6** | 无障碍与性能测量 | 未开始 | §7 缺口（触控 48、高对比、reduce motion、heading、字号风险）；对比度/真机；周 morph 重组/滚动性能；最终验收 |
 
 > 顺序说明：原 ROADMAP 的 B 主题顺序是「视觉与行为验证基线 → Material3 升级 → 主题 token → 动效与共享组件 → 无障碍与性能测量」，本表按 B1=审计、B2–B6 沿用该顺序编号。**B4 的 token 定义部分在 1.4.0 也能做**（shapes/color/spacing/elevation/motion 常量）；把它排在 B3 之后，是为了 B4 可以直接接 `MaterialTheme(motionScheme=...)` / `MaterialExpressiveTheme`。若评审希望先做零视觉 token 层，可将 B4 的“只加层”批次作为 B3 前置单独拉出（不改变 B2→B3 的依赖关系与 B2 必须先行的原则）。
 >
-> **B1 时点边界**：B1 轮只做审计与路线图/状态记录（当时未启动 B2–B6，也未改业务代码/依赖/资源/测试）。随后 B2 试点（§13）/扩展（§14）与 B3 升级（§15）已完成，未改生产业务代码；B2 静态基线完成（CI 接入暂缓）；B4–B6 尚未开始。所有“建议/推荐”都不是已实施的事实。
+> **B1 时点边界**：B1 轮只做审计与路线图/状态记录（当时未启动 B2–B6，也未改业务代码/依赖/资源/测试）。随后 B2 试点（§13）/扩展（§14）、B3 升级（§15）与 B4 第一批 token 基础层（§16）已完成；B2 静态基线完成（CI 接入暂缓）；B4 第二批迁移待做，B5–B6 尚未开始。所有“建议/推荐”都不是已实施的事实。
 
 ---
 
@@ -1247,4 +1247,29 @@ RootScreen:173-196     AnimatedVisibility 覆盖路由 → DiaryPageScreen (:186
 - `01db4c6 test: add material3 upgrade regression previews`（6 个预防性预览 + 6 张 1.4.0 reference + ROADMAP B2 不再阻塞 B3）。
 - `83e6f39 build: upgrade Compose Material3 to 1.5.0`（版本行 + 更新后的 2 张 reference PNG + `b3-upgrade-diff-report.md` + 6 张差异图）。
 - 文档/状态提交：`docs: record Material3 1.5 upgrade result`（本文 §15、ROADMAP B2/B3 状态）与 `chore: update refactor state`（STATE）。
-- **B3 已完成；B4 未开始**。B2 静态基线完成（CI 接入暂缓）并在 ROADMAP 勾选；`MotionScheme`/`MaterialExpressiveTheme`/Emphasized 仍在 B4 待做。CI 未改。
+- **B3 已完成**；B4 当时未开始（后续第一批结果见 §16）。B2 静态基线完成（CI 接入暂缓）并在 ROADMAP 勾选；`MotionScheme`/`MaterialExpressiveTheme`/Emphasized 当时仍在 B4 待做。CI 未改。
+
+
+## 16. B4 第一批：主题 token 基础层（零视觉变化；第一批完成，第二批迁移待做）
+
+- 记录时间：2026-12-26（Asia/Shanghai）；起点 HEAD `e0ab580`（B3 后）；本轮仅做 **B4 第一批**，**未做调用点迁移**，未改共享组件样式、首页、编辑器、业务屏幕或 CI，未处理 `rememberModalBottomSheetState` 弃用。改动仅 `ui/theme` 的 token 定义与主题接线。
+- 只定义 / 接线的 token：
+  - `JustDiaryShapes`（`DesignTokens.kt`）：`extraSmall=4` / `small=8` / `medium=12` / `large=16` / `extraLarge=28`（由 `Radius.bar/small/field/card/panel` 构成）；补 `Radius.small = 8.dp`。在 `JustDiaryTheme` 的 `MaterialTheme(shapes = JustDiaryShapes)` 显式传入；未引入 `MaterialShapes`、`largeIncreased` / `extraLargeIncreased` / `extraExtraLarge`，未改其他 shape 值。
+  - `Spacing`：新增 `xxs=2` / `xs=4` / `sm=8` / `md=12` / `lg=16` / `xl=24` / `xxl=32` / `xxxl=48`；旧名 `card=12` / `rowIcon=12` / `hitTarget=48` / `page=16` 原值保留，未替换任何使用点。
+  - `JustDiaryElevation`：`flat=0` / `raised=1` / `floating=2` / `modal=6` / `draggingShadow=8` / `draggingTonal=4`；边界宽度 `borderWidth=1.dp` / `borderWidthStrong=1.5.dp`。只定义，未改组件。
+  - `JustDiaryMotion`：`FastMs=120` / `DefaultMs=220` / `SlowMs=350` / `MorphMs=600` / `ReducedMorphMs=180`（Int 毫秒）；`JustDiaryEasing`：`Standard=FastOutSlowInEasing`、`Exit=FastOutLinearInEasing`、`Morph=CubicBezierEasing(0.2f,0.75f,0.3f,1f)`、`Linear=LinearEasing`。只定义，未改动画 / 调用点，未用 `MotionScheme.expressive()` 或 `MaterialExpressiveTheme`。
+  - `JustDiaryColors` + `LocalJustDiaryColors`（新增 `ui/theme/JustDiaryColors.kt`）：10 个字段均由当前 `ColorScheme` 派生，`contentBorder` 还由 `LocalIncreasedContrast` 决定；`JustDiaryTheme` 用 `CompositionLocalProvider` 提供，未改任何组件颜色引用、fallback 颜色或 dynamic 方案。映射：
+    - `imageScrim = scrim`；`onImage = Color.White`（§9.1 唯一的固定白例外，沿用现有三处 `Color.White`，不新增 hex）；`imageSurface = surface.copy(alpha=.82f)`；`scrimBusy = scrim.copy(alpha=.32f)`。
+    - `chartFill = primary`；`chartFillTrack = surfaceContainerHighest`；`chartFillMuted = primaryContainer`（按 §9.1 建议；旧调用点 `primary.copy(alpha=.55f)` 本轮未替换）。
+    - `contentBorder = if (increasedContrast) onSurfaceVariant else outlineVariant`；`contentBorderStrong = onSurfaceVariant`；`overlayContentDisabled = onSurface.copy(alpha=.38f)`。
+  - `justDiaryTypography(fontScale)`：补齐 1.5.0 新增的 15 个 `*Emphasized` 角色，全部与普通角色一样经 `scaledRole()` 缩放到相同逐档封顶；未改现有 15 个普通角色的字号/字重。`Typography()` 的默认 emphasized 值不会绕过 `DynamicTypeMetrics`。
+- 新增/更新单测（**+9 tests**，2 个新 suite；合计 **90 suites / 771 tests**）：
+  - `DesignTokensTest` +5：`JustDiaryShapes` ↔ `Radius` 对应及 5 个值、`Radius.small=8`；`Spacing` 8 档与旧别名；`JustDiaryElevation` 值；`JustDiaryMotion` 数值；`JustDiaryEasing` 曲线采样。
+  - `DynamicTypeMetricsTest` +1：15 个 emphasized 角色在 fontScale=1 / 1.3 / 2 / 3 均走 `scaledRole()` 且不超过 `DynamicTypeMetrics.ceilingForSize`。
+  - 新 `JustDiaryColorsTest`（2）：light/dark 派生、contrast 切换；新 `ThemeTokenWiringTest`（1，Robolectric）：`JustDiaryTheme` 实际提供 `MaterialTheme.shapes`、`LocalJustDiaryColors` 与 typography。新测试使用 `androidx.compose.ui.test.junit4.v2.createComposeRule`，未新增旧 API 弃用 warning。
+- 验证结果：
+  - 截图（**未运行 update**）：`./gradlew :app:testDebugScreenshotTestDefaultTestSuite --console=plain` → **BUILD SUCCESSFUL in 8s**（2 executed, 30 up-to-date），**18 tests / 0 failures / 0 errors / 0 skipped**；`--rerun-tasks` → **BUILD SUCCESSFUL in 13s**（32 executed），18 tests 全过；18 张 reference PNG 的 SHA-256 与改动前逐一一致，**没有任何视觉变化**。
+  - `./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain` → **BUILD SUCCESSFUL in 17s**（4 executed, 45 up-to-date），**90 suites / 771 tests / 0 failures / 0 errors / 0 skipped**；`--rerun-tasks` → **BUILD SUCCESSFUL in 26s**（49 executed），同样 **90 / 771 / 0 / 0 / 0**（原 88/762 全部保留通过）。
+  - 警告：全量重编译共 31 条既有 warning（含 2 条 `rememberModalBottomSheetState`、`EditorScreen.kt:655`、既有 `createComposeRule` 旧 API 等）；**B4 新改/新增文件 0 warning**，无新 error；2 条弃用仍按 B3 决定不修（B4/B5 后续项）。
+- 明确未做 / 后续：B4 第二批调用点迁移（`MaterialTheme.shapes` 替换、`LocalJustDiaryColors` 接 `DiaryCard` / 图片 / 图表 / 遮罩、`Spacing` 使用点、emphasized 采用）；共享组件样式；`MotionScheme` / `MaterialExpressiveTheme`；`rememberModalBottomSheetState` 弃用迁移。**ROADMAP 的 B4 保持未勾选：「第一批完成，第二批迁移待做」**；B5–B6 未开始。
+- 提交：本批 `feat(theme): add design token foundation`（代码 + 单测 + 本文 §16 + ROADMAP B4 状态）；随后 `chore: update refactor state`（STATE）。

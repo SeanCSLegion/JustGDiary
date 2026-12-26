@@ -1,5 +1,6 @@
 package com.cov.justdiary.ui.theme
 
+import androidx.compose.material3.Typography
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -221,6 +222,42 @@ class DynamicTypeMetricsTest {
         // 行高也用官方值（不再自算比例）
         assertEquals(24f, JustDiaryTypography.bodyLarge.lineHeight.value, 1e-3f)
         assertEquals(28f, JustDiaryTypography.titleLarge.lineHeight.value, 1e-3f)
+    }
+
+    @Test
+    fun `m3 emphasized roles go through the same font scale ceiling`() {
+        val base = Typography()
+        for (fontScale in listOf(1f, 1.3f, 2f, 3f)) {
+            val scaled = justDiaryTypography(fontScale)
+            val roles = listOf(
+                Triple("displayLargeEmphasized", base.displayLargeEmphasized, scaled.displayLargeEmphasized),
+                Triple("displayMediumEmphasized", base.displayMediumEmphasized, scaled.displayMediumEmphasized),
+                Triple("displaySmallEmphasized", base.displaySmallEmphasized, scaled.displaySmallEmphasized),
+                Triple("headlineLargeEmphasized", base.headlineLargeEmphasized, scaled.headlineLargeEmphasized),
+                Triple("headlineMediumEmphasized", base.headlineMediumEmphasized, scaled.headlineMediumEmphasized),
+                Triple("headlineSmallEmphasized", base.headlineSmallEmphasized, scaled.headlineSmallEmphasized),
+                Triple("titleLargeEmphasized", base.titleLargeEmphasized, scaled.titleLargeEmphasized),
+                Triple("titleMediumEmphasized", base.titleMediumEmphasized, scaled.titleMediumEmphasized),
+                Triple("titleSmallEmphasized", base.titleSmallEmphasized, scaled.titleSmallEmphasized),
+                Triple("bodyLargeEmphasized", base.bodyLargeEmphasized, scaled.bodyLargeEmphasized),
+                Triple("bodyMediumEmphasized", base.bodyMediumEmphasized, scaled.bodyMediumEmphasized),
+                Triple("bodySmallEmphasized", base.bodySmallEmphasized, scaled.bodySmallEmphasized),
+                Triple("labelLargeEmphasized", base.labelLargeEmphasized, scaled.labelLargeEmphasized),
+                Triple("labelMediumEmphasized", base.labelMediumEmphasized, scaled.labelMediumEmphasized),
+                Triple("labelSmallEmphasized", base.labelSmallEmphasized, scaled.labelSmallEmphasized),
+            )
+            assertEquals("emphasized roles 数量", 15, roles.size)
+            roles.forEach { (name, official, actual) ->
+                val designSize = official.fontSize.value
+                val expected = designSize * DynamicTypeMetrics.effectiveMultiplier(designSize, fontScale) / fontScale
+                assertEquals("$name 在 fontScale=$fontScale 未经 scaledRole()", expected, actual.fontSize.value, 1e-3f)
+                val rendered = actual.fontSize.value * fontScale
+                assertTrue(
+                    "$name 在 fontScale=$fontScale 超过封顶",
+                    rendered <= designSize * DynamicTypeMetrics.ceilingForSize(designSize) + 1e-3f,
+                )
+            }
+        }
     }
 
     @Test
