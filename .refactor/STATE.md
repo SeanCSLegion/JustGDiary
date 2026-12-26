@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-25（Asia/Shanghai）
-- 持久化前当前 HEAD：`3cb087c refactor: extract diary backup merger`
-- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c`）均已完成并提交。本文件由单独的 `chore: update refactor state` 提交持久化。
+- 持久化前当前 HEAD：`d9f0ca6 refactor: extract diary backup snapshot`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；本轮解耦阶段结束。本文件由单独的 `chore: update refactor state` 提交持久化。
 
 ## 目标与禁止事项
 
@@ -46,6 +46,7 @@
 | S2：DiaryRepository 搜索索引生命周期拆分 | `ed5a8fc refactor: extract diary search index` | 新增 `DiarySearchIndex.kt`；修改 `DiaryRepository.kt`；searchIndexReady / ensureSearchIndex / rebuildSearchIndex / upsertFtsEntry 的数据库工作移入各自方法，仓库保留公开入口、writeMutex / singleThread 与 merge 事务内传 db；search 查询 / 分页 / snippet / 高亮未改；原子性缺口未修、测试未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（16s）；84 suites / 729 tests，0 failures / 0 errors / 0 skipped；`DiarySearchIndexContractTest` 9 tests 通过 | 无 |
 | S1 测试准备：DiaryRepository 备份快照与导入合并 characterization 测试 | `00a5f80 test: characterize diary backup merge contracts` | 仅新增 `DiaryBackupMergeContractTest.kt`（10 tests）；不改生产代码、不提取合并器；固定 SKIP / OVERWRITE 整天合并与时间戳、统计、事务隔离与旧图清理、失败回滚、copyImage 时机 / 非法 schema 拒绝、写边界、snapshotDatabaseTo 成功与旧目标删除失败映射 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（14s）；85 suites / 739 tests，0 failures / 0 errors / 0 skipped；新 suite 10 tests 通过，`--rerun-tasks` 复验 2 次通过（11s / 11s） | 无 |
 | S1 第一阶段：DiaryBackupMerger 整天合并拆分 | `3cb087c refactor: extract diary backup merger` | 新增 `DiaryBackupMerger.kt`；修改 `DiaryRepository.kt`；mergeBackupDatabase 的 schema / 图片路径校验、整天 SKIP / OVERWRITE 合并、copyImage、FTS upsert、重建索引与事务移入 merger；Repository 保留 writeMutex / singleThread、打开关闭 backupDb、异常传播、事务后旧图清理与公开入口；snapshotDatabaseTo / rawBlocksForBackup 未动、测试未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（18s）；85 suites / 739 tests，0 failures / 0 errors / 0 skipped；`DiaryBackupMergeContractTest` 10 tests、`DiarySearchIndexContractTest` 9 tests 通过 | 无 |
+| S1 第二阶段：DiaryBackupSnapshot 快照读写拆分 | `d9f0ca6 refactor: extract diary backup snapshot` | 新增 `DiaryBackupSnapshot.kt`；修改 `DiaryRepository.kt`；snapshotDatabaseTo（先删目标再 VACUUM INTO，仅删除失败映射 BackupException.Database）与 rawBlocksForBackup 查询移入 snapshot；Repository 保留公开入口与 withContext(singleThread)、继续传 db / 目标路径；未新增事务 / 锁，异常行为与测试未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（18s）；85 suites / 739 tests，0 failures / 0 errors / 0 skipped；`DiaryBackupMergeContractTest` 10 tests、`DiarySearchIndexContractTest` 9 tests 通过 | 无 |
 
 ### 检查点与更早历史
 
@@ -185,8 +186,16 @@
 - `3cb087c refactor: extract diary backup merger` 已提交。
   - `DiaryBackupMerger.kt`：同包 `internal class`，接收 `DiarySearchIndex`；`merge(mainDb, backupDb, mode, copyImage, ftsSupported)` 承接 `requireBackupSchema` / `validateBackupImageSources` 校验、SKIP / OVERWRITE 整天合并、旧 blocks / diary / FTS 删除、`copyImage` 重写、FTS upsert、`searchIndex.rebuildSearchIndex(mainDb)`、单个 `beginTransactionNonExclusive` 事务与统计计数，返回 `MergeResult(stats, removedImageSrcs)`。不打开 / 关闭数据库、不获取写锁，`mainDb` / `backupDb` / `mode` / `copyImage` / FTS 标志均由仓库传入。
   - `DiaryRepository.kt`：保留公开 `mergeBackupDatabase()`；继续持有 `writeMutex` / `singleThread`、打开主库与备份库、`backupDb.close()`、异常传播、事务返回后的 `deleteImagesIfUnreferenced(mainDb, imagesDir, merged.removedImageSrcs)` 旧图清理与 `BackupStats` 返回。`snapshotDatabaseTo`、`rawBlocksForBackup` 未迁出；未改测试。
-  - 行为未改：单事务与同事务重建索引、成功后立即可搜、提交后清旧图、失败回滚旧数据 / 旧图、SKIP / OVERWRITE 与时间戳回退、`BackupStats`（`importedImages` 仍由 BackupService 补入）、`copyImage` 时机、非法 schema / 路径在写入前抛 `BackupException`。两个已知缺口原样保留：索引版本仍写在 merge 事务提交前；`snapshotDatabaseTo` 的 `VACUUM INTO` 失败未包装为 `BackupException.Database`（本阶段未动 snapshot）。
-- 本轮到此停止；S1 第二阶段（`snapshotDatabaseTo` / `rawBlocksForBackup` 迁移）尚未开始。
+- 行为未改：单事务与同事务重建索引、成功后立即可搜、提交后清旧图、失败回滚旧数据 / 旧图、SKIP / OVERWRITE 与时间戳回退、`BackupStats`（`importedImages` 仍由 BackupService 补入）、`copyImage` 时机、非法 schema / 路径在写入前抛 `BackupException`。两个已知缺口原样保留：索引版本仍写在 merge 事务提交前；`snapshotDatabaseTo` 的 `VACUUM INTO` 失败未包装为 `BackupException.Database`（本阶段未动 snapshot）。
+- S1 第一阶段已完成；第二阶段见下一节。
+
+## S1 第二阶段完成情况
+
+- `d9f0ca6 refactor: extract diary backup snapshot` 已提交。
+  - `DiaryBackupSnapshot.kt`：同包 `internal class`，`snapshotDatabaseTo(db, target)` 原样执行先删旧目标（失败抛 `BackupException.Database`）、再 `VACUUM INTO`（自身失败仍不包装）；`rawBlocksForBackup(db)` 原样查询 `SELECT_BLOCKS_FOR_INDEX` 返回 `List<Pair<Long, String>>`。不打开 / 关闭数据库、不获取锁、不新增事务。
+  - `DiaryRepository.kt`：保留公开 `snapshotDatabaseTo()` / `rawBlocksForBackup()` 与 `withContext(singleThread)` 调度，传入 `helper.writableDatabase` 与目标路径并委托；`writeMutex` 仍由仓库持有；`BackupPackageWriter` 的调用、manifest 计数与图片收集未改（三者仍不在同一读事务）。
+  - 约束未改：`snapshotDatabaseTo` 先删后 VACUUM 的顺序、只有旧目标删除失败包装、VACUUM 失败未包装；`rawBlocksForBackup` 查询与返回不变；未新增 catch / 事务 / 锁；索引版本在 merge 事务提交前写入的缺口未修；未改测试。
+- 本轮到此停止；S1 两个阶段均已完成，按当前上下文记录的解耦阶段到此结束。
 
 ## 解耦分析报告候选状态
 
@@ -216,7 +225,7 @@
 | S2 拆分 | 将 `DiaryRepository` 搜索索引生命周期拆成同包 `DiarySearchIndex` | **已做** — `ed5a8fc` |
 | S1 测试准备 | 为 `DiaryRepository` 备份快照与导入合并补 characterization 测试，不改生产代码 | **已做** — `00a5f80` |
 | S1 第一阶段：DiaryBackupMerger 拆分 | 从 `DiaryRepository` 拆出同包 `DiaryBackupMerger`，承接 `mergeBackupDatabase` 的整天合并实现 | **已做** — `3cb087c` |
-| S1 第二阶段 | `snapshotDatabaseTo` / `rawBlocksForBackup` 暂不迁出，留待下一阶段 | **未做**（尚未开始） |
+| S1 第二阶段：DiaryBackupSnapshot 拆分 | 从 `DiaryRepository` 拆出同包 `DiaryBackupSnapshot`，承接 `snapshotDatabaseTo` / `rawBlocksForBackup` | **已做** — `d9f0ca6` |
 | X1–X6 | 不能碰的边界；其中 X1 为 Worker 依赖注入拆分 | **不做** |
 | S7、U5、U6、U7、U9 | 需人工确认 | **未做**（待人工确认） |
 | 其他 | 仅在范围/禁止提示中出现过编号，报告正文已丢失，无法确认具体内容 | **未做**（状态以重新生成的报告为准） |
@@ -224,14 +233,14 @@
 ## 下一步准备做的候选
 
 - 当前没有已获授权的自动下一步候选。
-- S1 第一阶段（DiaryBackupMerger）已完成；下一阶段 snapshotDatabaseTo / rawBlocksForBackup 尚未开始。
+- S1 第二阶段已完成；按当前上下文记录的 S1 / S2 及此前候选，本轮解耦阶段结束，不启动其他候选。
 - 原解耦分析报告已丢失，无法确认原计划的下一候选；重新生成报告或用户明确指定前，不启动任何新候选。
-- 边界仍有效：X1–X6 不能碰；S1 中风险（测试准备与第一阶段完成，第二阶段待开始）；S2 已完成；S7、U5、U6、U7、U9 需人工确认。
+- 边界记录仍有效：X1–X6 未改；S1、S2 已完成；S7、U5、U6、U7、U9 需人工确认。
 
 ## 不能碰的边界
 
 - **X1 到 X6**：不能碰（X1 为 Worker 依赖注入拆分）。
-- **S1**：中风险（测试准备与第一阶段已完成，第二阶段尚未开始）。
+- **S1**：中风险（测试准备、第一阶段与第二阶段均已完成）。
 - **S2**：中风险（已完成：测试准备 `e240766` + 拆分 `ed5a8fc`）。
 - **S7、U5、U6、U7、U9**：需人工确认。
 
