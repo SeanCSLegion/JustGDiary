@@ -10,6 +10,8 @@
 
 ---
 
+> **B2 试点增补（2026-12-26）**：§13 记录 B2 试点（官方 Compose Preview Screenshot Testing）的实际执行结果；§1–§12 保持 B1 时点（只读审计）的文字。B2 试点已运行 Gradle，并新增 screenshot 测试/构建配置/参考图；**未改任何生产业务代码，B3 未开始**。
+
 ## 0. 结论摘要
 
 1. **主题入口已经存在，但 MaterialTheme 只接了半边槽位。** `JustDiaryTheme`（`ui/theme/Theme.kt:62-90`）把 动态取色/品牌回落色板、15 角色 M3 排版 + 逐档封顶字体缩放接进 `MaterialTheme`；`MaterialTheme(...)` 只传 `colorScheme` 与 `typography`，**没有传 `shapes`、没有传 `motionScheme`**（`Theme.kt:84-88`）。`MaterialTheme.shapes` 只有 2 个代码引用（`ui/settings/SettingsDialogs.kt:59,109` 的 `extraLarge`）；`MotionScheme` / `motionScheme` / `MaterialExpressiveTheme` 全仓 **0**。当前 pin 的 material3 **1.4.0 里这些 Expressive API 是 `internal`**，要使用 `MaterialTheme.motionScheme` 必须先升 **1.5.0**（§10）。
@@ -22,7 +24,7 @@
 8. **无障碍有真实覆盖，但缺口具体且不少。** `contentDescription` 92 token / 88 行 / 24 文件；41 个 `Icon(...)` 全部传了 description（21 个 null 多为装饰）；`semantics` 17 处、`clearAndSetSemantics` 9 处、`stateDescription` 5、`customActions` 3、`role` 8；`MonthA11yTest` 3 个测试 + 47 个 contentDescription 选择器 + 10 个 `hasClickAction` 等语义断言。缺口：待办整行 `toggleable` 无 48dp 下限；格式栏按钮 40/46dp、月格下限 44dp、单图卡 40dp；`LocalIncreasedContrast` 只有 `DiaryCard` 一个消费者；`LocalReduceMotion` 覆盖不全；头部标题无 `heading`；AnchoredMenu 无 paneTitle/焦点语义；`InputPill` 移除无 onClickLabel；足迹固定卡高与大字号有裁切风险（§7）。
 9. **测试与预览：`@Preview` 全仓 0；现有 88 suites / 762 个 JVM @Test（缓存全绿）+ 4 类 / 7 个 androidTest；12 个 JVM Compose UI 测试文件 / 54 个 @Test；无任何截图基线。** 唯一像素比较是 `EditReadPixelParityTest`（编辑 vs 阅读同段正文，阈值 8%，不是 golden）。`app/src/test/resources/golden` 只有 3 个数据 JSON。**B2 推荐方案：官方 Compose Preview Screenshot Testing 的 AGP 9.5 test suites 路径 + engine 0.0.1-alpha18**（AGP 9.5.3 满足官方条件；旧的独立 `com.android.compose.screenshot` 插件已退役）；备选 Roborazzi 1.84.0（可交互，但兼容未验证，且必须避开 SDK 37 的 Robolectric PixelCopy 缺陷）。详见 §8。
 10. **Material 3 1.4.0 → 1.5.0：** 1.5.0 于 2026-11-18 发布并 stable；当前 BOM 2026.09.00 → material3 1.4.0（与 pin 相同），BOM 2026.11.01 / 2026.12.00 → 1.5.0。**最小升级范围是 `gradle/libs.versions.toml:9` 一行 1.4.0→1.5.0**（BOM 不动；1.5.0 的 `minCompileSdk=37`、`minAGP=9.1.0`、依赖上限均满足当前 37 / 9.5.3 / Compose 1.12.1；**该组合未实际编译**）。1.5.0 把 `MaterialExpressiveTheme` / `MotionScheme` / `Typography.*Emphasized` / 3 个新 shape 角色公开；同时有 Slider 源破坏（未用）、ModalBottomSheet 锚点、NavigationBar 高对比标签、DatePicker/TimePicker 无障碍、chips/ripple 等行为/视觉变化，静态未发现必须改的调用点；风险中。BOM 同步 2026.12.00（Compose 1.13.1）建议另做一步（§10）。
-11. **B2 与后续顺序：** 先 B2 视觉/行为基线（material3 1.4.0 上）→ B3 升 material3 1.5.0 → B4 主题 token（此时可直接用 `MaterialTheme(motionScheme=...)` / `MaterialExpressiveTheme`）→ B5 动效与共享组件 → B6 无障碍与性能测量。本轮只完成 B1 审计，不实施 B2–B6（§11）。
+11. **B2 与后续顺序：** 先 B2 视觉/行为基线（material3 1.4.0 上）→ B3 升 material3 1.5.0 → B4 主题 token（此时可直接用 `MaterialTheme(motionScheme=...)` / `MaterialExpressiveTheme`）→ B5 动效与共享组件 → B6 无障碍与性能测量。B1 时点：本轮只完成 B1 审计，不实施 B2–B6（§11）；B2 试点结果见 §13。
 12. **本轮没有修改任何业务代码/依赖/资源/测试，也没有修复任何发现**；所有缺口、死代码、注释漂移都只是记录。
 
 ### 0.1 关键数字速览
@@ -802,6 +804,8 @@ RootScreen:173-196     AnimatedVisibility 覆盖路由 → DiaryPageScreen (:186
 
 **执行顺序**：B2 先把基线建在 material3 1.4.0 上（当前 88 suites / 762 tests + 7 androidTest 也作为行为基线记录）→ 再做 B3 升级 → 用 B2 基线看升级 diff。不要在没有基线时直接升 1.5.0 或换 token。
 
+> **B2 试点结果（2026-12-26）**：方案 A 已在本项目跑通（2 个 `@PreviewTest`，light/dark；update、validate×2、762 单测全部通过），详见 §13。
+
 ---
 
 ## 9. Token 建议（建议命名，非 M3 API）
@@ -1008,14 +1012,14 @@ RootScreen:173-196     AnimatedVisibility 覆盖路由 → DiaryPageScreen (:186
 - **B2 第一批**：在 material3 1.4.0 上，先 1–2 个 `@PreviewTest` 做冒烟（`update…TestSuite` → commit baseline → `test…TestSuite` 稳定），再扩到 6–10 个静态预览（light/dark + 1–2 个 fontScale/宽度），覆盖 `DiaryReadScreen`、`HomeDayPanel`、`DiaryFormatBar`、`FootprintScreen`、`SearchScreen`、`SettingsScreen`、`ShareSheetContent` 等纯渲染/假状态状态；固定 engine 版本、基线 PNG 入库并评审；CI 先非阻断。
 - **行为基线**：记录当前 `:app:assembleDebug :app:testDebugUnitTest`（缓存 88 suites / 762 tests / 0 fail）与 connected（7 tests）为门槛；B2 后每步回归。动态色（固定 `dynamicColor=false`）、深色、大字号、高对比、reduce motion 不能都由 `@Preview` 覆盖，留 B6 真机/录屏。
 - **切换条件**：如果试点失败/渲染差异不可接受，或 B2 需要“交互后截图/动画帧/无障碍图例”，改走方案 B（Roborazzi 1.84.0，`sdk=[35]` + NATIVE，先冒烟）；不把设备端 `captureToImage` / Paparazzi 作为 B2 主方案。
-- 本报告不实施 B2；上述均待后续指示。
+- B1 时点未实施 B2；B2 试点已随后执行并成功（见 §13），扩展待做。
 
 ### 11.2 B 阶段 B1–B6（与 ROADMAP 同步）
 
 | 子项 | 主题 | 状态 | 边界 / 依赖 |
 |---|---|---|---|
 | **B1** | 3.0 设计系统审计 | **已完成（本轮）** | 只读；本文件 + ROADMAP + STATE；未改代码/依赖/资源/测试 |
-| **B2** | 视觉与行为验证基线 | 未开始 | 推荐方案 A（§8）；必须在 B3/B4 改视觉前完成；固定 1.4.0 基线；记录 88/762 + 7 |
+| **B2** | 视觉与行为验证基线 | **试点完成，扩展待做** | 方案 A 已于 2026-12-26 在 material3 1.4.0 上跑通 2 个 `@PreviewTest`（§13）；扩到 6–10 个预览、fontScale/宽度矩阵与 CI 接入仍待做；固定 1.4.0 基线；记录 88/762 + 7 |
 | **B3** | Material3 升级（1.4.0 → 1.5.0） | 未开始 | 一行 `libs.versions.toml:9`；BOM 2026.12.00 另行评估；跑测试与 B2 截图 diff；建议同时补 emphasized 缩放（§10） |
 | **B4** | 主题 token | 未开始 | 复用 §9 草案；`shapes` 接入、`LocalJustDiaryColors`、`Spacing` 扩展、`JustDiaryElevation`、`JustDiaryMotion`；`MaterialExpressiveTheme`/`MotionScheme` 仅在 B3 后；先零视觉加层 |
 | **B5** | 动效与共享组件 | 未开始 | 统一 reduce motion；`DiaryImageCard`/`LocationCard`/`MarkerRow` 归位；D1–D8 包装候选逐个评审；morph 600ms 保留；Settings/Search 先试点 |
@@ -1023,7 +1027,7 @@ RootScreen:173-196     AnimatedVisibility 覆盖路由 → DiaryPageScreen (:186
 
 > 顺序说明：原 ROADMAP 的 B 主题顺序是「视觉与行为验证基线 → Material3 升级 → 主题 token → 动效与共享组件 → 无障碍与性能测量」，本表按 B1=审计、B2–B6 沿用该顺序编号。**B4 的 token 定义部分在 1.4.0 也能做**（shapes/color/spacing/elevation/motion 常量）；把它排在 B3 之后，是为了 B4 可以直接接 `MaterialTheme(motionScheme=...)` / `MaterialExpressiveTheme`。若评审希望先做零视觉 token 层，可将 B4 的“只加层”批次作为 B3 前置单独拉出（不改变 B2→B3 的依赖关系与 B2 必须先行的原则）。
 >
-> **本轮边界**：只做 B1 审计与路线图/状态记录；没有启动 B2–B6，也没有修改任何业务代码、依赖、资源或测试。所有“建议/推荐”都不是已实施的事实。
+> **B1 时点边界**：B1 轮只做审计与路线图/状态记录（当时未启动 B2–B6，也未改业务代码/依赖/资源/测试）。随后 B2 试点（§13）已改构建配置与 screenshot 测试并成功，但未改生产业务代码；B2 扩展与 B3–B6 尚未开始。所有“建议/推荐”都不是已实施的事实。
 
 ---
 
@@ -1047,3 +1051,83 @@ RootScreen:173-196     AnimatedVisibility 覆盖路由 → DiaryPageScreen (:186
   python3 tools/verify_docs.py                                           # PASS（文档/链接校验）
   ```
 - **子报告索引（临时）**：`/tmp/jd-ds-audit/theme.md`（主题+硬编码）、`motion-layout.md`（动效+自适应+页面地图）、`components-a11y.md`（组件+无障碍）、`tests-upgrade.md`（测试+截图+升级）、`expressive-tokens.md`（API+token 草案）。
+
+## 13. B2 试点结果：官方 Compose Preview Screenshot Testing（试点完成，扩展待做）
+
+- 记录时间：2026-12-26（Asia/Shanghai）
+- 起点：B1 完成后的 HEAD `1252e67`（开工时已确认工作区干净）。本轮只做 B2 试点；**material3 = 1.4.0、Compose BOM = 2026.09.00 未变**，**B3 未开始**。
+- 依据：§8 方案 A / §11.1。**结果：官方 Compose Preview Screenshot Testing（AGP 9.5 test suites + engine 0.0.1-alpha18）在 AGP 9.5.3 下试点成功**：2 个 `@PreviewTest`（浅色 + 深色）生成 2 张 reference PNG；`update` → `validate` → `validate --rerun-tasks` 全通过且参考图字节未变；`:app:assembleDebug :app:testDebugUnitTest` 仍为 **88 suites / 762 tests / 0 failures / 0 errors / 0 skipped**。
+- **B2 状态：试点完成，扩展待做**（未标 B2 全部完成；未开始 B3；CI 未改）。
+
+### 13.1 启用的构建配置
+
+| 文件:行 | 内容 |
+|---|---|
+| `gradle.properties:11-13` | `android.experimental.enableScreenshotTest=true`、`android.experimental.testSuiteSupport=true` |
+| `gradle/libs.versions.toml:20` | `screenshotValidation = "0.0.1-alpha18"` |
+| `gradle/libs.versions.toml:59` | `androidx-screenshot-validation-api = { module = "com.android.tools.screenshot:screenshot-validation-api", version.ref = "screenshotValidation" }` |
+| `app/build.gradle.kts:115-125` | `testOptions.screenshotTests.create("screenshotTest") { engineVersion = "0.0.1-alpha18"; targetVariants.add("debug"); dependencies { implementation(libs.androidx.compose.ui.tooling); implementation(libs.androidx.screenshot.validation.api) } }` |
+| `gradle/libs.versions.toml:4,9` | `composeBom = "2026.09.00"`、`material3 = "1.4.0"` **未变**；依赖报告解析为 `material3:1.4.0` / `compose-bom:2026.09.00` |
+
+- 未添加 Gradle plugin id（用 AGP 9.5 test suites 内置 DSL）、未添加任何第三方截图库、未改 CI（`.github/workflows/**` 无 diff）、未改 Kotlin/AGP/Compose/compileSdk。`ui-tooling` 是已有库，只作为 screenshot suite 的依赖复用（`app/build.gradle.kts:122`）。
+
+### 13.2 预览覆盖
+
+- 新增源集 `app/src/screenshotTest/kotlin/com/cov/justdiary/ui/screenshot/DesignSystemSmokePreview.kt`（113 行）：
+  - 2 个 `@PreviewTest`：`DesignSystemSmokeLightPreview`（:95）、`DesignSystemSmokeDarkPreview`（:111）；共享私有 `DesignSystemSmokeSection(dark)`（:37）。
+  - 每个 `@Preview` 固定：`widthDp=360`、`heightDp=640`、`locale="en-rUS"`、`fontScale=1f`、`showBackground=true`、`uiMode = UI_MODE_NIGHT_NO/YES`（:84-93、:100-109）；`JustDiaryTheme(themeMode = THEME_LIGHT/THEME_DARK, dynamicColor = false)`（:38-41）——应用真实主题。渲染 PNG 为 **990×1760 RGBA**（360×640 @ 2.75 密度）。
+  - 内容（真实组件 + 静态假状态）：`PageHeader`（title + subtitle + `CountBadge("3")` trailing，:52-56）→ `DiaryCard` + `SectionTitle` + 两段 `Text`（`MaterialTheme.typography.bodyLarge/bodyMedium`，:57-70）→ `EmptyState`（`Icons.Filled.Search`、text、hint、`Button` action，:71-77）；`Surface(color = surface)` 铺底（:42-45）。
+  - 无 ViewModel、数据库、网络、权限、导航、时间或随机数；未改生产 composable，未做测试性重构。
+- 限制：只覆盖 1 个静态屏段 × 2 个主题状态；未覆盖 `DiaryFormatBar` 等其它组件、fontScale≠1、宽度/横竖屏矩阵、高对比、reduce motion、交互后状态、动画、IME/TalkBack。
+
+### 13.3 实际任务名、执行与结果
+
+`./gradlew tasks --all --console=plain`（BUILD SUCCESSFUL in 6s）查得并实际使用的任务名：
+
+- **update**：`:app:updateDebugScreenshotTestDefaultTestSuite`
+- **validate**：`:app:testDebugScreenshotTestDefaultTestSuite`
+
+（另有 AGP 生成的相关任务 `:app:assembleDebugScreenshotTest`、`:app:compileDebugScreenshotTestKotlin` 等。任务名与参考图路径均来自实际运行，不是猜测。）
+
+| # | 命令（均带 `JAVA_HOME='/Applications/Android Studio.app/Contents/jbr/Contents/Home'`） | 结果 |
+|---|---|---|
+| 1 | `./gradlew :app:updateDebugScreenshotTestDefaultTestSuite --console=plain` | **BUILD SUCCESSFUL in 6m 9s**；32 tasks: 30 executed, 2 from cache；首次生成 2 张 reference PNG |
+| 2 | `./gradlew :app:testDebugScreenshotTestDefaultTestSuite --console=plain` | **BUILD SUCCESSFUL in 4s**；32 tasks: 1 executed, 31 up-to-date；XML：2 tests / 0 failures / 0 errors / 0 skipped |
+| 3 | `./gradlew :app:testDebugScreenshotTestDefaultTestSuite --rerun-tasks --console=plain` | **BUILD SUCCESSFUL in 10s**；32 tasks: 32 executed；XML：2 tests / 0 failures / 0 errors / 0 skipped；reference PNG SHA-256 与运行前完全一致 |
+| 4 | `./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain` | **BUILD SUCCESSFUL in 45s**；49 tasks: 28 executed, 1 from cache, 20 up-to-date；XML 汇总 **88 suites / 762 tests / 0 failures / 0 errors / 0 skipped** |
+| 5 | `./gradlew :app:dependencies --configuration debugRuntimeClasspath --console=plain` | **BUILD SUCCESSFUL**；解析出 `androidx.compose.material3:material3:1.4.0`、`androidx.compose:compose-bom:2026.09.00` |
+
+- 截图测试结果 XML（`app/build/intermediates/debug/testDebugScreenshotTestDefaultTestSuite/results/TEST-com.cov.justdiary.ui.screenshot.DesignSystemSmokePreviewKt.xml`）：`tests=2 skipped=0 failures=0 errors=0`；testcase 为 `DesignSystemSmokeDarkPreview_design_system_smoke_dark`、`DesignSystemSmokeLightPreview_design_system_smoke_light`；HTML 报告 `app/build/reports/tests/testDebugScreenshotTestDefaultTestSuite/index.html`。
+- **观察到的 warning（未阻断）**：
+  - 每次构建打印 `The option setting 'android.experimental.enableScreenshotTest=true' is experimental.`（预期，两个 flag 已开）。
+  - update / validate 时 `DesignSystemSmokeDarkPreview` 的 STANDARD_ERROR 有 `LayoutlibCallbackQueuesKt ... NoSuchFieldException: mCallbacksByType` 警告（layoutlib 交互回调队列探测失败）；连续三次截图运行都出现，均未影响通过与参考图稳定；扩展/升级 engine 时留意。
+  - 既有编译 warning（`EditorCardAccessibilityHelper` deprecated `setBoundsInParent`、`EditorScreen.kt:655` when 恒真、测试 `createComposeRule` deprecated 等）仍在；无新增 error，本轮未改这些 warning。
+  - 日志在 `/tmp/b2-tasks.log`、`/tmp/b2-update.log`、`/tmp/b2-validate-1.log`、`/tmp/b2-validate-2.log`、`/tmp/b2-unit.log`（临时，不入库）。
+
+### 13.4 Reference PNG（已入库）
+
+实际路径由 update 任务输出（目录为 `app/src/screenshotTestDefaultDebug/reference/...`）：
+
+| 预览 | 文件（相对仓库根） | 大小 | SHA-256 |
+|---|---|---:|---|
+| light | `app/src/screenshotTestDefaultDebug/reference/com/cov/justdiary/ui/screenshot/DesignSystemSmokePreviewKt/DesignSystemSmokeLightPreview_design_system_smoke_light_a1028d05_0.png` | 116,506 B | `8eb8f3127b5597cd72f14a67d29fdf7a22c7b5e6057cae41e72355adbd90ec28` |
+| dark | `app/src/screenshotTestDefaultDebug/reference/com/cov/justdiary/ui/screenshot/DesignSystemSmokePreviewKt/DesignSystemSmokeDarkPreview_design_system_smoke_dark_92470e5d_0.png` | 116,995 B | `8cb026c1a115906491be12b50f49ef0cebf3db93ae4279d013147fb87c7ffdd1` |
+
+- 两张均为 990×1760 RGBA PNG；已目视确认浅/深色下 `PageHeader`、`CountBadge`、`DiaryCard`、`EmptyState` 与按钮正确渲染。
+- 稳定性：update 后 validate 一次，再 `--rerun-tasks` validate 一次；前后 `shasum -a 256` 完全一致（light `8eb8f3…`、dark `8cb026…`），截图测试 2/2 通过。
+- build 中间产物与 HTML 报告不入库；仅上述 2 张 reference PNG 入库。
+
+### 13.5 B2 剩余（扩展待做）
+
+- 扩到 6–10 个静态预览与更多真实屏/状态（审计建议：`DiaryReadScreen`、`HomeDayPanel`、`DiaryFormatBar`、`FootprintScreen`、`SearchScreen`、`SettingsScreen`、`ShareSheetContent`）；加 fontScale 1.3/2、宽度/分栏、高对比与 reduce-motion 的可预览状态。`@PreviewTest` 对 ViewModel/CompositionLocal 的约束可能需评估纯渲染入口（不改业务行为）。
+- 把 screenshot 校验接入 CI——**本轮未改 CI**，`.github/workflows/**` 无 diff；先非阻断观察时长，再考虑阻断。
+- 真机/对比度/reduce motion 等由 B6 抽检；按 STATE 长期约定，真机结果由用户主动提供，未收到反馈前不阻塞、不写成已通过，`release-verification.txt` 的 `Manual pass` 保持 pending。
+- **B2 整体仍为“试点完成，扩展待做”**；B3 未开始（未升级 material3 / BOM / Compose）。
+
+### 13.6 本轮变更文件与提交
+
+- 修改：`gradle.properties`、`gradle/libs.versions.toml`、`app/build.gradle.kts`、`.refactor/design-system-audit.md`（本节 + §8.6/§11 指针）、`.refactor/ROADMAP-3.0.md`（B2 状态）、`.refactor/STATE.md`（单独 chore）。
+- 新增：`app/src/screenshotTest/kotlin/com/cov/justdiary/ui/screenshot/DesignSystemSmokePreview.kt`、2 张 reference PNG。
+- 提交：`test: add Compose screenshot testing pilot`（构建配置 + 预览 + 参考图 + 报告/路线图更新）；随后单独 `chore: update refactor state`（STATE）。
+- 未改任何生产业务代码/资源/测试断言；未改 CI。
+- **未验证/后续**：CI 时长与并发；engine/AGP 升级后的基线兼容；更多 preview 的确定性；clean 构建；布局与真机差异。首次 update 的 6m 9s 含依赖下载与编译；validate 4–10s 为本机热构建。B2 扩展前不声称全部达标。

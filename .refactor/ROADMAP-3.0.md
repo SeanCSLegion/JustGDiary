@@ -1,15 +1,15 @@
 # 3.0 路线图
 
-- 记录时间：2026-12-26（Asia/Shanghai）；最后更新：2026-12-26（B1 完成）
+- 记录时间：2026-12-26（Asia/Shanghai）；最后更新：2026-12-26（B2 试点完成）
 - 起点：`d79d8c9 chore: update refactor state`
-- 按 A → B → C 推进；A1、A2 已完成，B1 已完成，B2–B6 与 C 未开始。本轮只做到 B1，不进入 B2 及以后，也不做其它候选。
+- 按 A → B → C 推进；A1、A2、B1 已完成，B2 试点完成（扩展待做），B3–B6 与 C 未开始。本轮只做 B2 试点，不进入 B3。
 
 ## 阶段总览
 
 | 阶段 | 主题 | 内容 | 状态 |
 |---|---|---|---|
 | A | 2.0 收尾 | 修复 `flushEditorDraft` 数据丢失窗口；发布 2.0.10 供真机下载测试 | 已完成（A1 `8bf6150`；A2 `d95ef62` / `9d63063`） |
-| B | 3.0 设计地基 | 视觉与行为验证基线、Material3 升级、主题 token、动效与共享组件、无障碍与性能测量 | 进行中（B1 完成；B2–B6 未开始） |
+| B | 3.0 设计地基 | 视觉与行为验证基线、Material3 升级、主题 token、动效与共享组件、无障碍与性能测量 | 进行中（B1 完成；B2 试点完成，扩展待做；B3–B6 未开始） |
 | C | 3.0 设计实施 | 设计规范、单页试点、逐屏迁移、最终验证 | 未开始 |
 
 ## A. 2.0 收尾
@@ -20,13 +20,13 @@
 ## B. 3.0 设计地基
 
 - [x] **B1：3.0 设计系统审计** — 已完成（2026-12-26，只读）。新增 [design-system-audit.md](design-system-audit.md)：主题现状、硬编码风格、动效、组件、自适应、页面地图、无障碍、测试与预览、token 建议、material3 1.4.0 → 1.5.0 升级评估。关键结论：`MaterialTheme` 只传 `colorScheme` + `typography`（未传 shapes/motionScheme）；当前 material3 1.4.0 的 `MotionScheme` / `MaterialExpressiveTheme` 是 internal，需 B3 升 1.5.0 才能用；`@Preview` 0、无截图基线（现有 88 suites / 762 tests + 7 connected 为现状）；B2 推荐官方 Compose Preview Screenshot Testing（AGP 9.5 test suites + engine 0.0.1-alpha18，旧 `com.android.compose.screenshot` 已退役）。本轮未改业务代码、依赖、资源或测试；B2–B6 未开始。
-- [ ] **B2：视觉与行为验证基线** — 未开始。按审计 §8 方案 A：先在 material3 1.4.0 上用 1–2 个 `@PreviewTest` 试点，再扩到 6–10 个静态预览（light/dark + 1–2 个 fontScale/宽度）；固定 engine 0.0.1-alpha18、基线 PNG 入库评审、CI 先非阻断。记录现有 88 suites / 762 tests + 7 connected 作为行为门槛。试点失败或需要交互后截图时改方案 B（Roborazzi 1.84.0，sdk35）。任何视觉改动前必须先完成本项。
+- [ ] **B2：视觉与行为验证基线** — **试点完成，扩展待做**。官方方案 A 已在 material3 1.4.0 / AGP 9.5.3 上跑通：`gradle.properties` 启用 `enableScreenshotTest` / `testSuiteSupport`；`app/build.gradle.kts` 的 `screenshotTests.create("screenshotTest")` 固定 engine `0.0.1-alpha18`；新增 `app/src/screenshotTest/kotlin/.../DesignSystemSmokePreview.kt` 的 2 个 `@PreviewTest`（light/dark；fixed `dynamicColor=false`、`en-rUS`、360×640、fontScale=1）；2 张 reference PNG 入库。实际任务 `:app:updateDebugScreenshotTestDefaultTestSuite`（6m 9s）与 `:app:testDebugScreenshotTestDefaultTestSuite`（4s；`--rerun-tasks` 10s）均 BUILD SUCCESSFUL，2 tests 通过且参考图 SHA-256 不变；`:app:assembleDebug :app:testDebugUnitTest` 仍 **88 suites / 762 tests / 0 fail**；material3 1.4.0 与 BOM 2026.09.00 未变。**尚未做**：扩到 6–10 个静态预览、fontScale/宽度矩阵、CI 接入（本轮未改 CI）；B2 未全部完成。详见 `design-system-audit.md` §13。
 - [ ] **B3：Material3 升级（1.4.0 → 1.5.0）** — 未开始。最小范围：`gradle/libs.versions.toml:9` 一行 1.4.0→1.5.0（BOM 2026.09.00 不动）；跑 `:app:assembleDebug :app:testDebugUnitTest` 与 B2 截图校验，重点回归 NavigationBar 高对比、ModalBottomSheet 两处、DatePicker/TimePicker、chips/ripple；`justDiaryTypography` 补 15 个 `*Emphasized` 的缩放。BOM 2026.12.00（Compose 1.13.1）另作一步评估，不要与本次同批混做。不启 expressive 默认。
 - [ ] **B4：主题 token** — 未开始。按审计 §9 草案：M3 角色单源；`JustDiaryShapes` 接入 `MaterialTheme.shapes`（4/8/12/16/28 同值）、`LocalJustDiaryColors`（image/scrim/alpha/图表/增强对比）、`Spacing` 扩展、`JustDiaryElevation`、`JustDiaryMotion`/Easing；先在零视觉变化下加层并接共享组件，再用 `MaterialTheme(motionScheme=...)` / 评估 `MaterialExpressiveTheme`（必须显式传 colorScheme/shapes/typography）；不全局换 `MotionScheme.expressive()`、不动 600ms morph；Settings/Search 先试点。
 - [ ] **B5：动效与共享组件** — 未开始。统一 reduce-motion 入口并补 tab/搜索摘要/翻页 settle/滚动；把 `DiaryImageCard` / `LocationCard` / `MarkerRow` 归位到 `ui/components`；按审计 §4.3 的 D1–D8 候选逐个评审（卡片壳、对话框壳、EmptyState、A11y 图标按钮、chip 行、Snackbar、日期文案），D9/D10 不建议合并；首页 morph 的 600ms + iOS 曲线保留。
 - [ ] **B6：无障碍与性能测量** — 未开始。审计 §7 缺口：待办整行/格式栏/月格 48dp 触控、高对比全量、reduce-motion 全覆盖、heading/liveRegion、字号缩放（足迹固定卡高、34dp 月标题、顶栏、DateRangeSheet）、TalkBack 与对比度真机；补触控尺寸/大字号渲染断言；性能测量（周 morph 组合期读 progress、滚动）；最终验收。
 
-> B 阶段依赖：B2 先行 → B3 后 `MotionScheme`/`MaterialExpressiveTheme` 可用 → B4 → B5 → B6。B4 中 shapes/color/spacing/elevation/motion 常量在 1.4.0 也能做，排在 B3 之后是为了直接接 1.5.0 的 API；若希望先做零视觉加层，可把该批单独前置，但不改变 B2 必须先行的原则。本轮只完成 B1。
+> B 阶段依赖：B2 先行 → B3 后 `MotionScheme`/`MaterialExpressiveTheme` 可用 → B4 → B5 → B6。B4 中 shapes/color/spacing/elevation/motion 常量在 1.4.0 也能做，排在 B3 之后是为了直接接 1.5.0 的 API；若希望先做零视觉加层，可把该批单独前置，但不改变 B2 必须先行的原则。本轮只完成 B2 试点（B2 扩展与 B3–B6 未开始）。
 
 ## C. 3.0 设计实施
 

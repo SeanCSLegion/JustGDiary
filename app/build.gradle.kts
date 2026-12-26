@@ -113,6 +113,16 @@ android {
     }
 
     testOptions {
+        // B2 pilot: official Compose Preview Screenshot Testing via AGP 9.5 test suites.
+        // CI wiring is deliberately left for a later step; see .refactor/design-system-audit.md §8.
+        screenshotTests.create("screenshotTest") {
+            engineVersion = "0.0.1-alpha18"
+            targetVariants.add("debug")
+            dependencies {
+                implementation(libs.androidx.compose.ui.tooling)
+                implementation(libs.androidx.screenshot.validation.api)
+            }
+        }
         unitTests {
             isIncludeAndroidResources = true
             all { test ->
