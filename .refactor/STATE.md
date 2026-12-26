@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-26（Asia/Shanghai）
-- 本次状态更新前 HEAD：`b7477fe docs: record performance baseline`
-- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”。本文件由单独的 `chore: update refactor state` 提交持久化。
+- 本次状态更新前 HEAD：`2c0b736 docs: add E1 editor input profiling`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”。本文件由单独的 `chore: update refactor state` 提交持久化。
 
 ## 目标与禁止事项
 
@@ -232,9 +232,9 @@
 
 ## 下一步准备做的候选
 
-- 性能基线阶段（只读）已完成，报告为 `.refactor/performance-baseline.md`（`b7477fe`）。
-- 用户已指定下一步：只做 **E1 确认性 profiling**（编辑器大文本输入时每键整篇 Spannable 解码与全量修补）；本轮禁止改生产代码、依赖、配置和测试，只能使用现有测试、日志或 `/tmp` 下的临时测量装置；不实施优化。
-- 其它性能候选暂停，不自动推进；FTS5 搜索路径、应用内更新下载、真机/硬件 GPU、Macrobenchmark/Baseline Profile 等未测项见报告 §4。
+- 性能基线阶段（只读）已完成（`b7477fe`）；E1 确认性 profiling 已完成（报告追加于 `2c0b736`），未实施优化。
+- E1 profiling 的候选方案：**A（推荐先做）**——选区换算复用刚解码好的 `state.lines`，去掉每键 2 次重复全篇解码；**B（次选）**——把 `currentDraft()` 的 `linesToParts` + `serializeContent` 移出主线程。详细风险与等价性验证见报告 §8.5；**等待人工决定，不自动实施**。
+- 其它性能候选（B1、U1、H1、SH1、B3 等）暂停，不自动推进；FTS5 搜索路径、应用内更新下载、真机/硬件 GPU、Macrobenchmark/Baseline Profile 等未测项见报告 §4。
 - 原解耦分析报告已丢失，无法确认原计划的下一候选；重新生成报告或用户明确指定前，不启动任何新候选。
 - 边界记录仍有效：X1–X6 未改；S1、S2 已完成；S7、U5、U6、U7、U9 需人工确认。
 
@@ -249,7 +249,7 @@
 
 - `.refactor/diagnosis.md`：只读清理诊断报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
 - `.refactor/decoupling-report.md`：解耦分析报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
-- `.refactor/performance-baseline.md`：性能基线报告（只读测量、环境、已测项与未测项、候选瓶颈清单）；`b7477fe docs: record performance baseline`。
+- `.refactor/performance-baseline.md`：性能基线报告（只读测量、环境、已测项与未测项、候选瓶颈清单）+ §8 E1 确认性 profiling（调用次数、时间归因、长度缩放、候选方案）；`b7477fe docs: record performance baseline`、`2c0b736 docs: add E1 editor input profiling`。
 
 ## 性能优化大阶段
 
@@ -261,3 +261,13 @@
 - 未测（需设备或工具）：FTS5 搜索路径、应用内更新下载、真机/硬件 GPU、Macrobenchmark/Baseline Profile 效果、ImageShareRenderer 分段耗时、中文真实 IME、release/R8 启动、真实照片与 PBKDF2 凭证导入导出等；详见报告 §4。
 - 候选瓶颈：E1（编辑器每键全篇 Spannable 解码/全量修补）、B1（导入无条件全库重建索引）、U1（下载每 8KiB 进度回调）、H1（周 morph 组合期读 `weekProgress.value`）、SH1（分享长图渲染）、B3（导出 70 个图片 entry 仅 6 个唯一源图）等；完整表（预期收益/风险/行为等价验证/确认所需测量）见报告 §5。
 - 本轮止于基线报告；没有实施任何优化，没有提出代码补丁。
+
+### E1 确认性 profiling（已完成，未实施优化）
+
+- 2026-12-26：按用户指示只做 E1（编辑器大文本输入时每键整篇 Spannable 解码 + 全量修补）的确认性 profiling；**未改生产代码、依赖、配置、测试**，只用 `/tmp/jdperf/` 的临时测量装置与现有数据。追加证据与方案到 `.refactor/performance-baseline.md` §8，commit `2c0b736 docs: add E1 editor input profiling`。
+- 方法：一次 `input keyevent 29`（文本 56,424 字符 / 251 行；55,830 字符种子经开列表拆行）+ ART streaming method trace 拿 exact 调用次数（262MB、19,569,993 records；其 wall 时间被放大约 12×，不用于时间）+ `am profile start --sampling 1000` 1ms 采样 3 次拿时间（W1 中位 501.2ms：busy 265.0ms、idle 236.2ms）。
+- 调用次数确认：每键 `SpannableBridge.fromSpannable` **3 次**（不是 2 次）；`parseLine`/`extractRuns` 各 **753**（3×251 行）；`currentSelection` 2（afterTextChanged 显式 1 + `DiaryEditText.onSelectionChanged` listener 1）、`locate` 6；`onUserText` 内 `needsWholeLineRewrite` / `needsBlockMetricsRewrite` / `hasLeakedParagraphSpan` 各 1，三个 `EditorParagraphOps` 修补各 1；`hasChanges` 2、`linesToParts` 5、`currentDraft` 1、`serializeContent` 1、`EditorDraftStore.save` 1（后台）。
+- 时间归因（第一次完整 trace，W1=531.3ms）：3 次 `fromSpannable` 96.6ms（18.2%；3 次中位 82.1ms）、Android 文本替换/布局约 106.6ms（20.1%）、`serializeContent` 51.4ms（9.7%）、EditorTextState 重建/修补约 11.4ms、选区映射本身约 1.3ms（成本主要是重复解码）、`linesToParts` 约 6.3ms、main idle 234.4ms（44.3%）；`SpannableBuilder.isWatcher`（EmojiCompat）self 45.5ms。250ms 去抖等待 + 27.3ms 后台 save；commitText→草稿落盘完成 804.8ms。
+- 长度缩放：`fromSpannable` 三次合计中位 30.2ms（60 行/20,024 字）→56.8ms（120 行/41,081 字）→82.1ms（251 行/55,830 字）；`onUserText` 14.8→33.0→53.8ms；`serializeContent` 20.1→35.9→47.9ms。120 字符对照：big 编辑器 10.07s vs small 编辑器 2.41s（4.2×）vs search 输入框 3.42s；同一设备/同一注入，差异可归于长度相关的编辑器处理（82.1ms×91–105 已落地字符≈7.5–8.6s，与 10.07s 同量级）；绝对秒数受 emulator/SwiftShader 放大，不能外推真机。
+- 两个候选（详见报告 §8.5）：**A（推荐）**选区换算复用 `state.lines`，fromSpannable 3→1，预期单键约 −48–49ms（W1 约 −9%），风险是 IME/早退/span 变化下选区等价，先补全 offset 等价 characterization；**B（次选）**把 `currentDraft()` 的 linesToParts+serializeContent 移出主线程，预期移走约 51ms 主线程工作（W1 9.7%），不解决 120 字符连续输入主成本，风险是草稿最新内容/双 debounce 顺序。
+- 本轮到此停止：只报告 profiling 结论与推荐方案 A，**不实施任何优化**。
