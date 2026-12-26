@@ -19,6 +19,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -525,5 +526,68 @@ class DiaryBackupMergeContractTest {
             mergeJob.join()
             writeJob?.join()
         }
+    }
+
+    // ------------------------------------------------------------------ 索引版本只能随提交前进
+
+    @Test
+    fun `merge marks the index ready only after the transaction commits`() = runBlocking {
+        repository.prepare()
+        settings.searchIndexVersion = JustDiarySchema.SEARCH_INDEX_VERSION - 1
+        assertFalse(repository.searchIndexReady())
+        val backup = backupDatabase(
+            listOf(BackupDiary("2026-08-01", listOf(BackupBlock(textContent("提交后才 ready"))))),
+        )
+        var readyBeforeCommit: Boolean? = null
+        repository.afterRebuildBeforeCommitForTest = { readyBeforeCommit = repository.searchIndexReady() }
+        try {
+            val stats = repository.mergeBackupDatabase(backup.absolutePath, ImportMode.SKIP) { it }
+            assertEquals(1, stats.importedDays)
+        } finally {
+            repository.afterRebuildBeforeCommitForTest = null
+        }
+        assertEquals("index version 不能在事务提交前写入", false, readyBeforeCommit)
+        assertTrue(repository.searchIndexReady())
+        assertEquals(JustDiarySchema.SEARCH_INDEX_VERSION, settings.searchIndexVersion)
+        assertEquals(1, repository.search("提交后才 ready", "0000-01-01", "9999-12-31", 0).total)
+    }
+
+    @Test
+    fun `a rollback after rebuilding the index does not advance its version and retry recovers`() = runBlocking {
+        repository.prepare()
+        settings.searchIndexVersion = JustDiarySchema.SEARCH_INDEX_VERSION - 1
+        assertFalse(repository.searchIndexReady())
+        val backup = backupDatabase(
+            listOf(BackupDiary("2026-08-02", listOf(BackupBlock(textContent("回滚后重试恢复"))))),
+        )
+        var hookRan = false
+        var readyInHook: Boolean? = null
+        repository.afterRebuildBeforeCommitForTest = {
+            hookRan = true
+            readyInHook = repository.searchIndexReady()
+            throw IllegalStateException("injected failure after index rebuild")
+        }
+        try {
+            val error = runCatching {
+                repository.mergeBackupDatabase(backup.absolutePath, ImportMode.SKIP) { it }
+            }.exceptionOrNull()
+            assertTrue("应注入到重建之后的回滚，实际 exception=$error", error is IllegalStateException)
+            assertEquals("injected failure after index rebuild", error?.message)
+        } finally {
+            repository.afterRebuildBeforeCommitForTest = null
+        }
+
+        assertTrue("注入点必须在 index 重建之后", hookRan)
+        assertEquals("回滚路径不能在提交前改 ready", false, readyInHook)
+        assertFalse("事务回滚后 searchIndexReady 不能为 true", repository.searchIndexReady())
+        assertEquals(JustDiarySchema.SEARCH_INDEX_VERSION - 1, settings.searchIndexVersion)
+        assertNull("回滚后新日不能留在库里", repository.getDiaryByDay("2026-08-02"))
+
+        // 下一次重试正常提交：重建索引并恢复 ready，立即可搜。
+        val stats = repository.mergeBackupDatabase(backup.absolutePath, ImportMode.SKIP) { it }
+        assertEquals(1, stats.importedDays)
+        assertTrue(repository.searchIndexReady())
+        assertEquals(JustDiarySchema.SEARCH_INDEX_VERSION, settings.searchIndexVersion)
+        assertEquals(1, repository.search("回滚后重试恢复", "0000-01-01", "9999-12-31", 0).total)
     }
 }

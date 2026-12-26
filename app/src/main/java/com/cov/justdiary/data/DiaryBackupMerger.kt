@@ -25,6 +25,7 @@ internal class DiaryBackupMerger(
         mode: ImportMode,
         copyImage: (String) -> String,
         ftsSupported: Boolean,
+        afterRebuildBeforeCommitForTest: (() -> Unit)? = null,
     ): MergeResult {
         requireBackupSchema(backupDb)
         validateBackupImageSources(backupDb)
@@ -34,6 +35,7 @@ internal class DiaryBackupMerger(
         var overwrittenDays = 0
         var importedBlocks = 0
         val removedImageSrcs = mutableListOf<String>()
+        var rebuiltBlockCount: Int? = null
 
         mainDb.beginTransactionNonExclusive()
         try {
@@ -114,11 +116,16 @@ internal class DiaryBackupMerger(
                 }
             }
 
-            searchIndex.rebuildSearchIndex(mainDb)
+            rebuiltBlockCount = searchIndex.rebuildSearchIndexData(mainDb)
+            afterRebuildBeforeCommitForTest?.invoke()
             mainDb.setTransactionSuccessful()
         } finally {
             mainDb.endTransaction()
         }
+
+        // 只有 endTransaction() 正常返回（索引数据已提交）之后才写版本；
+        // 事务回滚或提交抛异常时走不到这里，ready 不会变成 true。
+        searchIndex.markSearchIndexReady(checkNotNull(rebuiltBlockCount))
 
         return MergeResult(
             stats = BackupStats(

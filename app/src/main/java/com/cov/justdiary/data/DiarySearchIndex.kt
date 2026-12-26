@@ -30,6 +30,18 @@ internal class DiarySearchIndex(
     }
 
     fun rebuildSearchIndex(db: SQLiteDatabase) {
+        val blockCount = rebuildSearchIndexData(db)
+        markSearchIndexReady(blockCount)
+    }
+
+    /**
+     * 重建索引数据，但**不**写 `search_index_version`。
+     *
+     * 调用方必须等这批数据成功提交后再调 [markSearchIndexReady]（merge 路径尤其要等
+     * `endTransaction()` 正常返回）；重建中途失败或事务回滚时版本不能前进。
+     * 返回值只用于完成日志里的片段数。
+     */
+    internal fun rebuildSearchIndexData(db: SQLiteDatabase): Int {
         val blocks = db.rawQuery(JustDiarySchema.SELECT_BLOCKS_FOR_INDEX, null).use { c ->
             buildList { while (c.moveToNext()) add(c.getLong(0) to (c.getString(1) ?: "[]")) }
         }
@@ -57,8 +69,13 @@ internal class DiarySearchIndex(
             }
         }
 
+        return blocks.size
+    }
+
+    /** 在 [rebuildSearchIndexData] 的数据已经成功提交之后，才把索引标记为就绪。 */
+    internal fun markSearchIndexReady(blockCount: Int) {
         settings.searchIndexVersion = JustDiarySchema.SEARCH_INDEX_VERSION
-        Log.db.i("搜索索引重建完成：${blocks.size} 个片段，fts=${ftsSupported()}")
+        Log.db.i("搜索索引重建完成：$blockCount 个片段，fts=${ftsSupported()}")
     }
 
     fun upsertFtsEntry(db: SQLiteDatabase, diaryId: Long, searchText: String) {

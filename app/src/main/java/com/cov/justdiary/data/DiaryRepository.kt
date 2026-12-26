@@ -49,6 +49,12 @@ class DiaryRepository(
     private val backupMerger = DiaryBackupMerger(searchIndex)
     private val backupSnapshot = DiaryBackupSnapshot()
 
+    /**
+     * Test-only seam: runs inside the merge DB transaction after the search index rebuild
+     * and before commit, so tests can inject a rollback after the rebuild.
+     */
+    internal var afterRebuildBeforeCommitForTest: (() -> Unit)? = null
+
     val imagesDir: File get() = File(appContext.filesDir, ImagePathUtil.IMAGE_DIR_NAME)
 
     /** FTS5 是否可用；不可用时搜索自动退化为 LIKE。 */
@@ -308,6 +314,7 @@ class DiaryRepository(
                         mode = mode,
                         copyImage = copyImage,
                         ftsSupported = ftsSupported,
+                        afterRebuildBeforeCommitForTest = afterRebuildBeforeCommitForTest,
                     )
                     deleteImagesIfUnreferenced(mainDb, imagesDir, merged.removedImageSrcs)
                     merged.stats
