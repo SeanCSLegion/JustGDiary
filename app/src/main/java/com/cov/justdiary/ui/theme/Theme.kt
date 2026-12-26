@@ -21,7 +21,7 @@ import com.cov.justdiary.model.AppSettings
  * 系统「增强对比度 / 高对比文字」是否开启。
  *
  * iOS 侧对应 `@Environment(\.colorSchemeContrast)`：开启时卡片描边从 0.5dp/45%
- * 变成 1.5dp/90% 并加一圈外描边（`docs/animation-and-accessibility.md` §2.4）。
+ * 变成 1.5dp/90% 并加一圈外描边。
  */
 val LocalIncreasedContrast = staticCompositionLocalOf { false }
 
@@ -54,7 +54,7 @@ private val FallbackDarkScheme = darkColorScheme(
  *
  * @param themeMode 应用内主题设置（`light` / `dark` / `system`），对应 iOS 的 `theme_mode`。
  * @param dynamicColor **Material You 动态取色，默认开启**（Q4 已确认）。开启且系统支持时
- *   取壁纸色；关闭或系统不支持时回落到以 [BrandSeed] 为准的品牌色板。
+ *   取壁纸色；关闭或系统不支持时回落到固定品牌色板（`FallbackLightScheme` / `FallbackDarkScheme`）。
  *
  * 排版按当前系统字体缩放构造（[justDiaryTypography]），因此字号会按各档上限分别增长，
  * 且**默认字号下与设计完全一致**。

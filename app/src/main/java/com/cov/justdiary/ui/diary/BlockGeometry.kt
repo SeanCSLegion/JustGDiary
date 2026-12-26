@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
  *   `bodyLarge 16/24`、`bodyMedium 14/20`）。Compose 的默认 `LineHeightStyle` 是
  *   `Proportional + Fixed`，而编辑态把 `ascent / descent` 同比例放大到同一个行高 ——
  *   两边是同一条规则，因此基线位置天然一致，这里不需要任何补偿。
- * - **段距 8dp**：M3 不定义富文本段距（`Type.kt` 与 `01-design-system.md` §2.4 都写了），
+ * - **段距 8dp**：M3 不定义富文本段距（`Type.kt` 里也写了），
  *   所以取 4dp 栅格上的一档，三处共用同一个值，而不是各编一套比例（Apple 那边是
  *   `0.5×/0.55×/0.6×` 字号）。
  * - **标记槽 18dp + 间距 10dp**：正文起点 28dp，与设计稿 `.li .bul{width:18px}` /

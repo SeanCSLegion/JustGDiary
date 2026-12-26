@@ -129,7 +129,7 @@ object Lunar {
      * 年↔月 morph 每帧 30~60 次。
      *
      * 农历只跟**时区**有关（与语言无关），所以按 `dayOfEpoch` 缓存即可；
-     * 换时区时调用 [clearCache]。
+     * 时区变化后需要清空缓存；当前没有调用方调用 [clearCache]（未接线，作为已知问题保留）。
      */
     private val dayLabelCache = object : LinkedHashMap<Long, String>(256, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, String>) = size > 1024
@@ -141,6 +141,10 @@ object Lunar {
         return dayLabelOf(date).also { dayLabelCache[key] = it }
     }
 
-    /** 时区变化后清空 [dayLabelCached] 的缓存。 */
+    /**
+     * 清空 [dayLabelCached] 的缓存。
+     *
+     * 当前没有调用方（未接线，作为已知问题保留）。
+     */
     fun clearCache() = dayLabelCache.clear()
 }

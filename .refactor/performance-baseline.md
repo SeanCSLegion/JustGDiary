@@ -502,7 +502,7 @@ exact streaming method trace（单键，主线程）的关键计数：
 | `linesToParts` | 6.2ms | 5.3ms | 在噪声内 |
 
 - **结论**：`fromSpannable` 由 **3 次/键 → 1 次/键** 已由 exact trace 与 sampling 双重确认；`parseLine`/`extractRuns` 从 3×251 行降到 1×251 行；选区换算本身仍有 2 次 `currentSelection`/`locate` 6 次，但不再附带解码。W1 中位从 501.2ms 降到 395.9ms（−21.0%），busy 降、idle 持平；直接可归因的是解码链路（`fromSpannable`/`onUserText`/`currentSelection`），W1 其余变化里含有 sampling 噪声（非目标阶段也波动，如 `serializeContent` 中位 47.9→25.5ms）。
-- **噪声/限制**：1ms sampling 的 run-to-run 波动仍大（基线 W1 407.4–531.3ms，post 377.9–468.3ms；post 三次都低于基线中位）；post 与基线的文本长度差 ≤5 字符，仍为 251 行；这里沿用 §8 的 debug + emulator + SwiftShader 条件，绝对秒数不外推真机，也未重测 120 字符端到端。**另一种 post 采集方式（256MB streaming trace 结束后不重启进程、直接采的 `e1_post_sampling_b2/b3`） W1 为 649.4/594.5ms，各阶段整体放大**（commitText 段和 `hasChanges`/`serialize` 都变慢，且未按基线 b2/b3 的“重开进程”协议采集）；这两条不纳入主对比，但说明 W1 高度依赖进程/系统状态，判断应以 exact 调用数 + 同条件 3 轮 + 解码耗时为主。  
+- **噪声/限制**：1ms sampling 的 run-to-run 波动仍大（基线 W1 407.4–531.3ms，post 377.9–468.3ms；post 三次都低于基线中位）；post 与基线的文本长度差 ≤5 字符，仍为 251 行；这里沿用 §8 的 debug + emulator + SwiftShader 条件，绝对秒数不外推真机，也未重测 120 字符端到端。**另一种 post 采集方式（256MB streaming trace 结束后不重启进程、直接采的 `e1_post_sampling_b2/b3`） W1 为 649.4/594.5ms，各阶段整体放大**（commitText 段和 `hasChanges`/`serialize` 都变慢，且未按基线 b2/b3 的“重开进程”协议采集）；这两条不纳入主对比，但说明 W1 高度依赖进程/系统状态，判断应以 exact 调用数 + 同条件 3 轮 + 解码耗时为主。
 
 ### 9.5 证据位置
 

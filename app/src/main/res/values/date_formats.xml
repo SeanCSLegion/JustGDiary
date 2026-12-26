@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 日期/时间格式的**语义槽位**：key 名与 iOS Localizable.xcstrings 完全一致，
      模板内容也逐字对齐（只是把 %1$ld 换成 Android 的 %1$d）。
-     同一类信息只允许一种写法，改动前先看 docs/design-system.md §4。 -->
+     同一类信息只允许一种写法。 -->
 <resources>
     <!-- 年 -->
     <string name="date_year">%1$d</string>

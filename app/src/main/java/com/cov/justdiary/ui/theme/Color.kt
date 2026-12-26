@@ -3,11 +3,9 @@ package com.cov.justdiary.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * 品牌色。
+ * 品牌蓝（#2563EB）的常量值；当前没有代码引用 `BrandSeed`。
  *
- * `BrandSeed` 在 Android 侧承担两个角色：
- *  1. Material You 动态取色的**种子色**（Android 12+ 实际取壁纸颜色，本值不参与）；
- *  2. 动态取色不可用、或用户在设置里关闭时的**回落色板**。
+ * 动态取色使用系统壁纸色；回落色板使用下面的 `BrandLightPrimary` / `BrandDarkPrimary` 等固定值。
  */
 val BrandSeed = Color(0xFF2563EB)
 

@@ -885,7 +885,11 @@ object ShareLayout {
     private fun isLineStartProhibited(ch: Char): Boolean =
         ch in "，。、；：？！｡､﹐﹑﹒﹔﹕﹖﹗％‰℃℉…—～）〕〉》」』】〗〙〛’”›»,.!?;:%)]}'\""
 
-    /** 页面高度的一个保守下限：只有页眉与页脚时的高度（iOS 测试要求 200~420）。 */
+    /**
+     * 只有页眉与页脚时的页面高度下限（iOS 测试守的 200~420 区间）。
+     *
+     * 当前无调用方；测试直接断言 `page.height`。
+     */
     fun headerFooterOnlyHeight(): Double = TOP + BRAND_H + AFTER_BRAND + DATE_H + AFTER_DATE +
         AFTER_META + RULE_HEIGHT + AFTER_RULE + BEFORE_FOOTER + 1 + 22 + FOOTER_H + BOTTOM
 }

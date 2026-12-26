@@ -12,7 +12,7 @@ import com.cov.justdiary.ui.components.AppIcons
  * 主导航的四个目的地，对应 iOS `ViewModels/AppState.swift` 的 `AppTab`
  * 与设计稿底部的「日记 / 足迹 / 搜索 / 设置」。
  *
- * 图标取 Material Symbols（设计规范 `01-design-system.md` §5）：
+ * 图标取 Material Symbols：
  *  - **日记用 `calendar_month` 而不是 iOS 的 `house.fill`** —— 这一屏的主体就是日历，
  *    而"房子"在四个标签的语境里会被读成"首页"，与「日记」这个标签名不符；
  *  - 足迹用 `directions_walk`（与 iOS 的 `figure.walk` 同义）、搜索 / 设置同义。

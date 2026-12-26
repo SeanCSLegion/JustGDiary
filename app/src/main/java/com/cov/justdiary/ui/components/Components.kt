@@ -128,7 +128,7 @@ fun DiaryCard(
     }
 }
 
-/** 顶栏胶囊的两种变体（见设计规范 `03-home.md` §3）。 */
+/** 顶栏胶囊的两种变体。 */
 enum class PillVariant {
     /** 导航用：1dp `outlineVariant` 描边，中性。 */
     Outlined,
@@ -248,7 +248,7 @@ fun CountBadge(
 /**
  * 骨架行。用于**首屏加载**（搜索正在执行、足迹首次载入）。
  *
- * 设计规范 `05-search-footprint-settings.md` §4：首屏用骨架行，
+ * 首屏用骨架行，
  * 翻页用底部小进度圈，**不要用整屏菊花**。
  */
 @Composable
@@ -318,7 +318,7 @@ fun BusyOverlay(text: String, visible: Boolean, modifier: Modifier = Modifier) {
  * 页面标题（`TypeSize.pageTitle`）。
  *
  * 高度用 `heightIn(min = ...)` 而不是固定高度：放大字号时标题行要能长高（iOS 侧的
- * 溢出处理原则，见 `docs/design-system.md` §6）。
+ * 溢出处理原则）。
  */
 @Composable
 fun PageHeader(

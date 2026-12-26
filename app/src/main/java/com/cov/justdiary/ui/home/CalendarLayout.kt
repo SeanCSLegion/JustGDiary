@@ -354,7 +354,7 @@ object CalendarLayout {
      *
      * iOS 在 `CalendarLayout.monthMetrics` 里把 `dayFont` 固定成 20、`lunarFont` 固定成 11；
      * 而真实图层（`MonthPane`）用 [monthPaneMetrics] 的 clamp 公式。两者在竖屏 402×874 下
-     * **恰好相等**（20 / 11），这正是 morph 收尾不跳变的原因（`docs/adaptive-layout-plan.md:178-186`）。
+     * **恰好相等**（20 / 11），这正是 morph 收尾不跳变的原因。
      * 这里保留 [monthPaneMetrics] 的 clamp 版本作为**唯一实现**，因为它同时覆盖横屏的降级档
      * （横屏 `cellH` 45 → 15.3、54 → 18.36，与实测一致）。
      */

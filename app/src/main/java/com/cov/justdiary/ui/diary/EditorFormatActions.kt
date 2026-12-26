@@ -13,7 +13,7 @@ package com.cov.justdiary.ui.diary
  * 可以被单测直接驱动的纯接线（`EditorFormatActionsTest` 把九个按钮逐个按一遍），
  * `EditorScreen` 只留下"把结果反映到界面"的部分。
  *
- * 对应关系（用户 2026-09-28 的六条规则，口径见 `04-diary.md` §3.3）：
+ * 对应关系（用户 2026-09-28 的六条规则）：
  *
  * | 按钮 | 作用域 | 方向 |
  * | --- | --- | --- |

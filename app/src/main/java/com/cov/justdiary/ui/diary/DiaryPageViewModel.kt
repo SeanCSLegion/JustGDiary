@@ -127,13 +127,17 @@ class DiaryPageViewModel(private val container: AppContainer) : ViewModel() {
 
     /**
      * 编辑器每次（防抖后）上报最新内容。先更新内存里的待写草稿，再在 IO 上落盘；
-     * 配置变更时 ViewModel 不销毁，进程被杀时由 [flushEditorDraft] 兜底。
+     * 配置变更时 ViewModel 不销毁。
      */
     fun onEditorDraftChanged(draft: EditorDraft) {
         draftController.onEditorDraftChanged(draft)
     }
 
-    /** Activity 进入后台前把内存里的最新草稿同步落盘（进程随时可能被回收）。 */
+    /**
+     * 把内存里的最新草稿同步落盘。
+     *
+     * 当前没有调用方（未接线，作为已知问题保留）。
+     */
     fun flushEditorDraft() {
         draftController.flushEditorDraft()
     }

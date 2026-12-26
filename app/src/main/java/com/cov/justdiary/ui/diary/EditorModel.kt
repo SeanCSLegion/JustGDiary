@@ -63,7 +63,7 @@ data class EditorLine(
     /** 图片卡里的全部图片；地点行 / 文本行为空。 */
     val images: List<CardImage> get() = (card as? DiaryCard.Images)?.images.orEmpty()
 
-    /** 单张图片的便捷入口（多图卡取第一张；仅供旧的单图显示路径使用）。 */
+    /** 单张图片的便捷入口（多图卡取第一张；当前仅测试使用，生产使用 `images`）。 */
     val imageSrc: String? get() = images.firstOrNull()?.src
     val isListItem: Boolean get() = marker == MarkerKind.Bullet
     val isTodoItem: Boolean get() = marker == MarkerKind.Todo

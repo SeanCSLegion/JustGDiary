@@ -43,7 +43,7 @@ internal fun locationPermissionLabel(permission: LocationPermissionState): Strin
 }
 
 /**
- * 设置行的图标（设计规范 `05-search-footprint-settings.md` §3.3–§3.6 的逐行表）。
+ * 设置行的图标。
  *
  * 全部走 [AppIcons] 的 Material Symbols 内联 path —— M0 那批临时图标（语言用定位针、
  * 主题用星星、动态取色用爱心）与语义完全对不上，看起来像占位符。
