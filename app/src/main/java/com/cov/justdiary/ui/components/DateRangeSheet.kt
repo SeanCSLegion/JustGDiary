@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -38,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.data.DayKeyInput
 import com.cov.justdiary.data.TimeRangeKind
-import com.cov.justdiary.ui.theme.Radius
+import com.cov.justdiary.ui.theme.Spacing
 import java.time.LocalDate
 
 /**
@@ -74,15 +73,15 @@ fun DateRangeSheet(
     val normalized = DayKeyInput.normalizeRange(from, to)
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(modifier = Modifier.padding(horizontal = 24.dp)) {
+        Column(modifier = Modifier.padding(horizontal = Spacing.xl)) {
             Text(
                 text = stringResource(R.string.search_time_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Row(
-                modifier = Modifier.padding(top = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = Spacing.lg),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
                 FilterChip(
                     selected = false,
@@ -101,8 +100,8 @@ fun DateRangeSheet(
                 )
             }
             Row(
-                modifier = Modifier.padding(top = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(top = Spacing.lg),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
                 RangeDayField(
                     label = stringResource(R.string.search_time_from),
@@ -123,7 +122,7 @@ fun DateRangeSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 20.dp, bottom = 24.dp),
+                    .padding(top = 20.dp, bottom = Spacing.xl),
                 horizontalArrangement = Arrangement.End,
             ) {
                 TextButton(onClick = onClear) { Text(stringResource(R.string.search_time_clear)) }
@@ -131,7 +130,7 @@ fun DateRangeSheet(
                     // 两端都合法才可点：写反了会自动交换，所以不算错
                     enabled = normalized != null,
                     onClick = { normalized?.let { (a, b) -> onApply(a, b) } },
-                    modifier = Modifier.padding(start = 8.dp),
+                    modifier = Modifier.padding(start = Spacing.sm),
                 ) { Text(stringResource(R.string.search_time_apply)) }
             }
         }
@@ -172,15 +171,15 @@ private fun RangeDayField(
         OutlinedCard(
             onClick = { picking = true },
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(Radius.field),
+            shape = MaterialTheme.shapes.medium,
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = Spacing.hitTarget)
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
                 Icon(
                     imageVector = AppIcons.CalendarMonth,

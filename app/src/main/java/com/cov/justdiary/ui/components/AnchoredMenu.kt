@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -31,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.cov.justdiary.ui.theme.JustDiaryElevation
 
 /**
  * **不吃键盘的轻量菜单** —— 编辑器段落样式菜单与地点精度菜单都用它。
@@ -96,10 +96,10 @@ fun AnchoredMenu(
                 .align(alignment)
                 .padding(padding)
                 .widthIn(min = width, max = MenuDefaults.MaxWidth),
-            shape = RoundedCornerShape(MenuDefaults.CornerRadius),
+            shape = MaterialTheme.shapes.extraSmall,
             color = MaterialTheme.colorScheme.surfaceContainer,
-            shadowElevation = MenuDefaults.Elevation,
-            tonalElevation = MenuDefaults.Elevation,
+            shadowElevation = JustDiaryElevation.floating,
+            tonalElevation = JustDiaryElevation.floating,
         ) {
             Column(
                 modifier = Modifier.padding(vertical = MenuDefaults.VerticalPadding),

@@ -10,7 +10,7 @@
 
 ---
 
-> **B2–B4 增补（2026-12-26）**：§13 B2 试点、§14 B2 扩展、§15 B3 material3 1.5.0 升级结果、§16 B4 第一批主题 token 基础层（零视觉变化）；§1–§12 保持 B1 时点（只读审计）的文字。B2/B3 未改生产业务代码；B4 第一批只改 `ui/theme` 的 token / 主题接线，未改组件样式与调用点。**B2、B3 已完成；B4 第一批完成、第二批迁移待做（B4 仍未勾选）；B5–B6 未开始。**
+> **B2–B4 增补（2026-12-26）**：§13 B2 试点、§14 B2 扩展、§15 B3 material3 1.5.0 升级结果、§16 B4 第一批主题 token 基础层、§17 B4 第二批共享组件 / Settings / Search 等值采用（B4 完成）；§1–§12 保持 B1 时点（只读审计）的文字。B2/B3 未改生产业务代码；B4 第一批只改 `ui/theme` 的 token / 主题接线，第二批在共享组件与 Settings/Search 做等值调用点替换，未改数值/外观。**B2–B4 已完成；B5–B6 未开始。**
 
 ## 0. 结论摘要
 
@@ -1021,13 +1021,13 @@ RootScreen:173-196     AnimatedVisibility 覆盖路由 → DiaryPageScreen (:186
 | **B1** | 3.0 设计系统审计 | **已完成（本轮）** | 只读；本文件 + ROADMAP + STATE；未改代码/依赖/资源/测试 |
 | **B2** | 视觉与行为验证基线 | **静态基线完成，CI 接入暂缓** | 方案 A 在 material3 1.4.0 上跑通；§13 试点 2 个 `@PreviewTest`，§14 扩展 10 个（4 类区块、light/dark、fontScale 1.5、840×420 宽屏），共 12 张 reference PNG；update/validate×2 与 88/762 单测通过；**CI 接入未做（暂缓）**；B3 未开始 |
 | **B3** | Material3 升级（1.4.0 → 1.5.0） | **已完成（2026-12-26）** | 仅 `libs.versions.toml:9` 1.4.0→1.5.0；BOM 2026.09.00 / Compose 1.12.1 不动；18 张 screenshot baseline 通过（2 张差异已人工接受，属 1.5.0 默认样式）；88/762 单测通过；2 条 `rememberModalBottomSheetState` 弃用 warning 留 B4/B5；结果见 §15 |
-| **B4** | 主题 token | **进行中：第一批完成，第二批迁移待做** | 第一批（§16，零视觉变化）：`JustDiaryShapes` + `Radius.small`、`Spacing` 扩 8 档、`JustDiaryElevation`、`JustDiaryMotion`/`JustDiaryEasing`、`LocalJustDiaryColors` 派生接入、15 个 `*Emphasized` 缩放；18 张截图零差异、90 suites / 771 tests。未做调用点迁移 / 共享组件样式 / `MotionScheme` / `MaterialExpressiveTheme` / `rememberModalBottomSheetState` 迁移 |
+| **B4** | 主题 token | **已完成（2026-12-26）** | 第一批（§16）token 层；第二批（§17）共享组件 + Settings/Search 等值采用 70 处 token 引用、18 张截图零差异、90 suites / 773 tests；未迁移的其它调用点交给 B5；`MotionScheme` / `MaterialExpressiveTheme` / `rememberModalBottomSheetState` 未做 |
 | **B5** | 动效与共享组件 | 未开始 | 统一 reduce motion；`DiaryImageCard`/`LocationCard`/`MarkerRow` 归位；D1–D8 包装候选逐个评审；morph 600ms 保留；Settings/Search 先试点 |
 | **B6** | 无障碍与性能测量 | 未开始 | §7 缺口（触控 48、高对比、reduce motion、heading、字号风险）；对比度/真机；周 morph 重组/滚动性能；最终验收 |
 
 > 顺序说明：原 ROADMAP 的 B 主题顺序是「视觉与行为验证基线 → Material3 升级 → 主题 token → 动效与共享组件 → 无障碍与性能测量」，本表按 B1=审计、B2–B6 沿用该顺序编号。**B4 的 token 定义部分在 1.4.0 也能做**（shapes/color/spacing/elevation/motion 常量）；把它排在 B3 之后，是为了 B4 可以直接接 `MaterialTheme(motionScheme=...)` / `MaterialExpressiveTheme`。若评审希望先做零视觉 token 层，可将 B4 的“只加层”批次作为 B3 前置单独拉出（不改变 B2→B3 的依赖关系与 B2 必须先行的原则）。
 >
-> **B1 时点边界**：B1 轮只做审计与路线图/状态记录（当时未启动 B2–B6，也未改业务代码/依赖/资源/测试）。随后 B2 试点（§13）/扩展（§14）、B3 升级（§15）与 B4 第一批 token 基础层（§16）已完成；B2 静态基线完成（CI 接入暂缓）；B4 第二批迁移待做，B5–B6 尚未开始。所有“建议/推荐”都不是已实施的事实。
+> **B1 时点边界**：B1 轮只做审计与路线图/状态记录（当时未启动 B2–B6，也未改业务代码/依赖/资源/测试）。随后 B2 试点（§13）/扩展（§14）、B3 升级（§15）与 B4 token 基础层（§16）及共享组件 / Settings / Search 等值采用（§17）已完成（B4 完成）；B2 静态基线完成（CI 接入暂缓）；B5–B6 尚未开始。所有“建议/推荐”都不是已实施的事实。
 
 ---
 
@@ -1273,3 +1273,39 @@ RootScreen:173-196     AnimatedVisibility 覆盖路由 → DiaryPageScreen (:186
   - 警告：全量重编译共 31 条既有 warning（含 2 条 `rememberModalBottomSheetState`、`EditorScreen.kt:655`、既有 `createComposeRule` 旧 API 等）；**B4 新改/新增文件 0 warning**，无新 error；2 条弃用仍按 B3 决定不修（B4/B5 后续项）。
 - 明确未做 / 后续：B4 第二批调用点迁移（`MaterialTheme.shapes` 替换、`LocalJustDiaryColors` 接 `DiaryCard` / 图片 / 图表 / 遮罩、`Spacing` 使用点、emphasized 采用）；共享组件样式；`MotionScheme` / `MaterialExpressiveTheme`；`rememberModalBottomSheetState` 弃用迁移。**ROADMAP 的 B4 保持未勾选：「第一批完成，第二批迁移待做」**；B5–B6 未开始。
 - 提交：本批 `feat(theme): add design token foundation`（代码 + 单测 + 本文 §16 + ROADMAP B4 状态）；随后 `chore: update refactor state`（STATE）。
+
+
+## 17. B4 第二批：共享组件 / Settings / Search 等值采用 token（B4 已完成）
+
+- 记录时间：2026-12-26（Asia/Shanghai）；起点 HEAD `f4b6000`；范围：`ui/components`（AnchoredMenu / Components / DateRangeSheet）、`SettingsScreen` / `SettingsRows` / `SettingsDialogs`、`SearchScreen`。**只做等值替换**，不改数值/外观；未改 HomeScreen、编辑器或其它页面，未处理 `rememberModalBottomSheetState` 弃用，未接入 `MotionScheme` / `MaterialExpressiveTheme`。未运行 screenshot `update`。
+- 共净增 **70 处 token 引用**，覆盖 **7 个生产文件**（按生产代码 token 引用计；注释、导入语句不计）：
+  | 文件 | token 引用 | 主要采用 |
+  |---|---:|---|
+  | `AnchoredMenu.kt` | 3 | `MaterialTheme.shapes.extraSmall`、`JustDiaryElevation.floating` ×2 |
+  | `Components.kt` | 15 | DiaryCard/BusyOverlay shape、边框颜色与宽度、AssistPill elevation/border、5 处 spacing、scrimBusy |
+  | `DateRangeSheet.kt` | 10 | OutlinedCard `medium`、9 处 spacing（含 `hitTarget`） |
+  | `SearchScreen.kt` | 20 | 搜索框 `medium`、19 处 spacing（含 `hitTarget`） |
+  | `SettingsScreen.kt` | 10 | 7 处 `Spacing.lg`、2 处 `md`、1 处 `xl` |
+  | `SettingsRows.kt` | 9 | 3 处 `md`、3 处 `rowIcon`、3 处 `xxs` |
+  | `SettingsDialogs.kt` | 3 | 2 处 `sm`、1 处 `hitTarget` |
+  | **合计** | **70** | **Spacing 55 + shapes 5 + `JustDiaryElevation` 7 + `LocalJustDiaryColors` 3** |
+
+- 等值映射（无视觉变化）：
+  - **形状（5 处）**：`DiaryCard` → `MaterialTheme.shapes.large`（16）；`BusyOverlay` → `extraLarge`（28）；DateRangeSheet 的 `OutlinedCard` 与 SearchScreen 的 `OutlinedTextField` → `medium`（12）；`AnchoredMenu` 的 Surface → `extraSmall`（4）。原先的 `RoundedCornerShape(Radius.card/panel/field)` 与 `MenuDefaults.CornerRadius` 均为同值。自绘 `CircleShape`、`SkeletonRows` 的 7dp clip 等保持原样（无对应 M3 shape token）。
+  - **间距（55 处）**：`Spacing.sm/md/lg/xl/xs/xxs` 分别替换等值的 8/12/16/24/4/2dp `padding`、`PaddingValues`、`Arrangement.spacedBy`、`PageHeader.verticalPadding`；`SettingsRows` 的 IconBadge↔文字 12dp 用语义旧名 `Spacing.rowIcon`；`DateRangeSheet` / `SearchResultRow` / `SettingsOptionDialog` 的 48dp 最小触控高度用旧名 `Spacing.hitTarget`。`Spacing.page/card` 原已使用，未改。未替换 6/10/14/20/36dp 等半档/局部值，也未动 SearchScreen 的 340/160dp 宽度、`rowMinHeight()` 的 56/48dp 与 `MenuDefaults` 的几何。
+  - **高度 / 边界（7 处 token 引用）**：`DiaryCard` 边框宽度 → `borderWidth` / `borderWidthStrong`（原 1 / 1.5dp）；AssistPill 的 `borderWidth = 1.dp` → `borderWidth`，`elevation = 1.dp` → `raised`；BusyOverlay `shadowElevation = 6.dp` → `modal`；AnchoredMenu `shadowElevation` / `tonalElevation = MenuDefaults.Elevation`（2dp）→ `floating`。`MenuDefaults` 对象未改；`CornerRadius` / `Elevation` 字段保留，其与 `JustDiaryShapes.extraSmall` / `JustDiaryElevation.floating` 的等值关系由 `DesignTokensTest` 锁定。
+  - **颜色（3 处 token 引用）**：`DiaryCard` 的增强对比 if/else 改用 `LocalJustDiaryColors.current.contentBorder` / `contentBorderStrong`（普通 `outlineVariant` / 高对比 `onSurfaceVariant`，宽度同上）；`BusyOverlay` 的 `scrim.copy(alpha = .32f)` 改用 `scrimBusy`。值逐项相同。
+- 明确跳过 / 未用（记录，未改）：
+  - **`chartFillMuted`**：现有调用点仍是 `primary.copy(alpha = .55f)`，而 token 按 §9.1 是 `primaryContainer`，会改变颜色，**本轮不替换**。
+  - **`imageScrim` / `onImage` / `imageSurface` / `chartFill` / `chartFillTrack` / `overlayContentDisabled`**：范围内没有等值调用点（目标在 DiaryImagePreview / DiaryImageCard / EditorScreen / Footprint* / DiaryTopBar，均不在本轮范围）；本轮未使用。
+  - **`outlineVariant` 细线/边框**：SearchScreen 的 2 处 `HorizontalDivider`、SettingsRows 的 `RowDivider`、AssistPill 的 `borderColor` 未换成 `contentBorder`——`contentBorder` 在高对比下会变 `onSurfaceVariant`，不是所有状态都等值。
+  - **未用 token**：`JustDiaryShapes.small`（范围内无 8dp 形状）；`Spacing.xxl`（无 32dp 间距）/`Spacing.xxxl`（48 已按触控用 `hitTarget`）；`JustDiaryElevation.flat`（无显式 0 elevation）、`draggingShadow` / `draggingTonal`（FootprintScreen 在范围外）；`JustDiaryMotion.*` 与 `JustDiaryEasing.*`（范围内无显式等值 duration/easing；SearchScreen `fadeIn()/fadeOut()` 用 Compose 默认，未替换）。
+  - 半档与几何保持原样：`SettingsRows` 10dp（大字号行内边距）与 `rowMinHeight` 的 56/48dp、`SettingsDialogs` 6dp/480dp、`DateRangeSheet` 14/6/20dp、`Components` 3/5/10/20/36dp、`SearchScreen` 10/44/56dp 与宽度等。`MenuDefaults` 其它几何未动。
+- **必要的测试支撑**：`DiaryCard` / `SearchScreen` 等被既有单测直接渲染时不一定包 `JustDiaryTheme`；首次单测出现 14 个 `LocalJustDiaryColors is not provided` 失败。给 `LocalJustDiaryColors` 加了与 `MaterialTheme` 默认 light scheme 一致的**默认派生 fallback**（生产路径仍由 `JustDiaryTheme` 提供当前 colorScheme + 对比度；无包装只用于测试/预览），并加一条回归断言。不是在替换处加颜色字面量。
+- 单测（**90 suites / 773 tests / 0 failures / 0 errors / 0 skipped**）：在上一批 90/771 的基础上 +2：`DesignTokensTest` 增 `anchored menu local metrics match the adopted theme tokens`（等值）；`ThemeTokenWiringTest` 增无 `JustDiaryTheme` 包装时的 light fallback。原 90/771 全部保留通过。
+- 验证：
+  - 截图：`./gradlew :app:testDebugScreenshotTestDefaultTestSuite --console=plain` → **BUILD SUCCESSFUL in 8s**（3 executed, 29 up-to-date），**18 tests / 0 fail / 0 error / 0 skip**；`--rerun-tasks` → **BUILD SUCCESSFUL in 12s**（32 executed），18 tests 全过；18 张 reference PNG 的 SHA-256 与改动前逐一一致（**零视觉变化**，未 update）。
+  - `./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain` → **BUILD SUCCESSFUL in 15s**（2 executed, 47 up-to-date）；`--rerun-tasks` → **BUILD SUCCESSFUL in 25s**（49 executed），**90 / 773 / 0 / 0 / 0**。
+  - 警告：全量重编译 31 条既有 warning（2 条 `rememberModalBottomSheetState`、`EditorScreen.kt:655`、既有 `createComposeRule` 等）；B4 新改文件无新增 warning（`DateRangeSheet.kt` 的既有弃用因删 import 从 :65 变为 :64）；无新 error；弃用仍未修。
+- 提交：`feat(theme): adopt design tokens in shared and pilot controls`（本批代码 + 等值单测 + 本文 §17 + ROADMAP B4 完成）；随后 `chore: update refactor state`。
+- **B4 已完成**：token 层已建立，共享组件与 Settings / Search 已试点；仍未迁移的其它调用点交给 B5（ROADMAP B5 已注明接手）。**B5 未开始**；`MotionScheme` / `MaterialExpressiveTheme` 与 `rememberModalBottomSheetState` 迁移未做；CI 未改。

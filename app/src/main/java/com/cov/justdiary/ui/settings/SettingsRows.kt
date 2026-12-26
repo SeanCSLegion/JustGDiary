@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.ui.components.DiaryCard
 import com.cov.justdiary.ui.components.IconBadge
+import com.cov.justdiary.ui.theme.Spacing
 
 /**
  * 设置页的行与卡片：菜单行、值行、开关行与统一样式的卡片容器。
@@ -131,14 +132,14 @@ internal fun MenuRow(
             .fillMaxWidth()
             .clickable { expanded = true }
             .heightIn(min = rowMinHeight(sub))
-            .padding(horizontal = 12.dp, vertical = if (stacked) 10.dp else 0.dp),
+            .padding(horizontal = Spacing.md, vertical = if (stacked) 10.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.rowIcon),
     ) {
         IconBadge(icon = icon)
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
         ) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
             if (sub != null) {
@@ -200,14 +201,14 @@ internal fun ValueRow(
             .fillMaxWidth()
             .clickable(enabled = enabled, onClick = onClick)
             .heightIn(min = rowMinHeight(sub))
-            .padding(horizontal = 12.dp, vertical = if (stacked) 10.dp else 0.dp),
+            .padding(horizontal = Spacing.md, vertical = if (stacked) 10.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.rowIcon),
     ) {
         IconBadge(icon = icon)
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
         ) {
             Text(
                 if (actionLabel != null && status.isNotBlank()) "$title · $status" else title,
@@ -270,14 +271,14 @@ internal fun SwitchRow(
                 onValueChange = onCheckedChange,
             )
             .heightIn(min = rowMinHeight(sub))
-            .padding(horizontal = 12.dp, vertical = if (stacked) 10.dp else 0.dp),
+            .padding(horizontal = Spacing.md, vertical = if (stacked) 10.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.rowIcon),
     ) {
         IconBadge(icon = icon)
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
         ) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
             if (sub != null) {

@@ -245,7 +245,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             onDismissRequest = { updateController.dismissAvailableUpdate() },
             title = { Text(stringResource(R.string.update_available_title, update.release.versionName)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                     Text(stringResource(R.string.update_source_line, updateSourceLabel(update.release.source)))
                     Text(
                         if (update.release.notes.isBlank()) stringResource(R.string.update_release_notes_empty)
@@ -333,7 +333,7 @@ private fun MirrorAuthDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.update_mirror_auth_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 Text(stringResource(R.string.update_mirror_auth_hint))
                 OutlinedTextField(
                     value = accessKeyId,
@@ -401,7 +401,7 @@ private fun SettingsBody(
                 top = 0.dp,
                 // 底栏在 RootScreen 的 Scaffold 里、**参与布局**（不是 iOS 那种浮条），
                 // 内容已经被 innerPadding 抬到它之上，这里只需要一点呼吸空间（规范 §4）。
-                bottom = 24.dp,
+                bottom = Spacing.xl,
             ),
             verticalArrangement = Arrangement.spacedBy(Spacing.card),
             horizontalArrangement = Arrangement.spacedBy(Spacing.card),
@@ -411,7 +411,7 @@ private fun SettingsBody(
             SettingsCard {
                 SectionTitle(
                     text = stringResource(R.string.settings_section_general),
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = Spacing.lg),
                 )
                 MenuRow(
                     icon = SettingsIcons.language,
@@ -452,7 +452,7 @@ private fun SettingsBody(
             SettingsCard {
                 SectionTitle(
                     text = stringResource(R.string.settings_section_time),
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = Spacing.lg),
                 )
                 MenuRow(
                     icon = SettingsIcons.weekStart,
@@ -484,7 +484,7 @@ private fun SettingsBody(
             SettingsCard {
                 SectionTitle(
                     text = stringResource(R.string.settings_section_privacy),
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = Spacing.lg),
                 )
                 ValueRow(
                     icon = SettingsIcons.locationPermission,
@@ -509,7 +509,7 @@ private fun SettingsBody(
             SettingsCard {
                 SectionTitle(
                     text = stringResource(R.string.settings_section_diary),
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = Spacing.lg),
                 )
                 SwitchRow(
                     icon = SettingsIcons.historyEdit,
@@ -526,7 +526,7 @@ private fun SettingsBody(
             SettingsCard {
                 SectionTitle(
                     text = stringResource(R.string.settings_section_remind),
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = Spacing.lg),
                 )
                 SwitchRow(
                     icon = SettingsIcons.reminder,
@@ -563,7 +563,7 @@ private fun SettingsBody(
             SettingsCard {
                 SectionTitle(
                     text = stringResource(R.string.settings_section_data),
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = Spacing.lg),
                 )
                 // 存储占用；孤儿图片由启动时后台清理。
                 val storage = state.storage
@@ -603,7 +603,7 @@ private fun SettingsBody(
             SettingsCard {
                 SectionTitle(
                     text = stringResource(R.string.settings_section_about),
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = Spacing.lg),
                 )
                 ValueRow(
                     icon = SettingsIcons.about,

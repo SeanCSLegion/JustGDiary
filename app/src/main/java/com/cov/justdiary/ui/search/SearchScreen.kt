@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -74,7 +73,6 @@ import com.cov.justdiary.ui.components.EmptyState
 import com.cov.justdiary.ui.components.InputPill
 import com.cov.justdiary.ui.components.PageHeader
 import com.cov.justdiary.ui.components.SkeletonRows
-import com.cov.justdiary.ui.theme.Radius
 import com.cov.justdiary.ui.theme.Spacing
 import java.time.Instant
 import java.time.LocalDate
@@ -129,7 +127,7 @@ fun SearchScreen(
         Row(
             modifier = modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
             OutlinedTextField(
                 value = state.keyword,
@@ -139,7 +137,7 @@ fun SearchScreen(
                     .heightIn(min = 56.dp)
                     .onFocusChanged { searchFocused = it.isFocused },
                 singleLine = true,
-                shape = RoundedCornerShape(Radius.field),
+                shape = MaterialTheme.shapes.medium,
                 textStyle = MaterialTheme.typography.bodyLarge,
                 placeholder = { Text(PLACEHOLDER) },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
@@ -174,7 +172,7 @@ fun SearchScreen(
             modifier = modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             timeRangeOptions().forEach { (kind, label) ->
                 FilterChip(
@@ -206,13 +204,13 @@ fun SearchScreen(
                     .fillMaxWidth()
                     .heightIn(min = 44.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
                 Row(
                     modifier = Modifier
                         .weight(1f)
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     filterItems.forEach { item ->
@@ -250,7 +248,7 @@ fun SearchScreen(
                     )
                     LinearProgressIndicator(
                         modifier = Modifier
-                            .padding(top = 12.dp)
+                            .padding(top = Spacing.md)
                             .width(160.dp),
                     )
                 }
@@ -273,7 +271,7 @@ fun SearchScreen(
                 state.isEmpty && !state.hasAnyCondition -> Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(top = 24.dp),
+                        .padding(top = Spacing.xl),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if (history.isNotEmpty()) {
@@ -301,8 +299,8 @@ fun SearchScreen(
 
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(top = Spacing.xs, bottom = Spacing.xl),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                 ) {
                     if (state.loading) {
                         item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
@@ -333,8 +331,8 @@ fun SearchScreen(
                 modifier = Modifier
                     .width(340.dp)
                     .fillMaxHeight()
-                    .padding(horizontal = Spacing.page, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(horizontal = Spacing.page, vertical = Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
                 PageHeader(title = TITLE, trailing = { countLabel?.let { CountBadge(it) } })
                 searchField()
@@ -347,7 +345,7 @@ fun SearchScreen(
                     .width(1.dp),
                 color = MaterialTheme.colorScheme.outlineVariant,
             )
-            Box(modifier = Modifier.weight(1f).padding(horizontal = Spacing.page, vertical = 8.dp)) {
+            Box(modifier = Modifier.weight(1f).padding(horizontal = Spacing.page, vertical = Spacing.sm)) {
                 results()
             }
         }
@@ -365,13 +363,13 @@ fun SearchScreen(
                 summaryRow()
             }
             HorizontalDivider(
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = Spacing.sm),
                 color = MaterialTheme.colorScheme.outlineVariant,
             )
             results(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = Spacing.page, vertical = 8.dp),
+                    .padding(horizontal = Spacing.page, vertical = Spacing.sm),
             )
         }
     }
@@ -403,7 +401,7 @@ private fun SearchResultRow(
     DiaryCard(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp),
+            .heightIn(min = Spacing.hitTarget),
         onClick = onClick,
         contentModifier = Modifier.clearAndSetSemantics { contentDescription = description },
     ) {
@@ -415,7 +413,7 @@ private fun SearchResultRow(
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 ) {
                     CountBadge(dateLabel, leading = Icons.Filled.DateRange)
                     Text(
@@ -430,7 +428,7 @@ private fun SearchResultRow(
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = Modifier.padding(top = Spacing.sm),
                 )
                 if (result.snippet.isNotEmpty()) {
                     Text(
@@ -439,7 +437,7 @@ private fun SearchResultRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(top = Spacing.xs),
                     )
                 }
             }
@@ -532,7 +530,7 @@ private fun RecentSearches(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             history.forEach { word ->
                 FilterChip(

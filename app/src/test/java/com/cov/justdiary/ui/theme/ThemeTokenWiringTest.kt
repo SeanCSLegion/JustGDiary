@@ -4,6 +4,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.cov.justdiary.model.AppSettings
@@ -14,7 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** `JustDiaryTheme` 确实把 B4 第一批的 token 接进了主题 / CompositionLocal。 */
+/** `JustDiaryTheme` 把 B4 token 接进主题 / CompositionLocal；无包装时回退到 light 派生值。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class ThemeTokenWiringTest {
@@ -53,5 +54,20 @@ class ThemeTokenWiringTest {
         assertEquals(justDiaryTypography(fontScale), typography)
         assertEquals(22f, typography.titleLargeEmphasized.fontSize.value, 1e-3f)
         assertEquals(16f, typography.bodyLargeEmphasized.fontSize.value, 1e-3f)
+    }
+
+    @Test
+    fun `material theme without just diary wrapper falls back to light derived colors`() {
+        var colors: JustDiaryColors? = null
+
+        rule.setContent {
+            MaterialTheme { colors = LocalJustDiaryColors.current }
+        }
+        rule.waitForIdle()
+
+        assertEquals(
+            JustDiaryColors.from(lightColorScheme(), increasedContrast = false),
+            colors,
+        )
     }
 }

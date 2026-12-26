@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.service.MirrorCredentialBackup
+import com.cov.justdiary.ui.theme.Spacing
 
 /**
  * 设置页的对话框：选项、时刻、导入模式、忙碌遮罩与错误提示。
@@ -65,7 +66,7 @@ internal fun SettingsOptionDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = Spacing.hitTarget)
                             .selectable(option.selected, role = Role.RadioButton, onClick = { onSelect(option) }),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -187,7 +188,7 @@ internal fun ExportBackupDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.backup_export_passphrase_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Text(stringResource(R.string.backup_export_passphrase_msg))
                 OutlinedTextField(
                     value = passphrase,
@@ -248,7 +249,7 @@ internal fun ImportCredentialPassphraseDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.backup_import_passphrase_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Text(stringResource(R.string.backup_import_passphrase_msg))
                 OutlinedTextField(
                     value = passphrase,

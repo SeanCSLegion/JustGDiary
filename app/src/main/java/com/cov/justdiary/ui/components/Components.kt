@@ -43,8 +43,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.model.LocPrecision
+import com.cov.justdiary.ui.theme.JustDiaryElevation
 import com.cov.justdiary.ui.theme.LocalIncreasedContrast
-import com.cov.justdiary.ui.theme.Radius
+import com.cov.justdiary.ui.theme.LocalJustDiaryColors
 import com.cov.justdiary.ui.theme.Spacing
 import com.cov.justdiary.ui.theme.TypeSize
 
@@ -85,14 +86,23 @@ fun DiaryCard(
     content: @Composable () -> Unit,
 ) {
     val increased = LocalIncreasedContrast.current
-    val shape = RoundedCornerShape(Radius.card)
+    val justDiaryColors = LocalJustDiaryColors.current
+    val shape = MaterialTheme.shapes.large
 
-    // 增强对比度：描边加深加粗（与 iOS 的规则一致）
-    val resolvedBorder = border ?: if (increased) {
-        BorderStroke(1.5.dp, MaterialTheme.colorScheme.onSurfaceVariant)
-    } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    }
+    // 增强对比度：描边加深加粗（与 iOS 的规则一致）。颜色与宽度均来自 B4 token，
+    // 与原来的 if/else 逐项同值。
+    val resolvedBorder = border ?: BorderStroke(
+        width = if (increased) {
+            JustDiaryElevation.borderWidthStrong
+        } else {
+            JustDiaryElevation.borderWidth
+        },
+        color = if (increased) {
+            justDiaryColors.contentBorderStrong
+        } else {
+            justDiaryColors.contentBorder
+        },
+    )
 
     if (onLongClick != null) {
         Surface(
@@ -176,10 +186,10 @@ fun AssistPill(
         border = if (variant == PillVariant.Elevated) null else AssistChipDefaults.assistChipBorder(
             enabled = true,
             borderColor = MaterialTheme.colorScheme.outlineVariant,
-            borderWidth = 1.dp,
+            borderWidth = JustDiaryElevation.borderWidth,
         ),
         elevation = if (variant == PillVariant.Elevated) {
-            AssistChipDefaults.assistChipElevation(elevation = 1.dp)
+            AssistChipDefaults.assistChipElevation(elevation = JustDiaryElevation.raised)
         } else {
             null
         },
@@ -262,7 +272,7 @@ fun SkeletonRows(
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         repeat(count) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 widthFractions.forEach { f ->
                     Box(
                         modifier = Modifier
@@ -286,22 +296,23 @@ fun SkeletonRows(
 @Composable
 fun BusyOverlay(text: String, visible: Boolean, modifier: Modifier = Modifier) {
     if (!visible) return
+    val justDiaryColors = LocalJustDiaryColors.current
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
+            .background(justDiaryColors.scrimBusy)
             .semantics { paneTitle = text },
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            shape = RoundedCornerShape(Radius.panel),
+            shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shadowElevation = 6.dp,
+            shadowElevation = JustDiaryElevation.modal,
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 36.dp, vertical = 28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
             ) {
                 CircularProgressIndicator(modifier = Modifier.size(44.dp))
                 Text(
@@ -330,7 +341,7 @@ fun PageHeader(
     // 页头的最小高度把上下各 8dp 内边距也算进去：内容行至少 48dp（与尾部 IconButton
     // 的触控高度一致）+ 16dp padding。否则有 48dp 尾部按钮的页面（足迹）会把整行撑到
     // 64dp，而没有尾按钮的设置 / 搜索只有 52dp，标题的垂直位置就会差 6dp。
-    val verticalPadding = 8.dp
+    val verticalPadding = Spacing.sm
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -370,7 +381,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
         // 原来卡片只有 4dp 的上下内边距、标题自己又没有任何上边距，于是标题紧贴卡片上沿 ——
         // 视觉上与卡片圆角"没有对齐"（用户反馈）。卡片圆角 16dp、标题左内边距 16dp，
         // 上边距也该是两位数才成比例。
-        modifier = modifier.padding(top = 12.dp, bottom = 6.dp),
+        modifier = modifier.padding(top = Spacing.md, bottom = 6.dp),
         // 12sp → 14sp：`labelMedium` 在设置卡里当"章节名"用偏小（用户反馈"太小"）
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -432,7 +443,7 @@ fun EmptyState(
             .fillMaxWidth()
             .padding(Spacing.page),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Icon(
             imageVector = icon,

@@ -1,6 +1,7 @@
 package com.cov.justdiary.ui.theme
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -10,7 +11,8 @@ import androidx.compose.ui.graphics.Color
  *
  * 这里**不引入新的十六进制色值**：除 §9.1 明确写为“唯一不随主题的例外”的
  * [onImage] 固定白以外，所有字段都从当前 [ColorScheme] 派生；高对比描边也跟随
- * [LocalIncreasedContrast]。本轮只下发，不迁移现有组件的颜色引用。
+ * [LocalIncreasedContrast]。B4 第二批已在 `DiaryCard` 边框与 `BusyOverlay`
+ * 遮罩采用；其它字段 / 调用点留待 B5。
  */
 @Immutable
 data class JustDiaryColors(
@@ -70,7 +72,14 @@ data class JustDiaryColors(
  *
  * 由 [JustDiaryTheme] 通过 `CompositionLocalProvider` 提供；只应通过
  * `LocalJustDiaryColors.current` 读取，不自行读取系统深浅色。
+ *
+ * 未包在 `JustDiaryTheme` 里的测试/预览（直接使用 `MaterialTheme` 默认的 light
+ * scheme）回退到同一套默认 light 派生值；正式 UI 始终走 [JustDiaryTheme] 的当前
+ * colorScheme + 增强对比度。
  */
-val LocalJustDiaryColors = staticCompositionLocalOf<JustDiaryColors> {
-    error("LocalJustDiaryColors is not provided; wrap the content in JustDiaryTheme.")
-}
+private val DefaultJustDiaryColors: JustDiaryColors = JustDiaryColors.from(
+    colorScheme = lightColorScheme(),
+    increasedContrast = false,
+)
+
+val LocalJustDiaryColors = staticCompositionLocalOf { DefaultJustDiaryColors }

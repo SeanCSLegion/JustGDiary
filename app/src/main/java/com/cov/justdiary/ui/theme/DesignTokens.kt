@@ -62,8 +62,10 @@ object Radius {
  *
  * 数值与 Material 3 默认 [Shapes] 完全一致，因此在 `JustDiaryTheme` 中显式传入
  * `MaterialTheme(shapes = JustDiaryShapes)` 是零视觉变化；同时把“M3 主题形状”和
- * 自绘使用的 [Radius] 锁在同一组数值上。本轮不迁移调用点，也不引入 1.5.0 新增的
- * `largeIncreased` / `extraLargeIncreased` / `extraExtraLarge` 或 `MaterialShapes`。
+ * 自绘使用的 [Radius] 锁在同一组数值上。B4 第二批已把共享组件与 Settings / Search
+ * 中可证明等值的圆角切到 `MaterialTheme.shapes.*`；自绘与需要 [Radius] 的地方继续
+ * 使用 [Radius]。不引入 1.5.0 新增的 `largeIncreased` / `extraLargeIncreased` /
+ * `extraExtraLarge` 或 `MaterialShapes`。
  */
 val JustDiaryShapes: Shapes = Shapes(
     extraSmall = RoundedCornerShape(Radius.bar),
@@ -78,7 +80,8 @@ object Spacing {
     /**
      * B4 新增的全站间距梯级。
      *
-     * 本轮只定义常量；调用点迁移留待 B4 第二批，不在本批替换任何 padding / spacedBy。
+     * B4 第一批只定义常量；B4 第二批已在共享组件与 Settings / Search 的等值
+     * padding / spacedBy 位置采用。其余调用点留待 B5。
      */
     val xxs: Dp = 2.dp
     val xs: Dp = 4.dp
@@ -111,7 +114,8 @@ object Spacing {
  * 高度 / 边界宽度 token（按审计 §9.6）。
  *
  * 只收编现有值，不新建 AlertDialog / BottomSheet 的高度；`shadowElevation` 与
- * `tonalElevation` 仍由调用点分开使用。本轮只定义，不迁移组件。
+ * `tonalElevation` 仍由调用点分开使用。B4 第二批已在共享组件（DiaryCard /
+ * BusyOverlay / AssistPill / AnchoredMenu）采用；其它调用点留待后续。
  */
 object JustDiaryElevation {
     /** 无阴影、无 tonal：内容卡仅描边。 */
@@ -142,7 +146,7 @@ object JustDiaryElevation {
 /**
  * 动效时长 token（毫秒），数值来自现状（审计 §9.5）。
  *
- * 本轮只定义，不改任何 `tween` / `anim` 调用点；`MorphMs = 600` 与
+ * B4 只定义，不改任何 `tween` / `anim` 调用点；`MorphMs = 600` 与
  * `ReducedMorphMs = 180` 是已确认的首页 morph 例外，不用 `MotionScheme` 换算。
  */
 object JustDiaryMotion {
@@ -156,7 +160,7 @@ object JustDiaryMotion {
 /**
  * 动效缓动 token，数值来自现状（审计 §9.5）。
  *
- * 本轮只定义，不改动画调用点；不使用 `MotionScheme.expressive()`。
+ * B4 只定义，不改动画调用点；不使用 `MotionScheme.expressive()`。
  */
 object JustDiaryEasing {
     /** 大多数进入 / 定位。 */

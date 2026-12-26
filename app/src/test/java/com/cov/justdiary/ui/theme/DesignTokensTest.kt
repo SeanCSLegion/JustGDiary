@@ -6,6 +6,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
+import com.cov.justdiary.ui.components.MenuDefaults
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -102,6 +103,14 @@ class DesignTokensTest {
         assertEquals(4f, JustDiaryElevation.draggingTonal.value, 1e-6f)
         assertEquals(1f, JustDiaryElevation.borderWidth.value, 1e-6f)
         assertEquals(1.5f, JustDiaryElevation.borderWidthStrong.value, 1e-6f)
+    }
+
+    @Test
+    fun `anchored menu local metrics match the adopted theme tokens`() {
+        // AnchoredMenu 的 Surface shape/elevation 已切到主题 token；本地 MenuDefaults
+        // 仍保留原值（不迁走它的几何），这里锁住两者的等值关系。
+        assertEquals(RoundedCornerShape(MenuDefaults.CornerRadius), JustDiaryShapes.extraSmall)
+        assertEquals(MenuDefaults.Elevation, JustDiaryElevation.floating)
     }
 
     @Test
