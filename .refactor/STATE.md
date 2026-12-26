@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-26（Asia/Shanghai）
-- 本次状态更新前 HEAD：`781c597 test: expand Compose screenshot baseline`
-- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”，B1 准备见“性能优化大阶段 — B1 准备（已完成，未实施）”，B1 原子性修复见“性能优化大阶段 — B1 原子性修复（已完成）”，B1 实施见“性能优化大阶段 — B1 实施（已完成）”，收尾一致性审计见“收尾一致性审计（只读，已完成）”，收尾决定与最终注释清理见“收尾决定与最终注释清理（已完成）”。本文件通常由单独的 `chore: update refactor state` 提交持久化；`b7b4927`、`4ffd487`、`3950372` 三个 docs 报告提交也同期更新了本文件。3.0 准备第一阶段的 A1 见“3.0 准备第一阶段 — A1（已完成）”（`8bf6150`），A2（2.0.10 发布）见“3.0 准备第二阶段 — A2（已完成）”（`d95ef62` / `9d63063`），路线图见 `.refactor/ROADMAP-3.0.md`；后续 GitHub Actions 文档链接修复见“GitHub Actions 文档链接修复（已完成）”（`75ecc9f`）；3.0 设计地基的 B1 设计系统审计见“3.0 设计地基 — B1 设计系统审计（已完成）”（`8bdd88b`）；3.0 设计地基的 B2 试点见“3.0 设计地基 — B2 试点：Compose Preview Screenshot Testing（试点完成，扩展待做）”（`d0e4b11`）；3.0 设计地基的 B2 扩展见“3.0 设计地基 — B2 扩展：静态截图基线（静态基线完成，CI 接入暂缓）”（`781c597`）；B2 静态基线完成（CI 接入暂缓），B3–B6、C 尚未开始。
+- 本次状态更新前 HEAD：`440089d docs: record Material3 1.5 upgrade result`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”，B1 准备见“性能优化大阶段 — B1 准备（已完成，未实施）”，B1 原子性修复见“性能优化大阶段 — B1 原子性修复（已完成）”，B1 实施见“性能优化大阶段 — B1 实施（已完成）”，收尾一致性审计见“收尾一致性审计（只读，已完成）”，收尾决定与最终注释清理见“收尾决定与最终注释清理（已完成）”。本文件通常由单独的 `chore: update refactor state` 提交持久化；`b7b4927`、`4ffd487`、`3950372` 三个 docs 报告提交也同期更新了本文件。3.0 准备第一阶段的 A1 见“3.0 准备第一阶段 — A1（已完成）”（`8bf6150`），A2（2.0.10 发布）见“3.0 准备第二阶段 — A2（已完成）”（`d95ef62` / `9d63063`），路线图见 `.refactor/ROADMAP-3.0.md`；后续 GitHub Actions 文档链接修复见“GitHub Actions 文档链接修复（已完成）”（`75ecc9f`）；3.0 设计地基的 B1 设计系统审计见“3.0 设计地基 — B1 设计系统审计（已完成）”（`8bdd88b`）；3.0 设计地基的 B2 试点见“3.0 设计地基 — B2 试点：Compose Preview Screenshot Testing（试点完成，扩展待做）”（`d0e4b11`）；3.0 设计地基的 B2 扩展见“3.0 设计地基 — B2 扩展：静态截图基线（静态基线完成，CI 接入暂缓）”（`781c597`）；3.0 设计地基的 B3 见“3.0 设计地基 — B3：Material3 1.5.0 升级（已完成）”（`83e6f39`；docs `440089d`）；B3 已完成，B4–B6、C 尚未开始。
 
 ## 长期约定 — 真机测试（2026-12-26 用户确认）
 
@@ -246,8 +246,9 @@
 - 原解耦分析报告已丢失，无法确认原计划的下一候选；重新生成报告或用户明确指定前，不启动任何新候选。
 - 边界记录仍有效：X1–X6 未改；S1、S2 已完成；S7、U5、U6、U7、U9 需人工确认。
 - 收尾一致性审计（只读）已完成（`.refactor/final-audit.md`，`78160fa`）；本轮未启动任何候选、未修复任何问题；未处理项与需人工决定事项见该报告 §6，等待人工决定。
-- 3.0 设计地基 B1（只读审计）已完成（报告 `.refactor/design-system-audit.md`，`8bdd88b`）；B2 静态截图基线也已完成（见下）；B3–B6 未开始，等待用户指示，不自动推进。
-- 3.0 设计地基 B2 静态截图基线已完成（12 张 reference PNG）：试点 2 张 smoke + 扩展 10 张（4 类真实区块、light/dark、fontScale=1.5、840×420 宽屏）；12 个 screenshot tests 通过，88/762 单测全绿；**CI 接入暂缓**；B3 未开始。
+- 3.0 设计地基 B1（只读审计）已完成（报告 `.refactor/design-system-audit.md`，`8bdd88b`）；B2 静态截图基线也已完成（见下）；B3 也已完成（见下）；B4–B6 未开始，等待用户指示，不自动推进。
+- 3.0 设计地基 B2 静态截图基线已完成（12 张 reference PNG）：试点 2 张 smoke + 扩展 10 张（4 类真实区块、light/dark、fontScale=1.5、840×420 宽屏）；12 个 screenshot tests 通过，88/762 单测全绿；**CI 接入暂缓**；B3 已完成（见下）。
+- 3.0 设计地基 B3 已完成：material3 1.4.0→1.5.0（BOM 2026.09.00 / Compose 1.12.1 未变）；18 张 screenshot baseline 通过（2 张差异已人工接受，属 1.5.0 默认样式）；88/762 单测全绿；2 条 `rememberModalBottomSheetState` 弃用 warning 留 B4/B5；B4 未开始。
 
 ## 不能碰的边界
 
@@ -261,8 +262,9 @@
 - `.refactor/diagnosis.md`：只读清理诊断报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
 - `.refactor/decoupling-report.md`：解耦分析报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
 - `.refactor/final-audit.md`：收尾一致性审计报告（`78160fa docs: add final refactor audit`）。
-- `.refactor/ROADMAP-3.0.md`：3.0 三阶段路线图（A. 2.0 收尾 / B. 3.0 设计地基 / C. 3.0 设计实施）；A1、A2、B1 已完成，B2 静态基线完成（CI 接入暂缓）（A1 `8bf6150`；A2 2.0.10 发布 `d95ef62` / `9d63063`；B1 设计系统审计 `8bdd88b`；B2 试点 `d0e4b11`；B2 扩展 `781c597`），B3–B6/C 未开始。
-- `.refactor/design-system-audit.md`：B1 3.0 设计系统审计（`8bdd88b docs: add design system audit`）+ §13 B2 试点结果（`d0e4b11 test: add Compose screenshot testing pilot`）+ §14 B2 扩展结果（`781c597 test: expand Compose screenshot baseline`）；覆盖主题、硬编码、动效、组件、自适应、页面地图、无障碍、测试与预览、token 建议、material3 升级评估；B2 推荐见报告 §8/§11，结果见 §13–§14。
+- `.refactor/ROADMAP-3.0.md`：3.0 三阶段路线图（A. 2.0 收尾 / B. 3.0 设计地基 / C. 3.0 设计实施）；A1、A2、B1 已完成，B2 静态基线完成（CI 接入暂缓），B3 已完成（A1 `8bf6150`；A2 2.0.10 发布 `d95ef62` / `9d63063`；B1 设计系统审计 `8bdd88b`；B2 试点 `d0e4b11`；B2 扩展 `781c597`；B3 预防性预览 `01db4c6`；B3 升级 `83e6f39`；B3 文档 `440089d`），B4–B6/C 未开始。
+- `.refactor/design-system-audit.md`：B1 3.0 设计系统审计（`8bdd88b docs: add design system audit`）+ §13 B2 试点结果（`d0e4b11 test: add Compose screenshot testing pilot`）+ §14 B2 扩展结果（`781c597 test: expand Compose screenshot baseline`）+ §15 B3 material3 1.5.0 升级结果（`83e6f39 build: upgrade Compose Material3 to 1.5.0`；`440089d docs: record Material3 1.5 upgrade result`）；覆盖主题、硬编码、动效、组件、自适应、页面地图、无障碍、测试与预览、token 建议、material3 升级评估；B2 推荐见报告 §8/§11，B2/B3 结果见 §13–§15。
+- `.refactor/b3-upgrade-diff-report.md`：B3 1.5.0 截图差异报告（已人工接受）；含 1.4/1.5 对照与 diff 图（`.refactor/b3-upgrade-diff/`）；初始 18 tests / 2 failed，接受后仅 2 张 reference 更新、其余 16 张不变；`83e6f39` 入库。
 - `.refactor/performance-baseline.md`：性能基线报告（只读测量、环境、已测项与未测项、候选瓶颈清单）+ §8 E1 确认性 profiling + §9 E1 方案 A + §10 B1 准备、§10.6 原子性修复 + §11 B1 实施结果与 D2 实测；修改过本报告的提交：`b7477fe`、`2c0b736`、`b7b4927`、`4ffd487`、`f814b75`、`3950372`、`e8144f1`；相关代码/测试提交（未改本报告）：`8626b25`、`daf0ae6`、`5b900f2`、`0f9a672`。
 
 ## 性能优化大阶段
@@ -455,3 +457,20 @@
 - 预览观察（只记录，未修）：未发现可确认的新 UI 缺陷；360dp 搜索时间筛选行右缘 chip 半截是 `horizontalScroll` 预期，840dp 全见；1.5× 长文无横向裁切、底部继续滚动；阅读页长标题正常换行；格式栏 412dp 9 个按钮全见。静态 Layoutlib 不能替代真机/对比度测量。
 - 状态：**B2 静态基线完成，CI 接入暂缓**（本轮未改 CI；未标 B2 全部完成）；B3 未开始。原始细节见 `.refactor/design-system-audit.md` §14；ROADMAP B2 已按该状态更新。
 - 本轮只改 screenshotTest 源集、reference PNG 与 `.refactor/` 文档；未改生产业务代码/资源/测试断言。验证：`python3 tools/verify_docs.py` PASS；`git diff --check` exit 0；提交后工作区干净。
+
+## 3.0 设计地基 — B3：Material3 1.5.0 升级（已完成）
+
+- 2026-12-26：按用户指示执行 **B3**；开工确认 HEAD `01db4c6`（`test: add material3 upgrade regression previews`），当时未提交改动只有 `gradle/libs.versions.toml` 的 1.5.0 版本行与 B3 差异材料。仅改 `gradle/libs.versions.toml:9` 一行 `material3 = "1.4.0"` → `"1.5.0"`；BOM `2026.09.00`、Compose 1.12.1、Kotlin 2.4.20、AGP 9.5.3、compileSdk 37 未变；未改生产业务代码/资源/测试断言/CI；未引入 `MotionScheme`/`MaterialExpressiveTheme`，未补 Typography Emphasized。`debugRuntimeClasspath` 解析到 `material3:1.5.0`、BOM `2026.09.00`。
+- 升级前预防性预览（`01db4c6`）：新增 `Material3UpgradePreviews.kt` 的 6 个 `@PreviewTest`（NavigationBar、DatePicker、DateRangeSheet/ModalBottomSheet、ReminderTimeDialog/TimePicker、PassphraseDialog/OutlinedTextField、Chips），在 1.4.0 上生成并验证 18 张 reference。无法可靠静态验证的高对比 NavigationBar 与 SettingsRows ripple 已在差异报告 §5 记录原因。
+- 初次 1.5.0 validate：18 tests / 2 failed（16 passed）：
+  - `UpgradeReminderTimeDialogPreview` 1.68%：仅 TimePicker 时间行的冒号与 AM/PM 选择器；1.5.0 的 AM/PM 变成两个独立胶囊按钮。
+  - `UpgradePassphraseDialogPreview` 7.91%：AlertDialog 高度 1188→1155（−33 px）、顶部内容下移 16 px、动作行上移 17 px、动作区间距收紧；无裁切/重叠。
+  - **人工审查（2026-12-26）接受这两个差异**，原因均为 Material3 1.5.0 默认样式变化；其余 16 张必须不变。差异报告与 1.4/1.5/ diff 图见 `.refactor/b3-upgrade-diff-report.md`、`.refactor/b3-upgrade-diff/`。
+- 接受后实际执行：
+  - `:app:updateDebugScreenshotTestDefaultTestSuite` → **BUILD SUCCESSFUL in 8s**；18 张中仅上述 2 张 SHA-256 变化（reminder `c07f8192…`→`b97acc4e…`；passphrase `4e9a4ce6…`→`95db0676…`），**其余 16 张与 1.4.0 完全一致**。
+  - `:app:testDebugScreenshotTestDefaultTestSuite` → **BUILD SUCCESSFUL in 7s**，18 tests / 0 failures / 0 errors / 0 skipped；`--rerun-tasks` → **BUILD SUCCESSFUL in 14s**，18 tests 全过；18 张 reference SHA 与 update 后一致。
+  - `:app:assembleDebug :app:testDebugUnitTest --console=plain` → 直接运行 737ms（49 up-to-date）；`--rerun-tasks` → **BUILD SUCCESSFUL in 28s**，49 executed，**88 suites / 762 tests / 0 failures / 0 errors / 0 skipped**（升级后首次完整构建 47s，结果相同）。
+- 编译 warning：新增 **2 条 `rememberModalBottomSheetState` deprecation**（`DateRangeSheet.kt:65`、`ShareSheet.kt:89`：Use `rememberBottomSheetState` with Hidden initial value）；**未修/未迁移，列为 B4 或 B5 的后续项**。既有 `EditorScreen.kt:655` when 警告与 6 条测试 `createComposeRule` 警告仍在；总 9 条 warning，无 error；无需 import/@OptIn 修复。
+- 提交：`01db4c6`（预防性预览）、`83e6f39 build: upgrade Compose Material3 to 1.5.0`（版本行 + 2 张更新 reference + 差异报告/差异图）、`440089d docs: record Material3 1.5 upgrade result`（audit §15、ROADMAP B2/B3 状态）、随后本 `chore: update refactor state`。
+- 文档：`design-system-audit.md` §15 记录 B3 结果与警告；`ROADMAP-3.0.md` 的 B2 已勾选（静态基线完成，CI 接入暂缓）、B3 已勾选完成、B4 未开始。
+- 状态：**B3 已完成；B4 未开始**。未改 CI（B2 CI 接入暂缓仍成立）。`python3 tools/verify_docs.py` PASS；`git diff --check` exit 0；提交后工作区干净。
