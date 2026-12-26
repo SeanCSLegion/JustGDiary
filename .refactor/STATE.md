@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-25（Asia/Shanghai）
-- 持久化前当前 HEAD：`400dfd0 refactor: extract settings update controller`
-- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）与 U1 第一阶段（`400dfd0`）均已完成并提交。本文件由单独的 `chore: update refactor state` 提交持久化。
+- 持久化前当前 HEAD：`ec741c7 refactor: extract mirror credentials controller`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）与 U1 两个阶段（`400dfd0` / `ec741c7`）均已完成并提交。本文件由单独的 `chore: update refactor state` 提交持久化。
 
 ## 目标与禁止事项
 
@@ -39,6 +39,7 @@
 | U3 第一阶段：DiaryPageViewModel 草稿 / 搜索控制器拆分 | `e5118cb refactor: extract diary draft and search controllers` | 新增 `DiaryDraftController.kt`、`DiarySearchController.kt`；修改 `DiaryPageViewModel.kt`；草稿状态 / job / draftKey / loadDraftFor / clear / 250ms 去抖与清理移入 draft controller，搜索 job / 150ms 去抖 / hit 状态 / 旧结果丢弃移入 search controller；沿用 state / update 注入；公开方法、DiaryPageState 字段与测试未改 | 2/2 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（20s / 16s，先拆 draft 后拆 search 各一次）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`DiaryPageStateTest` 22 tests 通过 | 无 |
 | U3 第二阶段：DiaryPageViewModel 地点捕获协调器拆分 | `1e595c4 refactor: extract diary location capture coordinator` | 新增 `DiaryLocationCaptureCoordinator.kt`；修改 `DiaryPageViewModel.kt`；地点捕获的 locationService 调用、PlacemarkText 到地点卡构造、14 秒 withTimeoutOrNull 外包络与 LocationCaptureResult 生成移入 coordinator；公开方法、DiaryPageState 字段、LocationService 内部与测试未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（20s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`DiaryPageStateTest` 22 tests、`LocationCardRulesTest` 13 tests 通过 | 无 |
 | U1 第一阶段：SettingsScreen 更新控制器拆分 | `400dfd0 refactor: extract settings update controller` | 新增 `SettingsUpdateController.kt`；修改 `SettingsScreen.kt`；更新器状态机（`UpdaterUiState`）、updater 实例、WorkManager 观察与入队、terminalWorkId、dismissed_work_id prefs 移入 controller；安装 launcher 与 pendingInstallerFile 留在 Screen；公开签名、UI 文案与测试未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（17s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped | 无 |
+| U1 第二阶段：SettingsScreen 镜像凭证控制器拆分 | `ec741c7 refactor: extract mirror credentials controller` | 新增 `MirrorCredentialsController.kt`；修改 `SettingsScreen.kt`；OssCredentialStore 的 load / save / clear 与 mirrorAuthConfigured 状态移入 controller；界面保留镜像对话框与 Compose UI，仍只在 state.alert 变化时刷新 configured；OssCredentialStore 未改、X6 未动、测试未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（14s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped | 无 |
 
 ### 检查点与更早历史
 
@@ -117,7 +118,15 @@
 - `400dfd0 refactor: extract settings update controller` 已提交。
   - `SettingsUpdateController.kt`：同包 `internal class`，承接 `UpdaterUiState` 状态机、`GitHubReleaseUpdater` 实例、`checkForUpdate` / `download`、WorkManager 观察与入队、`terminalWorkId`、`release_download` / `dismissed_work_id` 读写。
   - `SettingsScreen.kt`：保留 Compose UI 与 `ActivityResult` launcher；通过 controller 的状态与回调交互；`pendingInstallerFile` 仍是 `remember`，ACTION_VIEW / installerUri / FLAG_GRANT_READ_URI_PERMISSION / ACTION_MANAGE_UNKNOWN_APP_SOURCES 回调保持原样；UI 文案与状态展示未改。
-  - WorkManager 契约（UNIQUE_WORK、ExistingWorkPolicy.KEEP、KEY_SIZE / KEY_DOWNLOADED / KEY_SOURCE / KEY_FILE / KEY_ERROR、`releaseFrom`）、dismissed 语义与全部测试未改；未拆镜像凭证逻辑，未改 `SettingsViewModel` / `SettingsBackupCoordinator` / `SettingsStatusProbe`。
+  - WorkManager 契约（UNIQUE_WORK、ExistingWorkPolicy.KEEP、KEY_SIZE / KEY_DOWNLOADED / KEY_SOURCE / KEY_FILE / KEY_ERROR、`releaseFrom`）、dismissed 语义与全部测试未改；镜像凭证逻辑由 U1 第二阶段拆分，未改 `SettingsViewModel` / `SettingsBackupCoordinator` / `SettingsStatusProbe`。
+- U1 第一阶段已完成。
+
+## U1 第二阶段完成情况
+
+- `ec741c7 refactor: extract mirror credentials controller` 已提交。
+  - `MirrorCredentialsController.kt`：同包 `internal class`，封装 `OssCredentialStore` 的 `load` / `save` / `clear` 与 `mirrorAuthConfigured` 状态；`refresh()` 仅在 `state.alert` 的 `LaunchedEffect` 中调用。
+  - `SettingsScreen.kt`：保留镜像设置对话框与相关 Compose UI；`initial` 走 controller.load，保存 / 清除走 controller 的对应方法；`mirrorAuthConfigured` 仍只在 state.alert 变化时重读（首次由 controller 初始状态读取）。
+  - `OssCredentialStore` 未改；未统一 `GitHubReleaseUpdater` / `BackupService` 的访问（X6 未动）；`SettingsUpdateController`、`SettingsViewModel`、`SettingsBackupCoordinator`、`SettingsStatusProbe` 未改；测试未改。
 - 本轮到此停止，不执行其他候选。
 
 ## 解耦分析报告候选状态
@@ -141,6 +150,7 @@
 | U3 第一阶段 | 从 `DiaryPageViewModel` 拆出同包 `DiaryDraftController` 与 `DiarySearchController` | **已做** — `e5118cb` |
 | U3 第二阶段 | 从 `DiaryPageViewModel` 拆出同包 `DiaryLocationCaptureCoordinator`，承接地点捕获 | **已做** — `1e595c4` |
 | U1 第一阶段 | 从 `SettingsScreen` 拆出同包 `SettingsUpdateController`，承接更新状态机与 WorkManager 观察 | **已做** — `400dfd0` |
+| U1 第二阶段 | 从 `SettingsScreen` 拆出同包 `MirrorCredentialsController`，封装 OssCredentialStore 读写与 mirrorAuthConfigured 状态 | **已做** — `ec741c7` |
 | X1–X6 | 不能碰的边界；其中 X1 为 Worker 依赖注入拆分 | **不做** |
 | S1、S2 | 中风险 | **未做**（未获授权） |
 | S7、U5、U6、U7、U9 | 需人工确认 | **未做**（待人工确认） |
@@ -149,7 +159,7 @@
 ## 下一步准备做的候选
 
 - 当前没有已获授权的自动下一步候选。
-- U1 第一阶段已完成；本轮到此停止，不启动其他候选。
+- U1 第二阶段已完成；本轮到此停止，不启动其他候选。
 - 原解耦分析报告已丢失，无法确认原计划的下一候选；重新生成报告或用户明确指定前，不启动任何新候选。
 - 边界仍有效：X1–X6 不能碰；S1、S2 中风险；S7、U5、U6、U7、U9 需人工确认。
 
