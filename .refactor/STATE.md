@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-25（Asia/Shanghai）
-- 持久化前当前 HEAD：`ed5a8fc refactor: extract diary search index`
-- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）与 S2（测试准备 `e240766` / 拆分 `ed5a8fc`）均已完成并提交。本文件由单独的 `chore: update refactor state` 提交持久化。
+- 持久化前当前 HEAD：`00a5f80 test: characterize diary backup merge contracts`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1 测试准备（`00a5f80`）均已完成并提交。本文件由单独的 `chore: update refactor state` 提交持久化。
 
 ## 目标与禁止事项
 
@@ -44,6 +44,7 @@
 | U8 第二阶段：DiaryPageScreen 定位权限门拆分 | `705acfe refactor: extract location permission gate` | 新增 `LocationPermissionGate.kt`；修改 `DiaryPageScreen.kt`；定位权限检查、permissionDeniedPermanently 判断、ActivityResultLauncher / suspend continuation、取消清理与系统设置 Intent 移入 rememberLocationPermissionGate；Screen 保留 Compose UI 与回调接线；onCheckLocationAccess 语义、captureLocation、关闭时序与测试未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（15s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped | 无 |
 | S2 测试准备：DiaryRepository 搜索索引 characterization 测试 | `e240766 test: characterize diary search index contracts` | 仅新增 `DiarySearchIndexContractTest.kt`（9 tests）；不改生产代码、不提取 DiarySearchIndex；固定 search 分页 / LIKE 降级、searchIndexReady 同步读、ensureSearchIndex 与 rebuildSearchIndex 的字段 / 版本写入、merge 事务内重建、写锁等待与取消重抛 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（13s）；84 suites / 729 tests，0 failures / 0 errors / 0 skipped；新 suite 9 tests 通过，`--rerun-tasks` 复验 2 次通过（12s / 11s） | 无 |
 | S2：DiaryRepository 搜索索引生命周期拆分 | `ed5a8fc refactor: extract diary search index` | 新增 `DiarySearchIndex.kt`；修改 `DiaryRepository.kt`；searchIndexReady / ensureSearchIndex / rebuildSearchIndex / upsertFtsEntry 的数据库工作移入各自方法，仓库保留公开入口、writeMutex / singleThread 与 merge 事务内传 db；search 查询 / 分页 / snippet / 高亮未改；原子性缺口未修、测试未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（16s）；84 suites / 729 tests，0 failures / 0 errors / 0 skipped；`DiarySearchIndexContractTest` 9 tests 通过 | 无 |
+| S1 测试准备：DiaryRepository 备份快照与导入合并 characterization 测试 | `00a5f80 test: characterize diary backup merge contracts` | 仅新增 `DiaryBackupMergeContractTest.kt`（10 tests）；不改生产代码、不提取合并器；固定 SKIP / OVERWRITE 整天合并与时间戳、统计、事务隔离与旧图清理、失败回滚、copyImage 时机 / 非法 schema 拒绝、写边界、snapshotDatabaseTo 成功与旧目标删除失败映射 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（14s）；85 suites / 739 tests，0 failures / 0 errors / 0 skipped；新 suite 10 tests 通过，`--rerun-tasks` 复验 2 次通过（11s / 11s） | 无 |
 
 ### 检查点与更早历史
 
@@ -167,6 +168,17 @@
   - 约束未改：`DiarySearchIndex` 不另开数据库、不重拿写锁，`search` 仍不等待 `writeMutex`，取消仍重新抛出；字段与索引版本写入不变，`SettingsStore.invalidate` 联动保持（同一 `SettingsStore` 实例）；已知原子性缺口未修（版本仍写入 merge 事务提交前）。测试未改，`DiarySearchIndexContractTest` 9 tests 通过。
 - 本轮到此停止，不执行其他候选。
 
+## S1 测试准备完成情况
+
+- `00a5f80 test: characterize diary backup merge contracts` 已提交。
+  - 仅新增 `app/src/test/java/com/cov/justdiary/data/DiaryBackupMergeContractTest.kt`（10 tests）；未改生产代码，未提取合并器。
+  - 既有覆盖：`BackupServiceRobolectricTest` 的 `skip mode keeps the existing day and overwrite replaces it` 覆盖 SKIP / OVERWRITE 的整天内容与三个统计字段；`images referenced by a block are packed and restored` 覆盖 `importedImages` 由 BackupService 计数为 1；showcase 导入覆盖多天 / 多片段统计；`generated package days are searchable after import` 覆盖导入后可搜；`a failure on the second day rolls back the whole import and its images` 覆盖空库失败回滚与新导入图片清理（失败发生在 rebuild 之前）；`BackupRejectionRobolectricTest` 覆盖 `InvalidVersion`，`BackupSecurityRobolectricTest` 覆盖非法图片路径在写入前抛 `InvalidManifest`；`DiarySearchIndexContractTest` 覆盖 merge 路径重建索引并写版本；`DiaryRepositoryRobolectricTest` 的旧图清理只覆盖 `updateBlockContent`，不是 merge。
+  - 新增固定：SKIP 保留原 diary / block 身份与时间戳并只导入缺失日期；OVERWRITE 删除旧 block / diary 行（旧 id 不再可读）并按备份 day_key、diary / block created_utc 与 updated_utc 写入；备份 diary 缺少时间列时回退当前时间窗；merge 暂停在 copyImage 时独立连接仍读旧数据、旧图仍存在，提交后才删旧图且立即可搜；copyImage 抛错时旧 data / 旧图完整保留；copyImage 只对实际导入的日期调用，merge 返回 `importedImages=0` 而服务层计数由既有测试覆盖；非法 `edit_block` schema 抛 `InvalidManifest` 且不写行、不调用 copyImage；`snapshotDatabaseTo` 覆盖已有目标文件生成有效快照；旧目标删除失败映射为 `BackupException.Database`；merge 进行中并发写被串行挡住。未使用 sleep 或反射。
+  - 未覆盖 / 无法可靠补测：Robolectric 的 `ftsSupported=false`，OVERWRITE 时删除旧 `diary_fts` 行及重建 FTS 无法在本地执行（既有迁移测试的 FTS 分支同样只在支持 FTS5 时执行），未硬写；`writeMutex` 与 `singleThread` 的私有边界无法从公开 API 分开断言，新增 gate 用例固定两者共同保证的可观察串行 / 事务隔离行为；“rebuild 同一事务内失败回滚”没有可靠故障注入点，只由代码顺序与现有搜索 / 回滚用例间接保护。
+  - 现状差异（未改，需人工确认）：`snapshotDatabaseTo` 只在旧目标删除失败时映射为 `BackupException.Database`；`VACUUM INTO` 自身失败未包装（实测抛 `SQLiteCantOpenDatabaseException`，例如目标父路径是普通文件），未写会把缺失映射当预期的测试。
+  - 已知原子性缺口（本轮不修，仅记录）：`mergeBackupDatabase` 在 `mainDb` 提交前由 `searchIndex.rebuildSearchIndex(mainDb)` 写入 `settings.searchIndexVersion`；若事务提交失败，版本可能已前进而数据回滚。
+- 本轮到此停止；S1 拆分（提取合并器）尚未开始。
+
 ## 解耦分析报告候选状态
 
 > 原解耦分析报告正文已丢失（见 `decoupling-report.md`），无法确认完整候选清单及原文描述。以下只列当前上下文实际出现过的候选/边界，状态以本轮可见执行记录为准，不补写报告原文。
@@ -193,22 +205,23 @@
 | U8 第二阶段 | 从 `DiaryPageScreen` 拆出同包 `rememberLocationPermissionGate`，承接定位权限门 | **已做** — `705acfe` |
 | S2 测试准备 | 为 `DiaryRepository` 搜索索引生命周期补 characterization 测试，不改生产代码 | **已做** — `e240766` |
 | S2 拆分 | 将 `DiaryRepository` 搜索索引生命周期拆成同包 `DiarySearchIndex` | **已做** — `ed5a8fc` |
+| S1 测试准备 | 为 `DiaryRepository` 备份快照与导入合并补 characterization 测试，不改生产代码 | **已做** — `00a5f80` |
+| S1 拆分 | 将备份快照与导入合并（合并器）拆出 | **未做**（测试准备已完成，待开始） |
 | X1–X6 | 不能碰的边界；其中 X1 为 Worker 依赖注入拆分 | **不做** |
-| S1 | 中风险 | **未做**（未获授权） |
 | S7、U5、U6、U7、U9 | 需人工确认 | **未做**（待人工确认） |
 | 其他 | 仅在范围/禁止提示中出现过编号，报告正文已丢失，无法确认具体内容 | **未做**（状态以重新生成的报告为准） |
 
 ## 下一步准备做的候选
 
 - 当前没有已获授权的自动下一步候选。
-- S2 已完成（测试准备 + 拆分）；本轮到此停止，不启动其他候选。
+- S1 测试准备已完成；下一步为 S1 拆分（提取合并器），本轮未开始。
 - 原解耦分析报告已丢失，无法确认原计划的下一候选；重新生成报告或用户明确指定前，不启动任何新候选。
-- 边界仍有效：X1–X6 不能碰；S1 中风险；S2 已完成；S7、U5、U6、U7、U9 需人工确认。
+- 边界仍有效：X1–X6 不能碰；S1 中风险（测试准备完成，拆分待开始）；S2 已完成；S7、U5、U6、U7、U9 需人工确认。
 
 ## 不能碰的边界
 
 - **X1 到 X6**：不能碰（X1 为 Worker 依赖注入拆分）。
-- **S1**：中风险。
+- **S1**：中风险（测试准备已完成，拆分尚未开始）。
 - **S2**：中风险（已完成：测试准备 `e240766` + 拆分 `ed5a8fc`）。
 - **S7、U5、U6、U7、U9**：需人工确认。
 
