@@ -4,10 +4,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.assertCountEquals
@@ -16,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import com.cov.justdiary.model.ContentLocation
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
@@ -136,6 +140,10 @@ class DiaryReadScreenTest {
             )
         }
 
+        // 整行 toggleable 的未裁剪边界必须至少 48dp 高（不是只有勾选框本身）。
+        rule.onNodeWithText("买牛奶").assertHeightIsAtLeast(48.dp)
+        rule.onNodeWithText("取快递").assertHeightIsAtLeast(48.dp)
+
         rule.onNodeWithText("买牛奶").performClick()
         assertEquals(Triple(0, 1, 0), toggled)
         assertEquals("勾待办不该进编辑", null, edited)
@@ -151,6 +159,7 @@ class DiaryReadScreenTest {
         }
 
         rule.onNodeWithText("9月27日 周日").assertIsDisplayed()
+        rule.onNodeWithText("9月27日 周日").assert(isHeading())
         rule.onNodeWithText(str(R.string.index_today)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.index_day_empty)).assertIsDisplayed()
     }

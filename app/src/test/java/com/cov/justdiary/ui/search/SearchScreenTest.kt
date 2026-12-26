@@ -1,5 +1,8 @@
 package com.cov.justdiary.ui.search
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -8,6 +11,7 @@ import com.cov.justdiary.data.SearchFilterItem
 import com.cov.justdiary.data.SearchUiState
 import com.cov.justdiary.data.TimeRangeKind
 import com.cov.justdiary.model.SearchResultItem
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,6 +53,13 @@ class SearchScreenTest {
         }
         rule.onNodeWithText("深圳").assertIsDisplayed()
         rule.onNodeWithText(context.getString(R.string.search_result_days, 2)).assertIsDisplayed()
+        val countNode = rule.onNodeWithText(context.getString(R.string.search_result_days, 2))
+            .fetchSemanticsNode()
+        assertEquals(
+            "搜索结果计数异步变化时应作为 polite live region 播报",
+            LiveRegionMode.Polite,
+            countNode.config.getOrNull(SemanticsProperties.LiveRegion),
+        )
         rule.onNodeWithText(context.getString(R.string.search_all_time)).assertIsDisplayed()
         rule.onNodeWithText("Location").assertDoesNotExist()
         rule.onNodeWithText("No place recorded").assertDoesNotExist()

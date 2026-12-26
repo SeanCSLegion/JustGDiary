@@ -105,12 +105,20 @@ class DiaryPageStateTest {
         .toInstant()
         .toEpochMilli()
 
+    /** 今天正午的 epoch 毫秒；种数据时避开 00:00 前后的真实时钟换日线。 */
+    private fun todayNoonMillis(): Long = DateUtil
+        .parseDayKey(todayKey())!!
+        .atTime(12, 0)
+        .atZone(java.time.ZoneId.systemDefault())
+        .toInstant()
+        .toEpochMilli()
+
     /** 今天写两条片段，返回它们的 id。 */
     private fun seedToday(): List<Long> = runBlocking {
-        val now = System.currentTimeMillis()
+        val noon = todayNoonMillis()
         listOf(
             container.repository.addBlock(
-                startTimeUtc = now - 3_600_000,
+                startTimeUtc = noon - 3_600_000,
                 contentJson = ContentFlatten.serializeContent(
                     listOf(ContentPart(style = ContentPartStyle.body, text = "第一条：深圳的天气")),
                 ),
@@ -118,7 +126,7 @@ class DiaryPageStateTest {
             ),
             container.repository.addBlockToDiary(
                 diaryId = container.repository.getDiaryByDay(todayKey())!!.id,
-                startTimeUtc = now - 60_000,
+                startTimeUtc = noon - 60_000,
                 contentJson = ContentFlatten.serializeContent(
                     listOf(
                         ContentPart(style = ContentPartStyle.heading, text = "小标题"),

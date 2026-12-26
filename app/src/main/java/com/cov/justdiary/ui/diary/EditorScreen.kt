@@ -590,6 +590,7 @@ fun EditorScreen(
             onDismiss = { styleMenuOpen = false },
             alignment = Alignment.BottomStart,
             modifier = Modifier.padding(start = 8.dp, bottom = MenuBarOffset),
+            paneTitle = stringResource(R.string.editor_tool_style),
         ) {
             ParagraphStyleMenu(
                 activeBlock = EditorBlockStyle.fromPartStyle(currentLine.blockStyle),
@@ -610,6 +611,7 @@ fun EditorScreen(
             onDismiss = { cardMenuIndex = null },
             alignment = Alignment.BottomStart,
             modifier = Modifier.padding(start = 8.dp, bottom = MenuBarOffset),
+            paneTitle = stringResource(R.string.card_actions),
         ) {
             val index = menuIndex
             if (index == null || menuCard == null) return@AnchoredMenu

@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.cov.justdiary.R
 import com.cov.justdiary.ui.components.DiaryCard
 import com.cov.justdiary.ui.components.IconBadge
 import com.cov.justdiary.ui.theme.Spacing
@@ -196,6 +198,11 @@ internal fun ValueRow(
     status: String = "",
 ) {
     val stacked = LocalDensity.current.fontScale >= 1.5f
+    val actionDescription = if (actionLabel != null) {
+        stringResource(R.string.settings_value_action_description, title, value, actionLabel)
+    } else {
+        null
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -214,9 +221,9 @@ internal fun ValueRow(
                 if (actionLabel != null && status.isNotBlank()) "$title · $status" else title,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = if (actionLabel != null) Modifier.semantics {
-                    contentDescription = "$title ${value}，${actionLabel}"
-                } else Modifier,
+                modifier = actionDescription?.let { description ->
+                    Modifier.semantics { contentDescription = description }
+                } ?: Modifier,
             )
             if (sub != null) {
                 Text(

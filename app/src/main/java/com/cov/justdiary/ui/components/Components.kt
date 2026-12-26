@@ -37,6 +37,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -208,11 +212,14 @@ fun InputPill(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val removeLabel = stringResource(R.string.a11y_remove_item, text)
     InputChip(
         selected = true,
         onClick = onRemove,
         label = { Text(text, style = MaterialTheme.typography.labelLarge) },
-        modifier = modifier,
+        // Surface/clickable 的 onClickAction 从最外层带 label 的 semantics 合并；
+        // action 留空，实际点击仍由 InputChip 自己的 clickable 处理，不改变交互。
+        modifier = modifier.semantics { onClick(label = removeLabel, action = null) },
         trailingIcon = {
             Icon(
                 Icons.Filled.Close,
@@ -317,6 +324,7 @@ fun BusyOverlay(text: String, visible: Boolean, modifier: Modifier = Modifier) {
                 CircularProgressIndicator(modifier = Modifier.size(44.dp))
                 Text(
                     text = text,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -353,6 +361,7 @@ fun PageHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
+                modifier = Modifier.semantics { heading() },
                 // 页面标题 = M3 `headlineMedium`（28 / 36，设计规范 §2.2）。
                 // 原来用的 `headlineLarge` 是 32sp —— 那是首页「九月 / 2026年」的高度，
                 // 用在搜索/足迹/设置上会比设计稿重一档。
@@ -381,7 +390,9 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
         // 原来卡片只有 4dp 的上下内边距、标题自己又没有任何上边距，于是标题紧贴卡片上沿 ——
         // 视觉上与卡片圆角"没有对齐"（用户反馈）。卡片圆角 16dp、标题左内边距 16dp，
         // 上边距也该是两位数才成比例。
-        modifier = modifier.padding(top = Spacing.md, bottom = 6.dp),
+        modifier = modifier
+            .padding(top = Spacing.md, bottom = 6.dp)
+            .semantics { heading() },
         // 12sp → 14sp：`labelMedium` 在设置卡里当"章节名"用偏小（用户反馈"太小"）
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

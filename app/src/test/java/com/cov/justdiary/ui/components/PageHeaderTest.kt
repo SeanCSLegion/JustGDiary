@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -56,5 +58,20 @@ class PageHeaderTest {
             actionTitle.boundsInRoot.top - withAction.boundsInRoot.top,
             0.5f,
         )
+    }
+
+    @Test
+    fun `page and section titles expose heading semantics`() {
+        rule.setContent {
+            Column {
+                PageHeader(title = "Settings", subtitle = "Subtitle")
+                SectionTitle(text = "General")
+            }
+        }
+
+        rule.onNodeWithText("Settings").assert(isHeading())
+        rule.onNodeWithText("General").assert(isHeading())
+        // 副标题只是补充说明，不抢 heading 层级。
+        rule.onNodeWithText("Subtitle").assert(!isHeading())
     }
 }

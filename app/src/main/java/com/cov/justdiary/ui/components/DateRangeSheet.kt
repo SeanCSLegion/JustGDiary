@@ -32,6 +32,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
@@ -153,7 +157,7 @@ fun DateRangeSheet(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RangeDayField(
+internal fun RangeDayField(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
@@ -164,6 +168,12 @@ private fun RangeDayField(
 ) {
     var picking by remember { mutableStateOf(false) }
     val display = DayKeyInput.normalize(value)
+    val pickDateLabel = stringResource(R.string.search_time_pick)
+    val fieldDescription = stringResource(
+        R.string.a11y_date_field,
+        label,
+        display ?: pickDateLabel,
+    )
 
     Column(modifier = modifier) {
         Text(
@@ -174,14 +184,22 @@ private fun RangeDayField(
         )
         OutlinedCard(
             onClick = { picking = true },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics {
+                    contentDescription = fieldDescription
+                    onClick(label = pickDateLabel, action = null)
+                },
             shape = MaterialTheme.shapes.medium,
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = Spacing.hitTarget)
-                    .padding(horizontal = 14.dp),
+                    .padding(horizontal = 14.dp)
+                    // 卡片节点已经带着「字段名 + 当前日期」的完整描述；避免读屏再把
+                    // 日历图标 / 日期文本重复念一遍。点击仍由 OutlinedCard 自己处理。
+                    .clearAndSetSemantics {},
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {

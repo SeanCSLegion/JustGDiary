@@ -307,6 +307,9 @@
     <string name="read_image_open">双击全屏查看</string>
     <string name="image_gallery_position">第 %1$d 张，共 %2$d 张</string>
     <string name="a11y_close">关闭</string>
+    <string name="a11y_remove_item">移除 %1$s</string>
+    <string name="a11y_date_field">%1$s：%2$s</string>
+    <string name="settings_value_action_description">%1$s %2$s，%3$s</string>
     <string name="editor_tool_bold">粗体</string>
     <string name="editor_tool_italic">斜体</string>
     <string name="editor_tool_strike">删除线</string>

@@ -25,11 +25,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.cov.justdiary.R
 import com.cov.justdiary.ui.theme.JustDiaryElevation
 
 /**
@@ -75,9 +78,13 @@ fun AnchoredMenu(
     width: Dp = MenuDefaults.Width,
     /** 菜单面板相对浮层边缘的留白。 */
     padding: Dp = MenuDefaults.Gap,
+    /** 读屏读出的菜单名（`paneTitle`）；null 时不设置。 */
+    paneTitle: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (!expanded) return
+    val dismissLabel = stringResource(R.string.a11y_close)
+    val menuPaneTitle = paneTitle
     Box(modifier = modifier.fillMaxSize()) {
         // 遮罩：给"点空白关菜单"一个目标。**不可聚焦**，所以点它不会让 EditText 丢焦点；
         // 它排在菜单面板之前，因此不会挡住菜单项自己的点击。
@@ -89,13 +96,15 @@ fun AnchoredMenu(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = onDismiss,
+                    onClickLabel = dismissLabel,
                 ),
         )
         Surface(
             modifier = Modifier
                 .align(alignment)
                 .padding(padding)
-                .widthIn(min = width, max = MenuDefaults.MaxWidth),
+                .widthIn(min = width, max = MenuDefaults.MaxWidth)
+                .semantics { if (menuPaneTitle != null) this.paneTitle = menuPaneTitle },
             shape = MaterialTheme.shapes.extraSmall,
             color = MaterialTheme.colorScheme.surfaceContainer,
             shadowElevation = JustDiaryElevation.floating,

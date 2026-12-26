@@ -49,8 +49,11 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -123,6 +126,18 @@ fun SearchScreen(
     }
 
     val countLabel: String? = if (state.total > 0) resultCountLabel(state.total) else null
+
+    @Composable
+    fun countBadge() {
+        val label = countLabel ?: return
+        CountBadge(
+            text = label,
+            modifier = Modifier.semantics(mergeDescendants = true) {
+                // 搜索结果是异步回来的：计数变化时让 TalkBack 礼貌播报一次。
+                liveRegion = LiveRegionMode.Polite
+            },
+        )
+    }
 
     @Composable
     fun searchField(modifier: Modifier = Modifier) {
@@ -337,7 +352,7 @@ fun SearchScreen(
                     .padding(horizontal = Spacing.page, vertical = Spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                PageHeader(title = TITLE, trailing = { countLabel?.let { CountBadge(it) } })
+                PageHeader(title = TITLE, trailing = { countBadge() })
                 searchField()
                 timeFilter()
                 summaryRow()
@@ -354,7 +369,7 @@ fun SearchScreen(
         }
     } else {
         Column(modifier = modifier.fillMaxSize()) {
-            PageHeader(title = TITLE, trailing = { countLabel?.let { CountBadge(it) } })
+            PageHeader(title = TITLE, trailing = { countBadge() })
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

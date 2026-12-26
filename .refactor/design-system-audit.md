@@ -10,7 +10,7 @@
 
 ---
 
-> **B2–B5 增补（2026-12-26）**：§13 B2 试点、§14 B2 扩展、§15 B3 material3 1.5.0 升级结果、§16 B4 第一批主题 token 基础层、§17 B4 第二批共享组件 / Settings / Search 等值采用（B4 完成）、§18 B5 第一批 D2 共享组件归位、§19 B5 第二批统一 reduce-motion / motion token / bottom sheet API（B5 完成）；§1–§12 保持 B1 时点（只读审计）的文字。B2/B3 未改生产业务代码；B4 做 token 与等值采用，未改数值/外观；B5 第一批只移动文件 / 改包声明 / import，第二批只改 reduce 分支、token 和 bottom sheet API。**B2–B5 已完成；B6 未开始。**
+> **B2–B6 增补（2026-12-27）**：§13 B2 试点、§14 B2 扩展、§15 B3 material3 1.5.0 升级结果、§16 B4 第一批主题 token 基础层、§17 B4 第二批共享组件 / Settings / Search 等值采用（B4 完成）、§18 B5 第一批 D2 共享组件归位、§19 B5 第二批统一 reduce-motion / motion token / bottom sheet API（B5 完成）、§20 B6 第一批无障碍语义与触控目标修复（B6 进行中，第一批完成，仍未勾选）；§1–§12 保持 B1 时点（只读审计）的文字。B2/B3 未改生产业务代码；B4 做 token 与等值采用，未改数值/外观；B5 第一批只移动文件 / 改包声明 / import，第二批只改 reduce 分支、token 和 bottom sheet API；B6 第一批只改触控目标 / 读屏语义 / 测试与文档，不做视觉改版、不做性能测量。**B2–B5 已完成；B6 第一批完成，第二/三批待做，B6 仍未勾选。**
 
 ## 0. 结论摘要
 
@@ -1023,11 +1023,11 @@ RootScreen:173-196     AnimatedVisibility 覆盖路由 → DiaryPageScreen (:186
 | **B3** | Material3 升级（1.4.0 → 1.5.0） | **已完成（2026-12-26）** | 仅 `libs.versions.toml:9` 1.4.0→1.5.0；BOM 2026.09.00 / Compose 1.12.1 不动；18 张 screenshot baseline 通过（2 张差异已人工接受，属 1.5.0 默认样式）；88/762 单测通过；2 条 `rememberModalBottomSheetState` 弃用 warning 留 B4/B5；结果见 §15 |
 | **B4** | 主题 token | **已完成（2026-12-26）** | 第一批（§16）token 层；第二批（§17）共享组件 + Settings/Search 等值采用 70 处 token 引用、18 张截图零差异、90 suites / 773 tests；未迁移的其它调用点交给 B5；`MotionScheme` / `MaterialExpressiveTheme` / `rememberModalBottomSheetState` 未做 |
 | **B5** | 动效与共享组件 | **已完成（2026-12-26）** | 第一批（§18）D2 共享组件归位；第二批（§19）统一 `rememberReduceMotion()`、9 个审计缺口补 reduce 分支、等值采用 motion tokens、两个 bottom sheet 迁移到 `rememberBottomSheetState`；18 张截图零差异、93 suites / 781 tests；D1、D3–D8 延后至 3.0 设计实施阶段评估；直接跟手手势与 M3 默认动效未覆盖 |
-| **B6** | 无障碍与性能测量 | 未开始 | §7 缺口（触控 48、高对比、reduce motion、heading、字号风险）；对比度/真机；周 morph 重组/滚动性能；最终验收 |
+| **B6** | 无障碍与性能测量 | **进行中：第一批（无障碍语义与触控目标）完成；第二/三批待做，仍未勾选** | 第一批（§20）：待办行 48dp、样式菜单 48dp、heading / paneTitle / onClickLabel / date field description / liveRegion、locale 逗号、9 个稳定测试；4 张触控截图已审查更新；未做：FormatButton 40、月格 44、单图 40、大字号/高对比、性能与最终验收 |
 
 > 顺序说明：原 ROADMAP 的 B 主题顺序是「视觉与行为验证基线 → Material3 升级 → 主题 token → 动效与共享组件 → 无障碍与性能测量」，本表按 B1=审计、B2–B6 沿用该顺序编号。**B4 的 token 定义部分在 1.4.0 也能做**（shapes/color/spacing/elevation/motion 常量）；把它排在 B3 之后，是为了 B4 可以直接接 `MaterialTheme(motionScheme=...)` / `MaterialExpressiveTheme`。若评审希望先做零视觉 token 层，可将 B4 的“只加层”批次作为 B3 前置单独拉出（不改变 B2→B3 的依赖关系与 B2 必须先行的原则）。
 >
-> **B1 时点边界**：B1 轮只做审计与路线图/状态记录（当时未启动 B2–B6，也未改业务代码/依赖/资源/测试）。随后 B2 试点（§13）/扩展（§14）、B3 升级（§15）与 B4 token 基础层（§16）及共享组件 / Settings / Search 等值采用（§17）已完成（B4 完成）；B5 第一批 D2 共享组件归位（§18）与第二批统一 reduce-motion / motion token / bottom sheet API（§19）已完成（B5 完成）；B6 尚未开始。所有“建议/推荐”都不是已实施的事实。
+> **B1 时点边界**：B1 轮只做审计与路线图/状态记录（当时未启动 B2–B6，也未改业务代码/依赖/资源/测试）。随后 B2 试点（§13）/扩展（§14）、B3 升级（§15）与 B4 token 基础层（§16）及共享组件 / Settings / Search 等值采用（§17）已完成（B4 完成）；B5 第一批 D2 共享组件归位（§18）与第二批统一 reduce-motion / motion token / bottom sheet API（§19）已完成（B5 完成）；B6 第一批无障碍语义与触控目标修复（§20）已完成（B6 进行中，仍未勾选），第二/三批尚未开始。所有“建议/推荐”都不是已实施的事实。
 
 ---
 
@@ -1382,3 +1382,41 @@ RootScreen:173-196     AnimatedVisibility 覆盖路由 → DiaryPageScreen (:186
   - `DiaryEditText` 的 Android `ValueAnimator` 越界回弹直接读 `areAnimatorsEnabled()`（非 Composable；不在 `rememberReduceMotion` 路径内），保持原样；`MonthFlowCanvas` 的 700ms 隐藏等待不是动画，保持原样。
   - **D1、D3–D8 延后**，转入 3.0 设计实施阶段评估；D9/D10 仍不建议合并。B6 未开始。
 - 提交：`refactor(motion): unify reduce-motion handling`（同一提交也包含 motion token 采用、两处 bottom-sheet API 迁移、新测试、本文 §19 与 ROADMAP B5 完成状态）；随后 `chore: update refactor state`。
+
+
+## 20. B6 第一批：无障碍语义与触控目标修复（B6 进行中，第一批完成）
+
+- 记录时间：2026-12-27（Asia/Shanghai）；起点 HEAD `566fa53 chore: update refactor state`。本轮只做无障碍语义与触控目标，优先高影响 / 小改动；不做视觉改版、不做大字号 / 高对比全量、不做性能测量。B6 仍未勾选；第二批（大字号 / 高对比）与第三批（性能测量）待做。
+- **触控目标（已修）**：
+  - **阅读页待办整行**（高优先）：`DiaryReadScreen.TodoRow` 的 `MarkerRow` modifier 在 `toggleable` 之前加 `.heightIn(min = Spacing.hitTarget)`（48dp）。`MarkerRow` 的 `verticalAlignment=Top`、文字样式、颜色、勾选框尺寸不变；整行的未裁剪高度由 ~24dp 变为 48dp。检查调用点：`MarkerRow` 只有 `DiaryReadScreen` 的待办（可点）与 `HomeDayPanel` 的只读预览（不可点，未改）；没有其它 `toggleable` 待办。
+  - **段落样式菜单** `BlockStyleMenuButton`：`FormatBarMetrics.MenuWidth` 46 → 48dp；`TotalWidth` 384 → 386dp（公式 48 + 40×8 + 5×2 + 8），仍在 412dp 预算内。`DiaryFormatBarTest` 断言 9 个控件未裁剪高度 ≥48dp、样式菜单宽 ≥48dp、`TotalWidth <= 412.dp`。
+  - **未修（逐项记录、延后，不硬塞）**：
+    - `FormatButton` 40×48dp（×8）：高度已 48dp；8 个各补到 48dp 宽后总宽 **450dp**（48 + 48×8 + 10 + 8），超过 412dp 可用宽；该 Row 是 `horizontalScroll`，会变成需横滑才能看到末尾按钮并改变整栏视觉节奏。保持 40×48，留到下一批重新设计间距 / 分组。
+    - 月历日格最小行高 44dp（`CalendarLayout.MIN_CELL_H = 44f`、`DAY_CELL_NO_LUNAR_H=44f`）：改成 48 会改 `cellH`、6 行总高、月流/morph 度量、农历行和大量几何钉值，按指示留到下一批。
+    - 单图卡最小高 40dp（`ReadLayout.IMAGE_MIN_HEIGHT = 40.0`，`DiaryImageCard.heightIn(min=40).aspectRatio(ratio)`）：改 48 会改宽图高度与 `imageDisplayHeight` 几何契约 / 裁切风险；本轮不改，留到下一批。
+- **语义（已补）**：
+  - **heading**：`PageHeader` 标题、`SectionTitle`，以及阅读页 Hero 卡（整张合并节点，承载日期标题）。`PageHeaderTest` 断言 PageHeader/SectionTitle `isHeading()`、副标题不是 heading；`DiaryReadScreenTest` 断言 Hero 卡的日期标题是 heading。
+  - **AnchoredMenu**：新增可选 `paneTitle: String? = null`，Surface 面板设置 `paneTitle`；`EditorScreen` 两处分别传 `editor_tool_style`（段落样式）与 `card_actions`（卡片操作）。透明遮罩的 `clickable` 补 `onClickLabel = a11y_close`（「Close / 关闭」）。不改焦点、不新增 focus 约束、不换窗口；`AnchoredMenuA11yTest` 断言 paneTitle、遮罩 onClickLabel、点遮罩仍关闭菜单。**焦点约束（初始焦点 / 焦点锁在菜单内）未做，记录为后续（风险较高）。**
+  - **InputPill**：`InputChip` 的 modifier 加 `Modifier.semantics { onClick(label = a11y_remove_item(text), action = null) }`（Material3 Surface 文档推荐的 onClickLabel 合并方式；action 留空，实际点击仍由 InputChip 的 clickable 执行）。新增 `a11y_remove_item`（`Remove %1$s` / `移除 %1$s`）；`ComponentsA11yTest` 断言标签与「带标签的点击仍执行 onRemove」。
+  - **DateRangeSheet 日期字段**：`RangeDayField` 对 `OutlinedCard` 设置 `contentDescription = a11y_date_field(label, 当前日期 / search_time_pick)` 与 `onClick(label = search_time_pick, action=null)`；内部 Row 用 `clearAndSetSemantics {}` 防止读屏再念一遍图标 / 日期文本，可见标签 Text 仍是独立节点。新增 `a11y_date_field`（`%1$s: %2$s` / `%1$s：%2$s`）；`RangeDayField` 从 private 放宽为 internal 供测试（无行为变化）；`DateRangeFieldA11yTest` 断言字段名 + 值、空值时的「Pick a date」描述与 onClickLabel。
+  - **liveRegion**：`BusyOverlay` 的文本节点加 `LiveRegionMode.Polite`（保留原有 `paneTitle`）；搜索页 `CountBadge` 计数节点改为 `semantics(mergeDescendants=true) { liveRegion = LiveRegionMode.Polite }`（两处 PageHeader 共用 `countBadge()`）。**M3 1.5.0 `SnackbarHost` 已自带 `liveRegion = LiveRegionMode.Polite`（`SnackbarHost.kt:366`），未再给 Snackbar/宿主重复添加。** 测试：`ComponentsA11yTest`（busy）、`SearchScreenTest`（计数）。
+  - **SettingsRows 逗号**：`ValueRow` 的 action 描述从写死 `"$title ${value}，${actionLabel}"` 改为 `stringResource(R.string.settings_value_action_description, title, value, actionLabel)`；英文 `,`、中文 `，` 随资源 locale 切换。新增 `settings_value_action_description`（`%1$s %2$s, %3$s` / `%1$s %2$s，%3$s`）。`SettingsRowsA11yTest` 在默认英文与 `@Config(qualifiers="zh-rCN")` 中文两种 locale 下断言完整 contentDescription。
+  - **新增字符串资源（3 个 × 2 语言）**：`a11y_remove_item`、`a11y_date_field`、`settings_value_action_description`，写入 `res/values/strings.xml` 与 `res/values-zh-rCN/strings.xml`。
+- **测试**：**+4 suites / +9 tests → 97 suites / 790 tests / 0 failures / 0 errors / 0 skipped**：
+  - 新 `ComponentsA11yTest`（2：InputPill remove onClickLabel + 点击仍生效；BusyOverlay polite liveRegion + paneTitle）。
+  - 新 `AnchoredMenuA11yTest`（1：paneTitle + 遮罩关闭 onClickLabel + 点遮罩关闭）。
+  - 新 `DateRangeFieldA11yTest`（2：字段描述含标签与值 + pick onClickLabel；空值描述）。
+  - 新 `SettingsRowsA11yTest`（2：英文逗号 / 中文逗号随 locale）。
+  - `PageHeaderTest` +1（PageHeader/SectionTitle heading、副标题不 heading）；`DiaryFormatBarTest` +1（9 控件高度 ≥48、样式菜单宽 ≥48、TotalWidth≤412）；`DiaryReadScreenTest` 现有待办用例 + 未裁剪高度断言与 Hero heading 断言；`SearchScreenTest` 现有用例 + 计数 liveRegion 断言。
+  - 测试全部是语义配置 / `getUnclippedBoundsInRoot`（`assertHeightIsAtLeast` / `assertWidthIsAtLeast`）/ Robolectric 断言，不依赖真实时间或帧率。新测试使用 `junit4.v2.createComposeRule`，不新增弃用 warning。
+  - **测试夹具稳定性（非业务代码）**：首次全量跑在 00:10 左右遇到既有 `DiaryPageStateTest` 14 个 NPE（`seedToday` 用 `now - 1h` 写入，跨过 00:00 后落到前一天，`getDiaryByDay(todayKey())` 为 null）。已在干净基线 `566fa53` 的临时 worktree 复现同一 14 failed，确认与 B6 业务改动无关；将 `seedToday` 的种子时间改为「今日正午」`todayNoonMillis()`（新增 helper，与既有 `yesterdayNoonMillis` 同型）后该测试全过。**只改测试夹具，不改生产逻辑。**
+- **截图（仅触控目标导致，已审查接受）**：
+  - 初次 validate：**18 tests completed, 4 failed**（正好是 `DiaryRead` light/dark + `DiaryFormatBar` light/dark）；其余 14 张 SHA-256 不变。详细像素证据与 before/after/diff 副本见 [b6-batch1-touch-target-diff-report.md](b6-batch1-touch-target-diff-report.md) 与 `b6-batch1-diff/`。
+  - `DiaryRead`（light 41,863 px / 1.92%，dark 41,850 px / 1.92%，bbox x 44–945 / y 2018–2199）：只有底部待办区变高，`Call mum` 完整可见，下一张卡移到可滚动视口下方；无文字裁切 / 重叠。`DiaryFormatBar`（light 6,982 px / 1.40%，dark 7,203 / 1.44%，bbox x 73–1049 / y 165–274）：仅控件带整体重排约 1dp；无裁切 / 重叠。
+  - 审查后 update → 仅这 4 张 reference 变化，其余 14 张不变；再 validate（6s）与 validate `--rerun-tasks`（12s）**18 tests 全过**；最终 `--rerun-tasks` validate（13s）18 张 SHA 与 update 后一致。4 张新 reference 哈希：`DiaryReadLight` `492d0903…`、`DiaryReadDark` `459926d8…`、`DiaryFormatBarLight` `3a18e8ea…`、`DiaryFormatBarDark` `732b4132…`（完整哈希见报告 §1 / `b6-batch1-diff/preview-hashes.txt`）。
+- **验证**：
+  - `./gradlew :app:assembleDebug :app:testDebugUnitTest --rerun-tasks --console=plain` → **BUILD SUCCESSFUL in 24s**（49 executable / 49 executed）；**97 suites / 790 tests / 0 failures / 0 errors / 0 skipped**。
+  - `./gradlew :app:testDebugScreenshotTestDefaultTestSuite --rerun-tasks --console=plain` → **BUILD SUCCESSFUL in 13s**（32 executed）；**18 tests 全过**，18 张 reference SHA 与接受后的清单一致。
+  - 编译 warning 仍为 **29 条**（与 B5 完成时相同；没有新增；3 条既有 `EditorCardAccessibilityHelper` + 既有测试 `createComposeRule` 等仍在）；`python3 tools/verify_docs.py` PASS；`git diff --check` exit 0。
+- **未做 / 延后**：`FormatButton` 宽度、月历 44dp、单图卡 40dp；`AnchoredMenu` 焦点约束 / 长按多选 / 图片缩放手势的等价读屏动作；年历 Canvas 标题 / 生肖 / 星期栏独立语义；TalkBack 真机与对比度实测；大字号渲染 / 高对比全量（B6 第二批）；性能测量与最终验收（B6 第三批）。**B6 仍未勾选。**
+- 提交：`fix(a11y): improve touch targets and semantics`（代码、资源、测试、4 张 reference、本 §20、ROADMAP B6 进度与差异报告）；随后 `chore: update refactor state`。

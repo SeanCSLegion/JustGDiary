@@ -8,17 +8,21 @@ import androidx.compose.ui.Modifier
 import com.cov.justdiary.ui.components.AnchoredMenu
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -250,5 +254,23 @@ class DiaryFormatBarTest {
         }
         rule.onNodeWithContentDescription(str(R.string.editor_tool_list)).assertIsNotEnabled()
         rule.onNodeWithContentDescription(str(R.string.editor_tool_bold)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun `format controls keep a 48dp touch height and the style menu is 48 wide`() {
+        rule.setContent {
+            DiaryFormatBar(activeBlock = EditorBlockStyle.Body, flags = InlineFlags())
+        }
+
+        labels().forEach { label ->
+            rule.onNodeWithContentDescription(label).assertHeightIsAtLeast(48.dp)
+        }
+        // 段落样式是唯一在 412dp 预算内补到 48dp 宽的格式按钮。
+        rule.onNodeWithContentDescription(str(R.string.editor_tool_style))
+            .assertWidthIsAtLeast(48.dp)
+        assertTrue(
+            "格式栏一行总宽仍须落在 412dp 预算内",
+            FormatBarMetrics.TotalWidth <= 412.dp,
+        )
     }
 }

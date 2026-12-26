@@ -203,7 +203,7 @@ fun DiaryFormatBar(
     }
 }
 
-/** 段落样式菜单：宽 46dp，图标 18dp + 下拉指示 14dp。 */
+/** 段落样式菜单：触控宽 48dp（原 46dp），图标 18dp + 下拉指示 14dp。 */
 @Composable
 private fun BlockStyleMenuButton(
     activeBlock: EditorBlockStyle,
@@ -329,8 +329,8 @@ private fun Separator() {
 object FormatBarMetrics {
     val ButtonWidth: Dp = 40.dp
 
-    /** 段落样式是菜单，比普通按钮宽 6dp（图标 + 下拉指示）。 */
-    val MenuWidth: Dp = 46.dp
+    /** 段落样式是菜单，比普通按钮宽 8dp（图标 + 下拉指示）；48dp 触控宽。 */
+    val MenuWidth: Dp = 48.dp
 
     /** 触控高度取 48dp：栏高 = 4 + 48 + 4 = 56dp（规范 §3.3）。 */
     val TouchHeight: Dp = 48.dp
@@ -339,7 +339,12 @@ object FormatBarMetrics {
 
     const val DisabledAlpha = 0.38f
 
-    /** 一行放得下所需的总宽：46 + 40×8 + 5×2 + 8 = 384dp。 */
+    /**
+     * 一行放得下所需的总宽：48 + 40×8 + 5×2 + 8 = 386dp。
+     *
+     * FormatButton 仍为 40dp 宽：8 个都补到 48dp 会超出 412dp 的可用宽
+     * （横向滚动会藏起按钮），本轮保持原样、延后到下一批。
+     */
     val TotalWidth: Dp = MenuWidth + ButtonWidth * 8 + 5.dp * 2 + 8.dp
 }
 

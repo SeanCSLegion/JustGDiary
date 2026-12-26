@@ -75,6 +75,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -307,7 +308,7 @@ private fun DiaryHeroCard(dayTitle: String, isToday: Boolean, blocks: List<ReadB
         // 「9月15日 周二，今日，9:41，2 个片段，东山区 · 京都府 · 日本」（规范 §5）
         modifier = Modifier
             .fillMaxWidth()
-            .semantics(mergeDescendants = true) {},
+            .semantics(mergeDescendants = true) { heading() },
         contentPadding = PaddingValues(14.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -639,7 +640,9 @@ private fun TodoRow(
     MarkerRow(
         isTodo = true,
         done = done,
-        modifier = Modifier.toggleable(value = done, role = Role.Checkbox) { onToggle() },
+        modifier = Modifier
+            .heightIn(min = Spacing.hitTarget)
+            .toggleable(value = done, role = Role.Checkbox) { onToggle() },
     ) {
         Text(
             text = AnnotatedString(text).withHighlights(highlights),
