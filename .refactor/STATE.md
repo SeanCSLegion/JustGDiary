@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-25（Asia/Shanghai）
-- 持久化前当前 HEAD：`705acfe refactor: extract location permission gate`
-- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）与 U8 两个阶段（`509ab82` / `705acfe`）均已完成并提交。本文件由单独的 `chore: update refactor state` 提交持久化。
+- 持久化前当前 HEAD：`e240766 test: characterize diary search index contracts`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）与 S2 测试准备（`e240766`）均已完成并提交。本文件由单独的 `chore: update refactor state` 提交持久化。
 
 ## 目标与禁止事项
 
@@ -42,6 +42,7 @@
 | U1 第二阶段：SettingsScreen 镜像凭证控制器拆分 | `ec741c7 refactor: extract mirror credentials controller` | 新增 `MirrorCredentialsController.kt`；修改 `SettingsScreen.kt`；OssCredentialStore 的 load / save / clear 与 mirrorAuthConfigured 状态移入 controller；界面保留镜像对话框与 Compose UI，仍只在 state.alert 变化时刷新 configured；OssCredentialStore 未改、X6 未动、测试未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（14s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped | 无 |
 | U8 第一阶段：DiaryPageScreen 分享 UI 适配器拆分 | `509ab82 refactor: extract diary share ui adapter` | 新增 `DiaryShareUiAdapter.kt`；修改 `DiaryPageScreen.kt`；分享文本拼装、DiaryText 格式化、剪贴板、分享 Intent 与 Snackbar 消息映射移入 adapter；Screen 保留 Compose UI 与回调接线；shareNow 顺序、纯函数线程安全、dayKey 差异与关闭时序未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（17s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped；`DiaryTextTest` 4 tests、`DiaryPageStateTest` 22 tests 通过 | 无 |
 | U8 第二阶段：DiaryPageScreen 定位权限门拆分 | `705acfe refactor: extract location permission gate` | 新增 `LocationPermissionGate.kt`；修改 `DiaryPageScreen.kt`；定位权限检查、permissionDeniedPermanently 判断、ActivityResultLauncher / suspend continuation、取消清理与系统设置 Intent 移入 rememberLocationPermissionGate；Screen 保留 Compose UI 与回调接线；onCheckLocationAccess 语义、captureLocation、关闭时序与测试未改 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（15s）；83 suites / 720 tests，0 failures / 0 errors / 0 skipped | 无 |
+| S2 测试准备：DiaryRepository 搜索索引 characterization 测试 | `e240766 test: characterize diary search index contracts` | 仅新增 `DiarySearchIndexContractTest.kt`（9 tests）；不改生产代码、不提取 DiarySearchIndex；固定 search 分页 / LIKE 降级、searchIndexReady 同步读、ensureSearchIndex 与 rebuildSearchIndex 的字段 / 版本写入、merge 事务内重建、写锁等待与取消重抛 | 1/1 次 `assembleDebug` + `testDebugUnitTest` **BUILD SUCCESSFUL**（13s）；84 suites / 729 tests，0 failures / 0 errors / 0 skipped；新 suite 9 tests 通过，`--rerun-tasks` 复验 2 次通过（12s / 11s） | 无 |
 
 ### 检查点与更早历史
 
@@ -147,6 +148,16 @@
   - `permissionDeniedPermanently` 仍是 `remember`（非 saveable）；未改 `DiaryShareUiAdapter`、`DiaryPageViewModel`、`DiaryPageShareController`、`EditorActions` 与测试。
 - 本轮到此停止，不执行其他候选。
 
+## S2 测试准备完成情况
+
+- `e240766 test: characterize diary search index contracts` 已提交。
+  - 仅新增 `app/src/test/java/com/cov/justdiary/data/DiarySearchIndexContractTest.kt`（9 tests）；未改生产代码，未提取 `DiarySearchIndex`。
+  - 既有覆盖：`SearchSqlTest` 固定 WHERE / count / LIMIT+1 / offset 夹紧 / `ftsEnabled=false` 的 SQL；`SearchFiltersTest` 固定 UI 分页；`DiaryRepositoryRobolectricTest` 只覆盖一次关键词命中并顺带调用 `rebuildSearchIndex`；`BackupServiceRobolectricTest` 通过导入间接走 merge → rebuild → search（失败回滚发生在 rebuild 之前）；`JustDiaryMigrationTest` 的 FTS 断言只在 `ftsSupported=true` 时执行。
+  - 新增固定：`search` 的 `total` / `hasMore` / offset / `SEARCH_LIMIT` 边界（201 条 → 200 + 1）；`ftsSupported=false` 的 LIKE 降级与 fallback 高亮；`searchIndexReady()` 同步读取持久化版本；`ensureSearchIndex()` 在版本过期时重建、当前时不重建；`rebuildSearchIndex()` 重写 `edit_block.content_json` / `search_text`、`diary.summary` / `search_text`，写入 `search_index_version`；merge 导入路径在写锁内完成重建并写版本（10s `withTimeout`）；`rebuildSearchIndex()` 等待写锁时的取消会重新抛出。
+  - 未覆盖 / 无法可靠补测：`diary_fts` 的直接字段重写需要 FTS5；本环境 Robolectric 的 `repository.ftsSupported=false`，没有可靠本地方式触发该分支（既有迁移测试的 FTS 分支同样只在支持 FTS5 时执行），本轮未硬写；`singleThread` 与读 / 写调度边界是私有实现，缺少可靠黑盒断言，未加反射 / 时序硬测，S2 须保持。写锁方面已有上面 merge / cancellation 两条用例，既有 backup import 测试也间接保护 merge 内不重拿写锁。
+  - 已知原子性缺口（本轮不修，仅记录）：`mergeBackupDatabase` 在 `mainDb` 未提交的事务内调用 `rebuildSearchIndex(mainDb)`，后者先写 `settings.searchIndexVersion`，之后才 `setTransactionSuccessful()` / `endTransaction()`；若提交失败，索引版本可能已前进而数据回滚。本轮未改，也未编写不可靠的失败注入测试。
+- 本轮到此停止；S2 拆分（提取 `DiarySearchIndex`）尚未开始。
+
 ## 解耦分析报告候选状态
 
 > 原解耦分析报告正文已丢失（见 `decoupling-report.md`），无法确认完整候选清单及原文描述。以下只列当前上下文实际出现过的候选/边界，状态以本轮可见执行记录为准，不补写报告原文。
@@ -171,22 +182,25 @@
 | U1 第二阶段 | 从 `SettingsScreen` 拆出同包 `MirrorCredentialsController`，封装 OssCredentialStore 读写与 mirrorAuthConfigured 状态 | **已做** — `ec741c7` |
 | U8 第一阶段 | 从 `DiaryPageScreen` 拆出同包 `DiaryShareUiAdapter`，承接分享文案 / 剪贴板 / 分享 Intent / Snackbar 映射 | **已做** — `509ab82` |
 | U8 第二阶段 | 从 `DiaryPageScreen` 拆出同包 `rememberLocationPermissionGate`，承接定位权限门 | **已做** — `705acfe` |
+| S2 测试准备 | 为 `DiaryRepository` 搜索索引生命周期补 characterization 测试，不改生产代码 | **已做** — `e240766` |
+| S2 拆分 | 将 `DiaryRepository` 搜索索引生命周期拆成同包 `DiarySearchIndex` | **未做**（测试准备已完成，待开始） |
 | X1–X6 | 不能碰的边界；其中 X1 为 Worker 依赖注入拆分 | **不做** |
-| S1、S2 | 中风险 | **未做**（未获授权） |
+| S1 | 中风险 | **未做**（未获授权） |
 | S7、U5、U6、U7、U9 | 需人工确认 | **未做**（待人工确认） |
 | 其他 | 仅在范围/禁止提示中出现过编号，报告正文已丢失，无法确认具体内容 | **未做**（状态以重新生成的报告为准） |
 
 ## 下一步准备做的候选
 
 - 当前没有已获授权的自动下一步候选。
-- U8 第二阶段已完成；本轮到此停止，不启动其他候选。
+- U8 第二阶段与 S2 测试准备已完成；下一步为 S2 拆分（提取 `DiarySearchIndex`），本轮未开始。
 - 原解耦分析报告已丢失，无法确认原计划的下一候选；重新生成报告或用户明确指定前，不启动任何新候选。
-- 边界仍有效：X1–X6 不能碰；S1、S2 中风险；S7、U5、U6、U7、U9 需人工确认。
+- 边界仍有效：X1–X6 不能碰；S1 中风险；S2 拆分仍属中风险（测试准备完成，待开始）；S7、U5、U6、U7、U9 需人工确认。
 
 ## 不能碰的边界
 
 - **X1 到 X6**：不能碰（X1 为 Worker 依赖注入拆分）。
-- **S1、S2**：中风险。
+- **S1**：中风险。
+- **S2**：中风险（测试准备已完成，拆分尚未开始）。
 - **S7、U5、U6、U7、U9**：需人工确认。
 
 ## 报告持久化状态
