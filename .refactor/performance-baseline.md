@@ -312,3 +312,132 @@
 - JVM / Robolectric：`/tmp/jdperf/writingstats/`、`/tmp/jdperf/robolectric/`
 - Connected test：`/tmp/jdperf/connected-test.log`、`app/build/outputs/androidTest-results/connected/debug/TEST-Pixel_10_Pro(AVD) - 17.xml`
 - 临时 UIAutomator 源码与 jar：`/tmp/jdperf/uiauto/src/com/cov/perf/`、`/tmp/jdperf/uiauto/perf.jar`；应用的 DB 快照：`/tmp/jdperf/app-state-snapshot/`
+
+## 8. E1 确认性 profiling：编辑器大文本输入（2026-12-26 追加）
+
+> 本节只确认上一轮候选 E1（编辑器每键整篇 Spannable 解码 + 全量修补）。**未改生产代码、测试、依赖或配置**；临时测量装置与原始日志都在 `/tmp/jdperf/`。设备/包仍是 debug 2.0.9 + Pixel 10 Pro AVD（API 37，60Hz，SwiftShader）；文本为 D2 的 `2023-06-15`（种子 55,830 字符 / 224 parts；列表项拆行后编辑器文本 56,424 字符 / 251 行；随后带 3 个已输入字符的草稿为 56,427–56,429，行数不变）。
+
+### 8.1 测量装置与口径
+
+- **调用次数（exact）**：`am profile start --streaming com.cov.justdiary /data/local/tmp/e1_stream.trace` → 一个 `input keyevent 29` → 等约 3s → `am profile stop`。生成 262MB 的 ART streaming method trace：19,569,993 条 record、2,633 个方法，streaming 无 buffer 溢出。自写 `/tmp/jdperf/parse_stream.py` 按 ART streaming v3 解析（`SLOW` + `0xf3`；u16 tid=0 为 opcode 1=method/2=thread/3=summary，否则 u16 tid + u32 method|action + u32 cpu + u32 wall）。这份 trace 的 wall 时间被方法跟踪放大约 12×（`onUserText` 669.3ms vs 1ms sampling 53.8ms），**只用于路径与调用次数，不用于时间**。
+- **时间（1ms sampling）**：`am profile start --sampling 1000 com.cov.justdiary ...` → 等 0.5s → `input keyevent 29` → 2.5s → stop → 拉回。大文本 3 次（`e1_sampling.trace`、`e1_sampling_b2.trace`、`e1_sampling_b3.trace`）；20,024 / 41,081 字符各 3 次；6,353 与 90 字符额外用 `--sampling 100` 捕获。采样分辨率 1ms（100µs 仅小样本），短于采样间隔/未被采到的函数会缺失（例如 90 字符的 `fromSpannable` 没被采到，不能记成 0）。所有时间是 sampling 结果，含 1ms 量化与明显 run-to-run 波动。
+- **单键场景**：Editor 初始光标落在文本开头（插入后文本前缀由 `A long walk...` 变为 `aaaA long walk...`），即插在第一行（title 行）**行首**。此场景 `needsWholeLineRewrite=false`、`needsBlockMetricsRewrite=false`、`hasLeakedParagraphSpan=false`，`revision` 未增加，**没有触发 `SpannableBridge.toSpannable` 整篇回写**，也没有 `applyPendingFlags`。因此本节的 3 次解码 / 修补计数是“普通无回写插入”的路径；在带样式行尾输入（会 `revision++` 并整篇 `toSpannable`）与中文 IME 组合输入未包含，见 8.6 限制。
+- **两个窗口**：W1 = `RemoteInputConnectionImpl.commitText` 起点 → 第二次 `EditorScreenKt.hasChanges` 结束；W2 = commitText → `EditorDraftStore.save` 完成（草稿真正落盘）。W1 的中位/区间是 [531.3, 501.2, 407.4]ms → 中位 **501.2ms**；主线程 busy（不含 `nativePollOnce` 空闲）[295.3, 265.0, 167.7]ms → 中位 **265.0ms**；`nativePollOnce` idle [234.4, 236.2, 239.7]ms → 中位 **236.2ms**。下面 §8.3 的明细百分比以第一次完整 trace（W1=531.3ms）为截面。
+
+### 8.2 问题 1：一次输入实际经过哪些函数、各多少次？
+
+**结论：是，而且不止两次。每键触发 3 次整篇 `SpannableBridge.fromSpannable`；在 55,830 字符文本上每次 251 行，所以每键 753 次 `parseLine` / 753 次 `extractRuns`。**
+
+exact streaming method trace（单键，主线程）的关键计数：
+
+| 函数 / 调用点（源码） | 次数 | 说明 |
+|---|---:|---|
+| `EditorTextArea.afterTextChanged`（`EditorTextArea.kt:251`） | 1 | 前有 `onTextReplaced` 1 |
+| `EditorTextState.onUserText`（`EditorTextState.kt:68`） | 1 | 内部在 `:87` 调 **`SpannableBridge.fromSpannable` #1** |
+| `SpannableBridge.fromSpannable` / `SpannableDecoder.fromSpannable`（`SpannableDecoder.kt:33`） | **3** | ① `onUserText:87`；② `afterTextChanged:255` → `currentSelection:343`（`:344` 再调用 `fromSpannable`）；③ `onSelectionChangedListener`（`EditorTextArea.kt:214-218`）因 span 变化触发 `DiaryEditText.onSelectionChanged`（`DiaryEditText.kt:553`）→ 同一个 `currentSelection` |
+| `SpannableDecoder.parseLine`（`SpannableDecoder.kt:138`） | **753** | 3 × 251 行 |
+| `SpannableDecoder.extractRuns`（`SpannableDecoder.kt:201`） | **753** | 每行一次 |
+| `SpannableDecoder.freeStartSpans` / `EditorModel.mergeRuns` / `TextRun.<init>` | 753 each | 每行一次 |
+| `EditorSelectionMap.locate`（`EditorSelection.kt:63`） | **6** | `currentSelection` 每调用 2 次 locate = 4；`onUserText` 内 2 次（`coerceTo` / `needsBlockMetricsRewrite`） |
+| `EditorSelectionMap.displayLength`（`EditorSelection.kt:47`） | 1,521 | 全篇行长度多次扫描（`onUserText` 子树内 509） |
+| `EditorLine.isCard` / `getDisplayText` / `getText` | 1,780 / 1,772 / 490 | 多次全表/全行读取；说明不只一遍 full-list pass |
+| `EditorTextState.onSelectionChanged`（`EditorTextState.kt:509`） | 2 | afterTextChanged 显式 1 + span 变化 listener 路径 1 |
+| `DiaryEditText.onSelectionChanged`（`DiaryEditText.kt:553`） | 1 | 第 2 次 `currentSelection` 的入口 |
+| `needsWholeLineRewrite`（`EditorTextState.kt:130`，251 行循环） | 1 | `:109` 调用 |
+| `needsBlockMetricsRewrite`（`:156`） | 1 | `:115` 调用 |
+| `hasLeakedParagraphSpan`（`SpannableDecoder.kt:115`，251 行循环） | 1 | `:117` 起；采样中 5.3ms（其中 self 4.1ms） |
+| `isBlockedNewlineInsertion`（`EditorTextState.kt:72` 分支） | 1 | 普通字符插入为 false |
+| `repairAfterEnter` / `keepStylesForBlankLines` / `carryOverStylesWhenTyping`（`EditorParagraphOps.kt:194/314/283`） | 1 each | 后两者 `lines.mapIndexed` 全 251 行；`repairAfterEnter` 因 `lines.size <= previous.size` 开头 early-return |
+| `updateComposition` / `consumeInsertedRange` / `keepCaretVisible` | 1 each | afterTextChanged 尾部 |
+| `SpannableBridge.toSpannable` / `applyPendingFlags` | **0** | 本场景 `revision` 未增加、没有待输入 flags（见 8.1 场景） |
+
+输入后、Compose/草稿阶段（1ms sampling 直接观察到，或由代码调用点确定）：
+
+| 函数 | 次数 | 证据 |
+|---|---:|---|
+| `EditorScreenKt.hasChanges`（`EditorScreen.kt:982`） | **2** | 采样发生在 770.7ms 与 1079.1ms；每次内部 `linesToParts` 2 次（state / initial） |
+| `EditorPartsCodec.linesToParts`（`EditorPartsCodec.kt:26`） | **5** | `hasChanges` 2×2 + `currentDraft` 1；采样捕到 3 个区间合计 6.3ms（两次 hasChanges 各 2.5ms、currentDraft 1.3ms；即 5 次都落在这些区间里） |
+| `EditorScreenKt.EditorScreen$currentDraft`（`EditorScreen.kt:225`） | 1 | 1022.3 → 1074.9ms |
+| `ContentFlatten.serializeContent`（`ContentPart.kt:249`） | 1 | 1023.6 → 1074.9ms，51.4ms |
+| `DiaryPageViewModel.onEditorDraftChanged` / `DiaryDraftController.onEditorDraftChanged`（`DiaryDraftController.kt:68`） | 1 / 1 | 1074.9 → 1076.2ms |
+| `EditorDraftStore.save`（`EditorDraftStore.kt:62`） | 1 | 后台线程 1327.8 → 1355.1ms（27.3ms；另一次 250ms `delay`） |
+| `EditorScreen` recomposition | 2 | 采样两次（770.7、1079.1ms） |
+| `DiaryEditText.onDraw` | 5 | 首次 778.2ms（本次更新）；之后 1278.1 / 1779.1 / 2279.8 / 2777.2ms 是 500ms 光标闪烁，不是输入处理 |
+
+### 8.3 问题 2：时间主要花在哪里？
+
+以第一次完整 1ms 采样（W1=531.3ms）为截面，阶段时间（主线程）：
+
+| 阶段 | 墙钟 | 占 W1 |
+|---|---:|---:|
+| commitText → onUserText（TextView / SpannableStringBuilder 替换、初始 layout） | 38.9ms | 7.3% |
+| `onUserText`（其中 `fromSpannable` 47.3ms + 修补/检查 6.5ms） | 53.8ms | 10.1% |
+| `currentSelection` #1（其中 fromSpannable 20.4ms；locate 等 1.3ms） | 21.7ms | 4.1% |
+| `onSelectionChanged` | 5.0ms | 0.9% |
+| span 变化 listener → `currentSelection` #2（其中 fromSpannable 28.9ms） | 28.9ms | 5.4% |
+| listener 后 → `hasChanges` #1（layout/reflow） | 70.6ms | 13.3% |
+| `hasChanges` #1 + 首次 `onDraw` | 8.6ms | 1.6% |
+| 等帧/去抖 → `currentDraft`（其中 main idle 234.4ms） | 243.0ms | 45.7% |
+| `currentDraft`（`linesToParts` 1.3ms + `serializeContent` 51.4ms） | 52.6ms | 9.9% |
+| `onEditorDraftChanged` → `hasChanges` #2 | 6.7ms | 1.3% |
+| 未归因/采样误差 | 1.5ms | 0.3% |
+
+逐项回答：
+
+- **Spannable 解码**：**96.6ms**（3 次 fromSpannable；单次完整 trace 的 18.2%；3 次中位 82.1ms；三次分别为 47.3 / 20.4 / 28.9ms）。`com.cov.justdiary` 全部方法 self time 只有 17.1ms（3.2% W1），因为大量工作在 `SpannableStringBuilder.getSpans/charAt/countSpans`、`androidx.emoji2.text.SpannableBuilder.isWatcher` 等框架/SDK 内。后者单方法 self **45.5ms（8.6% W1）**，是最大的单项 busy 方法（EmojiCompat 的 Spannable 包装）；解码不是“纯 Kotlin 循环”那么便宜。
+- **EditorTextState 重建 / 全量修补**：`onUserText` 除 fromSpannable 外的 6.5ms（其中 `hasLeakedParagraphSpan` 5.3ms、`needsWholeLineRewrite` 1.2ms；3 个 repair 函数各 1 次，合计落在这一预算内，没有成为采样级热点）+ `onSelectionChanged` 4.9ms ≈ **11.4ms（2.1% W1）**。全量修补发生在：`keepStylesForBlankLines`、`carryOverStylesWhenTyping` 都是 251 行 `mapIndexed`；`needsWholeLineRewrite` 251 行；`hasLeakedParagraphSpan` 251 行。它们不是主要成本。
+- **选区映射**：`currentSelection` 两次共 **50.6ms（9.5% W1）**，但其中 **49.3ms 是两次重复 fromSpannable**；`EditorSelectionMap.locate` 六次合计约 1.3ms。**贵的是为选区重新解码整篇，不是 locate 算法本身。**
+- **linesToParts**：5 次 ≈ **6.3ms（1.2% W1）**（hasChanges ×2 各 2.5ms + currentDraft 1.3ms）；不是主要成本。
+- **JSON 序列化**：`ContentFlatten.serializeContent` 1 次 **51.4ms（9.7% W1；3 次中位 47.9ms）**，在主线程 `currentDraft` 内；`EditorDraftStore.save` 在 IO 上还会把 `EditorDraft`（含 contentJson 字符串）再序列化一次，27.3ms。
+- **250ms 草稿落盘**：`onEditorDraftChanged`（1074.9ms）→ `save` 开始（1327.8ms）= 252.9ms 等待；`save` 本身 27.3ms 在后台线程。**commitText 到草稿落盘完成 = 804.8ms**（W1 只到 1081.6ms 的 UI 状态更新）。250ms 期间主线程 idle，不阻塞输入；但它是端到端等待的大头之一。
+- **输入的等待/空闲**：W1 内 main idle（`nativePollOnce`）**234.4ms（44.3%）**，主要是 700→770ms 等下一帧、779→1022ms 等帧/去抖；加上 W2 的 250ms 去抖等待，从 commitText 到草稿完成共约 497ms idle（804.8ms 的 62%）。另外 120 字符对照（见 8.4）显示 adb 输入/IME/Compose 字段基线在这台 emulator 上本身就要 2.4–3.4s。
+- **Android 文本替换/布局（问题列表外的实测大项）**：commitText→onUserText 37.4ms + listener 后 69.2ms = **106.6ms（20.1% W1）**；`android.text/graphics/layout` 相关类 self 合计 88.7ms（16.7% W1；MeasuredText、Paint、LineBreaker、TextUtils 等）。所以即使完全去掉 3 次解码，仍有约 20% 的帧内时间在平台文本布局上；这也是不能把 4.2× 只归给 H1 式“多解析一遍”的原因。
+
+补充的 self-time 分布（第一次 trace）：`kotlinx.serialization` 40.1ms（7.6%）、`SpannableStringBuilder`/android.text 36.2ms（6.8%）、`android.graphics`/util 等(含 MeasuredText 20.2、Paint 19.2) 也占显著比例；`com.cov.justdiary` 17.1ms（3.2%）。
+
+### 8.4 问题 3：是否随文本长度增长，4.2× 是否主要是编辑器处理？
+
+**单键采样，按文本规模（每组 3 次，中位，括号为 min–max）**：
+
+| 文本 | 行 / 字符 | `onUserText` | `fromSpannable` ×3 合计 | `currentSelection` ×2 | `serializeContent` | `currentDraft` |
+|---|---:|---:|---:|---:|---:|---:|
+| 90 字 | 2 / 90 | 未采到 | 未采到 | 未采到 | 0.2ms（100µs） | 0.5ms（100µs） |
+| s1 | 20 / 6,353 | 未采到 | 未采到 | 未采到 | 6.3ms（100µs 一次） | 6.5ms |
+| s2 | 60 / 20,024 | **14.8**（13.5–16.2） | **30.2**（27.5–31.8） | 18.3（15.7–23.4） | 20.1（19.5–23.6） | 20.1（19.5–23.6） |
+| s3 | 120 / 41,081 | **33.0**（29.5–42.8） | **56.8**（47.9–60.3）* | 21.6（19.6–37.5） | 35.9（19.6–37.9） | 37.2（21.4–40.9） |
+| big | 251 / 55,830 | **53.8**（20.9–56.1） | **82.1**（34.5–96.6） | 36.5（21.5–50.6） | 47.9（25.8–51.4） | 50.5（28.9–52.7） |
+
+\* s3 第 3 次只捕到 2 个 `fromSpannable` 区间（47.9ms）；其余两次为 56.8/60.3ms。s1/small 的解码低于采样分辨率/未被捕到，不能当 0，也不用于单位成本。
+
+- 随 60→120→251 行，`fromSpannable` 三次合计中位 30.2 → 56.8 → 82.1ms（约 **0.11–0.17ms/行**）；`onUserText` 14.8 → 33.0 → 53.8ms；`serializeContent` 20.1 → 35.9 → 47.9ms（约 0.9–1.0ms/kchar，另有 6.3k 的 6.3ms、90 字的 0.2ms）。**成本随文本长度明显增长。**
+- **120 字符输入对照（3 次 `input text`，同一 UIAutomator harness）**：big 编辑器 10,039/10,070/10,096ms（中位 **10.07s**）；small 编辑器（约 90 字符）3,155/1,930/2,410ms（中位 **2.41s**）→ 4.2×；**search 输入框（非编辑器、90 字文本）** 2,784/3,422/3,945ms（中位 **3.42s**）。同一台 emulator 上，120 字符的注入+轻量 Compose 字段本身已经是 2.4–3.4s；所以 big 的 10.07s 不是“设备比 small 慢”——设备、注入方式、动画比例相同，唯一变量是文本规模。
+- **量级对账**：big 的 `input text` 1.5s 后只有 91–105 个字符落地（前一轮基线）；单键 `fromSpannable` 中位 82.1ms × 91–105 ≈ **7.5–8.6s**，已与 10.07s 同量级（还没有算 layout/linesToParts/JSON）。small 2.41s 与 search 对照 3.42s 同量级，说明与文本规模无关的基线约 2.4–3.4s；big 相对 small 多出的 7.66s（相对 search 对照组多 6.65s）可归于长度相关的编辑器处理。
+- **结论**：“4.2× 主要由编辑器处理造成，而不是输入注入/设备性能差异”成立：同一设备、同一注入、同一 120 字符；4.2× 的差来自文本变长后每键 3 次整篇解码 + 平台文本布局等。**但绝对 10.07s 被 emulator/SwiftShader/`input text` 注入放大，不能外推到真机**；单键 W1=501ms 含 236ms idle/250ms 去抖，不能乘 120 直接推算连续输入。
+
+### 8.5 问题 4：最多两个最小改动候选
+
+#### 方案 A（推荐先做）：选区换算复用刚解码好的 `state.lines`，消除 2 次重复全篇解码
+
+- **改哪里**：`EditorTextArea.kt:255` 的 `state.onSelectionChanged(currentSelection(spanned, ...))` 与 `:214-218` 的 `onSelectionChangedListener` → `currentSelection`（`:343-353`）这两条路径。`onUserText` 已在 `EditorTextState.kt:87-95` 把当前 `spanned` 解析成 `state.lines`；选区只需要行边界/标记长度，不需要再次构建 `EditorLine`/spans/runs。可让这两处用 `state.lines` 的行映射（或给 `currentSelection` 传入已解码 lines / 轻量行边界表）。
+- **预期收益**：`fromSpannable` 3 → 1 次；单次完整 trace 的 96.6 → 约 47.3ms（W1 531 → 约 482ms，约 −9%）；3 次中位 82.1ms 同比例约 −48ms/键；同时少掉 2×753 次 parseLine/extractRuns 和 2 次每行 getSpans 扫描。`locate` 本身只有约 1.3ms，所以收益几乎全部来自去掉重复解码；文本越长，绝对收益越大。
+- **风险 / 会碰到的输入规则**：`state.lines` 与当前平台 `spanned` 在 IME 组合中、`afterTextChanged` 早退（空引用行/居中空行的回车被吃）、`hasLeakedParagraphSpan` 回写、卡片/phantom/列表 marker 等边缘路径上可能暂时不同；`onSelectionChanged` 两次触发的顺序（afterTextChanged 显式 + span 变化 listener）与选区最终值必须保持；跨行选区要保留 `endLineIndex`。方案涉及规则 3/4/5 的行/选区语义。
+- **行为等价验证**：现有 `EditorStateTest`（spannable round trip、rule 4 两路径）、`EditorSelectionTest`（locate / flatOffset 互逆）、`EditorModelTest`、`DiaryPageStateTest`（草稿恢复等）、`DiaryRepositoryRobolectricTest`（编辑器往返）；**新增 characterization**：带 marker/卡片/phantom/多行选区/组合区/被吃掉回车的文本，对全部 flat offset 比较“旧 `currentSelection(spanned)`”与“新 `currentSelection(state.lines)`”，并覆盖 afterTextChanged 早退路径；之后再跑同款单键 trace 确认 fromSpannable 3→1、120 字符对照。
+- **第一步**：不改生产代码，先在 `/tmp`/characterization 里记录每个事件时 `state.lines` 与 `SpannableBridge.fromSpannable(spanned)` 是否逐行等价、所有 offset 的选区是否相等，特别是 IME 组合、span-only 选择变化、被吃回车三类；确认后先替换 `afterTextChanged` 那一处，再替换 listener 那一处，每一步重跑相关 suite。
+
+#### 方案 B（次选）：把 `currentDraft()` 的 `linesToParts` + `serializeContent` 移出主线程 / 降频
+
+- **改哪里**：`EditorScreen.kt:225-239` 的 `snapshotFlow { state.lines to state.selection }.drop(1).debounce(250).collect { ... currentDraft() }` 在 main 上同步做 `linesToParts` + `serializeContent`；`EditorScreen.kt:436` 的 `onFlushDraft = { ... currentDraft() }` 也是。可把 `EditorDraft.contentJson` 的纯 CPU 构造放到 IO/Default（或仅在真正落盘前构建），保留 `onFlushDraft` 的“当前最新内容”语义。`EditorDraftStore.save` 已在 IO。
+- **预期收益**：单键采样 `currentDraft` 52.7ms（其中 serialize 51.4ms、linesToParts 1.3ms）→ 约 51.4ms 主线程工作移走（W1 的 9.7%；3 次中位 serialize 47.9ms、currentDraft 50.5ms）。它改善输入停顿时主线程与草稿延迟，但**不解决 120 字符连续输入的主成本**（连续输入时 debounce 只在末尾触发一次，单键 trace 的等待/序列化不能直接摊到每个字符）；因此次于方案 A。
+- **风险**：`onFlushDraft` 在 ON_STOP/返回时必须已有最新草稿；Compose `debounce(250)` 与 `DiaryDraftController` 的 `delay(250)` 的取消/最后一次赢顺序不变；不能出现旧快照覆盖新草稿；`EditorDraft.contentJson` 必须与旧路径逐字节一致；UI state 更新要在 main。
+- **行为等价验证**：`DiaryPageStateTest`（草稿恢复/清除）、`EditorDraftStoreTest`（draft 序列化/恢复）、`ContentFormatTest`（content_json golden）；新增 characterization：快速编辑→debounce→flush 的最终 draft 内容、选择、顺序与旧路径完全相等，覆盖 ON_STOP/返回/取消/跨日；两次 debounce 的时间线。
+- **第一步**：先用 characterization 固定当前 `currentDraft` / `onFlushDraft` 的调用顺序与最新内容保证（ON_STOP/返回/取消），并从 1ms sampling 确认 51.4ms 是否在关键路径；确认后再决定是否拆移构建函数。
+
+**推荐**：先做 **A**（每键 3→1 次全篇解码，直接命中主成本、可测且随长度增长）；B 作为第二顺位。不建议把“增量解析/只重建受影响行”当第一个改动：潜在收益更大，但要重做 spans→model 的等价边界，风险和验证量明显更高。`androidx.emoji2.text.SpannableBuilder.isWatcher` 45.5ms 是重要观察，但改它会影响 emoji 显示，且不属于 E1 的重复调用，本轮不列为候选。
+
+### 8.6 证据位置、复现与限制
+
+- 大文本 3 次 1ms sampling：`/tmp/jdperf/e1_sampling.trace`、`e1_sampling_b2.trace`、`e1_sampling_b3.trace`；中间规模：`e1_sampling_s2*.trace`（3 次，20,024 字）、`e1_sampling_s3*.trace`（3 次，41,081 字）、`e1_sampling_s1_100.trace`（6,353 字，100µs）；90 字：`e1_sampling_small*.trace`。
+- exact streaming method trace：`/tmp/jdperf/e1_stream.trace`（262MB，19,569,993 records）；解析结果 `e1_stream_parsed.pkl`；解析脚本 `/tmp/jdperf/parse_stream.py`；聚合脚本 `/tmp/jdperf/summarize_e1_all.py`、`analyze_e1_sampling.py`。
+- 120 字符对照：`/tmp/jdperf/editor/uiauto-editor-big.log`、`uiauto-editor-small.log`（前一轮，各 3 次）；`/tmp/jdperf/search/uiauto-type120-control.log`（本次 search 字段 3 次）。
+- 命令骨架：`am profile start --sampling 1000 com.cov.justdiary /data/local/tmp/e1_sampling.trace` → `input keyevent 29` → `am profile stop com.cov.justdiary` → `adb pull`；exact 计数把 `--sampling 1000` 换成 `--streaming`。完整单键来源、设备、包同 §2–§3。
+- **限制**：(a) sampling 1ms（100µs 只 small/s1），单次/3 次波动大，且短方法可能完全不被采到；(b) streaming method trace 的 wall 时间放大约 12×，只用它拿 counts；(c) 只测了“在文本第一行行首插入”的无回写路径，没有测带样式行尾插入（revision++ → toSpannable 整篇回写）、跨行选区的 currentSelection 价格，以及真实中文 IME 组合；(d) 所有绝对时间是 debug + emulator + SwiftShader，不外推到真机；(e) `hasChanges`/`linesToParts`/`currentDraft` 等后段计数来自 1ms sampling + 代码调用点，streaming trace 在 Compose 前结束，没有它们的 exact 计数。
