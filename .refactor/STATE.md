@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-26（Asia/Shanghai）
-- 本次状态更新前 HEAD：`2c0b736 docs: add E1 editor input profiling`
-- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”。本文件由单独的 `chore: update refactor state` 提交持久化。
+- 本次状态更新前 HEAD：`8626b25 perf: reuse decoded lines for editor selection`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”。本文件由单独的 `chore: update refactor state` 提交持久化。
 
 ## 目标与禁止事项
 
@@ -232,8 +232,8 @@
 
 ## 下一步准备做的候选
 
-- 性能基线阶段（只读）已完成（`b7477fe`）；E1 确认性 profiling 已完成（报告追加于 `2c0b736`），未实施优化。
-- E1 profiling 的候选方案：**A（推荐先做）**——选区换算复用刚解码好的 `state.lines`，去掉每键 2 次重复全篇解码；**B（次选）**——把 `currentDraft()` 的 `linesToParts` + `serializeContent` 移出主线程。详细风险与等价性验证见报告 §8.5；**等待人工决定，不自动实施**。
+- 性能基线阶段（只读）已完成（`b7477fe`）；E1 确认性 profiling 已完成（报告 §8，`2c0b736`）。
+- **E1 方案 A 已实施**（`8626b25 perf: reuse decoded lines for editor selection`）：两处选区换算复用同一时刻 `state.lines`，不再重复整篇 `fromSpannable`；收窄后的等价性 gate、测试、测量见报告 §9 与下节。**未实施方案 B**；其它候选（B1、U1、H1、SH1、B3 等）暂停，等待人工指示。
 - 其它性能候选（B1、U1、H1、SH1、B3 等）暂停，不自动推进；FTS5 搜索路径、应用内更新下载、真机/硬件 GPU、Macrobenchmark/Baseline Profile 等未测项见报告 §4。
 - 原解耦分析报告已丢失，无法确认原计划的下一候选；重新生成报告或用户明确指定前，不启动任何新候选。
 - 边界记录仍有效：X1–X6 未改；S1、S2 已完成；S7、U5、U6、U7、U9 需人工确认。
@@ -249,7 +249,7 @@
 
 - `.refactor/diagnosis.md`：只读清理诊断报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
 - `.refactor/decoupling-report.md`：解耦分析报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
-- `.refactor/performance-baseline.md`：性能基线报告（只读测量、环境、已测项与未测项、候选瓶颈清单）+ §8 E1 确认性 profiling（调用次数、时间归因、长度缩放、候选方案）；`b7477fe docs: record performance baseline`、`2c0b736 docs: add E1 editor input profiling`。
+- `.refactor/performance-baseline.md`：性能基线报告（只读测量、环境、已测项与未测项、候选瓶颈清单）+ §8 E1 确认性 profiling（调用次数、时间归因、长度缩放、候选方案）+ §9 E1 方案 A 收窄 gate、实施、测试与前后测量；`b7477fe docs: record performance baseline`、`2c0b736 docs: add E1 editor input profiling`、`8626b25 perf: reuse decoded lines for editor selection`。
 
 ## 性能优化大阶段
 
@@ -271,3 +271,17 @@
 - 长度缩放：`fromSpannable` 三次合计中位 30.2ms（60 行/20,024 字）→56.8ms（120 行/41,081 字）→82.1ms（251 行/55,830 字）；`onUserText` 14.8→33.0→53.8ms；`serializeContent` 20.1→35.9→47.9ms。120 字符对照：big 编辑器 10.07s vs small 编辑器 2.41s（4.2×）vs search 输入框 3.42s；同一设备/同一注入，差异可归于长度相关的编辑器处理（82.1ms×91–105 已落地字符≈7.5–8.6s，与 10.07s 同量级）；绝对秒数受 emulator/SwiftShader 放大，不能外推真机。
 - 两个候选（详见报告 §8.5）：**A（推荐）**选区换算复用 `state.lines`，fromSpannable 3→1，预期单键约 −48–49ms（W1 约 −9%），风险是 IME/早退/span 变化下选区等价，先补全 offset 等价 characterization；**B（次选）**把 `currentDraft()` 的 linesToParts+serializeContent 移出主线程，预期移走约 51ms 主线程工作（W1 9.7%），不解决 120 字符连续输入主成本，风险是草稿最新内容/双 debounce 顺序。
 - 本轮到此停止：只报告 profiling 结论与推荐方案 A，**不实施任何优化**。
+
+### E1 方案 A（已实施，2026-12-26）
+
+- 2026-12-26：按用户收窄后的 gate 完成 E1 方案 A；**只做方案 A**，未做方案 B 或其它优化。报告 §9。
+- 收窄 gate（通过）：非 blocked-newline 路径要求 raw `currentSelection` 结果完全一致；blocked-newline（居中空行输入法直接提交换行、规则 4 早退）允许 raw 不同，但 afterTextChanged 与 onSelectionChangedListener 两条路径在调用 `state.onSelectionChanged` 后的 `state.selection`、`pendingFlags`、`currentLine`、active/selection flags、`currentFormat`、`lineRange`、`centerEnabled`、`composing`、`revision`、`lines` 全部一致。全仓搜索确认 `currentSelection` 只有两处消费者（均直接传给 `state.onSelectionChanged`）。
+- 测试：`EditorSelectionStateLinesEquivalenceTest` 更新并保留（4 个测试通过）——16 个非 blocked 路径 raw 一致、IME 组合中一致、混合文档所有 `0≤start≤end≤len` 选区对一致、blocked-newline 保留 raw 差异记录并断言收窄后的派生状态等价。首轮严格 gate 停在 `ec69bd6`，收窄后通过。
+- 代码：仅 `EditorTextArea.kt` 两处调用点改传 `state.lines`；`currentSelection` 签名由 `Spanned` 改为 `List<EditorLine>` 并删掉内部 `fromSpannable`。未改 `onUserText` 内部解码/修补/早退，未增状态字段，未改回调顺序/次数、`updateComposition`/`consumeInsertedRange` 位置或跨行选区语义。生产改动+测试提交 `8626b25 perf: reuse decoded lines for editor selection`。
+- 测试/构建：`./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain` BUILD SUCCESSFUL；86 suites / **743 tests**，0 失败/0 跳过；新测试 4/4 通过。
+- 测量（同套单键装置；Pixel_10_Pro AVD API37、SwiftShader、debug 2.0.9(23)，`2023-06-15` 251 行，1ms sampling，每组 3 次中位）：
+  - exact streaming：`fromSpannable` **3→1**；`parseLine`/`extractRuns` **753→251**；`currentSelection` 2→2、`locate` 6→6、`onUserText` 1→1。
+  - **W1 501.2→395.9ms（−105.3ms，−21.0%）**；busy 265.0→156.3ms；idle 236.2→239.6ms。
+  - `fromSpannable` 总耗时中位 **82.1→19.0ms**（−76.9%）；`onUserText` 53.8→26.0ms；`currentSelection` 36.5→≤2.5ms。
+  - 条件：post 主 3 轮在重开进程后采集（56,429–56,431 字 vs 基线 56,424–56,428，均 251 行、同一行首、同一单键）；stream 前 56,424 字 post 轮 W1=373.5ms。stream 后未重开进程直接采的 2 条 post 轨迹 W1=649.4/594.5ms（整体阶段放大）不纳入主对比。绝对秒数受 emulator/SwiftShader 放大，不外推真机；未重测 120 字符端到端。
+- 本轮止于 E1 方案 A；方案 B 及其它候选未实施，等待人工指示。

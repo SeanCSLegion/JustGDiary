@@ -441,3 +441,73 @@ exact streaming method trace（单键，主线程）的关键计数：
 - 120 字符对照：`/tmp/jdperf/editor/uiauto-editor-big.log`、`uiauto-editor-small.log`（前一轮，各 3 次）；`/tmp/jdperf/search/uiauto-type120-control.log`（本次 search 字段 3 次）。
 - 命令骨架：`am profile start --sampling 1000 com.cov.justdiary /data/local/tmp/e1_sampling.trace` → `input keyevent 29` → `am profile stop com.cov.justdiary` → `adb pull`；exact 计数把 `--sampling 1000` 换成 `--streaming`。完整单键来源、设备、包同 §2–§3。
 - **限制**：(a) sampling 1ms（100µs 只 small/s1），单次/3 次波动大，且短方法可能完全不被采到；(b) streaming method trace 的 wall 时间放大约 12×，只用它拿 counts；(c) 只测了“在文本第一行行首插入”的无回写路径，没有测带样式行尾插入（revision++ → toSpannable 整篇回写）、跨行选区的 currentSelection 价格，以及真实中文 IME 组合；(d) 所有绝对时间是 debug + emulator + SwiftShader，不外推到真机；(e) `hasChanges`/`linesToParts`/`currentDraft` 等后段计数来自 1ms sampling + 代码调用点，streaming trace 在 Compose 前结束，没有它们的 exact 计数。
+
+## 9. E1 方案 A 实施结果（2026-12-26 追加）
+
+> 接 §8 的方案 A。先完成等价性验证（收窄 gate），通过后才改代码；本轮只做方案 A，未做方案 B 或其它优化。
+
+### 9.1 收窄后的等价性 gate（通过）
+
+- **消费者搜索**：生产代码里 `currentSelection` 只有两个调用点——`EditorTextArea.kt:218` 的 `onSelectionChangedListener` 与 `:257` 的 `afterTextChanged`（`EditorTextArea.kt:350` 定义）；两处都直接作为 `state.onSelectionChanged(...)` 的参数，没有其它消费者。测试文件中的同名注释/harness 不是生产消费者。
+- **gate 的变化**：首轮严格 gate 在 blocked-newline（输入法在居中空行直接 `commitText("\n")`、被规则 4 吃掉）上失败并停止（见 `ec69bd6 test: add E1 selection equivalence characterization` 的 `blocked newline keeps a transient row divergence`）：`onUserText` 早退后 `state.lines` 还是 2 行，而 `spanned` 已多出第 3 行；实际选区 flat 4 上，旧换算得 `EditorSelection(lineIndex=2,0,0)`、候选得 `EditorSelection(lineIndex=1,0,0)`。收窄后**允许 blocked-newline 的 raw 值不同**，但要求两条调用点在调用 `state.onSelectionChanged` 之后，最终写入的 `state.selection`、`pendingFlags`、`currentLine` 等派生状态完全一致。
+- **characterization test**：`app/src/test/java/com/cov/justdiary/ui/diary/EditorSelectionStateLinesEquivalenceTest.kt`（4 个测试，全部通过）：
+  - `all reachable call sites outside the blocked newline match`：16 个实际路径（普通插入、跨行选区、只移动光标、回车续项/空列表回车/行首标题引用/中间拆行、带样式行尾、卡片、phantom、marker、跨行删改、span-only 等）的 call-site (start,end) 都满足 `fromRaw == fromState`；
+  - `IME composing call sites are included and match`：`state.composing == true` 时的 `afterTextChanged` 与 listener 调用点均覆盖且一致；
+  - `every caret and cross-line range in a mixed document matches`：含 marker + quote + card + title + phantom 的文档，遍历全部 `0 ≤ start ≤ end ≤ length` 选区对，raw 一致；
+  - `blocked newline raw rows differ but post-coerce state is identical`：记录并断言 raw 差异仍然存在（`fromSpannable` 3 行 vs `state.lines` 2 行；只有 flat offset 4 有分歧；`afterTextChanged` 与 `onSelectionChangedListener` 都看到），并用旧/候选两套 `Harness` 跑同一脚本，**逐调用点**比较 `state.onSelectionChanged` 之后的完整派生状态：`selection`、`pendingFlags`、`currentLine`、`activeFlags`、`selectionFlags`、`currentFormat`、`lineRange`、`centerEnabled`、`composing`、`revision`、`lines` 全部相等；之后平台文本与光标也相等。
+- gate 通过后，生产改动与收窄后的测试一起提交：`8626b25 perf: reuse decoded lines for editor selection`。
+
+### 9.2 代码改动
+
+- `EditorTextArea.kt:218`（`onSelectionChangedListener`）与 `:257`（`afterTextChanged`）两处 `currentSelection(spanned, selectionStart, selectionEnd)` 改为 `currentSelection(state.lines, selectionStart, selectionEnd)`，复用同一时刻已经由 `onUserText` 解码好的行模型；不再为选区换算调用 `SpannableBridge.fromSpannable`。
+- `EditorTextArea.kt:350` 的 `private fun currentSelection` 参数由 `Spanned` 改为 `List<EditorLine>`，函数体删除原来的 `val lines = SpannableBridge.fromSpannable(text)`；`locate`、单行/跨行的 `EditorSelection` 构造与 `onSelectionChanged` 的 `coerceTo` 逻辑完全未动。
+- 未改 `EditorTextState.onUserText`（内部解码、修补、blocked-newline 早退均原样）；未增加状态字段；未改回调顺序与次数（`onUserText` 1 → `onSelectionChanged` 1 → `updateComposition` → `consumeInsertedRange`；listener 仍 1 次/回调）；跨行选区语义未变。
+
+### 9.3 构建与测试
+
+- `./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain`：**BUILD SUCCESSFUL**；86 个测试 suite、**743 个用例**，0 失败、0 错误、0 跳过；新增的 `EditorSelectionStateLinesEquivalenceTest` 4/4 通过。
+- 改动文件：`app/src/main/java/com/cov/justdiary/ui/diary/EditorTextArea.kt`、`app/src/test/java/com/cov/justdiary/ui/diary/EditorSelectionStateLinesEquivalenceTest.kt`（提交 `8626b25`）。
+
+### 9.4 前后测量（同一套单键临时装置）
+
+**条件**：同一台 Pixel 10 Pro AVD（API 37，60Hz，SwiftShader）、debug 2.0.9(23)、`2023-06-15` 大文本、251 行、光标在第一行（title）行首、`input keyevent 29` 单键；`am profile start --sampling 1000`（1ms）每轮 3 次；exact 调用数用一次 `am profile start --streaming`。基线采于 §8（按键前文本 56,424 / 56,427 / 56,428 字符）；post 的主 3 轮（重新 `am force-stop` 并打开大文本后采集，与基线 b2/b3 的采法一致）为 56,429 / 56,430 / 56,431 字符，行数仍 251；单键场景与无回写路径相同。另有一次 stream 前、56,424 字符的 post 采样 W1=373.5ms（基线同阶段 531.3ms）。
+
+**exact 调用次数（streaming method trace，单键）**：
+
+| 函数 | 基线 | 方案 A |
+|---|---:|---:|
+| `SpannableBridge.fromSpannable` / `SpannableDecoder.fromSpannable` | **3** | **1** |
+| `SpannableDecoder.parseLine` | **753** | **251** |
+| `SpannableDecoder.extractRuns` / `freeStartSpans` | 753 / 753 | 251 / 251 |
+| `EditorModel.mergeRuns` | 753 | 251 |
+| `EditorTextAreaKt.currentSelection` | 2 | 2 |
+| `EditorSelectionMap.locate` | 6 | 6 |
+| `EditorSelectionMap.displayLength` | 1,521 | 1,521 |
+| `EditorTextState.onUserText` | 1 | 1 |
+| `EditorTextState.onSelectionChanged` / `DiaryEditText.onSelectionChanged` | 2 / 1 | 2 / 1 |
+| `needsWholeLineRewrite` / `hasLeakedParagraphSpan` | 1 / 1 | 1 / 1 |
+| `repairAfterEnter` / `keepStylesForBlankLines` / `carryOverStylesWhenTyping` | 1 each | 1 each |
+
+**1ms sampling（每组 3 次，中位；括号为三次原始值）**：
+
+| 指标 | 基线 | 方案 A | 变化 |
+|---|---:|---:|---:|
+| **W1**（commitText 起点→第二次 hasChanges 结束） | **501.2ms**（531.3 / 501.2 / 407.4） | **395.9ms**（468.3 / 395.9 / 377.9） | **−105.3ms（−21.0%）** |
+| 主线程 busy | 265.0ms（295.3 / 265.0 / 167.7） | 156.3ms（233.5 / 156.3 / 136.1） | −108.7ms（−41.0%） |
+| `nativePollOnce` idle | 236.2ms（234.4 / 236.2 / 239.7） | 239.6ms（234.7 / 239.6 / 241.8） | 基本不变 |
+| `SpannableBridge.fromSpannable` 总耗时 | **82.1ms**（96.6 / 82.1 / 34.5）；3 次调用 | **19.0ms**（51.3 / 19.0 / 12.0）；1 次调用 | **−63.1ms（−76.9%）** |
+| `EditorTextState.onUserText` | 53.8ms（53.8 / 56.1 / 20.9） | 26.0ms（56.9 / 26.0 / 13.4） | −27.8ms（−51.7%） |
+| `EditorTextAreaKt.currentSelection` ×2 | 36.5ms（50.6 / 36.5 / 21.5） | ≤2.5ms（1.4 / 未采到 / 2.5；exact 调用仍为 2） | 约 −35ms |
+| `hasChanges` | 3.4ms | 4.0ms | 在噪声内 |
+| `linesToParts` | 6.2ms | 5.3ms | 在噪声内 |
+
+- **结论**：`fromSpannable` 由 **3 次/键 → 1 次/键** 已由 exact trace 与 sampling 双重确认；`parseLine`/`extractRuns` 从 3×251 行降到 1×251 行；选区换算本身仍有 2 次 `currentSelection`/`locate` 6 次，但不再附带解码。W1 中位从 501.2ms 降到 395.9ms（−21.0%），busy 降、idle 持平；直接可归因的是解码链路（`fromSpannable`/`onUserText`/`currentSelection`），W1 其余变化里含有 sampling 噪声（非目标阶段也波动，如 `serializeContent` 中位 47.9→25.5ms）。
+- **噪声/限制**：1ms sampling 的 run-to-run 波动仍大（基线 W1 407.4–531.3ms，post 377.9–468.3ms；post 三次都低于基线中位）；post 与基线的文本长度差 ≤5 字符，仍为 251 行；这里沿用 §8 的 debug + emulator + SwiftShader 条件，绝对秒数不外推真机，也未重测 120 字符端到端。**另一种 post 采集方式（256MB streaming trace 结束后不重启进程、直接采的 `e1_post_sampling_b2/b3`） W1 为 649.4/594.5ms，各阶段整体放大**（commitText 段和 `hasChanges`/`serialize` 都变慢，且未按基线 b2/b3 的“重开进程”协议采集）；这两条不纳入主对比，但说明 W1 高度依赖进程/系统状态，判断应以 exact 调用数 + 同条件 3 轮 + 解码耗时为主。  
+
+### 9.5 证据位置
+
+- post exact streaming trace：`/tmp/jdperf/e1_post_stream.trace`（268,493,029 字节，19,124,513 records）；计数脚本 `/tmp/jdperf/count_stream_calls.py`。
+- post 1ms sampling（主对比，重开进程后）：`/tmp/jdperf/e1_post_sampling_c1.trace`、`_c2.trace`、`_c3.trace`；stream 前 56,424 字的一次：`/tmp/jdperf/e1_post_sampling.trace`；stream 后未重开进程的噪声样本：`/tmp/jdperf/e1_post_sampling_b2.trace`、`_b3.trace`；分析脚本 `/tmp/jdperf/analyze_e1_post.py`。
+- 文本长度/前缀核对：`/tmp/jdperf/e1_post_after1_ui.xml`、`e1_post_after_stream_ui.xml`、`e1_post_after_extra_ui.xml`、`e1_post_after_b2_ui.xml`、`e1_post_after_b3_ui.xml`、`e1_post_reopen_ui.xml`、`e1_post_after_c3_ui.xml`（按键前 56,424；依次 56,425→56,426→56,427→56,428→56,429；重开 56,429→c1 56,430→c2 56,431→c3 56,432，均 251 行）。
+- 基线证据与脚本（`e1_sampling*.trace`、`e1_stream.trace` 等）见 §8.6；性能基线原值见 §8.3/§8.4。
+- 等价性 gate：测试文件与 `ec69bd6` / `8626b25` 两个提交；消费者搜索命令：`grep -RIn --exclude-dir=build --exclude-dir=.git --exclude='*.md' 'currentSelection(' app/src/main`（生产代码只命中定义与两个 `state.onSelectionChanged(...)` 调用点）。
