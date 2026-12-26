@@ -47,6 +47,7 @@ class DiaryRepository(
         isFtsTablePresent = helper::isFtsTablePresent,
     )
     private val backupMerger = DiaryBackupMerger(searchIndex)
+    private val backupSnapshot = DiaryBackupSnapshot()
 
     val imagesDir: File get() = File(appContext.filesDir, ImagePathUtil.IMAGE_DIR_NAME)
 
@@ -281,17 +282,11 @@ class DiaryRepository(
     // ------------------------------------------------------------------ 备份支持
 
     suspend fun snapshotDatabaseTo(target: File) = withContext(singleThread) {
-        target.parentFile?.mkdirs()
-        if (target.exists() && !target.delete()) {
-            throw BackupException.Database("无法删除旧的快照文件：${target.absolutePath}")
-        }
-        helper.writableDatabase.execSQL(JustDiarySchema.vacuumInto(target.absolutePath))
+        backupSnapshot.snapshotDatabaseTo(helper.writableDatabase, target)
     }
 
     suspend fun rawBlocksForBackup(): List<Pair<Long, String>> = withContext(singleThread) {
-        helper.writableDatabase.rawQuery(JustDiarySchema.SELECT_BLOCKS_FOR_INDEX, null).use { c ->
-            buildList { while (c.moveToNext()) add(c.getLong(0) to (c.getString(1) ?: "[]")) }
-        }
+        backupSnapshot.rawBlocksForBackup(helper.writableDatabase)
     }
 
     /**
