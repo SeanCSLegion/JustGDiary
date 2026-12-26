@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-26（Asia/Shanghai）
-- 本次状态更新前 HEAD：`d93283d feat(theme): add design token foundation`
-- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”，B1 准备见“性能优化大阶段 — B1 准备（已完成，未实施）”，B1 原子性修复见“性能优化大阶段 — B1 原子性修复（已完成）”，B1 实施见“性能优化大阶段 — B1 实施（已完成）”，收尾一致性审计见“收尾一致性审计（只读，已完成）”，收尾决定与最终注释清理见“收尾决定与最终注释清理（已完成）”。本文件通常由单独的 `chore: update refactor state` 提交持久化；`b7b4927`、`4ffd487`、`3950372` 三个 docs 报告提交也同期更新了本文件。3.0 准备第一阶段的 A1 见“3.0 准备第一阶段 — A1（已完成）”（`8bf6150`），A2（2.0.10 发布）见“3.0 准备第二阶段 — A2（已完成）”（`d95ef62` / `9d63063`），路线图见 `.refactor/ROADMAP-3.0.md`；后续 GitHub Actions 文档链接修复见“GitHub Actions 文档链接修复（已完成）”（`75ecc9f`）；3.0 设计地基的 B1 设计系统审计见“3.0 设计地基 — B1 设计系统审计（已完成）”（`8bdd88b`）；3.0 设计地基的 B2 试点见“3.0 设计地基 — B2 试点：Compose Preview Screenshot Testing（试点完成，扩展待做）”（`d0e4b11`）；3.0 设计地基的 B2 扩展见“3.0 设计地基 — B2 扩展：静态截图基线（静态基线完成，CI 接入暂缓）”（`781c597`）；3.0 设计地基的 B3 见“3.0 设计地基 — B3：Material3 1.5.0 升级（已完成）”（`83e6f39`；docs `440089d`）；3.0 设计地基的 B4 第一批见“3.0 设计地基 — B4 第一批：主题 token 基础层（第一批完成，第二批迁移待做）”（`d93283d`）；B4 第一批完成（第二批迁移待做），B5–B6、C 尚未开始。
+- 本次状态更新前 HEAD：`0da4e10 refactor(theme): adopt design tokens in shared and pilot controls`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”，B1 准备见“性能优化大阶段 — B1 准备（已完成，未实施）”，B1 原子性修复见“性能优化大阶段 — B1 原子性修复（已完成）”，B1 实施见“性能优化大阶段 — B1 实施（已完成）”，收尾一致性审计见“收尾一致性审计（只读，已完成）”，收尾决定与最终注释清理见“收尾决定与最终注释清理（已完成）”。本文件通常由单独的 `chore: update refactor state` 提交持久化；`b7b4927`、`4ffd487`、`3950372` 三个 docs 报告提交也同期更新了本文件。3.0 准备第一阶段的 A1 见“3.0 准备第一阶段 — A1（已完成）”（`8bf6150`），A2（2.0.10 发布）见“3.0 准备第二阶段 — A2（已完成）”（`d95ef62` / `9d63063`），路线图见 `.refactor/ROADMAP-3.0.md`；后续 GitHub Actions 文档链接修复见“GitHub Actions 文档链接修复（已完成）”（`75ecc9f`）；3.0 设计地基的 B1 设计系统审计见“3.0 设计地基 — B1 设计系统审计（已完成）”（`8bdd88b`）；3.0 设计地基的 B2 试点见“3.0 设计地基 — B2 试点：Compose Preview Screenshot Testing（试点完成，扩展待做）”（`d0e4b11`）；3.0 设计地基的 B2 扩展见“3.0 设计地基 — B2 扩展：静态截图基线（静态基线完成，CI 接入暂缓）”（`781c597`）；3.0 设计地基的 B3 见“3.0 设计地基 — B3：Material3 1.5.0 升级（已完成）”（`83e6f39`；docs `440089d`）；3.0 设计地基的 B4 第一批见“3.0 设计地基 — B4 第一批：主题 token 基础层（第一批完成，第二批迁移待做）”（`d93283d`）；3.0 设计地基的 B4 第二批见“3.0 设计地基 — B4 第二批：共享组件 / Settings / Search 等值采用 token（B4 已完成）”（`0da4e10`）；B4 已完成，B5–B6、C 尚未开始。
 
 ## 长期约定 — 真机测试（2026-12-26 用户确认）
 
@@ -246,10 +246,11 @@
 - 原解耦分析报告已丢失，无法确认原计划的下一候选；重新生成报告或用户明确指定前，不启动任何新候选。
 - 边界记录仍有效：X1–X6 未改；S1、S2 已完成；S7、U5、U6、U7、U9 需人工确认。
 - 收尾一致性审计（只读）已完成（`.refactor/final-audit.md`，`78160fa`）；本轮未启动任何候选、未修复任何问题；未处理项与需人工决定事项见该报告 §6，等待人工决定。
-- 3.0 设计地基 B1（只读审计）已完成（报告 `.refactor/design-system-audit.md`，`8bdd88b`）；B2 静态截图基线也已完成（见下）；B3 也已完成（见下）；B4 第一批已完成（见下）；B5–B6 未开始，等待用户指示，不自动推进。
+- 3.0 设计地基 B1（只读审计）已完成（报告 `.refactor/design-system-audit.md`，`8bdd88b`）；B2 静态截图基线也已完成（见下）；B3 也已完成（见下）；B4 已完成（见下）；B5–B6 未开始，等待用户指示，不自动推进。
 - 3.0 设计地基 B2 静态截图基线已完成（12 张 reference PNG）：试点 2 张 smoke + 扩展 10 张（4 类真实区块、light/dark、fontScale=1.5、840×420 宽屏）；12 个 screenshot tests 通过，88/762 单测全绿；**CI 接入暂缓**；B3 已完成（见下）。
-- 3.0 设计地基 B3 已完成：material3 1.4.0→1.5.0（BOM 2026.09.00 / Compose 1.12.1 未变）；18 张 screenshot baseline 通过（2 张差异已人工接受，属 1.5.0 默认样式）；88/762 单测全绿；2 条 `rememberModalBottomSheetState` 弃用 warning 留 B4/B5；B4 第一批已完成（见下）。
-- 3.0 设计地基 B4 第一批已完成：主题 token 基础层（零视觉变化，未做调用点迁移）；18 张截图零差异，90 suites / 771 tests 全绿（+9 token 单测）；B4 第二批迁移待做，B5–B6 未开始。
+- 3.0 设计地基 B3 已完成：material3 1.4.0→1.5.0（BOM 2026.09.00 / Compose 1.12.1 未变）；18 张 screenshot baseline 通过（2 张差异已人工接受，属 1.5.0 默认样式）；88/762 单测全绿；2 条 `rememberModalBottomSheetState` 弃用 warning 留 B4/B5；B4 已完成（见下）。
+- 3.0 设计地基 B4 第一批已完成：主题 token 基础层（零视觉变化，未做调用点迁移）；18 张截图零差异，90 suites / 771 tests 全绿（+9 token 单测）；B4 第二批已完成（见下）；B4 已完成，B5–B6 未开始。
+- 3.0 设计地基 B4 第二批已完成（B4 完成）：共享组件 + Settings/Search 等值采用 70 处 token 引用；18 张截图零差异，90 suites / 773 tests 全绿（+2 等值/回退单测）；未迁移的其它调用点交给 B5，B5 未开始。
 
 ## 不能碰的边界
 
@@ -263,8 +264,8 @@
 - `.refactor/diagnosis.md`：只读清理诊断报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
 - `.refactor/decoupling-report.md`：解耦分析报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
 - `.refactor/final-audit.md`：收尾一致性审计报告（`78160fa docs: add final refactor audit`）。
-- `.refactor/ROADMAP-3.0.md`：3.0 三阶段路线图（A. 2.0 收尾 / B. 3.0 设计地基 / C. 3.0 设计实施）；A1、A2、B1 已完成，B2 静态基线完成（CI 接入暂缓），B3 已完成，B4 第一批完成（第二批迁移待做）（A1 `8bf6150`；A2 2.0.10 发布 `d95ef62` / `9d63063`；B1 设计系统审计 `8bdd88b`；B2 试点 `d0e4b11`；B2 扩展 `781c597`；B3 预防性预览 `01db4c6`；B3 升级 `83e6f39`；B3 文档 `440089d`；B4 第一批 `d93283d`），B5–B6/C 未开始。
-- `.refactor/design-system-audit.md`：B1 3.0 设计系统审计（`8bdd88b docs: add design system audit`）+ §13 B2 试点结果（`d0e4b11 test: add Compose screenshot testing pilot`）+ §14 B2 扩展结果（`781c597 test: expand Compose screenshot baseline`）+ §15 B3 material3 1.5.0 升级结果（`83e6f39 build: upgrade Compose Material3 to 1.5.0`；`440089d docs: record Material3 1.5 upgrade result`）+ §16 B4 第一批主题 token 基础层结果（`d93283d feat(theme): add design token foundation`）；覆盖主题、硬编码、动效、组件、自适应、页面地图、无障碍、测试与预览、token 建议、material3 升级评估；B2 推荐见报告 §8/§11，B2–B4 结果见 §13–§16。
+- `.refactor/ROADMAP-3.0.md`：3.0 三阶段路线图（A. 2.0 收尾 / B. 3.0 设计地基 / C. 3.0 设计实施）；A1、A2、B1 已完成，B2 静态基线完成（CI 接入暂缓），B3、B4 已完成（A1 `8bf6150`；A2 2.0.10 发布 `d95ef62` / `9d63063`；B1 设计系统审计 `8bdd88b`；B2 试点 `d0e4b11`；B2 扩展 `781c597`；B3 预防性预览 `01db4c6`；B3 升级 `83e6f39`；B3 文档 `440089d`；B4 第一批 `d93283d`；B4 第二批 `0da4e10`），B5–B6/C 未开始。
+- `.refactor/design-system-audit.md`：B1 3.0 设计系统审计（`8bdd88b docs: add design system audit`）+ §13 B2 试点结果（`d0e4b11 test: add Compose screenshot testing pilot`）+ §14 B2 扩展结果（`781c597 test: expand Compose screenshot baseline`）+ §15 B3 material3 1.5.0 升级结果（`83e6f39 build: upgrade Compose Material3 to 1.5.0`；`440089d docs: record Material3 1.5 upgrade result`）+ §16 B4 第一批主题 token 基础层结果（`d93283d feat(theme): add design token foundation`）+ §17 B4 第二批共享组件 / Settings / Search 等值采用结果（`0da4e10 refactor(theme): adopt design tokens in shared and pilot controls`）；覆盖主题、硬编码、动效、组件、自适应、页面地图、无障碍、测试与预览、token 建议、material3 升级评估；B2 推荐见报告 §8/§11，B2–B4 结果见 §13–§17。
 - `.refactor/b3-upgrade-diff-report.md`：B3 1.5.0 截图差异报告（已人工接受）；含 1.4/1.5 对照与 diff 图（`.refactor/b3-upgrade-diff/`）；初始 18 tests / 2 failed，接受后仅 2 张 reference 更新、其余 16 张不变；`83e6f39` 入库。
 - `.refactor/performance-baseline.md`：性能基线报告（只读测量、环境、已测项与未测项、候选瓶颈清单）+ §8 E1 确认性 profiling + §9 E1 方案 A + §10 B1 准备、§10.6 原子性修复 + §11 B1 实施结果与 D2 实测；修改过本报告的提交：`b7477fe`、`2c0b736`、`b7b4927`、`4ffd487`、`f814b75`、`3950372`、`e8144f1`；相关代码/测试提交（未改本报告）：`8626b25`、`daf0ae6`、`5b900f2`、`0f9a672`。
 
@@ -489,3 +490,18 @@
 - 提交：`d93283d feat(theme): add design token foundation`（token、测试、audit §16、ROADMAP B4 状态）；随后本 `chore: update refactor state`。
 - 文档：`design-system-audit.md` §16 记录 B4 第一批结果；ROADMAP 的 **B4 保持未勾选**，注明“**第一批完成，第二批迁移待做**”；B5–B6 未开始。B4 第二批（调用点迁移、共享组件样式）未做；`rememberModalBottomSheetState` 迁移仍未做。
 - 验证：`python3 tools/verify_docs.py` PASS；`git diff --check` exit 0；提交后工作区干净。
+
+## 3.0 设计地基 — B4 第二批：共享组件 / Settings / Search 等值采用 token（B4 已完成）
+
+- 2026-12-26：按用户指示执行 **B4 第二批**（B4 完成）；开工确认 HEAD `f4b6000`、工作区干净。仅改 `ui/components`（AnchoredMenu / Components / DateRangeSheet）、SettingsScreen / SettingsRows / SettingsDialogs、SearchScreen 共 **7 个生产文件**，以及对应单测与 `.refactor/` 文档；**未改 HomeScreen / 编辑器 / 其它页面、未改 CI、未处理 `rememberModalBottomSheetState` 弃用、未接入 `MotionScheme` / `MaterialExpressiveTheme`**；**未运行 screenshot update**。
+- 等值采用（共 **70 处生产代码 token 引用**，净增：Spacing 55、`MaterialTheme.shapes` 5、`JustDiaryElevation` 7、`LocalJustDiaryColors` 3）：
+  - 形状 5：DiaryCard→`MaterialTheme.shapes.large`、BusyOverlay→`extraLarge`、DateRangeSheet 的 OutlinedCard→`medium`、SearchScreen 的 OutlinedTextField→`medium`、AnchoredMenu 的 Surface→`extraSmall`；`CircleShape` / 7dp skeleton clip 等自绘形状保持。
+  - 间距 55：`Spacing.sm/md/lg/xl/xs/xxs` 等值替换 layout padding / `PaddingValues` / `spacedBy` / `PageHeader.verticalPadding`；SettingsRows 图标↔文字 12dp 用旧名 `rowIcon`；3 处 48dp 最小触控高度用旧名 `hitTarget`。6/10/14/20/36dp 等半档/局部值、Search 宽度、`rowMinHeight` 与 `MenuDefaults` 几何未动。
+  - 高度 / 边界 7：DiaryCard borderWidth→`borderWidth`/`borderWidthStrong`；AssistPill `borderWidth=1.dp`→`borderWidth`、`elevation=1.dp`→`raised`；BusyOverlay `shadowElevation=6.dp`→`modal`；AnchoredMenu shadow/tonal 2dp→`floating` ×2。`MenuDefaults` 未改，`CornerRadius`/`Elevation` 保留并由等值单测锁定。
+  - 颜色 3：DiaryCard 边框颜色 if/else→`contentBorder` / `contentBorderStrong`（宽度同步）；BusyOverlay `scrim.copy(alpha=.32f)`→`scrimBusy`。
+  - 跳过：`chartFillMuted`（现有 `primary.copy(alpha=.55f)` 与 token `primaryContainer` 不等值，会改颜色）；imageScrim/onImage/imageSurface/chartFill/chartFillTrack/overlayContentDisabled（本范围无等值调用点）；`outlineVariant` 细线/边框 4 处（contentBorder 高对比下会变 `onSurfaceVariant`，非全状态等值）。
+  - 未用 token：`JustDiaryShapes.small`、`Spacing.xxl`、`Spacing.xxxl`、`JustDiaryElevation.flat`、`draggingShadow`、`draggingTonal`、全部 `JustDiaryMotion` / `JustDiaryEasing`（范围内无显式等值动画）；`MotionScheme` 等未引入。
+- 测试支撑：既有单测直接渲染 DiaryCard/SearchScreen 时不一定包 `JustDiaryTheme`，首次单测有 **14 个 `LocalJustDiaryColors is not provided` 失败**。给 `LocalJustDiaryColors` 补与 `MaterialTheme` 默认 light scheme 一致的默认派生 fallback（生产仍由 `JustDiaryTheme` 提供当前 colorScheme + contrast），并加回归断言；不是在替换处写死颜色。最终 **90 suites / 773 tests / 0 failures / 0 errors / 0 skipped**（以 90/771 为基础 +2 等值/回退单测）。
+- 验证：`./gradlew :app:testDebugScreenshotTestDefaultTestSuite --console=plain` → **BUILD SUCCESSFUL in 8s**（3 executed, 29 up-to-date），**18 tests / 0 fail / 0 error / 0 skip**；`--rerun-tasks` → **BUILD SUCCESSFUL in 12s**（32 executed），18 tests 全过；18 张 reference SHA-256 与改动前一致（**零视觉变化**，未 update）。`./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain` → **BUILD SUCCESSFUL in 15s**；`--rerun-tasks` → **BUILD SUCCESSFUL in 25s**（49 executed），**90 suites / 773 tests / 0 / 0 / 0**。31 条既有 warning（含 2 条 `rememberModalBottomSheetState`），无新增 error；`DateRangeSheet` 既有 warning 从 :65 移到 :64（删 import），未修。
+- 提交：`0da4e10 refactor(theme): adopt design tokens in shared and pilot controls`（代码 + 等值单测 + audit §17 + ROADMAP B4 完成）；随后本 `chore: update refactor state`。
+- 状态：**B4 已完成**（token 层已建立，共享组件与 Settings/Search 已试点）；**未迁移的其它调用点交给 B5，B5 未开始**；`MotionScheme`/`MaterialExpressiveTheme` 与 `rememberModalBottomSheetState` 迁移未做。`python3 tools/verify_docs.py` PASS；`git diff --check` exit 0；提交后工作区干净。
