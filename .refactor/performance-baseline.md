@@ -664,3 +664,62 @@ indexUsable   = searchIndexReady() &&
 
 - `./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain`：**BUILD SUCCESSFUL**；87 suites / **751 tests**，0 失败/0 错误/0 跳过（修复前 749 + 2 个失败注入测试）。
 - 改动文件：`DiarySearchIndex.kt`、`DiaryBackupMerger.kt`、`DiaryRepository.kt`、`DiaryBackupMergeContractTest.kt`（提交 `5b900f2`）。未改任何公开方法签名/版本常量/schema/FTS 语义；未实施 B1 跳过。
+
+> B1 条件跳过的实施与 D2 实测见 §11。
+
+## 11. B1 实施结果：全 SKIP 且索引可用时跳过 rebuild（2026-12-26）
+
+> 接 §10（准备）与 §10.6（原子性修复）。本轮只实施 B1 条件跳过；commit `0f9a672 perf: skip search index rebuild when import changes nothing`。未改其它优化、未扩大公开 API。
+
+### 11.1 实现
+
+- `DiarySearchIndex` 新增 internal 判定：
+  `isIndexUsable(db) = searchIndexReady() && (!ftsSupported() || isFtsTablePresent(db))`。
+  `ensureSearchIndex` 改为使用同一判定（原早退条件逐项等价：ready && (FTS 不可用 || FTS 表存在) 则直接返回；否则重建），未改公开签名/FTS 行为。
+- `DiaryBackupMerger.merge` 在逐日循环结束、事务提交前计算：
+
+  ```kotlin
+  val hasDataChange = importedDays > 0 || overwrittenDays > 0
+  val indexUsable = searchIndex.isIndexUsable(mainDb)
+  if (!hasDataChange && indexUsable) {
+      // 全 SKIP / 空备份且索引可用：不调 rebuildSearchIndexData、不写 version、不打印完成日志
+  } else {
+      rebuiltBlockCount = searchIndex.rebuildSearchIndexData(mainDb) // 仍在 merge 事务内
+      afterRebuildBeforeCommitForTest?.invoke()
+  }
+  mainDb.setTransactionSuccessful()
+  ```
+
+  只有跳过条件不成立时才重建；跳过时不置 `rebuiltBlockCount`，`endTransaction()` 成功后也不会调用 `markSearchIndexReady`（无 version 写入/无 `搜索索引重建完成` 日志）。需要重建时沿用 `5b900f2` 的顺序：事务内 `rebuildSearchIndexData`，`endTransaction()` 正常返回后才 `markSearchIndexReady`。事务回滚/提交抛异常仍不会 mark。
+- 未改 `stats`、逐日数据写入、`copyImage`、SKIP/OVERWRITE 语义、FTS 重建路径、版本常量或 schema；空备份走同一条件（`importedDays=overwrittenDays=0`）。测试继续用既有 internal `afterRebuildBeforeCommitForTest` 作为重建探针，**没有新增生产 seam 或 public API**。
+
+### 11.2 测试
+
+- 更新 [DiaryImportSearchIndexContractTest.kt](/Users/cov/JustGDiary/app/src/test/java/com/cov/justdiary/data/DiaryImportSearchIndexContractTest.kt)（原 6 个 B1 characterization，按新行为更新预期）：
+  - 全 SKIP + 索引可用：`afterRebuildBeforeCommitForTest` 设为 `fail(...)`，确认**没进 rebuild**；另断言无 `搜索索引重建完成` log、搜索结果/`diary`/`edit_block` 行/version/ready 不变；
+  - 全 SKIP + 索引未就绪（version=3）：rebuild 探针计数=1、有完成 log、ready/version/搜索恢复；
+  - 新增 1 天、覆盖 1 天：即使索引此前 current，仍 rebuild 计数=1 且有 log；未受影响的陈旧索引日被修复、新增/覆盖内容立即可搜、旧内容消失；
+  - 空备份 + 索引可用：跳过 rebuild、无 log、stats 全 0/搜索不变；空备份 + 未就绪：rebuild 计数=1、恢复 ready/搜索；
+  - 新测试 `index usability requires a current version and the FTS table when FTS is supported`：用 fake FTS 参数验证 `isIndexUsable` 在 FTS 支持但表缺失时为 false、版本过期时为 false。
+- [DiaryBackupMergeContractTest.kt](/Users/cov/JustGDiary/app/src/test/java/com/cov/justdiary/data/DiaryBackupMergeContractTest.kt) 新增 2 个边界测试：
+  - `an imported day without blocks still triggers a rebuild when the index is usable`：`importedDays=1, importedBlocks=0` 仍算数据变更，必须 rebuild；
+  - `overwriting a day with an empty backup day still triggers a rebuild when the index is usable`：`overwrittenDays=1, importedBlocks=0` 仍必须 rebuild。
+- `./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain`：**BUILD SUCCESSFUL**；87 suites / **754 tests**（751 + 3），0 失败/0 错误/0 跳过。原原子性失败注入测试、`DiarySearchIndexContractTest` 等全部保持通过。
+
+### 11.3 D2 全 SKIP 实测（同一套 §10 命令/口径）
+
+**条件**：同一 Pixel 10 Pro AVD（API 37、60Hz、SwiftShader）、debug APK 2.0.9(23)、D2 数据（测量前删除 E1 临时加的 `2015-06-20/21/22` 三天后恢复为基线的 **3,088 天 / 3,642 block**；测量后再次确认仍为 3,088 / 3,642）。备份包用 `/sdcard/Download/JustDiary_test.jdiary`（44,087B；manifest：88 天 / 143 block / 6 图、无 settings）。每次 `am force-stop` 应用与 DocumentsUI → Settings → 3 次上滑 → `Import backup` → 选 `JustDiary_test.jdiary` → 点击 `Skip existing`；**T0 = 点前设备 `date +%s%3N`**，**END = logcat `JustDiary.backup: 导入完成` epoch**（与 §3.5.2 相同）。每轮 logcat 在 T0 前清空。
+
+| 指标 | 基线（§3.5.2，3 次） | B1 后（3 次） |
+|---|---:|---:|
+| 各次 T0→`导入完成` | 349 / 396 / 377ms | **41 / 46 / 41ms** |
+| 中位 | **377ms** | **41ms** |
+| P95 | 396ms | 46ms |
+| 变化 | — | **−336ms（−89.1%）** |
+
+- 三次结果均为 `+0 天 / ~88 跳过 / 0 覆盖 / 0 片段 / 0 图`（UI 对话框：`Added 0 days, skipped 88, overwritten 0 (0 blocks, 0 images).`）；stats/数据逐项保持。
+- 三次 logcat **均只有 `导入完成` 行，没有 `搜索索引重建完成`**（`JustDiary.db` tag 无 rebuild 行）；测试里的 rebuild 探针也确认全 SKIP 路径没有调用 `rebuildSearchIndexData`。
+- 验收：中位 41ms ≤283ms 且 ≤200ms 目标、3 次均 <377ms、rebuild 日志消失——**全部通过**。测量条件与 §3.5.2 相同（T0/END 口径、同 AVD/包/备份包/数据规模 3,088 天·3,642 block）；本轮未重测 D1 或 overwrite（沿用已有测试的搜索/重建断言）。
+- 证据：每轮 T0/END/logcat/UI 在 `/tmp/jdperf/b1/run1.json`、`run2.json`、`run3.json` 及对应 `*_after_ui.xml`；测量脚本 `/tmp/jdperf/b1/run_b1_import.py`；DB/设置核对 `/tmp/jdperf/b1/db_after/`、`settings_after.xml`（`search_index_version=4`）。
+
+**限制**：本环境与基线 `fts=false`，FTS 表缺失分支只有 `isIndexUsable` 单元测试（fake）覆盖、未在 FTS5 设备做端到端；41ms 是 T0→完成日志的模拟器数值（含 tap 注入延迟，不是屏幕首帧/真机值），不外推真机。未开始其它优化。
