@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-26（Asia/Shanghai）
-- 本次状态更新前 HEAD：`e8144f1 docs: clean stale comments and close-out notes`
-- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”，B1 准备见“性能优化大阶段 — B1 准备（已完成，未实施）”，B1 原子性修复见“性能优化大阶段 — B1 原子性修复（已完成）”，B1 实施见“性能优化大阶段 — B1 实施（已完成）”，收尾一致性审计见“收尾一致性审计（只读，已完成）”，收尾决定与最终注释清理见“收尾决定与最终注释清理（已完成）”。本文件通常由单独的 `chore: update refactor state` 提交持久化；`b7b4927`、`4ffd487`、`3950372` 三个 docs 报告提交也同期更新了本文件。
+- 本次状态更新前 HEAD：`8bf6150 fix: flush editor draft before app goes to background`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”，B1 准备见“性能优化大阶段 — B1 准备（已完成，未实施）”，B1 原子性修复见“性能优化大阶段 — B1 原子性修复（已完成）”，B1 实施见“性能优化大阶段 — B1 实施（已完成）”，收尾一致性审计见“收尾一致性审计（只读，已完成）”，收尾决定与最终注释清理见“收尾决定与最终注释清理（已完成）”。本文件通常由单独的 `chore: update refactor state` 提交持久化；`b7b4927`、`4ffd487`、`3950372` 三个 docs 报告提交也同期更新了本文件。3.0 准备第一阶段的 A1 见“3.0 准备第一阶段 — A1（已完成）”（`8bf6150`），路线图见 `.refactor/ROADMAP-3.0.md`；B/C 尚未开始。
 
 ## 目标与禁止事项
 
@@ -253,6 +253,7 @@
 - `.refactor/diagnosis.md`：只读清理诊断报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
 - `.refactor/decoupling-report.md`：解耦分析报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
 - `.refactor/final-audit.md`：收尾一致性审计报告（`78160fa docs: add final refactor audit`）。
+- `.refactor/ROADMAP-3.0.md`：3.0 三阶段路线图（A. 2.0 收尾 / B. 3.0 设计地基 / C. 3.0 设计实施）；A1 已完成（`8bf6150`），B/C 未开始。
 - `.refactor/performance-baseline.md`：性能基线报告（只读测量、环境、已测项与未测项、候选瓶颈清单）+ §8 E1 确认性 profiling + §9 E1 方案 A + §10 B1 准备、§10.6 原子性修复 + §11 B1 实施结果与 D2 实测；修改过本报告的提交：`b7477fe`、`2c0b736`、`b7b4927`、`4ffd487`、`f814b75`、`3950372`、`e8144f1`；相关代码/测试提交（未改本报告）：`8626b25`、`daf0ae6`、`5b900f2`、`0f9a672`。
 
 ## 性能优化大阶段
@@ -346,5 +347,25 @@
   - `python3 tools/verify_docs.py` → `Documentation/configuration checks passed`（exit 0）；`git diff --check` exit 0。
   - `git diff` 只涉及 16 个文件：14 个 Kotlin 文件仅注释、1 个 XML 文件仅注释、1 个 Markdown 文件仅行尾空白；无测试、配置、依赖或生产逻辑改动。逐个剥离 Kotlin/XML 注释后与 `edc5c67` 内容一致（仅注释/空白变化），已做静态比对确认。
 - 提交：`e8144f1 docs: clean stale comments and close-out notes`；随后 `chore: update refactor state` 单独提交本文件。
-- 仍为已知问题（不修）：`ensureChannel` 异常传播、`VACUUM INTO` 异常类型、`flushEditorDraft` 无调用方、`Lunar.clearCache` 无调用方；FTS 表缺失 repair 的失败原子性例外（final-audit D7）；E1 方案 B、22 个性能候选与 10 类未测项保持暂停；2 份丢失报告、`6a77acf` / `8e6f3c6` 缺验证记录；“低优先候选”仍无法确认。其余授权/规划项（S7、U5、U6、U7、U9、S4 第二阶段、性能候选、报告重生成等）仍待人工另行决定。
+- 仍为已知问题（不修）：`ensureChannel` 异常传播、`VACUUM INTO` 异常类型、`flushEditorDraft` 无调用方（已由 3.0 准备 A1 `8bf6150` 接线修复，见文末）、`Lunar.clearCache` 无调用方；FTS 表缺失 repair 的失败原子性例外（final-audit D7）；E1 方案 B、22 个性能候选与 10 类未测项保持暂停；2 份丢失报告、`6a77acf` / `8e6f3c6` 缺验证记录；“低优先候选”仍无法确认。其余授权/规划项（S7、U5、U6、U7、U9、S4 第二阶段、性能候选、报告重生成等）仍待人工另行决定。
 - 本轮顺带修正的失真记录（未改任何历史 hash）：更正“报告持久化状态”的 hash 清单（实际改过 `performance-baseline.md` 的是 `b7477fe`、`2c0b736`、`b7b4927`、`4ffd487`、`f814b75`、`3950372`、`e8144f1`；原清单混列代码/测试提交且漏 4 个报告提交）；将“本文件由单独的 chore 提交持久化”改为“通常单独提交，3 个 docs 报告提交也同期更新”；在“已完成步骤与 commit”前增加历史阅读提示（“原子性未修”等为当时记录，已由 `5b900f2` 修复）。
+
+## 3.0 准备第一阶段 — A1（已完成）
+
+- 2026-12-26：按用户指示先建 `.refactor/ROADMAP-3.0.md`（A. 2.0 收尾 / B. 3.0 设计地基 / C. 3.0 设计实施），本轮只做 **A1：审计并修复 `flushEditorDraft` 数据丢失窗口**；未进入 B/C，未做其它候选。
+- 审计（只读核对实际代码后确认，未照搬 final-audit §4.7 结论）：
+  - 原 `DiaryPageScreen` 的 ON_STOP observer 只调 `editorActions.flushDraft()`；`EditorScreen` 把 `EditorActions.onFlushDraft` 接到 `latestOnDraftChanged(currentDraft())` → `DiaryPageViewModel.onEditorDraftChanged` → `DiaryDraftController.onEditorDraftChanged`：同步设置 `pendingDraft` / `pendingDraftKey`，但只 `scope.launch(Dispatchers.IO) { delay(250); drafts.save(...) }`。`DiaryDraftController.flushEditorDraft()` 与 `DiaryPageViewModel.flushEditorDraft()` 全仓确实没有调用方（grep 确认）；`EditorScreen` 的 `snapshotFlow(...).debounce(250)` 还让输入后进入 pending 前有一层 250ms 去抖。
+  - 真实窗口：ON_STOP 之后、延迟保存执行之前进程被回收（Android 此时不保证 `onDestroy` / `onCleared`）会丢掉去抖窗口内最新内容；`onCleared` 只是兜底，且只保存 `pendingDraft`。
+  - 其它路径核对：预测性返回（`PredictiveBackHandler`）与顶栏返回同样只调 `editorActions.flushDraft()`（只更新 pending 并重启去抖）；随后 ExitConfirm 的「保留草稿」走 `savePendingDraft()`（同步写）、「放弃」/空内容/保存成功走 `clearEditorDraft()`（清空语义不变）。`onCleared` 在 `pageOwner.viewModelStore.clear()` / 页面销毁时同步保存 pending，保留为兜底；没有在 onCleared 兜底的关闭路径上重复写。依赖 onCleared 兜底的页面切换日（launch intent）等路径本轮未改（不属于 flushEditorDraft 接线；按“不顺手改其他 bug”）。
+- 最小修复：
+  - `DiaryPageScreen.kt`：新增页面级 `flushEditorDraftNow = { editorActions.flushDraft(); viewModel.flushEditorDraft() }` —— 先由前者同步更新 controller 的 `pendingDraft`，再由后者取消 250ms 去抖并同步 `drafts.save`；用于 ON_STOP、预测性返回、顶栏返回三处（原来都只调 `editorActions.flushDraft()`）；ON_STOP 的 `DisposableEffect` key 增加 `viewModel`。
+  - 正常输入仍走原 250ms 去抖（未动 `onEditorDraftChanged` / `DRAFT_SAVE_DEBOUNCE_MS`）；`save` / `exitKeepDraft` / `exitDiscardDraft` / `clearEditorDraft` / `onCleared` 的实现未改。
+  - KDoc：`DiaryDraftController.flushEditorDraft`、`DiaryPageViewModel.flushEditorDraft` 去掉“当前没有调用方（未接线）”并写明调用顺序；`EditorScreen.EditorActions.flushDraft` 改写为“只同步上报并重启去抖，不直接写盘，调用方还需调用 flushEditorDraft()”。
+  - 未改其它 bug（`Lunar.clearCache`、`ensureChannel` 异常传播、`VACUUM INTO` 等保持原状）。
+- 回归测试（新增 **8** 个）：
+  - `DiaryPageStateTest.kt` +6：去抖窗口内 `flushEditorDraft()` 立即写入最新草稿（覆盖已落盘的旧草稿）；排队中的旧内容去抖保存被取消、不覆盖已 flush 草稿；flush 之后继续输入仍经过 250ms 去抖；返回 → ExitConfirm → 保留草稿同步写入；返回 → 放弃仍清掉已 flush 草稿；`ViewModelStore.clear()`（onCleared 兜底）仍保存 pending 草稿。
+  - 新增 `DiaryDraftLifecycleTest.kt` +2（Robolectric Compose 真驱动 `DiaryPageScreen`）：Activity `moveToState(CREATED)` 触发 ON_STOP 后无需等待即可读到编辑器最新草稿；顶栏返回在弹 ExitConfirm 前同步写入最新草稿、选「保留草稿」后仍在。
+  - 临时把 ON_STOP 改回旧接线验证：`DiaryDraftLifecycleTest` 的 ON_STOP 用例按预期失败（草稿为 null）；恢复后通过（旧接线未提交）。
+- 验证：`JAVA_HOME='/Applications/Android Studio.app/Contents/jbr/Contents/Home' ./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain` → **BUILD SUCCESSFUL in 18s**；追加 `--rerun-tasks` 全量重跑 **BUILD SUCCESSFUL in 25s**（49 tasks executed）；**88 suites / 762 tests，0 failures / 0 errors / 0 skipped**（原 754 + 新增 8）。`git diff --check` exit 0。
+- 提交：`8bf6150 fix: flush editor draft before app goes to background`（改动 7 文件：`DiaryPageScreen.kt`、`DiaryDraftController.kt`、`DiaryPageViewModel.kt`、`EditorScreen.kt`、`DiaryPageStateTest.kt`、`DiaryDraftLifecycleTest.kt`、`.refactor/ROADMAP-3.0.md`）；随后 `chore: update refactor state` 单独提交本文件与 `.refactor/ROADMAP-3.0.md` 的完成状态。
+- 本轮到此停止：A1 完成；B/C 未开始，等待后续指示。
