@@ -1,8 +1,8 @@
 # 清理重构状态
 
-- 状态记录时间：2026-12-25（Asia/Shanghai）
-- 持久化前当前 HEAD：`d9f0ca6 refactor: extract diary backup snapshot`
-- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；本轮解耦阶段结束。本文件由单独的 `chore: update refactor state` 提交持久化。
+- 状态记录时间：2026-12-26（Asia/Shanghai）
+- 本次状态更新前 HEAD：`b7477fe docs: record performance baseline`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”。本文件由单独的 `chore: update refactor state` 提交持久化。
 
 ## 目标与禁止事项
 
@@ -232,8 +232,9 @@
 
 ## 下一步准备做的候选
 
-- 当前没有已获授权的自动下一步候选。
-- S1 第二阶段已完成；按当前上下文记录的 S1 / S2 及此前候选，本轮解耦阶段结束，不启动其他候选。
+- 性能基线阶段（只读）已完成，报告为 `.refactor/performance-baseline.md`（`b7477fe`）。
+- 用户已指定下一步：只做 **E1 确认性 profiling**（编辑器大文本输入时每键整篇 Spannable 解码与全量修补）；本轮禁止改生产代码、依赖、配置和测试，只能使用现有测试、日志或 `/tmp` 下的临时测量装置；不实施优化。
+- 其它性能候选暂停，不自动推进；FTS5 搜索路径、应用内更新下载、真机/硬件 GPU、Macrobenchmark/Baseline Profile 等未测项见报告 §4。
 - 原解耦分析报告已丢失，无法确认原计划的下一候选；重新生成报告或用户明确指定前，不启动任何新候选。
 - 边界记录仍有效：X1–X6 未改；S1、S2 已完成；S7、U5、U6、U7、U9 需人工确认。
 
@@ -248,3 +249,15 @@
 
 - `.refactor/diagnosis.md`：只读清理诊断报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
 - `.refactor/decoupling-report.md`：解耦分析报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
+- `.refactor/performance-baseline.md`：性能基线报告（只读测量、环境、已测项与未测项、候选瓶颈清单）；`b7477fe docs: record performance baseline`。
+
+## 性能优化大阶段
+
+### 性能基线（只读，已完成）
+
+- 2026-12-26：只读性能基线测量与候选瓶颈识别完成；完整报告 `.refactor/performance-baseline.md`，commit `b7477fe docs: record performance baseline`。
+- 未修改任何生产代码、配置、依赖或测试；测量脚本、UIAutomator 临时 jar 与原始日志在 `/tmp/jdperf/`（不入库）。
+- 已测：`WritingStatsPerformanceTest`（5 次中位 87ms / P95 89ms）、冷启动、首页 morph 帧与月度滚动、编辑器大文本输入（55,830 字符）、搜索（D2 3,088 天，LIKE 路径）、备份导出/导入、分享渲染、更新检查；均为 debug + Pixel 10 Pro AVD（API 37，60Hz，SwiftShader），不代表真机。
+- 未测（需设备或工具）：FTS5 搜索路径、应用内更新下载、真机/硬件 GPU、Macrobenchmark/Baseline Profile 效果、ImageShareRenderer 分段耗时、中文真实 IME、release/R8 启动、真实照片与 PBKDF2 凭证导入导出等；详见报告 §4。
+- 候选瓶颈：E1（编辑器每键全篇 Spannable 解码/全量修补）、B1（导入无条件全库重建索引）、U1（下载每 8KiB 进度回调）、H1（周 morph 组合期读 `weekProgress.value`）、SH1（分享长图渲染）、B3（导出 70 个图片 entry 仅 6 个唯一源图）等；完整表（预期收益/风险/行为等价验证/确认所需测量）见报告 §5。
+- 本轮止于基线报告；没有实施任何优化，没有提出代码补丁。
