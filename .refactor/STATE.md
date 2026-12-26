@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-26（Asia/Shanghai）
-- 本次状态更新前 HEAD：`daf0ae6 test: characterize B1 import search index rebuild`
-- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”，B1 准备见“性能优化大阶段 — B1 准备（已完成，未实施）”。本文件由单独的 `chore: update refactor state` 提交持久化。
+- 本次状态更新前 HEAD：`5b900f2 fix: commit search index version after merge transaction`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”，B1 准备见“性能优化大阶段 — B1 准备（已完成，未实施）”，B1 原子性修复见“性能优化大阶段 — B1 原子性修复（已完成）”。本文件由单独的 `chore: update refactor state` 提交持久化。
 
 ## 目标与禁止事项
 
@@ -234,7 +234,7 @@
 
 - 性能基线阶段（只读）已完成（`b7477fe`）；E1 确认性 profiling 已完成（报告 §8，`2c0b736`）。
 - **E1 方案 A 已实施**（`8626b25 perf: reuse decoded lines for editor selection`）：两处选区换算复用同一时刻 `state.lines`，不再重复整篇 `fromSpannable`；收窄后的等价性 gate、测试、测量见报告 §9 与下节。**未实施方案 B**；其它候选（B1、U1、H1、SH1、B3 等）暂停，等待人工指示。
-- **B1 准备已完成**（报告 §10，测试 `daf0ae6`）：只补 characterization 测试与方案，**未改生产代码、未实施条件跳过**；等待人工决定是否按 §10.2 的最小安全条件（先修原子性缺口）进入 B1 实施。
+- **B1 准备已完成**（报告 §10，测试 `daf0ae6`）；**B1 原子性缺口已修复**（`5b900f2 fix: commit search index version after merge transaction`，见 §10.6）；**仍未实施 B1 条件跳过**，等待人工决定是否进入 B1 实施。
 - 其它性能候选（B1、U1、H1、SH1、B3 等）暂停，不自动推进；FTS5 搜索路径、应用内更新下载、真机/硬件 GPU、Macrobenchmark/Baseline Profile 等未测项见报告 §4。
 - 原解耦分析报告已丢失，无法确认原计划的下一候选；重新生成报告或用户明确指定前，不启动任何新候选。
 - 边界记录仍有效：X1–X6 未改；S1、S2 已完成；S7、U5、U6、U7、U9 需人工确认。
@@ -250,7 +250,7 @@
 
 - `.refactor/diagnosis.md`：只读清理诊断报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
 - `.refactor/decoupling-report.md`：解耦分析报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
-- `.refactor/performance-baseline.md`：性能基线报告（只读测量、环境、已测项与未测项、候选瓶颈清单）+ §8 E1 确认性 profiling + §9 E1 方案 A 收窄 gate、实施、测试与前后测量 + §10 B1 准备（写面、跳过条件、现有/新增测试、成功标准）；`b7477fe docs: record performance baseline`、`2c0b736 docs: add E1 editor input profiling`、`8626b25 perf: reuse decoded lines for editor selection`、`daf0ae6 test: characterize B1 import search index rebuild`。
+- `.refactor/performance-baseline.md`：性能基线报告（只读测量、环境、已测项与未测项、候选瓶颈清单）+ §8 E1 确认性 profiling + §9 E1 方案 A 收窄 gate、实施、测试与前后测量 + §10 B1 准备与 §10.6 原子性修复；`b7477fe docs: record performance baseline`、`2c0b736 docs: add E1 editor input profiling`、`8626b25 perf: reuse decoded lines for editor selection`、`daf0ae6 test: characterize B1 import search index rebuild`、`5b900f2 fix: commit search index version after merge transaction`。
 
 ## 性能优化大阶段
 
@@ -296,3 +296,11 @@
 - 新增测试：`app/src/test/java/com/cov/justdiary/data/DiaryImportSearchIndexContractTest.kt`（6 cases，全绿）：全 SKIP 搜索结果/行不变+版本/ready；全 SKIP 过期索引仍重建并可搜；新增 1 天仍全量重建（修复未受影响陈旧日）；覆盖仍全量重建；空备份 ready 无改动；空备份过期索引仍重建。全量 `:app:testDebugUnitTest` 87 suites / **749 tests** 通过（基线 743）。
 - 成功标准（下一轮）：同 §3.5.2 的 UIAutomator `ImportPerfTest -e runs 3 -e mode skip` + logcat T0→`导入完成`；D2 基线 349/396/377ms（中位 377）；最低通过线中位 **≤283ms（−25%）且 3 次<377ms**，目标 **≤200ms**；全 SKIP/ready 不得再出现 `搜索索引重建完成`；`:app:testDebugUnitTest` 749+、全部正确性断言（全 SKIP 结果/行不变、过期索引重建、新增/覆盖全量重建且即搜、空备份、FTS 分支、原子性）必须保持。
 - 本轮止于 B1 准备报告与测试；未实施跳过，等待人工指示。
+
+### B1 原子性修复（已完成，未实施 B1 跳过）
+
+- 2026-12-26：只修复 §10.2.1 的原子性缺口（`search_index_version` 在 merge 事务提交前写入）；**未实施 B1 条件跳过**，不改版本常量/schema/公开方法签名/FTS 行为/rebuild 查询与合并逻辑。报告 §10.6，commit `5b900f2 fix: commit search index version after merge transaction`。
+- 实现：`DiarySearchIndex` 拆出 `internal rebuildSearchIndexData(db): Int`（原全部 rebuild 查询/FTS，不写 version/不打印完成日志）与 `internal markSearchIndexReady(blockCount)`（写 version + 原日志）；原 `fun rebuildSearchIndex(db)` 仍 = data 后立刻 mark，保证 `ensureSearchIndex` / `DiaryRepository.rebuildSearchIndex` 成功后的可观察结果不变。`DiaryBackupMerger.merge` 事务内只 `rebuildSearchIndexData`，等 `endTransaction()` 正常返回后才 `markSearchIndexReady(checkNotNull(rebuiltBlockCount))`；事务回滚或提交抛异常时走不到 mark，version 不前进、ready 不会变 true。添加 internal seam `DiaryRepository.afterRebuildBeforeCommitForTest`（仅测试钩子，默认 null）注入回滚。
+- 失败注入：在 `DiaryBackupMergeContractTest` 新增 2 个测试——`merge marks the index ready only after the transaction commits`（钩子中 ready 必须 false，merge 后 true/version4/可搜）与 `a rollback after rebuilding the index does not advance its version and retry recovers`（重建后抛 `IllegalStateException` 令事务回滚：version 仍为 3、ready=false、新日未落库；重试成功 ready/version/search 恢复）。实现前（旧代码）全量 751 中这两个测试均按预期失败 `expected:<false> but was:<true>`；修复后全绿。现有 characterization 测试未依赖旧顺序，无需改预期。
+- 验证：`./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain` → BUILD SUCCESSFUL；87 suites / **751 tests**（749 + 2），0 失败/0 错误/0 跳过。改动：`DiarySearchIndex.kt`、`DiaryBackupMerger.kt`、`DiaryRepository.kt`、`DiaryBackupMergeContractTest.kt`。
+- 本轮止于原子性修复；B1 条件跳过仍未实施，等待人工指示。

@@ -567,6 +567,8 @@ indexUsable   = searchIndexReady() &&
 
 #### 10.2.1 必须先处理的原子性缺口
 
+> **2026-12-26 后续：此缺口已修复（`5b900f2 fix: commit search index version after merge transaction`），见 §10.6；以下保留原始分析。**
+
 - 当前 `rebuildSearchIndex` 在 `DiarySearchIndex.kt:60` 写 `settings.searchIndexVersion`，它在 `DiaryBackupMerger.merge` 的数据库事务内（`:38` 开始）、在 `setTransactionSuccessful`/`endTransaction` 之前（`:118-120`）。SharedPreferences 写不会随 SQLite 回滚。若事务在提交阶段失败（或进程在 prefs 写入后、提交前被杀），DB/FTS 的 rebuild 内容会回滚，但 disk prefs 里的 `search_index_version` 可能已经变成 4 → `searchIndexReady()` 为 true，而索引仍是旧内容。此后任何基于 ready 的跳过（包括本就存在的 `ensureSearchIndex` 早退）都会信任这个 false-ready。
 - 只有“merge 前索引本就不 ready”时该缺口才致命：rollback 会退回一个旧索引而版本已升；merge 前索引本来 current 且有效时，rollback 退回的旧索引仍有效。但代码不能假定这一点。
 - 独立（非 merge）rebuild 的失败方向是安全的：block chunks 各自事务提交、`RECOMPUTE`/FTS 循环未包在一个事务里，但 `searchIndexVersion` 最后才写；中途失败时版本保持旧 → 下次 `ensureSearchIndex` 可重建。例外是“版本已 current、只是 FTS 表缺失”触发的 repair：失败中途时版本仍 current，可能留下部分 FTS。
@@ -627,7 +629,7 @@ indexUsable   = searchIndexReady() &&
 3. 有新增日或覆盖日时仍全量重建：新/覆盖内容立即可搜；覆盖后旧内容消失；**未受本次导入影响但索引字段被改坏的已有日也必须被修复**（证明“全量”而不仅是逐日 upsert）。
 4. 空备份：stats 全 0、数据/搜索不变；索引过期时仍恢复。
 5. FTS 分支（FTS5 可用设备）：`ftsSupported=true` 且 FTS 表缺失时必须重建；全 SKIP 正常跳过时 FTS 搜索与 LIKE 路径结果一致。当前 Robolectric 环境 `ftsSupported=false`，需要设备验证；不得因为跳过损坏 FTS。
-6. 原子性：merge 事务失败/回滚后不得留下 `searchIndexReady()==true` 而索引未重建的 false-ready 状态（需先修 10.2.1；建议下一轮先加失败注入测试）。
+6. 原子性：merge 事务失败/回滚后不得留下 `searchIndexReady()==true` 而索引未重建的 false-ready 状态（已于 `5b900f2` 修复并由失败注入测试覆盖，见 §10.6）。
 7. 全量现有测试 + 新增 6 个 characterization 测试必须继续通过；全 SKIP 之外（新增、覆盖、空备份、未就绪、FTS）均不得回归。
 
 ### 10.5 证据与限制
@@ -635,4 +637,30 @@ indexUsable   = searchIndexReady() &&
 - 新测试：`app/src/test/java/com/cov/justdiary/data/DiaryImportSearchIndexContractTest.kt`（6 cases；提交 `daf0ae6 test: characterize B1 import search index rebuild`）。
 - 命令：`./gradlew :app:testDebugUnitTest --console=plain` → 87 suites / 749 tests / 0 failures / 0 skipped。
 - 现有测试中可复用的基准值：§3.5.2 的 D2 Skip 377ms、§5.1 B1 行；本次没有重新运行 D2 导入或做新的耗时测量（因为未实施跳过；本轮不改生产代码）。
-- 限制：FTS5 分支未测（Robolectric `ftsSupported=false`）；`rebuild` 在 377ms 中的精确占比未测；原子性缺口只能代码路径确认，缺少 commit-after-rebuild 失败注入；D2 旧日志缺 `搜索索引重建完成` 行，需下一轮按上面命令重采基线日志。
+- 限制：FTS5 分支未测（Robolectric `ftsSupported=false`）；`rebuild` 在 377ms 中的精确占比未测；D2 旧日志缺 `搜索索引重建完成` 行，需下一轮按上面命令重采基线日志。原子性缺口已由 `5b900f2` 的失败注入测试覆盖（见 §10.6）。
+
+### 10.6 原子性缺口修复（2026-12-26）
+
+> 本轮只修复 §10.2.1 的原子性缺口；**未实施 B1 条件跳过**（全 SKIP 仍按原逻辑重建）。提交 `5b900f2 fix: commit search index version after merge transaction`。
+
+**改动（最小拆分）：**
+
+- `DiarySearchIndex`：把原 `rebuildSearchIndex(db)` 拆成两步（不变量：只有数据成功后才会调 mark）：
+  - `internal fun rebuildSearchIndexData(db): Int`：保留原全部 rebuild 查询与写入（block `content_json` 归一化 + `search_text`、diary `summary/search_text`、FTS 清空/重建）；**不再写 `settings.searchIndexVersion`，也不打印完成日志**；返回片段数；
+  - `internal fun markSearchIndexReady(blockCount)`：写 `settings.searchIndexVersion = SEARCH_INDEX_VERSION` 并打印原 `搜索索引重建完成` 日志；
+  - `fun rebuildSearchIndex(db)` 保持原签名与可观察结果：`rebuildSearchIndexData(db)` 后立刻 `markSearchIndexReady(...)`。所以 `ensureSearchIndex`、`DiaryRepository.rebuildSearchIndex` 成功时仍最终 version=4、搜索立即可用；失败方向仍保持版本落后。
+- `DiaryBackupMerger.merge`：事务内只调 `rebuildSearchIndexData(mainDb)`（记录 `rebuiltBlockCount`），不再在事务内写 version；等 `try/finally` 中的 `mainDb.endTransaction()` **正常返回** 后，才调用 `markSearchIndexReady(checkNotNull(rebuiltBlockCount))`。如果 rebuild 抛错、测试钩子抛错、`setTransactionSuccessful` 抛错或 `endTransaction` 提交抛错，控制流都走不到 mark，version 不前进、ready 不会变 true。
+- `DiaryRepository`：只新增内部测试钩子 `internal var afterRebuildBeforeCommitForTest: (() -> Unit)?`，并传给 `merge` 的可选内部参数 `afterRebuildBeforeCommitForTest`；钩子只位于 `rebuildSearchIndexData` 之后、`setTransactionSuccessful` 之前。默认 null，生产路径无变化。未改公开方法签名、版本常量、schema、FTS 行为、rebuild 查询/合并逻辑，也未开始 B1 跳过。
+
+**失败注入测试（先红后绿）：**
+
+- 新测试（`DiaryBackupMergeContractTest.kt`）：
+  - `merge marks the index ready only after the transaction commits`：在 version=3 时 merge 新日；`afterRebuildBeforeCommitForTest` 里读 `repository.searchIndexReady()`，断言 **false**（提交前不能 ready）；merge 正常结束后断言 true、version=4、新日可搜。
+  - `a rollback after rebuilding the index does not advance its version and retry recovers`：同一钩子在 rebuild 之后抛 `IllegalStateException("injected failure after index rebuild")`，`endTransaction()` 回滚；断言钩子确实跑过、钩子内 ready=false、回滚后 `searchIndexReady()==false`、`searchIndexVersion` 仍为 3、新日未落库；清掉钩子重试一次，断言 merge 成功、ready=true、version=4、搜索命中 1。
+- **实现前**（旧代码，只加 seam/test）用上述测试跑全量：751 个用例中恰好这 2 个失败，均报 `expected:<false> but was:<true>`（旧代码在 rebuild 末尾提前写了 version），证明注入命中了目标顺序；随后实施上述拆分，全量通过，证明修复有效。
+- 现有 characterization 测试没有依赖“版本在 commit 前写入”的错误顺序，无需改预期；`DiaryImportSearchIndexContractTest` 6 个、`DiarySearchIndexContractTest` 等全部保持通过。
+
+**验证：**
+
+- `./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain`：**BUILD SUCCESSFUL**；87 suites / **751 tests**，0 失败/0 错误/0 跳过（修复前 749 + 2 个失败注入测试）。
+- 改动文件：`DiarySearchIndex.kt`、`DiaryBackupMerger.kt`、`DiaryRepository.kt`、`DiaryBackupMergeContractTest.kt`（提交 `5b900f2`）。未改任何公开方法签名/版本常量/schema/FTS 语义；未实施 B1 跳过。
