@@ -1,8 +1,8 @@
 # 3.0 路线图
 
-- 记录时间：2026-12-26（Asia/Shanghai）；最后更新：2026-12-27（B6 完成、B 阶段完成）
+- 记录时间：2026-12-26（Asia/Shanghai）；最后更新：2026-12-27（C1 方案待确认）
 - 起点：`d79d8c9 chore: update refactor state`
-- 按 A → B → C 推进；A1、A2 已完成，B1–B6 全部完成（B2 静态基线完成、CI 接入暂缓；真机验证 pending 非阻塞），**B 阶段完成**；C 未开始。本轮完成 B6 第三批（性能复测与 B 阶段最终验收），不进入 C。
+- 按 A → B → C 推进；A1、A2 已完成，B1–B6 全部完成（B2 静态基线完成、CI 接入暂缓；真机验证 pending 非阻塞），**B 阶段完成**；**C 阶段已启动：C1 方案待确认，C2–C7 未开始，C 阶段未完成**。上一轮完成 B6 第三批（性能复测与 B 阶段最终验收）；本轮完成 C1（3.0 设计方向与页面迁移计划，只改设计文档），等待用户确认，不进入 C2。
 
 ## 阶段总览
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | A | 2.0 收尾 | 修复 `flushEditorDraft` 数据丢失窗口；发布 2.0.10 供真机下载测试 | 已完成（A1 `8bf6150`；A2 `d95ef62` / `9d63063`） |
 | B | 3.0 设计地基 | 视觉与行为验证基线、Material3 升级、主题 token、动效与共享组件、无障碍与性能测量 | **已完成（B1–B6 全部完成；B6 第三批性能复测与 B 阶段验收完成；B2 CI 接入暂缓；真机验证 pending 非阻塞；Baseline Profile/Macrobenchmark 未做；D1/D3–D8 等延迟到 C）** |
-| C | 3.0 设计实施 | 设计规范、单页试点、逐屏迁移、最终验证 | 未开始 |
+| C | 3.0 设计实施 | 设计规范、单页试点、逐屏迁移、最终验证 | **进行中（C1 方案待确认；C2–C7 未开始；C 阶段未完成）** |
 
 ## A. 2.0 收尾
 
@@ -30,7 +30,12 @@
 
 ## C. 3.0 设计实施
 
-- 设计规范
-- 单页试点
-- 逐屏迁移
-- 最终验证
+> 方向、采用矩阵、逐屏范围、验证与回滚的完整方案见 [c-design-direction.md](c-design-direction.md)。**C 阶段未完成**：C1 为 **方案待确认**，C2–C7 未开始，不自动推进。
+
+- [ ] **C1：3.0 设计方向与页面迁移计划** — **方案待确认**（2026-12-27；只改文档）。新增 [c-design-direction.md](c-design-direction.md)：产品气质与不可牺牲原则、推荐方向「平静的表达型日记：纸面 90%，表达 10%」与三个支柱/三个不做、material3 1.5.0 真实 API 采用矩阵（区分稳定/实验；`MaterialExpressiveTheme` 显式传 `colorScheme`/`shapes`/`typography`/`motionScheme = standard`，不丢 dynamic color 与深色；不全局开 `MotionScheme.expressive()`）、逐项设计决策、迁移顺序（Settings → Search → Home → Footprint → Diary/Editor）、逐屏要改/不改/验收、Home `weekProgress.value` 重组修复与测量、验证/性能门槛/回滚。C 阶段拆为 C1–C7；C1 方案待用户确认，**C 阶段未完成、C2 未开始**。本轮未改业务代码、资源、依赖、测试或 screenshot reference。
+- [ ] **C2：主题入口 + Settings 试点** — 待 C1 确认后实施。`JustDiaryTheme` 改用显式四参 `MaterialExpressiveTheme`（`colorScheme` / `JustDiaryShapes` / `justDiaryTypography(fontScale)` / `MotionScheme.standard()`；禁止零参，保 dynamic + dark）；`PageHeader` 标题用 `headlineMediumEmphasized`（共享，同时审 Search/Footprint/Smoke 的预期 diff）；补 Settings light/dark/fontScale 2.0/高对比 preview 与主题 wiring 断言；不改 Settings 行、开关、对话框、备份/导入流程。
+- [ ] **C3：Search 迁移** — 待 C2。补 Search 2.0/空态/reduce preview；`FilterChip` 选中态 shape morph 试点（保守 8dp→full，未选中不变，reduce 同形）；`MotionScheme.expressive()` 仅在筛选行局部评估、默认不采用；不改查询/防抖/条件/分栏/键盘语义，不换 ToggleButton。
+- [ ] **C4：Home 迁移（含 `weekProgress.value` 修复）** — 待 C3。三处组合期 `weekProgress.value` 读取改 `derivedStateOf`；同 AVD/数据做 5 个完整月↔周循环的前后重组计数 + `morph-log` 对照（目标降 ≥75%、每循环 ≤8 次；morph fps 不劣化，端点严格互补、顶栏不闪）；补 Home 月态 light/dark/2.0/高对比/宽屏/reduce preview；Home「写日记/继续写日记」CTA 按压 shape morph 试点；600ms + iOS morph、阈值、几何与手势不变。
+- [ ] **C5：Footprint 迁移与跨屏收口** — 待 C4。主连续记录数字用 `displaySmallEmphasized`；修 1.0× Overview 五列长数字裁切（`86,420`）；补 Footprint light/dark；D1/D3–D8 与 B6 延后项去留定案（不合并外壳；CalendarDayGrid 大字号继续延后；1.0× Footprint 裁切入 C5）；只做低成本跨屏一致性，不做大重构。
+- [ ] **C6：Diary / Editor 迁移（最后，最高风险）** — 待 C5。以「不改」为验收：正文/段落排版、660dp 内容列、格式栏、IME、草稿、搜索、选择/多选、图片预览、分享、地点捕获均不改；阅读页「写日记」CTA 仅在 C4 试点通过后复用 helper；补 Editor light/dark/2.0/高对比/宽屏与 DiaryRead 宽屏/高对比 preview；全量 diary 测试、`EditReadPixelParityTest` 与 E1 回归。
+- [ ] **C7：全量验证与 3.0 收尾** — 待 C2–C6。全量截图（约 49 张）、99+ 单测、B6 性能协议（E1/B1/D2/morph/滚动）复测、a11y 回归、`verify_docs`；写最终报告并收口 ROADMAP/STATE。是否发版另定，不自动发布。
