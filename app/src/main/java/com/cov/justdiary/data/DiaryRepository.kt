@@ -46,6 +46,7 @@ class DiaryRepository(
         ftsSupported = { helper.ftsSupported },
         isFtsTablePresent = helper::isFtsTablePresent,
     )
+    private val backupMerger = DiaryBackupMerger(searchIndex)
 
     val imagesDir: File get() = File(appContext.filesDir, ImagePathUtil.IMAGE_DIR_NAME)
 
@@ -306,108 +307,15 @@ class DiaryRepository(
                 val mainDb = helper.writableDatabase
                 val backupDb = SQLiteDatabase.openDatabase(backupDbPath, null, SQLiteDatabase.OPEN_READONLY)
                 try {
-                    requireBackupSchema(backupDb)
-                    validateBackupImageSources(backupDb)
-
-                    var importedDays = 0
-                    var skippedDays = 0
-                    var overwrittenDays = 0
-                    var importedBlocks = 0
-                    val removedImageSrcs = mutableListOf<String>()
-
-                    mainDb.beginTransactionNonExclusive()
-                    try {
-                        backupDb.rawQuery(JustDiarySchema.SELECT_BACKUP_DIARIES, null).use { diaryCursor ->
-                            while (diaryCursor.moveToNext()) {
-                                val dayKey = diaryCursor.stringOrNull("day_key") ?: ""
-                                val existingId = mainDb.rawQuery(
-                                    JustDiarySchema.SELECT_DIARY_ID_BY_DAY_FOR_MERGE,
-                                    arrayOf(dayKey),
-                                ).use { c -> if (c.moveToFirst()) c.getLong(0) else null }
-
-                                if (mode == ImportMode.SKIP && existingId != null) {
-                                    skippedDays += 1
-                                    continue
-                                }
-
-                                val backupCreated = diaryCursor.longOrNull("created_utc")
-                                val backupUpdated = diaryCursor.longOrNull("updated_utc")
-                                val blocks = readBackupBlocks(backupDb, diaryCursor.longOrNull("id") ?: 0L)
-
-                                if (existingId != null) {
-                                    removedImageSrcs += imageSrcsOfDiary(mainDb, existingId)
-                                    mainDb.execSQL(JustDiarySchema.DELETE_BLOCKS_OF_DIARY, arrayOf<Any?>(existingId))
-                                    mainDb.execSQL(JustDiarySchema.DELETE_DIARY_BY_ID, arrayOf<Any?>(existingId))
-                                    if (ftsSupported) {
-                                        mainDb.execSQL(JustDiarySchema.FTS_DELETE_BY_DIARY, arrayOf<Any?>(existingId))
-                                    }
-                                    overwrittenDays += 1
-                                } else {
-                                    importedDays += 1
-                                }
-
-                                val now = System.currentTimeMillis()
-                                mainDb.execSQL(
-                                    JustDiarySchema.INSERT_DIARY,
-                                    arrayOf<Any?>(dayKey, backupCreated ?: now, backupUpdated ?: now),
-                                )
-                                val newDiaryId = lastInsertRowId(mainDb)
-
-                                val dayText = StringBuilder()
-                                for (block in blocks) {
-                                    val normalized = ImagePathUtil.normalizeContent(block.contentJson)
-                                    val rewritten = com.cov.justdiary.model.ContentFlatten.parseContent(normalized).map { part ->
-                                        part.src?.let { part.copy(src = copyImage(it)) } ?: part
-                                    }
-                                    val newJson = com.cov.justdiary.model.ContentFlatten.serializeContent(rewritten)
-                                    val text = com.cov.justdiary.model.ContentFlatten.flattenContent(newJson)
-                                    mainDb.execSQL(
-                                        JustDiarySchema.INSERT_BLOCK,
-                                        arrayOf<Any?>(
-                                            newDiaryId,
-                                            block.startTimeUtc,
-                                            newJson,
-                                            text,
-                                            block.createdUtc,
-                                            block.updatedUtc,
-                                        ),
-                                    )
-                                    importedBlocks += 1
-                                    dayText.append(text).append(' ')
-                                }
-
-                                val trimmed = dayText.toString().trim()
-                                if (trimmed.isNotEmpty()) {
-                                    mainDb.execSQL(
-                                        JustDiarySchema.UPDATE_DIARY_TEXTS,
-                                        arrayOf<Any?>(trimmed.take(40), trimmed, newDiaryId),
-                                    )
-                                }
-                                if (ftsSupported) {
-                                    mainDb.rawQuery(
-                                        JustDiarySchema.SELECT_DIARY_SUMMARY_FOR_FTS,
-                                        arrayOf(newDiaryId.toString()),
-                                    ).use { c ->
-                                        if (c.moveToFirst()) searchIndex.upsertFtsEntry(mainDb, c.getLong(0), c.getString(1) ?: "")
-                                    }
-                                }
-                            }
-                        }
-
-                        searchIndex.rebuildSearchIndex(mainDb)
-                        mainDb.setTransactionSuccessful()
-                    } finally {
-                        mainDb.endTransaction()
-                    }
-
-                    deleteImagesIfUnreferenced(mainDb, imagesDir, removedImageSrcs)
-
-                    BackupStats(
-                        importedDays = importedDays,
-                        skippedDays = skippedDays,
-                        overwrittenDays = overwrittenDays,
-                        importedBlocks = importedBlocks,
+                    val merged = backupMerger.merge(
+                        mainDb = mainDb,
+                        backupDb = backupDb,
+                        mode = mode,
+                        copyImage = copyImage,
+                        ftsSupported = ftsSupported,
                     )
+                    deleteImagesIfUnreferenced(mainDb, imagesDir, merged.removedImageSrcs)
+                    merged.stats
                 } finally {
                     backupDb.close()
                 }
@@ -415,9 +323,6 @@ class DiaryRepository(
         }
         return stats
     }
-
-    private fun lastInsertRowId(db: SQLiteDatabase): Long =
-        db.rawQuery("SELECT last_insert_rowid();", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
 
     // ------------------------------------------------------------------ 内部工具
 
