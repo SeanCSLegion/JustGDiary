@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-26（Asia/Shanghai）
-- 本次状态更新前 HEAD：`0f9a672 perf: skip search index rebuild when import changes nothing`
-- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”，B1 准备见“性能优化大阶段 — B1 准备（已完成，未实施）”，B1 原子性修复见“性能优化大阶段 — B1 原子性修复（已完成）”，B1 实施见“性能优化大阶段 — B1 实施（已完成）”。本文件由单独的 `chore: update refactor state` 提交持久化。
+- 本次状态更新前 HEAD：`78160fa docs: add final refactor audit`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”，B1 准备见“性能优化大阶段 — B1 准备（已完成，未实施）”，B1 原子性修复见“性能优化大阶段 — B1 原子性修复（已完成）”，B1 实施见“性能优化大阶段 — B1 实施（已完成）”，收尾一致性审计见“收尾一致性审计（只读，已完成）”。本文件由单独的 `chore: update refactor state` 提交持久化。
 
 ## 目标与禁止事项
 
@@ -237,6 +237,7 @@
 - **B1 已实施**（`0f9a672 perf: skip search index rebuild when import changes nothing`，报告 §11）：全 SKIP / 空备份且 `indexUsable` 时跳过 rebuild；其余仍重建，原子性修复保持。**B1 准备与原子性修复仍见报告 §10 / §10.6**；其它性能候选（U1、H1、SH1、B3 等）暂停，不自动推进；FTS5 搜索路径、应用内更新下载、真机/硬件 GPU、Macrobenchmark/Baseline Profile 等未测项见报告 §4。
 - 原解耦分析报告已丢失，无法确认原计划的下一候选；重新生成报告或用户明确指定前，不启动任何新候选。
 - 边界记录仍有效：X1–X6 未改；S1、S2 已完成；S7、U5、U6、U7、U9 需人工确认。
+- 收尾一致性审计（只读）已完成（`.refactor/final-audit.md`，`78160fa`）；本轮未启动任何候选、未修复任何问题；未处理项与需人工决定事项见该报告 §6，等待人工决定。
 
 ## 不能碰的边界
 
@@ -312,3 +313,14 @@
 - D2 全 SKIP 实测（同 §10 口径；删除 E1 临时 3 天恢复 D2 3,088 天/3,642 block；`JustDiary_test.jdiary` 88 天包；T0 点 `Skip existing` 前设备 epoch→logcat `导入完成` epoch）：基线 349/396/377ms（中位 377、P95 396），B1 后 **41/46/41ms（中位 41、P95 46）**，**−336ms（−89.1%）**；3 次 stats 均 +0/88 skip/0/0 block/0 图；3 次 logcat 均无 `搜索索引重建完成`；测量后 DB 仍 3,088 天/3,642 block、`search_index_version=4`。验收门槛（中位≤283ms、3 次<377、目标≤200、无 rebuild log）全部通过。
 - 限制：本环境 FTS=false，FTS 表缺失分支仅 `isIndexUsable` 单元测试，未在 FTS5 设备端到端；绝对毫秒为模拟器 T0→日志值，不外推真机。证据 `/tmp/jdperf/b1/run{1,2,3}.json` 等。
 - 本轮止于 B1 实施与实测；未开始其它优化。
+
+## 收尾一致性审计（只读，已完成）
+
+- 2026-12-26：按用户要求完成只读收尾一致性审计；**未改生产代码、测试、配置和依赖**，未删除任何内容、未修复任何问题。报告 `.refactor/final-audit.md`（`78160fa docs: add final refactor audit`）；本 STATE 更新单独提交 `chore: update refactor state`。审计时 HEAD 为 `3950372 docs: record B1 optimization result`，对比基线 `6a77acf^` = `5222bba`。
+- 构建 / 测试：`./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain` → BUILD SUCCESSFUL（首次 49 tasks up-to-date / 501ms；追加 `--rerun-tasks` 全量重跑 37s）；**87 suites / 754 tests，0 failures / 0 errors / 0 skipped**。启动既有 AVD `Pixel_10_Pro`（API 37）后执行 `:app:connectedDebugAndroidTest` → BUILD SUCCESSFUL，**7 tests / 0 failures / 0 errors / 0 skipped**（4 个类）；随后关闭模拟器。
+- Git：审计开始与结束 `git status` 干净、`git diff --check` exit 0、无未跟踪临时文件；`6a77acf^..HEAD` 共 54 个提交（含 `6a77acf`；`6a77acf..HEAD` 53），refactor 19 / test 4 / perf 2 / fix 1 / docs 5 / chore 23；审计时 STATE 的 31 个 hash 全部可解析且范围内；无代码/测试/优化提交遗漏；`main` 领先 `origin/main` 54（未推送）。
+- 文档：README/AGENTS/docs/**（20 文件）0 个过时引用，`verify_docs.py` PASS；`CLAUDE.md` 与 `.claude/skills/*/SKILL.md` 不存在也未被引用。范围外补充：11 处生产注释仍引用已移除设计文档（报告 §3.5，未修改）。
+- 遗留物：0 个未使用整文件、0 个 TODO/FIXME；7 个仅测试钩子、49 个兼容委托（41 保留 / 8 可选清理）、2 个 typealias（均保留）、19 个旧常量别名（7 保留 / 12 可选清理）、23 个零引用声明，分类与证据见报告 §4（均未删除）。新发现 `flushEditorDraft` 无调用方、`Lunar.clearCache` 无调用方（待人工决定，报告 §4.7 / §6.5）。
+- 前后对比（`app/src/main/**/*.kt`，`wc -l` 含空行/注释）：129 → 157 文件（+28，+21.7%）；34,216 → 34,721 行（+505，+1.48%）；新增 28 / 修改 22 / 删除 0；最大文件 `EditorTextArea.kt` 1,676 → 371（#1→#30），当前最大 `EditorSpans.kt` 1,106；无新增文件进入 Top 10；方法见报告 §5.1。
+- 仍未处理 / 待人工决定（详见报告 §6）：`ensureChannel` 异常传播（`AppBootstrap.kt:32` 仍无 catch）与 `snapshotDatabaseTo` 的 `VACUUM INTO` 异常未包装（`DiaryBackupSnapshot.kt:19`）为 STATE 明写的两个“待人工确认”；X1–X6 不碰边界（仅 X1 有定义，X2–X5 已丢）；S7、U5、U6、U7、U9 待确认；S4 第二阶段未授权；E1 方案 B 与 22 个性能候选未实施/暂停；10 类未测；2 份报告丢失；“低优先候选”查无字面来源、无法确认。**本轮不修复任何问题，等待人工决定。**
+- 审计发现的非阻断小瑕疵（均未修）：`b7b4927` / `4ffd487` / `3950372` 同时改了 STATE 与报告（与“单独 chore”表述不一致）；STATE 的报告 hash 清单漏 4 个改报告的提交；`performance-baseline.md:505` 有尾随空白（范围级 diff check，工作区 diff 干净）；旧 STATE 章节“原子性未修”与已修复现状并存；`6a77acf` / `8e6f3c6` 缺验证记录。
