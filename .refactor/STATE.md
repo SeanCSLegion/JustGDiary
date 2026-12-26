@@ -1,8 +1,8 @@
 # 清理重构状态
 
 - 状态记录时间：2026-12-26（Asia/Shanghai）
-- 本次状态更新前 HEAD：`78160fa docs: add final refactor audit`
-- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”，B1 准备见“性能优化大阶段 — B1 准备（已完成，未实施）”，B1 原子性修复见“性能优化大阶段 — B1 原子性修复（已完成）”，B1 实施见“性能优化大阶段 — B1 实施（已完成）”，收尾一致性审计见“收尾一致性审计（只读，已完成）”。本文件由单独的 `chore: update refactor state` 提交持久化。
+- 本次状态更新前 HEAD：`e8144f1 docs: clean stale comments and close-out notes`
+- S3 第一阶段（`7345594`）、S3 第二阶段（`202ceec`）、S5、S6 两个阶段（`8ebafde` / `9c6581d`）、S8（`dd2e7dd`）、U2 两个阶段（`7ba39fa` / `94a884c`）、U3 两个阶段（`e5118cb` / `1e595c4`）、U1 两个阶段（`400dfd0` / `ec741c7`）、U8 两个阶段（`509ab82` / `705acfe`）、S2（测试准备 `e240766` / 拆分 `ed5a8fc`）与 S1（测试准备 `00a5f80` / 第一阶段 `3cb087c` / 第二阶段 `d9f0ca6`）均已完成并提交；解耦阶段已结束。随后完成的性能优化大阶段只读基线见“性能优化大阶段 — 性能基线（只读，已完成）”，E1 确认性 profiling 见“性能优化大阶段 — E1 确认性 profiling（已完成）”，E1 方案 A 的实施见“性能优化大阶段 — E1 方案 A（已实施）”，B1 准备见“性能优化大阶段 — B1 准备（已完成，未实施）”，B1 原子性修复见“性能优化大阶段 — B1 原子性修复（已完成）”，B1 实施见“性能优化大阶段 — B1 实施（已完成）”，收尾一致性审计见“收尾一致性审计（只读，已完成）”，收尾决定与最终注释清理见“收尾决定与最终注释清理（已完成）”。本文件通常由单独的 `chore: update refactor state` 提交持久化；`b7b4927`、`4ffd487`、`3950372` 三个 docs 报告提交也同期更新了本文件。
 
 ## 目标与禁止事项
 
@@ -21,6 +21,8 @@
 - 状态持久化步骤只写 `.refactor/`，不改业务代码。
 
 ## 已完成步骤与 commit
+
+> 阅读提示：以下早期阶段小节中的“原子性缺口未修”“B1 未实施”等是当时的阶段记录；该原子性缺口已由 `5b900f2` 修复（见 §10.6），B1 已由 `0f9a672` 实施（见“B1 实施（已完成）”）。`VACUUM INTO` 未包装与 `ensureChannel` 异常传播已按收尾决定接受现状（见文末“收尾决定与最终注释清理（已完成）”）。最新状态以文末“收尾一致性审计（只读，已完成）”与“收尾决定与最终注释清理（已完成）”为准。
 
 验证命令（所有步骤）：`JAVA_HOME='/Applications/Android Studio.app/Contents/jbr/Contents/Home' ./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain`
 
@@ -250,7 +252,8 @@
 
 - `.refactor/diagnosis.md`：只读清理诊断报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
 - `.refactor/decoupling-report.md`：解耦分析报告原文在当前上下文中已丢失，标注“上下文已丢失，需重新生成”。
-- `.refactor/performance-baseline.md`：性能基线报告（只读测量、环境、已测项与未测项、候选瓶颈清单）+ §8 E1 确认性 profiling + §9 E1 方案 A + §10 B1 准备、§10.6 原子性修复 + §11 B1 实施结果与 D2 实测；`b7477fe`、`2c0b736`、`8626b25`、`daf0ae6`、`5b900f2`、`0f9a672 perf: skip search index rebuild when import changes nothing`。
+- `.refactor/final-audit.md`：收尾一致性审计报告（`78160fa docs: add final refactor audit`）。
+- `.refactor/performance-baseline.md`：性能基线报告（只读测量、环境、已测项与未测项、候选瓶颈清单）+ §8 E1 确认性 profiling + §9 E1 方案 A + §10 B1 准备、§10.6 原子性修复 + §11 B1 实施结果与 D2 实测；修改过本报告的提交：`b7477fe`、`2c0b736`、`b7b4927`、`4ffd487`、`f814b75`、`3950372`、`e8144f1`；相关代码/测试提交（未改本报告）：`8626b25`、`daf0ae6`、`5b900f2`、`0f9a672`。
 
 ## 性能优化大阶段
 
@@ -324,3 +327,24 @@
 - 前后对比（`app/src/main/**/*.kt`，`wc -l` 含空行/注释）：129 → 157 文件（+28，+21.7%）；34,216 → 34,721 行（+505，+1.48%）；新增 28 / 修改 22 / 删除 0；最大文件 `EditorTextArea.kt` 1,676 → 371（#1→#30），当前最大 `EditorSpans.kt` 1,106；无新增文件进入 Top 10；方法见报告 §5.1。
 - 仍未处理 / 待人工决定（详见报告 §6）：`ensureChannel` 异常传播（`AppBootstrap.kt:32` 仍无 catch）与 `snapshotDatabaseTo` 的 `VACUUM INTO` 异常未包装（`DiaryBackupSnapshot.kt:19`）为 STATE 明写的两个“待人工确认”；X1–X6 不碰边界（仅 X1 有定义，X2–X5 已丢）；S7、U5、U6、U7、U9 待确认；S4 第二阶段未授权；E1 方案 B 与 22 个性能候选未实施/暂停；10 类未测；2 份报告丢失；“低优先候选”查无字面来源、无法确认。**本轮不修复任何问题，等待人工决定。**
 - 审计发现的非阻断小瑕疵（均未修）：`b7b4927` / `4ffd487` / `3950372` 同时改了 STATE 与报告（与“单独 chore”表述不一致）；STATE 的报告 hash 清单漏 4 个改报告的提交；`performance-baseline.md:505` 有尾随空白（范围级 diff check，工作区 diff 干净）；旧 STATE 章节“原子性未修”与已修复现状并存；`6a77acf` / `8e6f3c6` 缺验证记录。
+
+## 收尾决定与最终注释清理（已完成）
+
+- 2026-12-26：用户确认收尾决定；本轮只做注释/文档清理，**未改业务逻辑、测试、依赖或配置**，未扩大范围。下列“收尾一致性审计”节中的“未修改 / 待人工决定”是审计时点记录，对应项已按本节决定处理。
+- 收尾决定（均接受现状）：
+  - `ensureChannel` 原有异常传播：**接受**，不新增 catch；现状仍由 `SettingsViewModel.bootstrap` 的 `runCatching` 转为 `startupError` 并进入启动错误页。
+  - `snapshotDatabaseTo` 的 `VACUUM INTO`：**接受原有异常类型**，不包装为 `BackupException.Database`。
+  - `flushEditorDraft` 与 `Lunar.clearCache`：**继续保留，不接线、不删除**，只作为已知问题记录；KDoc 已改为如实写明“当前没有调用方”。
+  - 测试专用钩子、兼容委托、旧常量别名、零引用声明：**均不删除**；final-audit §4 的“可选清理”均不执行。
+  - S4 第二阶段、S7、U5、U6、U7、U9、X1–X6：**不碰**。
+- 本轮改动（只改注释/文档）：
+  - 按 final-audit §3.5 修复 **11 处** 引用已删除设计文档的生产注释（9 个文件：`AppTab.kt`、`BlockGeometry.kt`、`Components.kt` ×3、`EditorFormatActions.kt`、`SettingsFormat.kt`、`CalendarLayout.kt`、`Theme.kt`、`DateFormats.kt`、`date_formats.xml`）；删除过时的文档路径引用，保留原有技术含义。
+  - 按 final-audit §4.7 修复事实明显错误的注释（7 个文件）：`Color.kt` / `Theme.kt` 的 `BrandSeed` 回落色板说明、`EditorModel.kt` 的 `imageSrc` 说明、`DiaryPageViewModel.kt` 与 `DiaryDraftController.kt` 的 `flushEditorDraft` KDoc、`Lunar.kt` 的 `clearCache` KDoc、`ShareLayout.kt` 的 `headerFooterOnlyHeight` KDoc。`DateFormats.dayStartLabel` 等准确的注释未改。
+  - 删除 `.refactor/performance-baseline.md:505` 的行尾空白（仅空白）。
+- 验证（全部通过）：
+  - `./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain` → **BUILD SUCCESSFUL in 18s**（49 actionable tasks: 12 executed, 37 up-to-date）；**87 suites / 754 tests，0 failures / 0 errors / 0 skipped**。
+  - `python3 tools/verify_docs.py` → `Documentation/configuration checks passed`（exit 0）；`git diff --check` exit 0。
+  - `git diff` 只涉及 16 个文件：14 个 Kotlin 文件仅注释、1 个 XML 文件仅注释、1 个 Markdown 文件仅行尾空白；无测试、配置、依赖或生产逻辑改动。逐个剥离 Kotlin/XML 注释后与 `edc5c67` 内容一致（仅注释/空白变化），已做静态比对确认。
+- 提交：`e8144f1 docs: clean stale comments and close-out notes`；随后 `chore: update refactor state` 单独提交本文件。
+- 仍为已知问题（不修）：`ensureChannel` 异常传播、`VACUUM INTO` 异常类型、`flushEditorDraft` 无调用方、`Lunar.clearCache` 无调用方；FTS 表缺失 repair 的失败原子性例外（final-audit D7）；E1 方案 B、22 个性能候选与 10 类未测项保持暂停；2 份丢失报告、`6a77acf` / `8e6f3c6` 缺验证记录；“低优先候选”仍无法确认。其余授权/规划项（S7、U5、U6、U7、U9、S4 第二阶段、性能候选、报告重生成等）仍待人工另行决定。
+- 本轮顺带修正的失真记录（未改任何历史 hash）：更正“报告持久化状态”的 hash 清单（实际改过 `performance-baseline.md` 的是 `b7477fe`、`2c0b736`、`b7b4927`、`4ffd487`、`f814b75`、`3950372`、`e8144f1`；原清单混列代码/测试提交且漏 4 个报告提交）；将“本文件由单独的 chore 提交持久化”改为“通常单独提交，3 个 docs 报告提交也同期更新”；在“已完成步骤与 commit”前增加历史阅读提示（“原子性未修”等为当时记录，已由 `5b900f2` 修复）。
