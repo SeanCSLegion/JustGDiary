@@ -4,8 +4,11 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import com.cov.justdiary.R
 import com.cov.justdiary.data.SearchFilterItem
 import com.cov.justdiary.data.SearchUiState
@@ -63,5 +66,24 @@ class SearchScreenTest {
         rule.onNodeWithText(context.getString(R.string.search_all_time)).assertIsDisplayed()
         rule.onNodeWithText("Location").assertDoesNotExist()
         rule.onNodeWithText("No place recorded").assertDoesNotExist()
+    }
+
+    @Test
+    fun `selected time filter remains selected and clicking another chip reports the range`() {
+        var picked: TimeRangeKind? = null
+        rule.setContent {
+            SearchScreen(
+                state = state,
+                filterItems = emptyList(),
+                appLanguage = "en",
+                onTimeKindChange = { picked = it },
+            )
+        }
+
+        rule.onNodeWithText(context.getString(R.string.search_time_month)).assertIsSelected()
+        rule.onNodeWithText(context.getString(R.string.search_time_week)).assertIsNotSelected()
+        rule.onNodeWithText(context.getString(R.string.search_time_week)).performClick()
+
+        assertEquals(TimeRangeKind.ThisWeek, picked)
     }
 }

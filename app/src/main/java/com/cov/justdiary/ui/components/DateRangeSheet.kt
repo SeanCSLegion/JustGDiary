@@ -22,6 +22,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -88,6 +89,10 @@ fun DateRangeSheet(
     // 那种值一样会让字符串比较算出空区间。
     val normalized = DayKeyInput.normalizeRange(from, to)
     val largeText = LocalDensity.current.fontScale >= 1.5f
+    // C3 试点与 Search 时间范围共用同一 shape 规则。这里的快捷项是 selected=false 的动作 chip，
+    // 没有选中态；使用 helper 后静止/按下都仍是 small(8dp)，因此不产生视觉变化。显式回传
+    // colors / horizontalArrangement 以维持原 FilterChip 默认外观。
+    val chipShapes = rememberFilterChipShapes()
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(modifier = Modifier.padding(horizontal = Spacing.xl)) {
@@ -107,16 +112,25 @@ fun DateRangeSheet(
                     selected = false,
                     onClick = { onQuickPick(TimeRangeKind.ThisWeek) },
                     label = { Text(stringResource(R.string.search_time_week)) },
+                    shapes = chipShapes,
+                    colors = FilterChipDefaults.filterChipColors(),
+                    horizontalArrangement = FilterChipDefaults.horizontalArrangement(),
                 )
                 FilterChip(
                     selected = false,
                     onClick = { onQuickPick(TimeRangeKind.ThisMonth) },
                     label = { Text(stringResource(R.string.search_time_month)) },
+                    shapes = chipShapes,
+                    colors = FilterChipDefaults.filterChipColors(),
+                    horizontalArrangement = FilterChipDefaults.horizontalArrangement(),
                 )
                 FilterChip(
                     selected = false,
                     onClick = { onQuickPick(TimeRangeKind.ThisYear) },
                     label = { Text(stringResource(R.string.search_time_year)) },
+                    shapes = chipShapes,
+                    colors = FilterChipDefaults.filterChipColors(),
+                    horizontalArrangement = FilterChipDefaults.horizontalArrangement(),
                 )
             }
             if (largeText) {

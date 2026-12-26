@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -76,6 +77,7 @@ import com.cov.justdiary.ui.components.DateRangeSheet
 import com.cov.justdiary.ui.components.DiaryCard
 import com.cov.justdiary.ui.components.EmptyState
 import com.cov.justdiary.ui.components.InputPill
+import com.cov.justdiary.ui.components.rememberFilterChipShapes
 import com.cov.justdiary.ui.components.PageHeader
 import com.cov.justdiary.ui.components.SkeletonRows
 import com.cov.justdiary.ui.theme.Spacing
@@ -187,6 +189,10 @@ fun SearchScreen(
 
     @Composable
     fun timeFilter(modifier: Modifier = Modifier) {
+        // C3 试点：未选中 8dp → 选中 full → 按下 8dp；reduce motion 下三态同 8dp。
+        // 必须用 shapes 重载并显式回传原 colors / horizontalArrangement，否则未选中会变 tonal
+        // 颜色、带勾选图标的间距会变成 compact 版。
+        val chipShapes = rememberFilterChipShapes()
         Row(
             modifier = modifier
                 .fillMaxWidth()
@@ -200,6 +206,9 @@ fun SearchScreen(
                         if (kind == TimeRangeKind.Custom) showCustomRange = true else onTimeKindChange(kind)
                     },
                     label = { Text(label) },
+                    shapes = chipShapes,
+                    colors = FilterChipDefaults.filterChipColors(),
+                    horizontalArrangement = FilterChipDefaults.horizontalArrangement(),
                     leadingIcon = if (state.timeKind == kind) {
                         { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
                     } else {
