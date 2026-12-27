@@ -1,6 +1,7 @@
 package com.cov.justdiary.service
 
 import android.content.Context
+import com.cov.justdiary.R
 import com.cov.justdiary.data.BackupException
 import com.cov.justdiary.data.BackupManifest
 import com.cov.justdiary.data.BackupStats
@@ -105,7 +106,7 @@ class BackupService(
                             runCatching { MirrorCredentialBackup.decrypt(envelope, credentialPassphrase) }
                                 .getOrElse {
                                     throw BackupException.InvalidMirrorCredentials(
-                                        "备份口令不正确，或备份里的镜像凭证已损坏；未导入任何内容，请重新选择备份",
+                                        appContext.getString(R.string.backup_import_passphrase_wrong),
                                     )
                                 }
                         }

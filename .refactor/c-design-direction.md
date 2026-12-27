@@ -1,6 +1,6 @@
-# JustDiary 3.0 设计方向与页面迁移计划（C1–C6）
+# JustDiary 3.0 设计方向与页面迁移计划（C1–C6.5）
 
-- **状态：C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成（2026-12-27）；C7 未开始**。C 阶段未完成；本文件同时记录 C1 的确认结果、C2–C6 的实施/验证（§9–§13）。
+- **状态：C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成；C6.5 已完成（2026-12-27）；C7 未开始**。C 阶段未完成；本文件同时记录 C1 的确认结果、C2–C6.5 的实施/验证（§9–§14）。
 - 记录时间：2026-12-27（Asia/Shanghai）；C1 开工基线 `0f1adfb`，C2 开工基线 `c60af9f`，C3 开工基线 `7cd91a0`（每轮均先核对 `git log` / `git status`，工作区干净）。
 - C1 范围（历史）：只新增/更新设计文档（本文件、[ROADMAP-3.0.md](ROADMAP-3.0.md)、[STATE.md](STATE.md)）；**未修改业务代码、资源、依赖、测试或 screenshot reference**，未运行 screenshot update，未开始 C2。
 - C2 范围（**已完成 2026-12-27**）：按用户确认执行主题入口、fallback secondary 角色、PageHeader Emphasized、Settings 四张静态预览与验证。结果见 §9、[c2-theme-settings-diff-report.md](c2-theme-settings-diff-report.md) 与 [c2-theme-settings-diff/](c2-theme-settings-diff/)。
@@ -8,6 +8,7 @@
 - C4 范围（**已完成 2026-12-27**）：`weekProgress.value` 三处组合期读取改 `derivedStateOf`（先测基线再改）、Home 主 CTA 按压 shape 试点、6 张 Home 月态预览。结果见 §11、[c4-home-report.md](c4-home-report.md) 与 [c4-home-diff/](c4-home-diff/)。
 - C5 范围（**已完成 2026-12-27**）：Footprint 主连续记录数字 `displaySmallEmphasized`、1.0× Overview 五列长数字 fit、`footprint_light`/`footprint_dark` 两张新预览。结果见 §12、[c5-footprint-diff-report.md](c5-footprint-diff-report.md) 与 [c5-footprint-diff/](c5-footprint-diff/)。
 - C6 范围（**已完成 2026-12-27**）：DiaryRead 底端 CTA 复用 `PrimaryCtaButtonShapes`；新增 7 张 Editor/DiaryRead 基线；E1 单键 trace 回归；**未开始** C7。结果见 §13、[c6-diary-report.md](c6-diary-report.md) 与 [c6-diary-diff/](c6-diary-diff/)。
+- C6.5 范围（**已完成 2026-12-27**）：Settings 文案审计与精简（去重副标题、缩短更新/导出/导入措辞）；更新源诊断与“更新镜像凭证”收进默认收起的 **高级** 区域，检查更新仍在默认 About，旧入口可达；4 张 Settings 基线 + 口令对话框更新，新增 2 张高级展开基线；**不开始 C6.6/C7**。结果见 §14、[c6-5-settings-copy-report.md](c6-5-settings-copy-report.md) 与 [c6-5-settings-copy-diff/](c6-5-settings-copy-diff/)。
 - 输入与依据：[README.md](../README.md)、[docs/app-current-state.md](../docs/app-current-state.md)、[docs/screens/](../docs/screens/)、[design-system-audit.md](design-system-audit.md) §1–§11（及 §13–§22 的 B 阶段结果）、[b-stage-final-report.md](b-stage-final-report.md)、[performance-baseline.md](performance-baseline.md)、[ROADMAP-3.0.md](ROADMAP-3.0.md)。
 - API 事实：2026-12-27 重新读取 `androidx.compose.material3:material3-android:1.5.0` 的 sources jar（与 B3 的 pin 一致；`gradle/libs.versions.toml:9`）。本文的稳定性判断以 1.5.0 源码上的 `@Experimental*` 注解为准，而不是以 KDoc 的 `@material3expressive` 标签为准。
 - 记号：`ui/...` 是 `app/src/main/java/com/cov/justdiary/ui/...` 的缩写；`§` 默认指本文，资料文档会写明文件名。
@@ -646,4 +647,18 @@
 - **E1 回归**（同 Pixel 10 Pro AVD / API37 / 60Hz / SwiftShader，debug 2.0.10/24，D2 3,088/3,642，`2023-06-15` 56,424 字符）：9 轮单键 trace（–sampling 1000）→ W1 `496.0/392.0/388.3/400.0/383.1/381.5/377.8/382.0/397.1`，中位 **388.3ms**（B6 468.2，门槛 515.0）；**fromSpannable 9/9 轮 = 1 次/键**；`onUserText` 中位 21.3ms、`serializeContent` 25.1ms。C6 未改 Editor 代码；W1 已低于 B6 17.1%，无同 session 旧版对照必要。E1 后清草稿，DB 3,088 / 3,642。证据 [c6-diary-e1-evidence.json](c6-diary-e1-evidence.json)。
 - **测试**：全量 `./gradlew :app:assembleDebug :app:testDebugUnitTest --rerun-tasks --console=plain` → **103 suites / 814 tests / 0-0-0**（+1 test）；截图 validate **49/49**；**29 条既有 warning**；`verify_docs` PASS；`git diff --check` 0。`DiaryReadScreenTest` / `DiaryFormatBarTest` / `DiarySearchBarKeyboardTest` / `DiaryDraftLifecycleTest` / `ShareSheetTest` / `EditReadPixelParityTest`（8% parity 阈值未改）全过。
 - 提交：`c67ae92 feat(diary): reuse primary CTA press shape`（DiaryReadScreen CTA + DiaryReadScreenTest）；`test(diary): add editor and reader baselines`（7 预览/refs、C6 证据/报告、本文/ROADMAP）；随后 `chore: update refactor state`（STATE）。
-- 状态：**C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成；C7 未开始；C 阶段未完成。** 到此停下，不进入 C7。
+- 状态（C6 记录时）：C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成；当时 C7 未开始。**C6.5 已于 2026-12-27 完成，见 §14。**
+
+---
+
+## 14. C6.5 实施与验证记录：Settings 文案精简与高级内容收起（已完成 2026-12-27）
+
+- 开工头 `8f7bd19`、工作区干净；只做 C6.5。未改业务逻辑、设置行为、存储、权限、备份/导入流程；不开始 C6.6/C7。
+- **默认信息层级**：Settings 默认列表去掉重复副标题（Language、Theme、Week start、Share time、Reminder time），保留有解释价值的短句（Dynamic color、Auto-record time、Location permission、History edit、Journal reminder、Notification permission、Storage、Import、Export 等）。About 的默认入口改为“检查更新 · 2.0.10”；更新状态不再在行尾拼“Update source: …”，更新对话框也不再显示来源。About 末尾为 **Advanced** 行（默认收起）。
+- **高级区域**：`SettingsBody` 新增 `ExpandableRow`（`AppIcons.Tune` + `AppIcons.ExpandMore` 旋转；`Role.Button` + `stateDescription` = Expanded/Collapsed，`rememberSaveable`），默认收起。展开后依次显示：`Update source`（诊断；来源未知时“Not checked yet/Checking…/Unavailable”，已知时“GitHub”/“Update mirror”）和 `Update mirror credentials`（副标题“Optional · stored locally”；右侧 Configured/Not configured；点击仍打开原 `MirrorAuthDialog`）。`SettingsScreen` 的 `updaterState -> 更新状态/来源` 映射只改展示，`onCheckUpdate` / `onEditMirrorAuth` 回调语义不变；旧入口仍可达。
+- **文案**：`对象存储镜像` → `更新镜像` / “更新镜像凭证”；默认列表不出现 RAM、AccessKey、justdiary/ 路径、签名、回退 GitHub 等技术细节；这些只在展开后的凭据对话框 hint 中解释（去掉 RAM/路径/签名，保留只读 AccessKey、私有存储、可用备份口令加密、未配置/失败回退 GitHub）。完全同步 `values` 与 `values-zh-rCN`，无画面代码硬编码新文案。
+- **保留的安全/后果提示**（均变短但未删）：覆盖导入（`Import mode` 正文 + `Overwrite — replace this device's day with the backup` + error 色按钮）、备份口令不保存/忘记无法恢复（导出与导入口令框）、口令错误无法恢复且不会导入任何内容（导入口令框正文；`BackupService` 的 wrong-passphrase 提示也改走中英资源）、改变通知权限的后果、历史编辑不能新增、导入/导出口令至少 8 位等。更新检查/下载错误兜底和口令错误消息都改走资源（不再硬编码英文/中文）。
+- **截图**：before 49 → after **51**：**5 张既有图更新** = `settings_light` / `settings_dark` / `settings_font_scale_2` / `settings_high_contrast` + `m3_upgrade_passphrase_dialog`（设置文案相关）；**2 张新增** = `settings_advanced`、`settings_advanced_font_scale_2`（真实 `SettingsBody`，初态展开；覆盖 Not configured/GitHub 与 Configured/Update mirror）。其余 44 张逐字节不变；无无关旧图变化。2.0× 审查：无新裁切/重叠；**既有** 2.0× 的 storage 明细省略号被 `subMaxLines=3` 修掉（现在三行“Journal / Images / Backups”完整）；advanced 2.0× 的 source、credentials 均完整显示。详见 [c6-5-settings-copy-report.md](c6-5-settings-copy-report.md) 与 [c6-5-settings-copy-diff/](c6-5-settings-copy-diff/)。
+- **测试**：`./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain` → **104 suites / 817 tests / 0-0-0**（+1 suite / +3 tests：`SettingsAdvancedCopyTest`：默认收起隐藏高级内容、检查更新旧入口可达、展开后更新源/镜像凭证可达及 stateDescription、中文文案与本地化状态）。截图 validate **51/51**；**29 条既有 warning**；`verify_docs` PASS。
+- 文档：`docs/screens/settings.md`、`docs/update-source-mirror.md`、`docs/release.md` 同步新入口与更新源展示；ROADMAP 新增并勾选 C6.5；STATE 更新（随后单独提交）。
+- 状态：**C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成；C6.5 已完成；C7 未开始；C 阶段未完成。** 到此停下，不开始 C6.6/C7。

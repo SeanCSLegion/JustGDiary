@@ -1,0 +1,91 @@
+{
+ "before_count": 49,
+ "after_count": 51,
+ "changed_count": 5,
+ "changed": [
+  "SettingsDarkPreview_settings_dark_e61bea44_0.png",
+  "SettingsFontScale2Preview_settings_font_scale_2_5bb5c444_0.png",
+  "SettingsHighContrastPreview_settings_high_contrast_b8ca897e_0.png",
+  "SettingsLightPreview_settings_light_593b6c5e_0.png",
+  "UpgradePassphraseDialogPreview_m3_upgrade_passphrase_dialog_6bc72526_0.png"
+ ],
+ "new_count": 2,
+ "new": [
+  "SettingsAdvancedFontScale2Preview_settings_advanced_font_scale_2_99e19705_0.png",
+  "SettingsAdvancedPreview_settings_advanced_dc38bbf2_0.png"
+ ],
+ "missing": [],
+ "unrelated_old_changes": [],
+ "diff_stats": {
+  "SettingsDarkPreview_settings_dark_e61bea44_0.png": {
+   "changed": 1400546,
+   "pct": 33.84,
+   "bbox": [
+    44,
+    292,
+    946,
+    3882
+   ],
+   "size": [
+    990,
+    4180
+   ]
+  },
+  "SettingsFontScale2Preview_settings_font_scale_2_5bb5c444_0.png": {
+   "changed": 2306522,
+   "pct": 28.24,
+   "bbox": [
+    44,
+    389,
+    946,
+    7663
+   ],
+   "size": [
+    990,
+    8250
+   ]
+  },
+  "SettingsHighContrastPreview_settings_high_contrast_b8ca897e_0.png": {
+   "changed": 1454835,
+   "pct": 35.16,
+   "bbox": [
+    44,
+    292,
+    946,
+    3890
+   ],
+   "size": [
+    990,
+    4180
+   ]
+  },
+  "SettingsLightPreview_settings_light_593b6c5e_0.png": {
+   "changed": 1400406,
+   "pct": 33.84,
+   "bbox": [
+    44,
+    292,
+    946,
+    3882
+   ],
+   "size": [
+    990,
+    4180
+   ]
+  },
+  "UpgradePassphraseDialogPreview_m3_upgrade_passphrase_dialog_6bc72526_0.png": {
+   "changed": 184638,
+   "pct": 10.6,
+   "bbox": [
+    55,
+    275,
+    935,
+    1485
+   ],
+   "size": [
+    990,
+    1760
+   ]
+  }
+ }
+}

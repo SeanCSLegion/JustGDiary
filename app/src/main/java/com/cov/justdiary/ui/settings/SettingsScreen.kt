@@ -27,6 +27,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -78,6 +79,16 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val updateController = remember(context) { SettingsUpdateController(context, scope) }
     val updaterState = updateController.state
+    val updateSource = when (val update = updaterState) {
+        is UpdaterUiState.Checking -> stringResource(R.string.update_source_checking)
+        is UpdaterUiState.Downloading -> update.source?.let { updateSourceLabel(it) }
+            ?: stringResource(R.string.update_source_unavailable)
+        is UpdaterUiState.Current -> updateSourceLabel(update.source)
+        is UpdaterUiState.Available -> updateSourceLabel(update.release.source)
+        is UpdaterUiState.Ready -> updateSourceLabel(update.release.source)
+        is UpdaterUiState.Failed -> stringResource(R.string.update_source_unavailable)
+        UpdaterUiState.Idle -> stringResource(R.string.update_source_unchecked)
+    }
     val mirrorCredentialsController = remember(context) { MirrorCredentialsController(context) }
     val mirrorAuthConfigured = mirrorCredentialsController.mirrorAuthConfigured
     var mirrorAuthDialogVisible by remember { mutableStateOf(false) }
@@ -193,20 +204,14 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 updaterState !is UpdaterUiState.Available && updaterState !is UpdaterUiState.Ready,
             updateStatus = when (val update = updaterState) {
                 UpdaterUiState.Checking -> stringResource(R.string.update_checking)
-                is UpdaterUiState.Downloading -> {
-                    val progress = stringResource(R.string.update_progress, update.percent)
-                    if (update.source == null) progress
-                    else "$progress · ${stringResource(R.string.update_source_line, updateSourceLabel(update.source))}"
-                }
-                is UpdaterUiState.Current ->
-                    "${stringResource(R.string.update_current)} · ${stringResource(R.string.update_source_line, updateSourceLabel(update.source))}"
-                is UpdaterUiState.Available ->
-                    "${stringResource(R.string.update_available)} · ${stringResource(R.string.update_source_line, updateSourceLabel(update.release.source))}"
-                is UpdaterUiState.Ready ->
-                    "${stringResource(R.string.update_available)} · ${stringResource(R.string.update_source_line, updateSourceLabel(update.release.source))}"
+                is UpdaterUiState.Downloading -> stringResource(R.string.update_progress, update.percent)
+                is UpdaterUiState.Current -> stringResource(R.string.update_current)
+                is UpdaterUiState.Available -> stringResource(R.string.update_available)
+                is UpdaterUiState.Ready -> stringResource(R.string.update_ready_title)
                 is UpdaterUiState.Failed -> stringResource(R.string.update_failed)
                 UpdaterUiState.Idle -> ""
             },
+            updateSource = updateSource,
             onCheckUpdate = updateController::checkForUpdate,
             mirrorAuthConfigured = mirrorAuthConfigured,
             onEditMirrorAuth = { mirrorAuthDialogVisible = true },
@@ -258,13 +263,10 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             onDismissRequest = { updateController.dismissAvailableUpdate() },
             title = { Text(stringResource(R.string.update_available_title, update.release.versionName)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                    Text(stringResource(R.string.update_source_line, updateSourceLabel(update.release.source)))
-                    Text(
-                        if (update.release.notes.isBlank()) stringResource(R.string.update_release_notes_empty)
-                        else update.release.notes,
-                    )
-                }
+                Text(
+                    if (update.release.notes.isBlank()) stringResource(R.string.update_release_notes_empty)
+                    else update.release.notes,
+                )
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -277,13 +279,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             onDismissRequest = updateController::dismissDownloadResult,
             title = { Text(stringResource(R.string.update_ready_title)) },
             text = {
-                Text(
-                    stringResource(
-                        R.string.update_ready_message,
-                        update.release.versionName,
-                        updateSourceLabel(update.release.source),
-                    ),
-                )
+                Text(stringResource(R.string.update_ready_message, update.release.versionName))
             },
             confirmButton = { TextButton(onClick = {
                 updateController.dismissDownloadResult()
@@ -417,8 +413,12 @@ internal fun SettingsBody(
     onEditMirrorAuth: () -> Unit,
     onExport: () -> Unit,
     onImport: () -> Unit,
+    updateSource: String = "",
+    initiallyAdvancedExpanded: Boolean = false,
 ) {
     var remindPickerVisible by remember { mutableStateOf(false) }
+    // C6.5：更新源诊断与镜像凭证收进可折叠的「高级」；默认收起，展开态可跨配置变更恢复。
+    var advancedExpanded by rememberSaveable { mutableStateOf(initiallyAdvancedExpanded) }
     val settings = state.settings
     // 手机设置维持单列顺序，横屏仍可滚动浏览。
     val columns = LocalAdaptiveLayout.current.settingsColumns
@@ -452,7 +452,7 @@ internal fun SettingsBody(
                 MenuRow(
                     icon = SettingsIcons.language,
                     title = stringResource(R.string.settings_language),
-                    sub = stringResource(R.string.settings_language_sub),
+                    sub = null,
                     value = languageLabel(settings.appLanguage),
                     options = listOf(
                         MenuOption(stringResource(R.string.settings_lang_system), settings.appLanguage == AppSettings.LANGUAGE_SYSTEM) { actions.setLanguage(AppSettings.LANGUAGE_SYSTEM) },
@@ -464,7 +464,7 @@ internal fun SettingsBody(
                 MenuRow(
                     icon = SettingsIcons.theme,
                     title = stringResource(R.string.settings_theme),
-                    sub = stringResource(R.string.settings_theme_sub),
+                    sub = null,
                     value = themeLabel(settings.themeMode),
                     options = listOf(
                         MenuOption(stringResource(R.string.settings_theme_system), settings.themeMode == AppSettings.THEME_SYSTEM) { actions.setTheme(AppSettings.THEME_SYSTEM) },
@@ -493,7 +493,7 @@ internal fun SettingsBody(
                 MenuRow(
                     icon = SettingsIcons.weekStart,
                     title = stringResource(R.string.settings_week_start),
-                    sub = stringResource(R.string.settings_week_start_sub),
+                    sub = null,
                     value = if (settings.weekStart == AppSettings.WEEK_START_SUNDAY) {
                         stringResource(R.string.settings_week_sunday)
                     } else {
@@ -533,7 +533,7 @@ internal fun SettingsBody(
                 SwitchRow(
                     icon = SettingsIcons.autoTime,
                     title = stringResource(R.string.settings_share_time),
-                    sub = stringResource(R.string.settings_share_time_sub),
+                    sub = null,
                     checked = settings.shareShowTime,
                     onCheckedChange = actions.setShareShowTime,
                 )
@@ -576,7 +576,7 @@ internal fun SettingsBody(
                     ValueRow(
                         icon = SettingsIcons.remindTime,
                         title = stringResource(R.string.settings_remind_time),
-                        sub = stringResource(R.string.settings_remind_time_sub),
+                        sub = null,
                         value = formats.timeOf(settings.remindHour, settings.remindMinute),
                         onClick = { remindPickerVisible = true },
                     )
@@ -614,6 +614,7 @@ internal fun SettingsBody(
                     ),
                     value = stringResource(R.string.settings_storage_total, formatBytes(storage.totalBytes)),
                     enabled = false,
+                    subMaxLines = 3,
                 )
                 RowDivider()
                 ValueRow(
@@ -643,26 +644,42 @@ internal fun SettingsBody(
                 )
                 ValueRow(
                     icon = SettingsIcons.about,
-                    title = stringResource(R.string.settings_version),
-                    sub = null,
+                    title = stringResource(R.string.update_check),
+                    sub = updateStatus.takeIf { it.isNotBlank() },
                     value = state.appVersion,
                     enabled = updateEnabled,
                     onClick = onCheckUpdate,
-                    actionLabel = stringResource(R.string.update_check),
-                    status = updateStatus,
                 )
                 RowDivider()
-                ValueRow(
-                    icon = SettingsIcons.about,
-                    title = stringResource(R.string.update_mirror_auth_title),
-                    sub = stringResource(R.string.update_mirror_auth_sub),
-                    value = if (mirrorAuthConfigured) {
-                        stringResource(R.string.update_mirror_auth_configured)
-                    } else {
-                        stringResource(R.string.update_mirror_auth_not_configured)
-                    },
-                    onClick = onEditMirrorAuth,
+                ExpandableRow(
+                    icon = SettingsIcons.advanced,
+                    title = stringResource(R.string.settings_advanced),
+                    sub = stringResource(R.string.settings_advanced_sub),
+                    expanded = advancedExpanded,
+                    onClick = { advancedExpanded = !advancedExpanded },
                 )
+                if (advancedExpanded) {
+                    RowDivider()
+                    ValueRow(
+                        icon = SettingsIcons.about,
+                        title = stringResource(R.string.update_source_title),
+                        sub = null,
+                        value = updateSource.ifBlank { stringResource(R.string.update_source_unchecked) },
+                        enabled = false,
+                    )
+                    RowDivider()
+                    ValueRow(
+                        icon = SettingsIcons.about,
+                        title = stringResource(R.string.update_mirror_auth_title),
+                        sub = stringResource(R.string.update_mirror_auth_sub),
+                        value = if (mirrorAuthConfigured) {
+                            stringResource(R.string.update_mirror_auth_configured)
+                        } else {
+                            stringResource(R.string.update_mirror_auth_not_configured)
+                        },
+                        onClick = onEditMirrorAuth,
+                    )
+                }
             }
         }
     }

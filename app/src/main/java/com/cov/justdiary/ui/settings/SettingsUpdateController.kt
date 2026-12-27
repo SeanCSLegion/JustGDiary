@@ -70,7 +70,7 @@ internal class SettingsUpdateController(
                 WorkInfo.State.FAILED -> {
                     terminalWorkId = work.id.toString()
                     state = UpdaterUiState.Failed(
-                        work.outputData.getString(ReleaseDownloadWorker.KEY_ERROR) ?: "APK verification failed",
+                        work.outputData.getString(ReleaseDownloadWorker.KEY_ERROR) ?: context.getString(R.string.update_error_verification),
                     )
                 }
                 WorkInfo.State.CANCELLED -> if (state is UpdaterUiState.Downloading) state = UpdaterUiState.Idle
@@ -89,7 +89,7 @@ internal class SettingsUpdateController(
                             is GitHubReleaseUpdater.CheckResult.Available -> UpdaterUiState.Available(result.release)
                         }
                     },
-                    onFailure = { UpdaterUiState.Failed(it.message ?: "Update check failed") },
+                    onFailure = { UpdaterUiState.Failed(it.message ?: context.getString(R.string.update_error_check)) },
                 )
         }
     }
@@ -120,7 +120,7 @@ internal class SettingsUpdateController(
     fun installerUri(file: File): Uri = updater.installerUri(file)
 
     fun onInstallerLaunchFailed(message: String?) {
-        state = UpdaterUiState.Failed(message ?: "Could not open Android installer")
+        state = UpdaterUiState.Failed(message ?: context.getString(R.string.update_error_installer))
     }
 
     fun onInstallPermissionRequired() {

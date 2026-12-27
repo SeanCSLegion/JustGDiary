@@ -70,7 +70,7 @@ JUSTDIARY_OSS_PUBLISHER_ACCESS_KEY_SECRET=...
 ### 发布后
 
 - 把本次的 APK 大小 / SHA-256 / GitHub Release URL / 发布脚本结果记到 `docs/ui-audit/<version>/release-verification.txt`，并在 [`update-source-mirror.md`](update-source-mirror.md) 更新状态，然后提交、推送。
-- 在已安装的上一版本上点“检查更新”，确认显示“更新源：对象存储镜像”，下载、校验、安装成功。若镜像失败，会显示并回退到 GitHub。
+- 在已安装的上一版本上点“检查更新”，展开“设置 → 关于 → 高级”确认更新源为“更新镜像”，下载、校验、安装成功。若镜像失败，会回退到 GitHub。
 - 版本改动、推送 tag 和文档提交可以分开做；不要在发布脚本成功后忘记推送文档更新。
 
 ## GitHub Releases 与应用内更新

@@ -33,7 +33,7 @@ justdiary.updateManifestUrl=https://<bucket>.<endpoint>/justdiary/update.json
 
 - `update.json` 仍然匿名读取（JSON 不受该限制）。
 - 把镜像 APK 地址交给下载任务后，用 `OssV4Signer` 生成 OSS V4 请求头：`x-oss-date`、`x-oss-content-sha256: UNSIGNED-PAYLOAD` 和 `Authorization: OSS4-HMAC-SHA256 ...`。签名的 canonical URI 包含 bucket 名。
-- AccessKey 不属于构建产物：在应用的“设置 → 关于 → 对象存储镜像凭证”中填写 AccessKey ID 和 AccessKey Secret，保存到应用私有 SharedPreferences（`update_mirror_auth`）。它不会写入 APK/GitHub、`local.properties` 或 Android Auto Backup。2.0.9 起可在导出 `.jdiary` 时设置备份口令，把凭证以 PBKDF2-HMAC-SHA256 派生密钥 + AES-256-GCM 加密后写进可选的 `manifest.encryptedMirrorCredentials`；口令不保存，留空不备份凭证。换机导入时输入口令即可恢复，忘记口令则该字段不可解。
+- AccessKey 不属于构建产物：在应用的“设置 → 关于 → 高级 → 更新镜像凭证”中填写 AccessKey ID 和 AccessKey Secret，保存到应用私有 SharedPreferences（`update_mirror_auth`）。它不会写入 APK/GitHub、`local.properties` 或 Android Auto Backup。2.0.9 起可在导出 `.jdiary` 时设置备份口令，把凭证以 PBKDF2-HMAC-SHA256 派生密钥 + AES-256-GCM 加密后写进可选的 `manifest.encryptedMirrorCredentials`；口令不保存，留空不备份凭证。换机导入时输入口令即可恢复，忘记口令则该字段不可解。
 - 该凭证应来自一个**只读 RAM 子账号**：自定义策略只允许对 `justdiary/*` 执行 `oss:GetObject`，不要授予写入、删除、列举或其它桶的权限；不要使用主账号 AccessKey。若凭证泄露，可在 RAM 控制台禁用/轮换它。
 - 签名依赖手机时钟与 OSS 的时钟偏差；手机时间严重不准会导致 OSS 返回鉴权失败，此时下载会自动尝试候选列表里的 GitHub 地址。没有配置凭证或签名失败也走同样的回退：更新检查仍可读到公开的 JSON 清单，下载则回退 GitHub。
 - 只读密钥放在本机比写进公开 APK 安全，但仍不是“绝对安全”：能读取应用私有数据的人（如 root/调试备份）仍可能拿到它；把这个风险限制在只读子账号并设置费用告警。
@@ -95,7 +95,7 @@ justdiary/
 4. 下载后校验大小、SHA-256；校验 APK 包名、`versionName`；当清单提供了 `versionCode` 时还要等于 APK 的 `longVersionCode`，且必须大于已安装的 `longVersionCode`；签名证书必须与当前安装一致。
 5. 通过后交给系统安装器。
 6. 失败时显示错误，用户可以再次点“检查更新”重试。
-7. 设置页的更新状态、更新对话框、下载通知和校验通过对话框会显示更新源（对象存储镜像 / GitHub）。检查结果和下载确认对话框显示元数据来源；下载进度显示当前尝试的来源；下载完成后显示实际成功的来源。镜像下载失败并切换到 GitHub 时，来源也会随之更新。
+7. 设置页默认列表只显示更新状态，不显示更新源；展开“设置 → 关于 → 高级”后才显示更新源诊断（更新镜像 / GitHub）。下载通知仍显示当前来源；镜像下载失败并切换到 GitHub 时，来源也会随之更新。检查结果与下载确认对话框不再显示来源。
 
 `ReleaseDownloadWorker` 会传递候选 URL 数组、`versionCode` 和更新源；它仍能读取旧版只带单个 `url` 的排队任务。实现见 [UpdateManifest.kt](../app/src/main/java/com/cov/justdiary/service/UpdateManifest.kt)、[UpdateSource.kt](../app/src/main/java/com/cov/justdiary/service/UpdateSource.kt)、[OssV4Signer.kt](../app/src/main/java/com/cov/justdiary/service/OssV4Signer.kt)、[OssCredentialStore.kt](../app/src/main/java/com/cov/justdiary/service/OssCredentialStore.kt)、[GitHubReleaseUpdater.kt](../app/src/main/java/com/cov/justdiary/service/GitHubReleaseUpdater.kt) 和 [ReleaseDownloadWorker.kt](../app/src/main/java/com/cov/justdiary/service/ReleaseDownloadWorker.kt)。
 
@@ -132,7 +132,7 @@ justdiary/
    - 不需要自定义域名、CDN、传输加速或来源（Referer）防盗链；镜像走默认 HTTPS 外网域名即可。某些地域的默认域名在浏览器中会强制下载，这不影响应用通过 HTTPS 获取字节。
 3. 在 Bucket 内建立 `justdiary/` 和 `justdiary/apk/` 路径前缀；不要在这里放 AccessKey。
 4. 在 Bucket 概览里确认默认访问域名，网页中的一个对象 URL 形式为 `https://<bucket>.<oss-cn-region>.aliyuncs.com/justdiary/update.json`。把该 URL 填到本机 `local.properties` 的 `justdiary.updateManifestUrl`，重新构建并安装新版本。
-5. 在访问控制 RAM 中创建只用于下载签名的子账号（开启 OpenAPI 调用访问），添加一条只读策略并创建 AccessKey。把 AccessKey ID / Secret 填到应用“设置 → 关于 → 对象存储镜像凭证”，不要发到聊天里，也不要提交到仓库。策略示例：
+5. 在访问控制 RAM 中创建只用于下载签名的子账号（开启 OpenAPI 调用访问），添加一条只读策略并创建 AccessKey。把 AccessKey ID / Secret 填到应用“设置 → 关于 → 高级 → 更新镜像凭证”，不要发到聊天里，也不要提交到仓库。策略示例：
 
    ```json
    {
@@ -164,7 +164,7 @@ justdiary/
 
 ### 仍需手动完成
 
-- [ ] 在手机上从 2.0.9 检查更新到 2.0.10（确认更新源显示为对象存储镜像），并验证切后台 / 返回后的草稿保存与大文本输入。
+- [ ] 在手机上从 2.0.9 检查更新到 2.0.10（展开“设置 → 关于 → 高级”确认更新源为“更新镜像”），并验证切后台 / 返回后的草稿保存与大文本输入。
 - [ ] 在手机上导出/导入一次带备份口令的 `.jdiary`，验证 2.0.9 起的加密镜像凭证备份/恢复。
 - [ ] 设置费用告警和余额告警，核对首月账单。
 - [ ] 验证：镜像清单不可用时回退 GitHub API；首个下载地址失败后尝试 GitHub 地址；SHA-256 或大小不符时拒绝安装；签名不符时拒绝安装；相同或更旧版本不提示更新；从上一版完整升级成功。

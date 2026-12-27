@@ -63,6 +63,7 @@ internal object SettingsIcons {
     val export: ImageVector = AppIcons.Upload
     val import: ImageVector = AppIcons.Download
     val about: ImageVector = AppIcons.Info
+    val advanced: ImageVector = AppIcons.Tune
 }
 
 /** 把字节数格式化成系统短单位（KB / MB / GB）。 */
