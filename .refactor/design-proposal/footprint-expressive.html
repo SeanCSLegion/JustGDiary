@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>JustDiary Footprint — Expressive Concept</title>
+<link rel="stylesheet" href="footprint-expressive.css">
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const scene = params.get('scene') || 'full';
+  const dark = params.get('dark') === '1';
+  const lang = params.get('lang') === 'en' ? 'en' : 'zh';
+  const wide = scene === 'wide';
+  const viewport = scene === 'viewport';
+  const empty = scene === 'empty';
+  const narrow = params.get('width') === '360';
+
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+  document.documentElement.classList.toggle('dark', dark);
+  document.documentElement.classList.toggle('wide-mode', wide);
+  document.documentElement.classList.toggle('narrow-mode', narrow);
+
+  const T = {
+    zh: {
+      title: '足迹',
+      tagline: '把写下的日子，连成你的足迹。',
+      brand: 'JUSTDIARY',
+      totals: '累计',
+      streak: '连续记录',
+      bestMonths: '月度之最',
+      timeOfDay: '写作时段',
+      weekday: '星期分布',
+      monthly: '最近 12 个月',
+      days: '天',
+      entries: '段',
+      chars: '字',
+      images: '图',
+      places: '地点',
+      distinct: '去重地点',
+      monthEntries: '本月片段',
+      avgChars: '日均字',
+      current: '当前连续',
+      longest: '最长连续',
+      recent28: '最近 28 天',
+      hourMost: '最多：%1$s',
+      weekdayMost: '最多：%1$s（%2$s 天）',
+      thisMonth: '本月：%1$s 天',
+      highest: '平均最高',
+      lowest: '平均最低',
+      monthNames: ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'],
+      monthAvg: '%1$s · 平均 %2$s 天',
+      monthTotal: '%1$s · 共 %2$s 天',
+      years: '覆盖 %1$s 年',
+      sampleInsufficient: '不足 2 年数据',
+      monthAverage: '平均每月 %1$s 天',
+      emptyChart: '还没有足够数据',
+      months: ['10月','11月','12月','1月','2月','3月','4月','5月','6月','7月','8月','9月'],
+      weekdays: ['一','二','三','四','五','六','日'],
+      axis: ['0','6','12','18','24'],
+    },
+    en: {
+      title: 'Footprint',
+      tagline: 'The days you wrote become your path.',
+      brand: 'JUSTDIARY',
+      totals: 'Totals',
+      streak: 'Streak',
+      bestMonths: 'Best months',
+      timeOfDay: 'Time of day',
+      weekday: 'Weekday',
+      monthly: 'Last 12 months',
+      days: 'days',
+      entries: 'entries',
+      chars: 'chars',
+      images: 'images',
+      places: 'places',
+      distinct: 'Distinct',
+      monthEntries: 'Month entries',
+      avgChars: 'Chars/day',
+      current: 'Current',
+      longest: 'Longest',
+      recent28: 'Last 28 days',
+      hourMost: 'Most: %1$s',
+      weekdayMost: 'Most: %1$s (%2$s days)',
+      thisMonth: 'This month: %1$s days',
+      highest: 'Highest average',
+      lowest: 'Lowest average',
+      monthNames: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+      monthAvg: '%1$s · avg %2$s days',
+      monthTotal: '%1$s · %2$s days total',
+      years: '%1$s years covered',
+      sampleInsufficient: 'Less than 2 years of data',
+      monthAverage: '%1$s days per month on average',
+      emptyChart: 'Not enough data yet',
+      months: ['Oct','Nov','Dec','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep'],
+      weekdays: ['M','T','W','T','F','S','S'],
+      axis: ['0','6','12','18','24'],
+    },
+  }[lang];
+
+  const stats = empty ? {
+    totalDays: 0,
+    totalBlocks: 0,
+    totalChars: 0,
+    totalImages: 0,
+    totalLocations: 0,
+    distinctPlaces: 0,
+    currentStreak: 0,
+    longestStreak: 0,
+    thisMonthDays: 0,
+    thisMonthBlocks: 0,
+    avgChars: 0,
+    byHour: Array(24).fill(0),
+    byWeekday: Array(7).fill(0),
+    byMonth: Array(12).fill(0),
+    monthlyBest: null,
+    recent28: Array(28).fill(false),
+  } : {
+    totalDays: 128,
+    totalBlocks: 342,
+    totalChars: 86420,
+    totalImages: 57,
+    totalLocations: 23,
+    distinctPlaces: 18,
+    currentStreak: 6,
+    longestStreak: 21,
+    thisMonthDays: 9,
+    thisMonthBlocks: 12,
+    avgChars: 675.2,
+    byHour: [0,0,0,0,1,3,4,6,8,10,13,13,16,18,18,24,24,28,34,32,26,24,22,18],
+    byWeekday: [8,15,22,11,28,24,20],
+    byMonth: [7,9,11,9,8,12,14,10,9,13,17,9],
+    monthlyBest: {
+      bestMonth: 9,
+      bestValue: 14,
+      worstMonth: 2,
+      worstValue: 5,
+      yearsCovered: 3,
+      insufficientSample: false,
+      averageDaysPerMonth: 3.6,
+    },
+    recent28: [1,1,0,1,0,1,1, 1,0,1,1,0,1,0, 1,1,0,0,1,1,0, 0,1,1,1,1,1,1],
+  };
+
+  function icon(name) {
+    return '<span class="ms" aria-hidden="true">' + name + '</span>';
+  }
+
+  function fill(template) {
+    let result = template;
+    for (let i = 1; i < arguments.length; i += 1) {
+      result = result.replace('%' + i + '$s', String(arguments[i]));
+    }
+    return result;
+  }
+
+  function numberFormat(maximumFractionDigits) {
+    return new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'zh-CN', {
+      maximumFractionDigits: maximumFractionDigits,
+      minimumFractionDigits: 0,
+    });
+  }
+
+  function whole(value) {
+    return numberFormat(0).format(value || 0);
+  }
+
+  function decimal(value) {
+    return numberFormat(1).format(value || 0);
+  }
+
+  function monthName(month) {
+    return T.monthNames[(month - 1 + 12) % 12];
+  }
+
+  function monthField(month, value, insufficient) {
+    return fill(insufficient ? T.monthTotal : T.monthAvg, monthName(month), decimal(value));
+  }
+
+  function hourLabel(start) {
+    const pad = function (value) { return String(value).padStart(2, '0'); };
+    return pad(start) + '–' + pad((start + 3) % 24);
+  }
+
+  function statusbar() {
+    return '<div class="statusbar">'
+      + '<span class="status-time">9:41</span>'
+      + '<span class="status-icons">'
+      + icon('signal_cellular_alt') + icon('wifi') + icon('battery_full')
+      + '</span></div>';
+  }
+
+  function pageSun() {
+    return '<svg class="page-motif" viewBox="0 0 400 400" aria-hidden="true">'
+      + '<circle cx="206" cy="184" r="158" fill="#FFC857" opacity=".28"/>'
+      + '<circle cx="206" cy="184" r="158" fill="none" stroke="#FFC857" stroke-width="10" opacity=".28"/>'
+      + '<g transform="translate(200 335)">'
+      + '<g transform="rotate(-40)"><rect x="-65" y="-218" width="130" height="206" rx="28" fill="#00A59D"/></g>'
+      + '<g transform="rotate(-20)"><rect x="-65" y="-218" width="130" height="206" rx="28" fill="#5446D8"/></g>'
+      + '<g transform="rotate(40)"><rect x="-65" y="-218" width="130" height="206" rx="28" fill="#E5DEFF"/></g>'
+      + '<g transform="rotate(20)"><rect x="-65" y="-218" width="130" height="206" rx="28" fill="#C34B87"/></g>'
+      + '<g transform="rotate(0)">'
+      + '<rect x="-65" y="-224" width="130" height="214" rx="28" fill="#FFF7EC"/>'
+      + '<path d="M 35 -224 L 65 -194 L 36 -194 Z" fill="#E6D9F8"/>'
+      + '<circle cx="-13" cy="-169" r="27" fill="#FFC857"/>'
+      + '<g stroke="#FFC857" stroke-width="7" stroke-linecap="round">'
+      + '<path d="M -13 -205 L -13 -211"/><path d="M -13 -127 L -13 -133"/>'
+      + '<path d="M -49 -169 L -55 -169"/><path d="M 29 -169 L 23 -169"/>'
+      + '<path d="M -39 -195 L -43 -199"/><path d="M 17 -195 L 13 -199"/>'
+      + '<path d="M -39 -143 L -43 -139"/><path d="M 17 -143 L 13 -139"/>'
+      + '</g>'
+      + '<rect x="-39" y="-112" width="78" height="10" rx="5" fill="#5446D8" opacity=".68"/>'
+      + '<rect x="-39" y="-88" width="60" height="10" rx="5" fill="#5446D8" opacity=".38"/>'
+      + '<rect x="-39" y="-64" width="48" height="10" rx="5" fill="#5446D8" opacity=".25"/>'
+      + '</g></g></svg>';
+  }
+
+  function hero() {
+    return '<header class="hero">'
+      + statusbar()
+      + '<div class="hero-inner">'
+      + '<div class="hero-content">'
+      + '<span class="brand-pill">' + icon('directions_walk') + T.brand + '</span>'
+      + '<h1>' + T.title + '</h1>'
+      + '<p class="hero-copy">' + T.tagline + '</p>'
+      + '</div>' + pageSun()
+      + '</div></header>';
+  }
+
+  function cardHead(iconName, title, extra) {
+    return '<header class="card-head">'
+      + '<span class="card-icon">' + icon(iconName) + '</span>'
+      + '<h2 class="card-title">' + title + '</h2>'
+      + (extra || '')
+      + '</header>';
+  }
+
+  function orb(className) {
+    return '<span class="orb ' + className + '" aria-hidden="true"></span>';
+  }
+
+  function totalsCard() {
+    return '<section class="fp-card focus-card totals-card" aria-label="' + T.totals + '">'
+      + orb('orb-a') + orb('orb-b')
+      + cardHead('insights', T.totals)
+      + '<div class="card-body totals-body">'
+      + '<div class="totals-lead"><span class="totals-number">' + whole(stats.totalDays) + '</span><span class="totals-unit">' + T.days + '</span></div>'
+      + '<div class="totals-stats">'
+      + '<div><div class="stat-value">' + whole(stats.totalBlocks) + '</div><div class="stat-label">' + T.entries + '</div></div>'
+      + '<div><div class="stat-value">' + whole(stats.totalChars) + '</div><div class="stat-label">' + T.chars + '</div></div>'
+      + '<div><div class="stat-value">' + whole(stats.totalImages) + '</div><div class="stat-label">' + T.images + '</div></div>'
+      + '<div><div class="stat-value">' + whole(stats.totalLocations) + '</div><div class="stat-label">' + T.places + '</div></div>'
+      + '</div>'
+      + '<div class="totals-foot">'
+      + '<div><div class="mini-value">' + whole(stats.distinctPlaces) + '</div><div class="mini-label">' + T.distinct + '</div></div>'
+      + '<div><div class="mini-value">' + whole(stats.thisMonthBlocks) + '</div><div class="mini-label">' + T.monthEntries + '</div></div>'
+      + '<div><div class="mini-value">' + decimal(stats.avgChars) + '</div><div class="mini-label">' + T.avgChars + '</div></div>'
+      + '</div></div></section>';
+  }
+
+  function streakCard() {
+    let cells = '';
+    stats.recent28.forEach(function (on) {
+      cells += '<span class="day-cell' + (on ? ' on' : '') + '"></span>';
+    });
+    return '<section class="fp-card toned-card streak-card" aria-label="' + T.streak + '">'
+      + orb('orb-a')
+      + cardHead('local_fire_department', T.streak)
+      + '<div class="card-body">'
+      + '<div class="streak-stats">'
+      + '<div class="streak-current"><span class="streak-number">' + stats.currentStreak + '</span><span class="streak-label">' + T.current + '</span></div>'
+      + '<div class="streak-longest"><span class="longest-number">' + stats.longestStreak + '</span><span class="streak-label">' + T.longest + '</span></div>'
+      + '</div>'
+      + '<div class="streak-grid-wrap"><div class="micro-label">' + T.recent28 + '</div><div class="day-grid" aria-hidden="true">' + cells + '</div></div>'
+      + '</div></section>';
+  }
+
+  function bestMonthsCard() {
+    const best = stats.monthlyBest;
+    const content = best
+      ? '<div class="best-item"><div class="best-label">' + T.highest + '</div><div class="best-value">' + monthField(best.bestMonth, best.bestValue, best.insufficientSample) + '</div></div>'
+        + '<div class="best-item"><div class="best-label">' + T.lowest + '</div><div class="best-value">' + monthField(best.worstMonth, best.worstValue, best.insufficientSample) + '</div></div>'
+        + '<div class="best-foot"><span>' + (best.insufficientSample ? T.sampleInsufficient : fill(T.years, best.yearsCovered)) + '</span><span>' + fill(T.monthAverage, decimal(best.averageDaysPerMonth)) + '</span></div>'
+      : '<div class="best-empty">' + T.emptyChart + '</div>';
+    return '<section class="fp-card toned-card best-card" aria-label="' + T.bestMonths + '">'
+      + orb('orb-a')
+      + cardHead('emoji_events', T.bestMonths)
+      + '<div class="card-body best-body">' + content + '</div></section>';
+  }
+
+  function bars(values, labels, options) {
+    const opts = options || {};
+    const max = Math.max.apply(null, values.concat([0]));
+    let html = '<div class="bars">';
+    values.forEach(function (value, index) {
+      const pct = max > 0 ? (value / max) * 100 : 0;
+      const peak = opts.peakIndex === index;
+      const current = opts.currentIndex === index;
+      html += '<div class="bar-col' + (peak ? ' peak' : '') + (current ? ' current' : '') + '">';
+      if (opts.showValues) {
+        html += '<div class="bar-value' + (current ? ' current' : '') + '">' + value + '</div>';
+      }
+      html += '<div class="bar-track"><div class="bar-fill" style="height:' + pct + '%"></div></div>';
+      html += '</div>';
+    });
+    html += '</div>';
+    if (opts.weekday) {
+      html += '<div class="weekday-labels">';
+      labels.forEach(function (label) {
+        html += '<div class="weekday-label">' + label + '</div>';
+      });
+      html += '</div>';
+    } else if (labels) {
+      html += '<div class="axis-labels">';
+      labels.forEach(function (label) {
+        html += '<span>' + label + '</span>';
+      });
+      html += '</div>';
+    }
+    return html;
+  }
+
+  function timeOfDayCard() {
+    const buckets = [];
+    for (let i = 0; i < stats.byHour.length; i += 3) {
+      buckets.push(stats.byHour[i] + (stats.byHour[i + 1] || 0) + (stats.byHour[i + 2] || 0));
+    }
+    let peakIndex = 0;
+    buckets.forEach(function (value, index) { if (value > buckets[peakIndex]) peakIndex = index; });
+    const hasData = buckets.some(function (value) { return value > 0; });
+    const body = hasData
+      ? '<div class="chart">'
+        + bars(buckets, T.axis, { peakIndex: peakIndex })
+        + '<div class="insight-note"><span class="dot"></span>'
+        + fill(T.hourMost, hourLabel(peakIndex * 3)) + '</div>'
+        + '</div>'
+      : '<div class="chart-empty">' + T.emptyChart + '</div>';
+    return '<section class="fp-card quiet-card tod-card" aria-label="' + T.timeOfDay + '">'
+      + cardHead('schedule', T.timeOfDay)
+      + '<div class="card-body">' + body + '</div></section>';
+  }
+
+  function weekdayCard() {
+    const max = Math.max.apply(null, stats.byWeekday.concat([0]));
+    const peakIndex = stats.byWeekday.indexOf(max);
+    const hasData = max > 0;
+    const body = hasData
+      ? '<div class="chart">'
+        + bars(stats.byWeekday, T.weekdays, { weekday: true, peakIndex: peakIndex })
+        + '<div class="insight-note"><span class="dot"></span>'
+        + fill(T.weekdayMost, T.weekdays[peakIndex], whole(max)) + '</div>'
+        + '</div>'
+      : '<div class="chart-empty">' + T.emptyChart + '</div>';
+    return '<section class="fp-card quiet-card weekday-card" aria-label="' + T.weekday + '">'
+      + cardHead('calendar_view_week', T.weekday)
+      + '<div class="card-body">' + body + '</div></section>';
+  }
+
+  function monthlyCard() {
+    const hasData = stats.byMonth.some(function (value) { return value > 0; });
+    let labelsHtml = '';
+    if (hasData) {
+      labelsHtml = '<div class="monthly-labels">';
+      T.months.forEach(function (label) {
+        labelsHtml += '<div class="monthly-label">' + label + '</div>';
+      });
+      labelsHtml += '</div>';
+    }
+    const chart = hasData
+      ? '<div class="chart">'
+        + bars(stats.byMonth, null, { showValues: true, currentIndex: stats.byMonth.length - 1 })
+        + labelsHtml
+        + '</div>'
+      : '<div class="chart-empty">' + T.emptyChart + '</div>';
+    return '<section class="fp-card quiet-card monthly-card" aria-label="' + T.monthly + '">'
+      + cardHead('calendar_month', T.monthly, '<span class="head-pill">' + fill(T.thisMonth, whole(stats.thisMonthDays)) + '</span>')
+      + '<div class="card-body">'
+      + chart
+      + '</div></section>';
+  }
+
+  const app = '<div class="screen' + (viewport ? ' viewport' : '') + (wide ? ' wide' : '') + (narrow ? ' narrow' : '') + '">'
+    + hero()
+    + '<main class="fp-content"><div class="fp-grid">'
+    + totalsCard()
+    + streakCard()
+    + bestMonthsCard()
+    + timeOfDayCard()
+    + weekdayCard()
+    + monthlyCard()
+    + '</div></main></div>';
+
+  document.getElementById('app').innerHTML = app;
+  document.title = 'JustDiary Footprint — ' + scene;
+
+  const measure = function () {
+    const screen = document.querySelector('.screen');
+    if (screen) {
+      document.documentElement.setAttribute('data-page-height', String(Math.ceil(screen.getBoundingClientRect().height)));
+    }
+  };
+  measure();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+})();
+</script>
+</body>
+</html>

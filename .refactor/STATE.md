@@ -802,3 +802,11 @@
 - **共享边界**：`DateRangeSheet` 仍是搜索/足迹共享组件，若采用新外衣两页同时生效；后续实现不改 `SearchViewModel`、`SearchFilters`、`SearchHistoryStore`、FTS/分页/取消逻辑。Search 顶部沉浸需要后续把该页纳入安全区 opt-in（本次未改 `AppTab`/`RootScreen`）。
 - **待用户确认**：compact 隐藏可视标题与小标题、宽屏顶部 bar/左栏 320dp 重排、计数移动、新文案（Hero 支持句、Results、无结果提示与可选日期面板副标题）、面板 medallion/关闭/副标题、半成品输入失焦后的 Hero 边界、PageSun 是否只保留一次性入场。详见 [expressive-search-design.md](expressive-search-design.md) §11/§12。
 - **验证**：设计图 10 张 1081×2343（393×852@2.75×）+ 宽屏 2310×1155（840×420@2.75×）；`python3 tools/verify_docs.py` PASS；`git diff --check` exit 0；字体目录未提交。提交为设计-only。
+
+## 足迹页 Expressive 设计（设计完成，未实现；全部卡片自定义取消）
+
+- 2026-12-27：在搜索页顶栏复核完成后，按用户“开始设计足迹页、所有卡片重新设计、取消自定义排列和自定义大小、由设计固定最合适的大小和位置”的要求，完成 [expressive-footprint-design.md](expressive-footprint-design.md)、[design-proposal/README.md](design-proposal/README.md) 足迹章节、母本 §2/§5.2/§10.13/§12/§15/§19，以及 6 张足迹图稿和 [footprint-expressive.html](design-proposal/footprint-expressive.html)/[footprint-expressive.css](design-proposal/footprint-expressive.css)。方向是 **固定编排的写作旅程数据页**：FootprintHero（与设置/搜索同源渐变、PageSun、64sp 标题、新支持句）→ 唯一焦点「累计」→ 连续记录 + 月度之最 → 写作时段 + 星期分布 → 最近 12 个月。六张卡固定顺序、列宽与基准高度：4/4×260、2/4×252×2、2/4×286×2、4/4×280；不再提供用户排序、尺寸、显隐或恢复默认；卡片不可点击。
+- **用户确认**：先确认取消排序与尺寸，随后在明确选择中确认**连隐藏/显示也取消**，即移除整个自定义入口与编辑态、卡片拖拽/缩放手势、已隐藏卡片区与恢复默认；后续实现还应移除 `FootprintLayoutStore`/本地布局状态及其资源。布局只在本机、不随 `.jdiary`，旧键不影响数据。当前应用仍保留旧自定义 UI，本轮未改代码。
+- **卡片与数据**：累计卡用 primaryContainer/focusContainer 焦点与 `metricDisplay` 主数字，显示 totalDays 及原默认/放大态才有的次要统计（去重地点、本月片段、日均字；本月天数移到 12 个月头部 pill）；连续卡用 tertiaryContainer、当前/最长与 28 天实心/空心日格；月度之最用 secondaryContainer 与最高/最低/覆盖/月均；写作时段/星期/12 个月用白卡、图标头、圆角轨道与峰值色（时段固定 8 个 3 小时桶）。统计字段、聚合口径、格式化与周起始/语言设置全部沿用 `WritingStats*`，没有新数据字段。
+- **设计新增**：提案新增共享数据字号 `metricDisplay` 58/52/900、`metricFocus` 48/44/900（已记入母本 §5.2，代码未实现）；新文案 `footprint_tagline`、`footprint_time_most`；图标候选 `insights`、`local_fire_department`、`emoji_events`、`calendar_view_week`（其余复用现有 icon）。空数据态保留六卡、零值/空心/`footprint_empty_chart`，不加 CTA。重新聚合沿用旧值与现有重建语义。
+- **范围/验证**：只改设计记录与图稿，未改应用代码、资源、版本号、release notes、测试或截图基线；未构建、未打包、未上传。图稿：`footprint-expressive-{viewport,full,dark-viewport,dark-full,wide,empty}.png`（首屏 1081×2343、完整页 1081×3740、英文宽屏 2310×3740）。浅/深色、宽屏、空态已目视检查；设计源额外用 360dp 英文检查换行与卡片等高增长（页面由 1360 增高至约 1419dp，不裁字）。`fontScale≥1.5` 的单列适配与 2× 未单独出图，按规范记录。`python3 tools/verify_docs.py` PASS；`git diff --check` 退出码 0；字体目录未提交。

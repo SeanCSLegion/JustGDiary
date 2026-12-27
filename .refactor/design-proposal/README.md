@@ -5,8 +5,9 @@
 - [expressive-design-system.md](../expressive-design-system.md)
 - [expressive-settings-design.md](../expressive-settings-design.md)
 - [expressive-search-design.md](../expressive-search-design.md)（搜索页设计提案）
+- [expressive-footprint-design.md](../expressive-footprint-design.md)（足迹页设计提案）
 
-设置页/主导航图对应已落地的 3.1.0；**搜索页图是待确认的设计提案，应用尚未实现**。设计图用来评审视觉和交互状态，不是 app 截图或资源。除宽屏图外，设计图均以 393dp 逻辑宽度、2.75× 渲染生成（1081px 宽）；宽屏图为 840×420@2.75×（2310×1155）。
+设置页/主导航图对应已落地的 3.1.0；**搜索页与足迹页图是待确认的设计提案，应用尚未实现**。设计图用来评审视觉和交互状态，不是 app 截图或资源。竖屏设计图均以 393dp 逻辑宽度、2.75× 渲染生成（1081px 宽）；宽屏图以 840dp 逻辑宽度渲染：搜索 840×420（2310×1155）、足迹 840×1360（2310×3740）。
 
 ## 搜索页（设计提案，未实现）
 
@@ -34,6 +35,28 @@
 | [search-expressive-date-sheet.png](search-expressive-date-sheet.png) | 自定义时间范围面板：tertiary medallion、快捷范围、只读日期字段、清除/确定；背景为模糊的结果页设计稿 |
 
 宽屏图以 320dp 左栏展示筛选卡自动换行；这是设计提案的视觉重排，现有实现的左栏宽度与分栏阈值不变。日期面板仍是搜索/足迹共享组件，外衣若采用两页同时生效。
+
+## 足迹页（设计提案，未实现）
+
+方向是“固定编排的写作旅程数据页”：FootprintHero + 六张固定卡片，规范见 [expressive-footprint-design.md](../expressive-footprint-design.md)。用户已确认取消自定义排列、自定义大小，并连隐藏/显示也取消；当前应用仍保留这些能力，图稿是待实现的设计提案。
+
+说明：
+
+- 同搜索页：图里的紫色是**动态取色示例**，实现只走主题角色和 fallback；PageSun 保持固定品牌插画色；版本号、日期、统计数值、月份与覆盖年数都是示意，实际来自 `WritingStats` 与现有格式/设置。
+- 设计图只画页面主体与状态栏，**不画底部 dock**；实际底部导航仍是 3.1.0 的悬浮胶囊导航。Hero 顶部渐变的沉浸背景也属于设计说明，应用尚未接入。
+- 六张卡按固定顺序全部显示：累计、连续记录、月度之最、写作时段、星期分布、最近 12 个月。没有编辑态、拖拽/缩放手柄、隐藏按钮或恢复默认；卡片不可点击。
+- 设计图使用深紫 `focusContainer` 累计卡、青绿连续卡、莓粉月度之最卡和三张安静白卡；配色只代表语义角色，不是新增固定色值。
+
+| 文件 | 用途 |
+|---|---|
+| [footprint-expressive-viewport.png](footprint-expressive-viewport.png) | 浅色首屏（393×852）：FootprintHero + 累计焦点卡 + 连续/月度之最卡的开始部分 |
+| [footprint-expressive-full.png](footprint-expressive-full.png) | 浅色完整页面（393×1360）：六张固定卡全部展示 |
+| [footprint-expressive-dark-viewport.png](footprint-expressive-dark-viewport.png) | 深色首屏 |
+| [footprint-expressive-dark-full.png](footprint-expressive-dark-full.png) | 深色完整页面 |
+| [footprint-expressive-wide.png](footprint-expressive-wide.png) | 英文宽屏（840×1360）：内容列最大 720dp 居中、仍是四列 bento 不分栏；用于验证长标签与纵向节奏 |
+| [footprint-expressive-empty.png](footprint-expressive-empty.png) | 中文无数据态完整页面：六张卡保留，累计/连续为零，图表与月度之最显示现有“还没有足够数据”文案；不新增 CTA |
+
+设计图（尤其是 393×852 首屏）沿用设置/搜索设计图的展示方式：只渲染页面主体与状态栏，底部 dock 省略；当前 app 的真实界面仍带底部导航与旧的自定义入口，不能用这些设计图判断代码已经修改。
 
 ## 设置页
 
@@ -91,6 +114,7 @@
 - 各场景：[settings-theme-sheet.html](settings-theme-sheet.html)、[settings-language-sheet.html](settings-language-sheet.html)、[settings-week-sheet.html](settings-week-sheet.html)、[settings-time-sheet.html](settings-time-sheet.html)、[settings-import-mode-sheet.html](settings-import-mode-sheet.html)、[settings-passphrase-sheet.html](settings-passphrase-sheet.html)、[settings-import-passphrase-sheet.html](settings-import-passphrase-sheet.html)、[settings-mirror-auth-sheet.html](settings-mirror-auth-sheet.html)、[settings-result-dialog.html](settings-result-dialog.html)、[settings-result-error-dialog.html](settings-result-error-dialog.html)、[settings-update-ready-dialog.html](settings-update-ready-dialog.html)、[settings-update-sheet.html](settings-update-sheet.html)、[settings-busy-overlay.html](settings-busy-overlay.html)
 - 搜索页：[search-expressive.html](search-expressive.html)（`?scene=landing|focus|results|empty|loading|error|preparing|wide`，可加 `dark=1`、`lang=en`）、[search-expressive.css](search-expressive.css)
 - 搜索页日期面板：[search-expressive-date-sheet.html](search-expressive-date-sheet.html)（复用 `sheets.css`，内联覆盖只属于该面板；背景引用结果页设计图，改结果图后需重渲染）
+- 足迹页：[footprint-expressive.html](footprint-expressive.html)（`?scene=viewport|full|empty|wide`，可加 `dark=1`、`lang=en`；`width=360` 是本地窄屏检查参数）、[footprint-expressive.css](footprint-expressive.css)
 - 品牌图形：[brand-page-sun.html](brand-page-sun.html)
 
 源文件使用 Noto Sans SC 和 Material Symbols Rounded 渲染。字体文件体积较大，**不作为设计规范或 app 资源**；重新渲染时需从 Google Fonts 获取并放到 `fonts/`。设计图本身已经固化最终效果。

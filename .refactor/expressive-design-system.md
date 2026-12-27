@@ -1,10 +1,10 @@
 # JustDiary Expressive 设计系统（顶层母本）
 
-- 状态：**设计方向已确认**（2026-12-27）；**设置页（D1）与主导航已在 3.1.0 落地**（2026-12-27）。3.1.0 后的按压反馈、状态栏与条件行修补已进入 `main`，但未重新打包（§17）。**搜索页 Expressive 设计提案已完成但未实现**（§18，2026-12-27；紧凑顶栏已按用户复核收紧）；其余界面按 §12 的顺序逐步复用。
+- 状态：**设计方向已确认**（2026-12-27）；**设置页（D1）与主导航已在 3.1.0 落地**（2026-12-27）。3.1.0 后的按压反馈、状态栏与条件行修补已进入 `main`，但未重新打包（§17）。**搜索页（§18）与足迹页（§19）Expressive 设计提案已完成但未实现**（2026-12-27；搜索紧凑顶栏已按用户复核收紧，足迹页已确认取消全部卡片自定义）；其余界面按 §12 的顺序逐步复用。
 - 适用范围：Compose UI 的页面 Hero、卡片、按钮、选择器、底部面板、对话框、忙碌遮罩等“界面外衣”。
 - 不变范围：阅读正文、编辑器段落、分享长图、日历几何、首页 morph、数据库 / 备份 / 权限 / 更新 / 设置行为。它们继续以当前代码与 `docs/screens/` 为准。
 - 与 3.0 的关系：本文件是下一轮 Expressive 改版的**视觉母本**。它有意放宽 3.0“纸面 90%，表达 10%”对页面 chrome 的限制，把更鲜明的颜色、形状与动效放到导航、标题和设置类控件上；**3.0 对阅读/编辑内容的保护、DynamicTypeMetrics、动态色、深色、reduce-motion、无障碍和数据契约继续有效**。
-- 完整设置页设计见 [expressive-settings-design.md](expressive-settings-design.md)；搜索页设计提案见 [expressive-search-design.md](expressive-search-design.md)；主导航设计图见 [settings-expressive-navbar.png](design-proposal/settings-expressive-navbar.png)；全部设计图见 [design-proposal/README.md](design-proposal/README.md)。
+- 完整设置页设计见 [expressive-settings-design.md](expressive-settings-design.md)；搜索页设计提案见 [expressive-search-design.md](expressive-search-design.md)；足迹页设计提案见 [expressive-footprint-design.md](expressive-footprint-design.md)；主导航设计图见 [settings-expressive-navbar.png](design-proposal/settings-expressive-navbar.png)；全部设计图见 [design-proposal/README.md](design-proposal/README.md)。
 
 ![设置页首屏](design-proposal/settings-expressive-viewport.png)
 
@@ -33,7 +33,7 @@
 | **主导航** | 高（3.1.0 已落地） | 悬浮胶囊、4 个固定入口、primaryContainer 选中胶囊、指示器弹簧滑动 | 不改路由/入口数量；不遮挡内容；不隐藏入口或新增手势 |
 | **首页** | 中高（下一批） | 月历之外的 chrome 采用新色节奏；QuickWriteFab 使用新形状/按压反馈；顶部可用紧凑的页光图形 | 不改日历几何、三态 morph 的 600ms 曲线与阈值 |
 | **搜索** | 中（设计提案，未实现） | SearchHero 入口→紧凑搜索模式；搜索框、筛选卡与条件胶囊、结果卡、结果区计数与独立状态卡；宽屏顶部 bar；日期面板外衣（见 §18） | 不改“提交才查询”、AND、范围、历史与分页语义；不加联想、排序、位置筛选或逐条历史删除 |
-| **足迹** | 高（数据可以更外放） | 连续记录主数字、彩色统计卡、图表角色配色、卡片形状 | 不改布局持久化、拖拽/改尺寸、统计口径 |
+| **足迹** | 高（设计提案，未实现；2026-12-27 已确认取消全部自定义） | FootprintHero；固定六卡 bento；焦点累计、青绿连续、莓粉月度之最、三张角色图表；数据字号（见 §19） | 不改统计口径；六张卡固定显示；无排序/尺寸/显隐/布局保存，卡片不可点、不新增动作 |
 | **日记阅读** | 低 | 顶栏、底端 CTA、菜单、弹层使用新 chrome；正文保持既有字号/行高/阅读宽度 | 不在正文区加 hero、彩色卡片、装饰图形或弹簧 |
 | **编辑器** | 低 | 仅顶栏/格式栏/弹层跟随新语言 | 不动输入、选区、段落、行距、编辑器内部状态 |
 | **全 App 弹层** | 高 | 设置先定义一套底部面板/居中结果对话框，再复用到其它页 | 不为“用上新组件”重排业务页面 |
@@ -144,6 +144,8 @@ M3 的 role 在深色下“更高容器 = 更亮”，但在浅色下“更低�
 | `listSupporting` | 12 / 16 sp | 500 | 行说明、副标题 |
 | `valueLabel` | 12 / 16 sp | 700 | 行右侧值、胶囊值 |
 | `displayNumber` | 36 / 40 sp | 800 | 提醒时间、统计主数字 |
+| `metricDisplay` | 58 / 52 sp | 900 | 数据页唯一主数字（足迹提案，未实现） |
+| `metricFocus` | 48 / 44 sp | 900 | 数据页第二焦点数字（足迹提案，未实现） |
 | `statNumber` | 25 / 30 sp | 800 | 结果对话框三列统计数字 |
 | `actionTitle` | 14 / 18 sp | 700 | 大按钮、动作卡标题 |
 | `actionSupporting` | 11 / 14 sp | 500 | 动作卡副标题 |
@@ -151,6 +153,8 @@ M3 的 role 在深色下“更高容器 = 更亮”，但在浅色下“更低�
 | `sheetBody` | 13 / 20 sp | 500 | 表单说明、结果正文 |
 
 Hero、sheet title 使用较紧的负字距（约 -4%～-6%）；行标题约 -1%；其它保持 0。不要给正文加 800/900 字重。
+
+`metricDisplay` / `metricFocus` 是 2026-12-27 足迹页设计新增的提案：它们只属于数据页，不是正文或通用标题；采纳时应加到共享 `JustDiaryExpressiveType` 并经过 DynamicTypeMetrics 封顶，不要由页面各自写死字号。未落地前，其它页面仍只使用上表现有角色。
 
 ### 5.3 大字号
 
@@ -379,6 +383,18 @@ Surface、胶囊、圆形按钮和卡片上出现矩形按压层，是视觉缺�
 - **语义与边界**：整项 `selectable(role = Role.Tab)`，图标 `contentDescription = null`，标签作为可见文字；选中变化只切换内容，不改路由或 `Scaffold` 的 `innerPadding`。指示器在入口下层，不拦截点击。
 - **实现**：`ui/root/ExpressiveNavigationBar.kt`，由 `ui/root/RootScreen.kt` 接入；预览见 `C31ExpressivePreviews.kt`（light / dark / high-contrast / 2.0×）。
 
+### 10.13 数据卡与图表（足迹页提案，未实现）
+
+设计规范和完整样张见 [expressive-footprint-design.md](expressive-footprint-design.md)。这是给数据页复用的组件提案，不是当前已落地代码：
+
+- **数据卡**：28dp 圆角、16dp 内边距；卡片头为 36dp 图标容器（12dp 圆角、20dp 图标）+ 16/20sp/700 标题，间距 10dp。安静卡用 quiet 表面 + 对应数据域 `*Container` 图标底；彩色卡用 `tertiaryContainer` / `secondaryContainer`；全页最多一个 `focusContainer` 主卡。卡片不点击、不放菜单或 chevron。
+- **数据字号**：§5.2 的 `metricDisplay`（58/52/900）与 `metricFocus`（48/44/900）是足迹页提案；只用于数据页的主数字与第二焦点数字，须统一加入共享 ExpressiveType，不能散落为页面私有字号。
+- **固定 bento**：4 列等宽、12dp 间距、内容最大 720dp 居中；列宽、基准高度与卡片顺序由设计固定（足迹：4/4×260、2/4×252×2、2/4×286×2、4/4×280）。**不提供用户排序、尺寸、显隐或本地布局保存**；基准高度只在本地化/字体放大需要时增长，成对卡等高。大字号的单列回退属于系统适配。
+- **图表**：图在安静卡内，柱/轨道全圆角；轨道为 surfaceContainerHigh，非峰值柱用对应强角色与卡面混合（浅色 70% / 深色 50%，约 ≥3:1 非文本对比），峰值用强角色。柱高表达数值，峰值另有可见胶囊说明；12 个月图保留柱顶值；空图显示 `footprint_empty_chart`。不增加网格线、图例、点击点或 hover。
+- **28 天日格**：有记录为实心、无记录为空心描边（同一 on 容器前景），不以单纯颜色深浅区分；日格不可点，也不新增独立读屏焦点；摘要应补足最近 28 天的活跃情况。
+- **动效**：保留现有柱形首次生长的动效，reduce-motion 直接落终态；没有重排、拖动、缩放或计数递增动画。
+- **无障碍**：图卡用一个合并摘要（当前 `footprint_a11y_*` 为基础）+ 可见峰值/月度胶囊；图标、装饰圆和图柱不重复朗读。所有可读文字用对应 on 角色，高对比加 1.5dp 描边与更强柱色。
+
 ## 11. 无障碍与状态
 
 - 标题和 sheet 标题使用 heading 语义；section pill 不是 heading；页面/弹层进入时有正确焦点。
@@ -398,11 +414,11 @@ Surface、胶囊、圆形按钮和卡片上出现矩形按压层，是视觉缺�
 | 设置 | 本文件全部组件与 D1 规范 | 不改设置行为、不折叠 |
 | 首页 | 新颜色节奏、QuickWriteFab/主按钮形状、页光图形的紧凑变体 | 日历几何、600ms morph、状态机 |
 | 搜索 | SearchHero + 紧凑搜索条、筛选/条件卡、结果卡与状态卡、计数移到结果区、宽屏顶部 bar（提案，未实现；见 §18） | 查询语义、旧结果丢弃、分页；共享日期面板不能为搜索页分叉 |
-| 足迹 | 统计卡、主数字、图表 color roles、空态 | 拖拽/尺寸持久化、统计口径 |
+| 足迹 | FootprintHero、固定六卡 bento、主数字/图表 color roles、空态（提案，未实现；见 §19） | 排序/尺寸/显隐/布局保存已取消；统计口径不变；卡片无点击或新增动作 |
 | 日记（读） | 顶栏、CTA、弹层、菜单 | 正文字号/行高/阅读宽度/卡片几何 |
 | 编辑器 | 顶栏/格式栏外框、菜单、sheet | 输入、选区、段落、IME、草稿与格式状态 |
 
-后续排期建议：**Settings（D1）→ Home → Search → Footprint → Diary/Editor**。每屏复用本文件的 token 与验收方式，不重新发明颜色/圆角/字号；先做 before/after，再决定是否扩大表达。
+排期现状（2026-12-27）：设置（D1，已落地）→ 搜索（设计完成，未实现）→ 足迹（设计完成，未实现）。首页、日记/编辑器尚未进入 Expressive 设计，仍按 §12 的边界继续复用。每屏复用本文件的 token 与验收方式，不重新发明颜色/圆角/字号；先做 before/after，再决定是否扩大表达。
 
 ## 13. 实现约束与验收
 
@@ -430,6 +446,7 @@ Surface、胶囊、圆形按钮和卡片上出现矩形按压层，是视觉缺�
 
 - 设置页完整设计：[expressive-settings-design.md](expressive-settings-design.md)
 - 搜索页设计提案：[expressive-search-design.md](expressive-search-design.md)
+- 足迹页设计提案：[expressive-footprint-design.md](expressive-footprint-design.md)
 - 设计图与源文件：[design-proposal/README.md](design-proposal/README.md)
 - 页光矢量：[brand-page-sun.svg](design-proposal/brand-page-sun.svg)
 - 主导航设计图：[settings-expressive-navbar.png](design-proposal/settings-expressive-navbar.png)
@@ -511,3 +528,37 @@ APK 仍是修补前的构建，下面的规则和代码以当前 `main` 为准�
   新文案（Hero 支持句、`Results`、无结果提示、可选日期面板副标题）、日期面板 medallion/
   关闭/副标题、半成品输入失焦后的 Hero 边界、PageSun 是否只保留一次性入场。确认前不实现；
   完整清单与新资源名见搜索页设计 §11/§12。
+
+## 19. 足迹页设计提案（设计完成，未实现；全部卡片自定义取消）
+
+2026-12-27 用户要求“开始设计足迹页，涉及多个卡片都需要重新设计；取消自定义排列和自定义
+大小，由设计固定最合适的大小和位置，要有设计感、凸显 Expressive”；并进一步确认**连隐藏/
+显示也取消**。已完成 [足迹页设计规范](expressive-footprint-design.md)、2026-12-27 的
+[design-proposal 图稿](design-proposal/README.md)（6 张足迹设计图）与 HTML/CSS 场景源。
+**只改设计记录与图稿；未改应用代码、资源、测试、截图基线、版本号、release notes，未打包
+或上传。** 当前应用仍保留“自定义”入口和本地布局保存；§19 是待实现的设计与本轮产品决定。
+
+- **固定六卡 bento**：顺序固定为累计（4/4×260，唯一 focusContainer）→ 连续记录（2/4×252）
+  + 月度之最（2/4×252）→ 写作时段（2/4×286）+ 星期分布（2/4×286）→ 最近 12 个月
+  （4/4×280）。没有自定义入口、编辑态、拖拽/缩放手柄、隐藏/显示或恢复默认；六张卡始终
+  全部显示。紧凑单列时字号/本地化可让卡片按内容增高、成对卡等高；`fontScale ≥ 1.5` 或
+  内容宽不足 320dp 时按同序改为整行单列（系统适配，不是用户布局）。
+- **FootprintHero**：与设置/搜索同源的三容器渐变、64sp 标题、PageSun 和品牌 pill
+  （`JUSTDIARY` + 行走图标，不带版本），支持句“把写下的日子，连成你的足迹。” /
+  “The days you wrote become your path.”。Hero 不放数据、不加按钮；卡片不压 Hero 底边。
+- **卡片**：累计卡用大数字（`metricDisplay` 提案 58/52/900）+ 四项主要统计 + 三项
+  footer（去重地点、本月片段、日均字）；连续卡用 `tertiaryContainer`、当前/最长 +
+  28 天实心/空心日格；月度之最用 `secondaryContainer`、最高/最低 + 覆盖年份/月均；
+  时段/星期/12 个月三张白卡用圆角轨道、峰值色和峰值说明。统计数据字段与算法不变；固定版
+  纳入原“大尺寸才有”的次要指标，同时不再提供 24 根柱的旧大尺寸时段图。
+- **新增/清理**：新增文案 `footprint_tagline` 与 `footprint_time_most`；图标候选
+  `insights`、`local_fire_department`、`emoji_events`、`calendar_view_week`；数据字号
+  `metricDisplay`/`metricFocus` 已作为提案记入 §5.2。后续实现移除
+  `FootprintLayoutStore`/布局状态、排序缩放显隐 UI 与相应资源（本机布局不随备份，无迁移）。
+  具体清理清单、待确认项与验收见足迹页设计 §11–§14。
+- **状态栏/实现边界**：Footprint 的 Hero 需要根导航顶部沉浸 opt-in 和 safeDrawing 消费；
+  当前只有 Settings 开启，本提案不改 `AppTab`/`RootScreen`。`docs/screens/footprint.md`
+  仍描述现有自定义行为，待实现时更新。
+- **设计图与验证**：`footprint-expressive-{viewport,full,dark-viewport,dark-full,wide,empty}.png`；
+  浅/深色逐张查看，英文 360dp 与英文宽屏检查了标签换行；设计图样例为 `WritingStats` 字段
+  驱动的示意数据，空态用零值/`monthlyBest=null`；字体目录不提交。
