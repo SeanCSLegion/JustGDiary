@@ -1,0 +1,179 @@
+{
+ "before_count": 51,
+ "after_count": 52,
+ "changed_count": 11,
+ "changed": [
+  "DiaryReadDarkPreview_diary_read_dark_36939001_0.png",
+  "DiaryReadFontScale2Preview_diary_read_font_scale_2_73c5ec9a_0.png",
+  "DiaryReadHighContrastPreview_diary_read_high_contrast_d6b28032_0.png",
+  "DiaryReadLightPreview_diary_read_light_edebe35a_0.png",
+  "DiaryReadWidePreview_diary_read_wide_5fde7f46_0.png",
+  "HomeMonthDarkPreview_home_month_dark_633fb0fb_0.png",
+  "HomeMonthFontScale2Preview_home_month_font_scale_2_0e0246de_0.png",
+  "HomeMonthHighContrastPreview_home_month_high_contrast_5cf4bb68_0.png",
+  "HomeMonthLightPreview_home_month_light_7541dab1_0.png",
+  "HomeMonthReduceMotionPreview_home_month_reduce_motion_868c17db_0.png",
+  "HomeSplitWidePreview_home_split_wide_0481b315_0.png"
+ ],
+ "new_count": 1,
+ "new": [
+  "HomeWeekLightPreview_home_week_light_6cb5812f_0.png"
+ ],
+ "missing": [],
+ "diff_stats": {
+  "DiaryReadDarkPreview_diary_read_dark_36939001_0.png": {
+   "changed": 219774,
+   "pct": 10.09,
+   "bbox": [
+    44,
+    1958,
+    959,
+    2200
+   ],
+   "size": [
+    990,
+    2200
+   ]
+  },
+  "DiaryReadFontScale2Preview_diary_read_font_scale_2_73c5ec9a_0.png": {
+   "changed": 219774,
+   "pct": 10.09,
+   "bbox": [
+    44,
+    1958,
+    959,
+    2200
+   ],
+   "size": [
+    990,
+    2200
+   ]
+  },
+  "DiaryReadHighContrastPreview_diary_read_high_contrast_d6b28032_0.png": {
+   "changed": 219774,
+   "pct": 10.09,
+   "bbox": [
+    44,
+    1958,
+    959,
+    2200
+   ],
+   "size": [
+    990,
+    2200
+   ]
+  },
+  "DiaryReadLightPreview_diary_read_light_edebe35a_0.png": {
+   "changed": 219774,
+   "pct": 10.09,
+   "bbox": [
+    44,
+    1958,
+    959,
+    2200
+   ],
+   "size": [
+    990,
+    2200
+   ]
+  },
+  "DiaryReadWidePreview_diary_read_wide_5fde7f46_0.png": {
+   "changed": 474998,
+   "pct": 17.8,
+   "bbox": [
+    248,
+    913,
+    2279,
+    1155
+   ],
+   "size": [
+    2310,
+    1155
+   ]
+  },
+  "HomeMonthDarkPreview_home_month_dark_633fb0fb_0.png": {
+   "changed": 87499,
+   "pct": 4.02,
+   "bbox": [
+    452,
+    1999,
+    959,
+    2177
+   ],
+   "size": [
+    990,
+    2200
+   ]
+  },
+  "HomeMonthFontScale2Preview_home_month_font_scale_2_0e0246de_0.png": {
+   "changed": 120939,
+   "pct": 5.55,
+   "bbox": [
+    264,
+    1999,
+    959,
+    2177
+   ],
+   "size": [
+    990,
+    2200
+   ]
+  },
+  "HomeMonthHighContrastPreview_home_month_high_contrast_5cf4bb68_0.png": {
+   "changed": 87500,
+   "pct": 4.02,
+   "bbox": [
+    452,
+    1999,
+    959,
+    2177
+   ],
+   "size": [
+    990,
+    2200
+   ]
+  },
+  "HomeMonthLightPreview_home_month_light_7541dab1_0.png": {
+   "changed": 87500,
+   "pct": 4.02,
+   "bbox": [
+    452,
+    1999,
+    959,
+    2177
+   ],
+   "size": [
+    990,
+    2200
+   ]
+  },
+  "HomeMonthReduceMotionPreview_home_month_reduce_motion_868c17db_0.png": {
+   "changed": 87500,
+   "pct": 4.02,
+   "bbox": [
+    452,
+    1999,
+    959,
+    2177
+   ],
+   "size": [
+    990,
+    2200
+   ]
+  },
+  "HomeSplitWidePreview_home_split_wide_0481b315_0.png": {
+   "changed": 266303,
+   "pct": 9.98,
+   "bbox": [
+    1109,
+    911,
+    2279,
+    1155
+   ],
+   "size": [
+    2310,
+    1155
+   ]
+  }
+ }
+}

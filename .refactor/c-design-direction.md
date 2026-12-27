@@ -1,6 +1,6 @@
-# JustDiary 3.0 设计方向与页面迁移计划（C1–C6.5）
+# JustDiary 3.0 设计方向与页面迁移计划（C1–C6.6）
 
-- **状态：C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成；C6.5 已完成（2026-12-27）；C7 未开始**。C 阶段未完成；本文件同时记录 C1 的确认结果、C2–C6.5 的实施/验证（§9–§14）。
+- **状态：C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成；C6.5 已完成；C6.6 已完成（2026-12-27）；C7 未开始**。C 阶段未完成；本文件同时记录 C1 的确认结果、C2–C6.6 的实施/验证（§9–§15）。
 - 记录时间：2026-12-27（Asia/Shanghai）；C1 开工基线 `0f1adfb`，C2 开工基线 `c60af9f`，C3 开工基线 `7cd91a0`（每轮均先核对 `git log` / `git status`，工作区干净）。
 - C1 范围（历史）：只新增/更新设计文档（本文件、[ROADMAP-3.0.md](ROADMAP-3.0.md)、[STATE.md](STATE.md)）；**未修改业务代码、资源、依赖、测试或 screenshot reference**，未运行 screenshot update，未开始 C2。
 - C2 范围（**已完成 2026-12-27**）：按用户确认执行主题入口、fallback secondary 角色、PageHeader Emphasized、Settings 四张静态预览与验证。结果见 §9、[c2-theme-settings-diff-report.md](c2-theme-settings-diff-report.md) 与 [c2-theme-settings-diff/](c2-theme-settings-diff/)。
@@ -8,7 +8,8 @@
 - C4 范围（**已完成 2026-12-27**）：`weekProgress.value` 三处组合期读取改 `derivedStateOf`（先测基线再改）、Home 主 CTA 按压 shape 试点、6 张 Home 月态预览。结果见 §11、[c4-home-report.md](c4-home-report.md) 与 [c4-home-diff/](c4-home-diff/)。
 - C5 范围（**已完成 2026-12-27**）：Footprint 主连续记录数字 `displaySmallEmphasized`、1.0× Overview 五列长数字 fit、`footprint_light`/`footprint_dark` 两张新预览。结果见 §12、[c5-footprint-diff-report.md](c5-footprint-diff-report.md) 与 [c5-footprint-diff/](c5-footprint-diff/)。
 - C6 范围（**已完成 2026-12-27**）：DiaryRead 底端 CTA 复用 `PrimaryCtaButtonShapes`；新增 7 张 Editor/DiaryRead 基线；E1 单键 trace 回归；**未开始** C7。结果见 §13、[c6-diary-report.md](c6-diary-report.md) 与 [c6-diary-diff/](c6-diary-diff/)。
-- C6.5 范围（**已完成 2026-12-27**）：Settings 文案审计与精简（去重副标题、缩短更新/导出/导入措辞）；更新源诊断与“更新镜像凭证”收进默认收起的 **高级** 区域，检查更新仍在默认 About，旧入口可达；4 张 Settings 基线 + 口令对话框更新，新增 2 张高级展开基线；**不开始 C6.6/C7**。结果见 §14、[c6-5-settings-copy-report.md](c6-5-settings-copy-report.md) 与 [c6-5-settings-copy-diff/](c6-5-settings-copy-diff/)。
+- C6.5 范围（**已完成 2026-12-27**）：Settings 文案审计与精简（去重副标题、缩短更新/导出/导入措辞）；更新源诊断与“更新镜像凭证”收进默认收起的 **高级** 区域，检查更新仍在默认 About，旧入口可达；4 张 Settings 基线 + 口令对话框更新，新增 2 张高级展开基线。结果见 §14、[c6-5-settings-copy-report.md](c6-5-settings-copy-report.md) 与 [c6-5-settings-copy-diff/](c6-5-settings-copy-diff/)。
+- C6.6 范围（**已完成 2026-12-27**）：共享 `QuickWriteFab`（ExtendedFAB 风格、主题 primaryContainer/onPrimaryContainer + JustDiaryShapes + 2dp 浮层阴影）；首页月/周/分栏与日记阅读态显示；首页新增 one-shot `startInWrite` 直接编辑入口；新增 week 视图基线。结果见 §15、[c6-6-quick-write-fab-report.md](c6-6-quick-write-fab-report.md) 与 [c6-6-quick-write-fab-diff/](c6-6-quick-write-fab-diff/)。
 - 输入与依据：[README.md](../README.md)、[docs/app-current-state.md](../docs/app-current-state.md)、[docs/screens/](../docs/screens/)、[design-system-audit.md](design-system-audit.md) §1–§11（及 §13–§22 的 B 阶段结果）、[b-stage-final-report.md](b-stage-final-report.md)、[performance-baseline.md](performance-baseline.md)、[ROADMAP-3.0.md](ROADMAP-3.0.md)。
 - API 事实：2026-12-27 重新读取 `androidx.compose.material3:material3-android:1.5.0` 的 sources jar（与 B3 的 pin 一致；`gradle/libs.versions.toml:9`）。本文的稳定性判断以 1.5.0 源码上的 `@Experimental*` 注解为准，而不是以 KDoc 的 `@material3expressive` 标签为准。
 - 记号：`ui/...` 是 `app/src/main/java/com/cov/justdiary/ui/...` 的缩写；`§` 默认指本文，资料文档会写明文件名。
@@ -287,7 +288,9 @@
 | **C4** | Home 迁移（含 `weekProgress.value` 修复） | 三处组合期读取改 `derivedStateOf`；临时重组计数 + `morph-log` 5 轮前后对照；补 Home 月态 light/dark/2.0/HC/宽屏/reduce 预览；Home 主 CTA 按压 shape morph 试点；600ms + iOS morph 与几何不变。**结果：重组 43→4/循环（−90.70%）；四方向 fps 均 ≥ B6−10%，最长帧/合计墙钟无实质劣化；slow-morph 端点/0.5 顶栏通过；旧 34 张像素一致，新增 6 张 → 40；102 suites / 811 tests、29 warning。** | **已完成（2026-12-27；`bf6a651` / `1e4e425`）** |
 | **C5** | Footprint 迁移与跨屏收口 | PageHeader 已随 C2；Footprint 主数字 Emphasized；修 1.0× Overview 五列长数字裁切；补 Footprint light/dark 预览；B6/D1–D8 延后项给出最终去留；跨屏收口（只做低成本一致性，不合并外壳）。**结果：86,420 从 lineRight 64dp/59dp（可见 86,42(）→ 19.5sp 时 160≤163px 完整；主 6 转 Medium；旧 40 张仅 2 张 Footprint 变化（仅主 6），新增 2 → 42/42；103 suites / 813 tests；29 warning。** | **已完成（2026-12-27；`cdd75a9`）** |
 | **C6** | Diary / Editor 迁移（最后） | 阅读页「写日记」按压 morph（复用 C4 helper）；补 Editor（light/dark/2.0/HC/宽屏）与 DiaryRead 宽屏/HC 预览；编辑器、正文排版、格式栏、IME、草稿、图片预览、分享、地点**不改**；E1 与全量 diary 测试回归。**结果：旧 42 张不变，新增 7 张 → 49/49；103 suites / 814 tests；E1 fromSpannable 1/键（9/9），W1 中位 388.3ms（B6 468.2 / 门槛 515.0）；29 warning。** | **已完成（2026-12-27；`c67ae92`）** |
-| **C7** | 全量验证与 3.0 收尾 | 约 49 张截图全量 validate；99+ 单测全绿；B6 性能协议复测（E1/B1/D2/morph/滚动）与 C4 重组结论；a11y 语义/触控回归；`verify_docs`；最终报告与 ROADMAP/STATE 收口。是否发版另行决定，不自动发布。 | 未开始 |
+| **C6.5** | Settings 文案精简与高级内容收起 | 默认列表去重副标题/缩短更新与导出导入文案；更新源诊断与“更新镜像凭证”收进默认收起的 Advanced；保留覆盖导入、口令不保存/错误无法恢复等安全提示；中英同步。**结果：旧 42→42（4 张 Settings + 口令对话框更新）；新增 2 张展开基线 → 51；104 suites / 817 tests；29 warning。** | **已完成（2026-12-27；`d402760`）** |
+| **C6.6** | 首页 / 阅读态 QuickWriteFab + one-shot 直接写 | 共享 `QuickWriteFab`（ExtendedFAB 风格、编辑图标+现有短标签、主题色/形状/2dp 阴影、≥48dp、装饰图标无语义重复）；首页仅月/周/分栏+今天+非 morph 显示；阅读态仅可写+非多选/搜索/键盘显示；点击首页走新 one-shot `startInWrite` 直接编辑，阅读 FAB 走既有 `enterWrite`；旧 onOpenDay 仍进阅读。**结果：旧 51 → 52（11 旧图 + 1 新 week 图）；108 suites / 832 tests；29 warning。** | **已完成（2026-12-27）** |
+| **C7** | 全量验证与 3.0 收尾 | **52 张**截图全量 validate；**108 suites / 832 tests** 全绿；B6 性能协议复测（E1/B1/D2/morph/滚动）与 C4 重组结论；a11y 语义/触控回归；`verify_docs`；最终报告与 ROADMAP/STATE 收口。是否发版另行决定，不自动发布。 | 未开始 |
 
 ### 5.3 逐屏：要改什么、不改什么、验收标准
 
@@ -471,9 +474,9 @@
   4. 不新增依赖（material3 1.5.0 已 pin）、不改 DB/schema/备份/权限/导出格式；不改 CI。
 - **C7**：全量上述门禁 + B6 性能协议 + 汇总报告。
 
-### 6.2 截图基线：C6 后 49 张（C1 建议的 22 张新增已全部补齐）
+### 6.2 截图基线：C6.6 后 52 张（C1 建议的 22 张新增之外再补 C6.6 week）
 
-**C6 后现状**：**49 张 reference**（旧 27 + C2 Settings 4 + C3 Search 3 + C4 Home 6 + C5 Footprint 2 + C6 Diary 7）在 `app/src/screenshotTestDefaultDebug/reference/`；7 个 preview 源文件、49 个 `@PreviewTest`（B2 12 + smoke 2 + B3 6 + B6 9 + C2 Settings 4 + C3 Search 3 + C4 Home 6 + C6 Diary 7）。C6 补上 Editor light/dark/2.0/HC/wide 与 DiaryRead HC/wide。仍缺（非本阶段新增项）：Home 周/年整屏、Editor 更多交互态等。
+**C6.6 后现状**：**52 张 reference**（旧 27 + C2 Settings 4 + C3 Search 3 + C4 Home 6 + C5 Footprint 2 + C6 Diary 7 + C6.5 Settings 2 + C6.6 Week 1）在 `app/src/screenshotTestDefaultDebug/reference/`；9 个 preview 源文件、52 个 `@PreviewTest`（B2 12 + smoke 2 + B3 6 + B6 9 + C2 Settings 4 + C3 Search 3 + C4 Home 6 + C6 Diary 7 + C6.5 Settings 2 + C6.6 Week 1）。C6 补上 Editor light/dark/2.0/HC/wide 与 DiaryRead HC/wide；C6.5 补 Settings 高级展开；C6.6 补 Home 周视图。仍缺（非本阶段新增项）：Home 年整屏、Editor 更多交互态等。
 
 **C1 建议的 22 张新增已全部补齐：C2 4 + C3 3 + C4 6 + C5 2 + C6 7 = 22**：
 
@@ -509,12 +512,14 @@
 - **C4 实际 diff（已完成）**：**旧 34 张全部逐字节不变**（含 `home_day_panel_*` CTA 静息态）；**新增 6 张 Home 基线** → 40 张。CTA 按压态不进 static，故无旧图差异。`home_month_reduce_motion` 与 `home_month_light` 相同。`home_month_font_scale_2` 既有 2.0× 裁切见 C4 报告 §7（live 复现，未修）。详见 [c4-home-report.md](c4-home-report.md) §7 与 [c4-home-diff/](c4-home-diff/)。
 - **C5 实际 diff（已完成）**：before 42（C4 的 40 + 2 新 Footprint 旧外观基线）→ after 42；**4 张变化** = `footprint_light`（4,026 px / 0.18%）、`footprint_dark`（4,029 / 0.18%，两段：`86,420` + 主 `6`）、`footprint_font_scale_2`（679 / 0.01%，仅主 `6` 字重）、`footprint_high_contrast`（676 / 0.03%，仅主 `6` 字重）；**38 张逐字节不变**。无未解释 diff、无裁切/重叠。详见 [c5-footprint-diff-report.md](c5-footprint-diff-report.md)。
 - **C6 实际 diff（已完成）**：**旧 42 张全部逐字节不变**（CTA 静息未变；按下态不进 static）；新增 7 张 → **49 张**。无未解释 diff、无新裁切/重叠；360dp 格式栏的既有横向滚动（最右 U）记录在 C6 报告。详见 [c6-diary-report.md](c6-diary-report.md) 与 [c6-diary-diff/](c6-diary-diff/)。
-- **后续 diff 预期**：C7 只做全量验证/收尾文档，不再引入运行时视觉改动（参考维持 49）。
+- **C6.5 实际 diff**：旧 49 → 51（4 张 Settings + 口令对话框 5 张更新；新增 settings_advanced 2 张；44 张不变）。详见 [c6-5-settings-copy-report.md](c6-5-settings-copy-report.md)。
+- **C6.6 实际 diff**：旧 51 → 52（**11 张更新** = home_month light/dark/2.0/HC/reduce 5 + home_split_wide 1 + diary_read light/dark/2.0/HC/wide 5；**1 张新增** = home_week_light；**40 张旧图逐字节不变**）。均因 QuickWriteFab + 底部视口让位；无无关旧图变化。详见 [c6-6-quick-write-fab-report.md](c6-6-quick-write-fab-report.md)。
+- **后续 diff 预期**：C7 只做全量验证/收尾文档，不再引入运行时视觉改动（参考维持 52）。
 - **diff 流程**（沿用 B6）：保存 before/after/diff 与 SHA → 人工审查（裁切/重叠/对比/层级/图注）→ 记录报告与接受的 diff → 才运行 `:app:updateDebugScreenshotTestDefaultTestSuite` 并提交 reference；随后 validate（含 `--rerun-tasks`）确认稳定。C2 已按此执行（16 张逐类审查后 update；validate 31/31）；C3 先以旧外观生成 3 张新基线再叠加 feature（6 张 diff 审查，validate 34/34）；C4 在 derived+CTA 后先 validate 旧 34/34 逐字节不变，再加入 6 张 Home 新基线并 validate 40/40；C5 先以旧外观生成 2 张新 Footprint 基线（42），再审查 4 张预期 diff 并 validate 42/42；C6 验证旧 42 逐字节不变后加入 7 张新基线并 validate 49/49。**C1 未执行任何 update，也未改 reference。**
 
 ### 6.3 非截图的验证
 
-- **单测基线**：C1 起点 99 suites / 794 tests；C2 后 100/803；C3 后 101/807；C4 后 102/811；C5 后 103/813；**C6 后 103 suites / 814 tests（+1 test：DiaryReadScreenTest CTA 48dp/tap；suite 数不变）**。C7 全量回归；预期总 suite/test 数不减少。
+- **单测基线**：C1 起点 99 suites / 794 tests；C2 后 100/803；C3 后 101/807；C4 后 102/811；C5 后 103/813；C6 后 103/814；C6.5 后 104 suites / 817 tests；**C6.6 后 108 suites / 832 tests（+4 suites / +15 tests：HomeQuickWriteFabTest 7、DiaryReadScreenTest +5、DiaryQuickWriteFabTest 1、RootQuickWriteNavigationTest 1、QuickWriteFabTest 1）**。C7 全量回归；预期总 suite/test 数不减少。
 - **既有行为测试**：`SettingsImportRobolectricTest` / `SettingsRowsA11yTest` / `SettingsEffectsTest`、`SearchScreenTest`、`HomeCalendarNavigationTest` / `HomeMotionTest` / `MonthA11yTest` / `HomeDayPanelTest` / `MonthFlowLayoutTest`、`FootprintScreenTest`、`DiaryReadScreenTest` / `DiaryFormatBarTest` / `DiarySearchBarKeyboardTest` / `DiaryDraftLifecycleTest` / `ShareSheetTest` / `EditReadPixelParityTest` 全部保持通过。
 - **无障碍**：现有 48dp/heading/paneTitle/onClickLabel/liveRegion/`clearAndSetSemantics` 等语义不回退；新控件（chip、CTA）保留 `selected`/`Role.Button`/可点击文本与点击标签；无新 icon 无描述。真机 TalkBack 仍 pending；高对比/大字号用预览与既有单测验证；不新增未验证的「已通过」断言。
 - **文档**：`python3 tools/verify_docs.py` PASS（所有链接仓库相对、目标存在）；本节与 ROADMAP/STATE 同步；C2–C6 各写结果与证据（diff 报告/哈希/测量 JSON）。维护文档（README / app-current-state / docs/screens）除非行为或架构真的变化，否则不改；纯视觉变化可在 `docs/screens` 相关句子必要时补一句，但不在 C1。
@@ -647,7 +652,7 @@
 - **E1 回归**（同 Pixel 10 Pro AVD / API37 / 60Hz / SwiftShader，debug 2.0.10/24，D2 3,088/3,642，`2023-06-15` 56,424 字符）：9 轮单键 trace（–sampling 1000）→ W1 `496.0/392.0/388.3/400.0/383.1/381.5/377.8/382.0/397.1`，中位 **388.3ms**（B6 468.2，门槛 515.0）；**fromSpannable 9/9 轮 = 1 次/键**；`onUserText` 中位 21.3ms、`serializeContent` 25.1ms。C6 未改 Editor 代码；W1 已低于 B6 17.1%，无同 session 旧版对照必要。E1 后清草稿，DB 3,088 / 3,642。证据 [c6-diary-e1-evidence.json](c6-diary-e1-evidence.json)。
 - **测试**：全量 `./gradlew :app:assembleDebug :app:testDebugUnitTest --rerun-tasks --console=plain` → **103 suites / 814 tests / 0-0-0**（+1 test）；截图 validate **49/49**；**29 条既有 warning**；`verify_docs` PASS；`git diff --check` 0。`DiaryReadScreenTest` / `DiaryFormatBarTest` / `DiarySearchBarKeyboardTest` / `DiaryDraftLifecycleTest` / `ShareSheetTest` / `EditReadPixelParityTest`（8% parity 阈值未改）全过。
 - 提交：`c67ae92 feat(diary): reuse primary CTA press shape`（DiaryReadScreen CTA + DiaryReadScreenTest）；`test(diary): add editor and reader baselines`（7 预览/refs、C6 证据/报告、本文/ROADMAP）；随后 `chore: update refactor state`（STATE）。
-- 状态（C6 记录时）：C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成；当时 C7 未开始。**C6.5 已于 2026-12-27 完成，见 §14。**
+- 状态（C6 记录时）：C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成；当时 C7 未开始。**C6.5 见 §14；C6.6 已于 2026-12-27 完成，见 §15。**
 
 ---
 
@@ -661,4 +666,19 @@
 - **截图**：before 49 → after **51**：**5 张既有图更新** = `settings_light` / `settings_dark` / `settings_font_scale_2` / `settings_high_contrast` + `m3_upgrade_passphrase_dialog`（设置文案相关）；**2 张新增** = `settings_advanced`、`settings_advanced_font_scale_2`（真实 `SettingsBody`，初态展开；覆盖 Not configured/GitHub 与 Configured/Update mirror）。其余 44 张逐字节不变；无无关旧图变化。2.0× 审查：无新裁切/重叠；**既有** 2.0× 的 storage 明细省略号被 `subMaxLines=3` 修掉（现在三行“Journal / Images / Backups”完整）；advanced 2.0× 的 source、credentials 均完整显示。详见 [c6-5-settings-copy-report.md](c6-5-settings-copy-report.md) 与 [c6-5-settings-copy-diff/](c6-5-settings-copy-diff/)。
 - **测试**：`./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain` → **104 suites / 817 tests / 0-0-0**（+1 suite / +3 tests：`SettingsAdvancedCopyTest`：默认收起隐藏高级内容、检查更新旧入口可达、展开后更新源/镜像凭证可达及 stateDescription、中文文案与本地化状态）。截图 validate **51/51**；**29 条既有 warning**；`verify_docs` PASS。
 - 文档：`docs/screens/settings.md`、`docs/update-source-mirror.md`、`docs/release.md` 同步新入口与更新源展示；ROADMAP 新增并勾选 C6.5；STATE 更新（随后单独提交）。
-- 状态：**C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成；C6.5 已完成；C7 未开始；C 阶段未完成。** 到此停下，不开始 C6.6/C7。
+- 状态（C6.5 记录时）：C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成；C6.5 已完成；当时 C6.6/C7 未开始。**C6.6 已于 2026-12-27 完成，见 §15。**
+
+---
+
+## 15. C6.6 实施与验证记录：QuickWriteFab + 首页 one-shot 直接写（已完成 2026-12-27）
+
+- 开工头 `a7cf012`、工作区干净；基线 104 suites / 817 tests、51 张 reference。只做 C6.6；**不开始 C7**，不改版本号/打包。未改 Home 月/周/年状态机、选中日期、morph、阈值与日历几何；未改 Editor 内部与 DiaryPageViewModel 的保存/草稿/多选/跨日。
+- **共享 QuickWriteFab**（`ui/components/QuickWriteFab.kt`）：`ExtendedFloatingActionButton`，`AppIcons.Edit`（`contentDescription = null`，装饰性）+ 现有 `index_write` / `index_continue_write`；`containerColor = primaryContainer`、`contentColor = onPrimaryContainer`、`shape = MaterialTheme.shapes.large`、`elevation = FloatingActionButtonDefaults.elevation(2dp × 4 state = JustDiaryElevation.floating)`；`testTag` 仅测试；触控高 ≥48dp；不新增颜色族/动效。空日 label 是“写日记 / Write”，有内容是“继续写日记 / Continue writing”。
+- **首页**：仅在月/周（含 `splitsMasterDetail` 宽屏分栏月份）且选中日 = today 且非 morph 时显示（`homeQuickWriteFabVisible` 纯策略；`quickWriteFabEnabled = openDayKey == null` 避免覆盖的首页 FAB 被 TalkBack 重复读到）；年态/历史/未来/morph 中隐藏。点击走**新** `onQuickWrite(selectedDate)`；现有 `onOpenDay` / `onWrite` / 日期卡 / 搜索 / 底部 CTA / 深链全部继续阅读路线。
+- **阅读态**：`DiaryReadScreen` 在 `showQuickWriteFab && isToday && !selectMode && !showSearch && !imeVisible` 时显示（`diaryQuickWriteFabVisible` 纯策略）；`DiaryPageScreen` 只在 `state.isRead && !selectMode && !showSearch && state.canEditToday` 传入；点击 `viewModel::enterWrite`（与顶部铅笔同一路径，不重走阅读）。编辑态不渲染 `DiaryReadScreen` → FAB 自然隐藏；顶部铅笔/底部 CTA 原样保留。
+- **one-shot 导航**：`RootScreen` 新增 `quickWriteDayKey`（rememberSaveable，one-shot）；`openDayForQuickWrite` 同时设置 `openDayKey` 与 `quickWriteDayKey`；`DiaryPageScreen(startInWrite = quickWriteDayKey == dayKey)`；`onStartInWriteConsumed` 消费后清空；`onClose` / 任何普通入口（`openDayForReading`、深链、通知、搜索/设置跳转）清除。普通 `onOpenDay` 仍打开阅读；关闭后的普通深链同一天是阅读（RootScreen 真 UI 测试覆盖）。
+- **底部安全位置**：阅读列表与 `DayPanel` 滚动**视口**底部让出 FAB band（`QuickWriteFabDefaults.clearance(fabHeight)`=FAB 实测高+16+16；2.0× 随字号增高），不是只在列表尾加空白——滚到任意位置内容都不会被 FAB 压住，最后一条/底部 CTA 可完整滚到 FAB 上方；FAB 距容器底/end 16dp；底部导航与系统栏让位沿用 Root Scaffold innerPadding / Diary `safeDrawing`；首页 Snackbar 在 FAB 可见时上移（`snackbarBottomPadding`），不与 FAB 相压。首页月流额外 `MonthFlow bottomInset`（只扩 `maxOffset`，不改 `layout/rowH/restOffset/morph`）让滚到底最后一行可避开 FAB。**月视图为全屏连续滚动的日历，FAB 悬浮在月流之上（标准 FAB 语义）；未改日历几何，未为 FAB 缩短月历视口。** 阅读/周/分栏的视口带内无内容与 FAB 重叠。
+- **截图**：before 51 → after **52**：**11 张更新** = `home_month_light/dark/font_scale_2/high_contrast/reduce_motion` + `home_split_wide` + `diary_read_light/dark/font_scale_2/high_contrast/wide`（FAB + 底部 band）；**1 张新增** = `home_week_light`（真实 HomeScreen，`initialMode=WEEK`、今天、内容 → Continue writing）；其余 40 张逐字节不变、无无关变化；`home_month_reduce_motion` 与 `home_month_light` 逐字节相同。逐张看过 HC/dark/2.0/wide 无 FAB 裁切；2.0× label 单行完整，无重叠。证据 [c6-6-quick-write-fab-diff/](c6-6-quick-write-fab-diff/)、[c6-6-quick-write-fab-report.md](c6-6-quick-write-fab-report.md)。
+- **测试**：`./gradlew :app:assembleDebug :app:testDebugUnitTest --rerun-tasks --console=plain` → **108 suites / 832 tests / 0-0-0**（+4 suites / +15 tests）；**29 条既有 warning**；截图 validate **52/52**（9 suites）；`verify_docs` PASS；`git diff --check` 0。新增：`HomeQuickWriteFabTest` 7、`DiaryReadScreenTest` +5、`DiaryQuickWriteFabTest` 1、`RootQuickWriteNavigationTest` 1、`QuickWriteFabTest` 1。
+- 文档：`docs/screens/home.md`、`docs/screens/diary.md`、本文件 §15、ROADMAP 新增并勾选 C6.6、STATE 单独提交。
+- 状态：**C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成；C6.5 已完成；C6.6 已完成；C7 未开始；C 阶段未完成。** 到此停下，不开始 C7。

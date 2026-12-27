@@ -83,8 +83,20 @@ fun RootScreen(modifier: Modifier = Modifier) {
     // 再由阅读态顶栏的铅笔 / 空态按钮进编辑。Android 之前直接 `startInWrite=true`，
     // 与 iOS 不一致；现在统一走 `openDayKey`，不再有“直接进编辑”的入口。
     var openDayKey by rememberSaveable { mutableStateOf<String?>(null) }
+    // C6.6：quick-write 的 one-shot。非空时，DiaryPageScreen 以 startInWrite=true 打开这个
+    // dayKey；被本次 open 消费（或关闭日记页、走任何普通入口）后就清除。这样下一次普通
+    // onOpenDay（日期/日记卡/搜索/底部 CTA/深链）仍进阅读模式。
+    var quickWriteDayKey by rememberSaveable { mutableStateOf<String?>(null) }
     var lastOpenDayKey by rememberSaveable { mutableStateOf<String?>(null) }
     SideEffect { openDayKey?.let { lastOpenDayKey = it } }
+    fun openDayForReading(key: String) {
+        quickWriteDayKey = null
+        openDayKey = key
+    }
+    fun openDayForQuickWrite(key: String) {
+        quickWriteDayKey = key
+        openDayKey = key
+    }
     // 日记数据变过之后，让各个页面自己刷一次（对应 iOS 的 `.diaryVersionChanged`）
     var dataVersion by rememberSaveable { mutableIntStateOf(0) }
     var refreshAfterDiaryExit by remember { mutableStateOf(false) }
@@ -103,7 +115,7 @@ fun RootScreen(modifier: Modifier = Modifier) {
     val launchDayKey by LaunchIntent.dayKey.collectAsState()
     LaunchedEffect(launchDayKey) {
         val key = launchDayKey ?: return@LaunchedEffect
-        openDayKey = key
+        openDayForReading(key)
         LaunchIntent.clear()
     }
 
@@ -112,7 +124,7 @@ fun RootScreen(modifier: Modifier = Modifier) {
     LaunchedEffect(openTodayRequest) {
         if (openTodayRequest <= 0) return@LaunchedEffect
         val settings = container.settings.load()
-        openDayKey = DateUtil.dayKeyForUtc(System.currentTimeMillis(), settings.dayStartHour)
+        openDayForReading(DateUtil.dayKeyForUtc(System.currentTimeMillis(), settings.dayStartHour))
         LaunchIntent.clearOpenToday()
     }
 
@@ -121,6 +133,7 @@ fun RootScreen(modifier: Modifier = Modifier) {
     LaunchedEffect(searchRequest) {
         if (searchRequest <= 0) return@LaunchedEffect
         openDayKey = null
+        quickWriteDayKey = null
         selectedName = AppTab.Search.name
         LaunchIntent.clearSearch()
     }
@@ -129,6 +142,7 @@ fun RootScreen(modifier: Modifier = Modifier) {
     LaunchedEffect(settingsRequest) {
         if (settingsRequest <= 0) return@LaunchedEffect
         openDayKey = null
+        quickWriteDayKey = null
         selectedName = AppTab.Settings.name
         LaunchIntent.clearSettings()
     }
@@ -168,7 +182,9 @@ fun RootScreen(modifier: Modifier = Modifier) {
                         container = container,
                         dataVersion = dataVersion,
                         settingsVersion = settingsVersion,
-                        onOpenDay = { openDayKey = it },
+                        onOpenDay = { openDayForReading(it) },
+                        onQuickWrite = { openDayForQuickWrite(it) },
+                        quickWriteFabEnabled = openDayKey == null,
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(innerPadding),
@@ -194,8 +210,15 @@ fun RootScreen(modifier: Modifier = Modifier) {
             AdaptiveLayoutHost(modifier = Modifier.fillMaxSize()) {
                 DiaryPageScreen(
                     dayKey = dayKey,
+                    // one-shot：只有 quick-write 本次打开的 dayKey 会以写模式进入；
+                    // DiaryPageScreen 消费后回调清除，之后同一天的普通打开仍是阅读。
+                    startInWrite = quickWriteDayKey == dayKey,
+                    onStartInWriteConsumed = {
+                        if (quickWriteDayKey == dayKey) quickWriteDayKey = null
+                    },
                     onClose = {
                         openDayKey = null
+                        quickWriteDayKey = null
                         diaryVisibility.targetState = false
                     },
                     onDataChanged = { refreshAfterDiaryExit = true },
@@ -222,6 +245,10 @@ private fun TabContent(
     /** 设置版本号（设置页保存一次 +1）：各页面据此刷新自己那份"已经读进来的"设置。 */
     settingsVersion: Int,
     onOpenDay: (String) -> Unit,
+    /** C6.6：首页 QuickWriteFab 的直接编辑入口（one-shot startInWrite）。 */
+    onQuickWrite: (String) -> Unit,
+    /** C6.6：日记页覆盖首页时不在语义树里重复暴露首页 FAB。 */
+    quickWriteFabEnabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -255,6 +282,11 @@ private fun TabContent(
                 onOpenDay = { onOpenDay(DateUtil.dayKeyOf(it)) },
                 // iOS 的首页「写日记」也走 openDiary：先阅读，再在阅读态里进编辑。
                 onWrite = { onOpenDay(DateUtil.dayKeyOf(it)) },
+                // C6.6：QuickWriteFab 是新的直接编辑入口，走 one-shot startInWrite；
+                // 不改变上面的普通 onOpenDay / 现有底部 CTA 的阅读路线。
+                onQuickWrite = { onQuickWrite(DateUtil.dayKeyOf(it)) },
+                // 日记页覆盖期间不在语义树里重复暴露首页 FAB（编辑/阅读都由日记页自己的 FAB 负责）。
+                quickWriteFabEnabled = quickWriteFabEnabled,
                 // 首页当日面板是缩略图槽位，异步解码到 480px，绝不能占主线程。
                 imageLoader = { src ->
                     container.mediaStore.imageAsync(src, com.cov.justdiary.service.MediaStore.THUMBNAIL_MAX_PIXEL)
