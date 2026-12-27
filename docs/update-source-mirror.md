@@ -1,6 +1,6 @@
 # 应用内更新：对象存储镜像下载源
 
-状态：**3.3.1 已发布，待真机验证**。关联 issue：[#31](https://github.com/SeanCSLegion/JustGDiary/issues/31)。
+状态：**3.3.2 已发布，待真机验证**。关联 issue：[#31](https://github.com/SeanCSLegion/JustGDiary/issues/31)。
 
 本文记录应用内更新的对象存储镜像方案。更新器先读镜像里的 `update.json` 和 APK；镜像不可用时回退现有 GitHub API。阿里云默认公网域名禁止匿名下载 `.apk`，所以镜像 APK 的 GET 请求使用 OSS V4 `Authorization` 请求头签名，RAM 只读凭证在应用内填写，默认只保存在本机（可用备份口令加密后随 `.jdiary` 备份）。GitHub Releases 保留为备用源。
 
@@ -164,6 +164,7 @@ justdiary/
 
 ### 仍需手动完成
 
+- [ ] 在手机上从 3.3.1 检查更新到 3.3.2，验证搜索 Hero 收放 / PageSun 一次性入场、展开态搜索框与 Hero / 筛选卡的 16dp 间距、紧凑态与宽屏间距、足迹卡片 16dp 间距，以及长日记滚动时卡片穿过状态栏下沿、顶栏按钮仍在安全区下方；并复核 TalkBack、真实高对比、动态色、reduce-motion、2.0× / 320dp / IME；3.3.2 的 Manual pass 仍 **pending**。
 - [ ] 在手机上从 3.3.0 检查更新到 3.3.1，验证底部导航与日记顶栏真实悬浮 / 内容从其下方滚过、导航 / 设置项 / 其它按钮点击无阴影特效、首页 FAB / Snackbar 避让，以及 TalkBack、真实高对比、动态色、reduce-motion、2.0× / 320dp / IME；3.3.1 的 Manual pass 仍 **pending**。
 - [ ] 在手机上从 3.2.0 检查更新到 3.3.0，验证搜索 SearchHero / 紧凑顶栏 / 320dp 左栏、足迹固定六卡 / 8 桶 / 空态、全页品牌 pill，以及 TalkBack、真实高对比、动态色、reduce-motion、2.0×、320dp、IME / 滚动末端；3.3.0 的 Manual pass 仍 **pending**。
 - [ ] 在手机上从 3.1.0 检查更新到 3.2.0，验证首页 tonal 胶囊 / secondary 墨条 / 纸卡与 HomeWriteFab、日记 DayCover / 白纸条目 / 无 FAB、编辑器 chrome、2.0× 图标回落、320dp 窄屏、键盘弹出与滚动末端 clearance；3.2.0 的 Manual pass 仍 **pending**。
