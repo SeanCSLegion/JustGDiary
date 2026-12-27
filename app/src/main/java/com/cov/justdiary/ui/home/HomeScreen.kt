@@ -654,9 +654,6 @@ fun HomeScreen(
         val rowHKey = kotlin.math.round(rowH * 2f) / 2f
         val flowLayout = remember(weekStart, rowHKey) { MonthFlowLayout.of(weekStart, rowHKey) }
         val viewportH = maxOf(0f, bandH - titleH - weekdayH)
-        // C6.6：竖屏月流的可见视口底部让出 FAB band（quickWriteVisible 才非 0）。
-        // 只缩短滚动视口，不改 rowH / cell / restOffset / morph 数学；分栏左栏由右栏 DayPanel 让位。
-        val monthViewportH = maxOf(0f, viewportH - quickWriteContentClearance.value)
 
         // 年历的几何：年 morph 的终点是**当前月那张卡片的迷你网格**。
         // 两侧（年历页与 morph）必须用同一个函数算，否则收尾会跳。
@@ -893,7 +890,10 @@ fun HomeScreen(
                     //    morph 期间与周/年态只把不透明度压到 0、撤下手势。
                     MonthFlow(
                         layout = flowLayout,
-                        viewportH = monthViewportH,
+                        // C6.6 修正：FAB 真正悬浮在内容之上，不再缩短月流视口形成全宽空白带。
+                        // bottomInset 只放宽滚动末端，不改 rowH / cell / restOffset / morph。
+                        viewportH = viewportH,
+                        bottomInset = quickWriteContentClearance.value,
                         widthDp = calendarW,
                         heightDp = bandH,
                         titleHeight = titleH,
@@ -1125,7 +1125,7 @@ fun HomeScreen(
                         end = QuickWriteFabDefaults.HorizontalMargin,
                         bottom = QuickWriteFabDefaults.BottomMargin,
                     )
-                    // 2.0× 时 FAB 高度会随字号增长；量实际高度，让内容底距和 Snackbar 一起让位。
+                    // 量实际高度，让列表尾部留白和 Snackbar 一起按 FAB 真实高度让位。
                     .onSizeChanged { quickWriteFabHeightPx = it.height },
             )
         }

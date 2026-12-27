@@ -76,6 +76,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -244,9 +245,9 @@ fun DiaryReadScreen(
         showSearch = showSearch,
         imeVisible = imeVisible,
     )
-    // 给 FAB 留出**视口底部**的整条带（不是只加列表尾部 padding）：
-    // 滚动到任何位置时，最后一条内容/底部写日记 CTA 都不会落在 FAB 之下；滚到底时可完整读到。
-    val quickWriteBand = if (quickWriteVisible) {
+    // C6.6：FAB 是覆盖在列表上的悬浮按钮；只为列表末尾追加滚动留白，
+    // 不缩短视口、不产生整条全宽占位带。滚到底时最后一条内容/写日记 CTA 位于 FAB 上方。
+    val quickWriteContentClearance = if (quickWriteVisible) {
         QuickWriteFabDefaults.clearance(quickWriteFabHeight)
     } else {
         0.dp
@@ -260,14 +261,15 @@ fun DiaryReadScreen(
             .padding(contentPadding)
             // 页内搜索会拉起键盘：内容区要让开 IME，否则最后一张卡被键盘压住滚不上来
             .imePadding()
-            .padding(bottom = quickWriteBand)
+            .testTag(DiaryReadListTestTag)
             .pointerInput(Unit) {
                 detectTapGestures { focusManager.clearFocus() }
             },
         contentPadding = PaddingValues(
             // 顶部要让开悬浮搜索栏，否则第一张卡被压在它下面
             top = 10.dp + if (showSearch) SearchBarMetrics.TotalHeight else 0.dp,
-            bottom = 32.dp,
+            // 保留原有 32dp 列表底部留白，再追加 FAB 让位，避免删除安全距离。
+            bottom = 32.dp + quickWriteContentClearance,
         ),
         verticalArrangement = Arrangement.spacedBy(Spacing.card),
     ) {
@@ -337,6 +339,9 @@ fun DiaryReadScreen(
         }
     }
 }
+
+/** 阅读列表定位标签；仅供布局测试核对悬浮 FAB 没有把整条底部视口让成占位带。 */
+internal const val DiaryReadListTestTag = "diary_read_list"
 
 /** 一天里的一个片段（阅读渲染的输入）。 */
 data class ReadBlock(

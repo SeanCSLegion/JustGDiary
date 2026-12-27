@@ -42,6 +42,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -120,7 +121,8 @@ internal fun DayPanel(
     showLunar: Boolean = true,
     /**
      * C6.6：QuickWriteFab 出现时，滚动内容末尾额外让出的底部距离（默认 0，旧调用点不变）。
-     * 让最后一条内容/底部 CTA 可以滚到 FAB 上方。
+     * 这是滚动内容的内边距，不是视口占位：内容仍可滚到 FAB 背后，滚到底时最后一条
+     * 内容/底部 CTA 能完整停在 FAB 上方。
      */
     bottomContentPadding: Dp = 0.dp,
     modifier: Modifier = Modifier,
@@ -185,11 +187,11 @@ internal fun DayPanel(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                // C6.6：FAB 出现时把滚动**视口**底边抬到 FAB 上方（不是只在最后一条后加空白），
-                // 这样滚动到任何位置内容都不会被 FAB 压住；最后一条/CTA 滚到底完整可见。
-                .padding(bottom = bottomContentPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.page, vertical = 8.dp),
+                .testTag(DayPanelScrollViewportTestTag)
+                .padding(horizontal = Spacing.page, vertical = 8.dp)
+                // C6.6：只增加滚动内容末尾的留白，不缩短视口、不形成全宽占位带。
+                .padding(bottom = bottomContentPadding),
             contentAlignment = Alignment.TopCenter,
         ) {
             // 正文列限宽（规范 §4.2）：宽窗口里不限宽会把一行拉成 100+ 字
@@ -254,6 +256,9 @@ internal fun DayPanel(
         }
     }
 }
+
+/** DayPanel 滚动视口定位标签；仅供布局测试核对悬浮 FAB 没有占用整行视口。 */
+internal const val DayPanelScrollViewportTestTag = "day_panel_scroll_viewport"
 
 /** 空态：图标 + 一行说明 +（仅今天）写入口。垂直居中，不靠"顶到 56dp"的硬编码。 */
 @Composable

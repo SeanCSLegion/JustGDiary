@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +40,9 @@ import java.time.LocalDate
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/** 月流内容视口定位标签；仅供布局测试核对 FAB 没有把整条底部视口让成占位带。 */
+internal const val HomeMonthContentViewportTestTag = "home_month_content_viewport"
 
 // ===========================================================================
 // 连续月历流（月视图：竖屏整屏 / 横屏分栏左栏）
@@ -374,6 +378,7 @@ fun MonthFlow(
                 .fillMaxWidth()
                 .height(viewportH.dp)
                 .offset(y = (titleHeight + weekdayHeight).dp)
+                .testTag(HomeMonthContentViewportTestTag)
                 .graphicsLayer {
                     // 裁在内容区里：日期不许画到钉住层上面。
                     // （年↔月的过渡由**独立的 morph 层**（`YearMonthMorph`）负责，

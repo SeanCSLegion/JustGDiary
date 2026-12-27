@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
@@ -399,6 +401,49 @@ class DiaryReadScreenTest {
 
         rule.onNodeWithTag(QuickWriteFabTestTag).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.index_write)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `quick write fab floats compactly over the full-height reading list`() {
+        rule.setContent {
+            DiaryReadScreen(
+                dayTitle = "9月28日 周一",
+                blocks = listOf(block()),
+                isToday = true,
+                showQuickWriteFab = true,
+                onQuickWrite = {},
+            )
+        }
+
+        val root = rule.onRoot().getUnclippedBoundsInRoot()
+        val fab = rule.onNodeWithTag(QuickWriteFabTestTag).getUnclippedBoundsInRoot()
+        val rootWidth = root.right - root.left
+        val fabWidth = fab.right - fab.left
+
+        assertTrue(
+            "FAB 只能占图标+文字的自有宽度，不能撑满整行（实际 $fabWidth / 屏宽 $rootWidth）",
+            fabWidth.value < rootWidth.value * 0.7f,
+        )
+        assertEquals(
+            "FAB 右边缘应距内容区右侧 16dp",
+            16f,
+            (root.right - fab.right).value,
+            1f,
+        )
+        assertEquals(
+            "FAB 底边应距内容区底部 16dp",
+            16f,
+            (root.bottom - fab.bottom).value,
+            1f,
+        )
+        assertTrue("FAB 触控高度必须 ≥48dp", (fab.bottom - fab.top) >= 48.dp)
+
+        val list = rule.onNodeWithTag(DiaryReadListTestTag).getUnclippedBoundsInRoot()
+        assertTrue(
+            "阅读列表视口必须一直铺到内容区底部，不能被 FAB 占掉一整条横向带" +
+                "（视口底 ${list.bottom} / 内容区底 ${root.bottom}）",
+            list.bottom >= root.bottom - 1.dp,
+        )
     }
 
     @Test

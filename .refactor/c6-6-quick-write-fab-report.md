@@ -107,3 +107,10 @@
   4. `chore: update refactor state` —— 仅 STATE。
 - 回滚：revert C6.6 的 feat/fix commits 即回 C6.5（51 refs / 104 suites 817 tests）；无数据/schema/依赖/版本变更，无迁移成本。
 - 不开始 C7；不发布。
+
+## 8. 3.0.0 后修正：视口 band 改为真正悬浮
+
+- 2026-12-27（3.0.0 发布后）：用户反馈 QuickWriteFab 没有悬浮效果、看起来占据一整条横向空间。复核本报告的“为 FAB 留底部视口带”实现：按钮自身仍是紧凑按钮（360×800dp 下 1.0× 约 176×56dp，右/下各 16dp），但阅读页、DayPanel 与竖屏月流都把滚动视口底部整体缩短 88dp，形成横贯屏幕的空白带；旧 52 张 reference 记录了这个错误外观，因此 validate 通过不代表视觉正确。
+- 修正：移除三处视口占位，保留完整内容视口；仅在滚动内容末尾追加 FAB 安全留白（阅读列表保留原有 32dp 后再追加，DayPanel 保留原有 8dp 后再追加），月流用 `bottomInset` 只放宽滚动末端。FAB 样式、显示规则、日期与 one-shot 路由、Home 日历几何 / morph 数学、DiaryPageViewModel 均未改；`QuickWriteFab.kt` 无改动。
+- 结果：新增 5 个布局回归测试并验证旧全宽 / 旧视口 band 实现会失败；全量 **108 suites / 837 tests** 通过；**52 张 reference**（12 张含 FAB 图更新、40 张逐字节不变）；截图 validate **52/52**。
+- 详情、前后边界、diff 与哈希见 [quick-write-fab-fix-report.md](quick-write-fab-fix-report.md) 与 [quick-write-fab-fix-diff/](quick-write-fab-fix-diff/)。这是 3.0.0 之后的待发布修复，未改版本号、未打 tag、未打包或上传。

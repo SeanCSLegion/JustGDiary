@@ -2,20 +2,26 @@ package com.cov.justdiary.ui.home
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.model.ContentFlatten
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.EditBlock
 import com.cov.justdiary.service.DateFormats
+import com.cov.justdiary.ui.adaptive.AdaptiveLayout
+import com.cov.justdiary.ui.adaptive.LocalAdaptiveLayout
 import com.cov.justdiary.ui.components.QuickWriteFabTestTag
 import com.cov.justdiary.ui.theme.JustDiaryTheme
 import org.junit.Assert.assertEquals
@@ -67,22 +73,28 @@ class HomeQuickWriteFabTest {
         onOpenDay: (LocalDate) -> Unit = {},
         onWrite: (LocalDate) -> Unit = {},
         onQuickWrite: (LocalDate) -> Unit = {},
+        adaptive: AdaptiveLayout? = null,
     ) {
         val formats = DateFormats.forContext(context, AppSettings.LANGUAGE_EN)
         rule.setContent {
             JustDiaryTheme {
-                HomeScreen(
-                    today = today,
-                    initialMode = initialMode,
-                    initialSelectedDate = initialSelectedDate,
-                    flags = emptySet(),
-                    showLunar = false,
-                    dateFormats = formats,
-                    dayBlocks = dayBlocks,
-                    onOpenDay = onOpenDay,
-                    onWrite = onWrite,
-                    onQuickWrite = onQuickWrite,
-                )
+                val adaptiveNow = LocalAdaptiveLayout.current
+                CompositionLocalProvider(
+                    LocalAdaptiveLayout provides (adaptive ?: adaptiveNow),
+                ) {
+                    HomeScreen(
+                        today = today,
+                        initialMode = initialMode,
+                        initialSelectedDate = initialSelectedDate,
+                        flags = emptySet(),
+                        showLunar = false,
+                        dateFormats = formats,
+                        dayBlocks = dayBlocks,
+                        onOpenDay = onOpenDay,
+                        onWrite = onWrite,
+                        onQuickWrite = onQuickWrite,
+                    )
+                }
             }
         }
     }
@@ -92,6 +104,31 @@ class HomeQuickWriteFabTest {
             .fetchSemanticsNode()
             .config[SemanticsProperties.Text]
             .map { it.text }
+
+    private fun assertFloatingFabBounds() {
+        val root = rule.onRoot().getUnclippedBoundsInRoot()
+        val fab = rule.onNodeWithTag(QuickWriteFabTestTag).getUnclippedBoundsInRoot()
+        val rootWidth = root.right - root.left
+        val fabWidth = fab.right - fab.left
+
+        assertTrue(
+            "FAB 只能占图标+文字的自有宽度，不能撑满整行（实际 $fabWidth / 屏宽 $rootWidth）",
+            fabWidth.value < rootWidth.value * 0.7f,
+        )
+        assertEquals(
+            "FAB 右边缘应距内容区右侧 16dp",
+            16f,
+            (root.right - fab.right).value,
+            1f,
+        )
+        assertEquals(
+            "FAB 底边应距内容区底部 16dp",
+            16f,
+            (root.bottom - fab.bottom).value,
+            1f,
+        )
+        assertTrue("FAB 触控高度必须 ≥48dp", (fab.bottom - fab.top) >= 48.dp)
+    }
 
     @Test
     fun `month view shows quick write fab and click calls onQuickWrite with selected date`() {
@@ -162,6 +199,55 @@ class HomeQuickWriteFabTest {
             initialSelectedDate = today.plusDays(1),
         )
         rule.onNodeWithTag(QuickWriteFabTestTag).assertDoesNotExist()
+    }
+
+    @Test
+    fun `month fab floats over the full calendar content without a reserved band`() {
+        setHome(dayBlocks = contentBlocks())
+
+        assertFloatingFabBounds()
+        val root = rule.onRoot().getUnclippedBoundsInRoot()
+        val viewport = rule.onNodeWithTag(HomeMonthContentViewportTestTag)
+            .getUnclippedBoundsInRoot()
+        assertTrue(
+            "月历内容视口必须一直铺到内容区底部，不能被 FAB 占掉一整条横向带" +
+                "（视口底 ${viewport.bottom} / 内容区底 ${root.bottom}）",
+            viewport.bottom >= root.bottom - 1.dp,
+        )
+    }
+
+    @Test
+    fun `week fab floats over the full day panel viewport without a reserved band`() {
+        setHome(initialMode = HomeViewMode.WEEK, dayBlocks = contentBlocks())
+
+        assertFloatingFabBounds()
+        val root = rule.onRoot().getUnclippedBoundsInRoot()
+        val viewport = rule.onNodeWithTag(DayPanelScrollViewportTestTag)
+            .getUnclippedBoundsInRoot()
+        assertTrue(
+            "周视图内容视口必须一直铺到内容区底部，不能被 FAB 占掉一整条横向带" +
+                "（视口底 ${viewport.bottom} / 内容区底 ${root.bottom}）",
+            viewport.bottom >= root.bottom - 1.dp,
+        )
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w840dp-h420dp")
+    fun `wide split fab floats over the full day panel without a reserved band`() {
+        setHome(
+            dayBlocks = contentBlocks(),
+            adaptive = AdaptiveLayout(width = 840f, height = 420f),
+        )
+
+        assertFloatingFabBounds()
+        val root = rule.onRoot().getUnclippedBoundsInRoot()
+        val viewport = rule.onNodeWithTag(DayPanelScrollViewportTestTag)
+            .getUnclippedBoundsInRoot()
+        assertTrue(
+            "分栏右栏视口必须一直铺到内容区底部，不能被 FAB 占掉一整条横向带" +
+                "（视口底 ${viewport.bottom} / 内容区底 ${root.bottom}）",
+            viewport.bottom >= root.bottom - 1.dp,
+        )
     }
 
     @Test
