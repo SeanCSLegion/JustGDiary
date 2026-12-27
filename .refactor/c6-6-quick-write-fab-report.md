@@ -48,7 +48,7 @@
 
 - **日记阅读**：FAB 所在底部视口带（`QuickWriteFabDefaults.clearance(fabHeight)` = FAB 高 + 16 + 16）从 `LazyColumn` 视口底部扣除，不是只在列表尾加 padding；滚到任意位置内容都不进入 FAB 区域，最后一条/底部 CTA 能完整滚到 FAB 上方。FAB 自身 `end=16dp, bottom=16dp`；系统栏由 `safeDrawing` 让位。
 - **首页周/分栏**：`DayPanel` 滚动视口底部让出同一 clearance（`bottomContentPadding`，默认 0 不改旧调用）；视口缩短后 FAB 落在空白底带，不压最后卡片/CTA。新增 WeekLayer/DayContentBlock 参数默认 0。
-- **首页月视图**：增加 `MonthFlow bottomInset`（默认 0；只扩大 `maxOffset`，**不改 layout / rowH / restOffset / morph 数学**），让月流可以多滚 88dp（2.0× 随 FAB 实测高度）；月视图为全屏连续滚动日历，FAB 以标准悬浮语义盖在月流之上（**未改日历几何、未缩短月历视口**），滚动时下部日期可滚到 FAB 上方；无 FAB 裁切。此点作为 design 约束下的显式选择记录在此。
+- **首页月视图**：只把竖屏月流的**可见视口**底部让出 FAB band：`monthViewportH = viewportH - quickWriteContentClearance`（`quickWriteVisible` 才非 0；`heightDp` 仍是 `bandH`，**不改 rowH / cell / restOffset / morph 数学**）。FAB 落在视口下方的空白带，**不再悬浮盖住日期格**；日历仍按原 rowH 连续滚动（band 上沿处是正常滚动视口边界）。宽屏分栏左栏不缩（FAB 在右栏，由 DayPanel 视口让位）。`MonthFlow.bottomInset` 可选参数保留默认 0（本轮未启用）。
 - **首页 Snackbar**：`SnackbarHost` 在 FAB 可见时底部额外上移 `snackbarBottomPadding(fabHeight)`，FAB 与 Snackbar 不同时相压（未来日期 toast 场景）；无 FAB 时保持原 `.padding(16.dp)`。
 - **2.0× / 横屏 / 高对比**：FAB 用 `onSizeChanged` 实测高度，clearance 随字号增长；`home_month_font_scale_2`、`diary_read_font_scale_2` 单行 label 完整、无裁切；`home_split_wide`、`diary_read_wide` FAB 位于右/下方空白带；HC/dark 用主题 primaryContainer/onPrimaryContainer，无颜色缺失。
 - 顶部铅笔/底部 CTA 保留；首页空态"写日记"CTA、周/分栏"继续写日记"CTA、搜索/日期/深链阅读路径未改。
@@ -60,11 +60,11 @@
 
 | 旧图 | 变化像素 / 占比 |
 |---|---:|
-| `HomeMonthLightPreview_home_month_light_7541dab1_0.png` | 87,500 / 4.02% |
-| `HomeMonthDarkPreview_home_month_dark_633fb0fb_0.png` | 87,499 / 4.02% |
-| `HomeMonthHighContrastPreview_home_month_high_contrast_5cf4bb68_0.png` | 87,500 / 4.02% |
-| `HomeMonthFontScale2Preview_home_month_font_scale_2_0e0246de_0.png` | 120,939 / 5.55% |
-| `HomeMonthReduceMotionPreview_home_month_reduce_motion_868c17db_0.png` | 87,500 / 4.02%（与 after light 逐字节一致） |
+| `HomeMonthLightPreview_home_month_light_7541dab1_0.png` | 96,849 / 4.45% |
+| `HomeMonthDarkPreview_home_month_dark_633fb0fb_0.png` | 96,848 / 4.45% |
+| `HomeMonthHighContrastPreview_home_month_high_contrast_5cf4bb68_0.png` | 96,849 / 4.45% |
+| `HomeMonthFontScale2Preview_home_month_font_scale_2_0e0246de_0.png` | 120,971 / 5.55% |
+| `HomeMonthReduceMotionPreview_home_month_reduce_motion_868c17db_0.png` | 96,849 / 4.45%（与 after light 逐字节一致） |
 | `HomeSplitWidePreview_home_split_wide_0481b315_0.png` | 266,303 / 9.98% |
 | `DiaryReadLightPreview_diary_read_light_edebe35a_0.png` | 219,774 / 10.09% |
 | `DiaryReadDarkPreview_diary_read_dark_36939001_0.png` | 219,774 / 10.09% |
@@ -74,7 +74,7 @@
 
 - **1 张新增**：`HomeWeekLightPreview_home_week_light_6cb5812f_0.png`（360×800，`home_week_light`，group `c66_quick_write`；真实 HomeScreen，`initialMode=WEEK`、selected=today=2026-09-28、`previewDayBlocks()` → “Continue writing”；week strip 28–4、DayPanel、FAB 完整）。
 - **40 张旧图逐字节不变**；`diff-stats.json` 的 `changed` 仅 11 项；无范围外 diff（未改 `home_day_panel_*` / `diary_format_bar_*` / 其它页）。
-- 逐张审查：light/dark/HC/2.0/split/wide/week；FAB 自身无裁切、不被系统栏/底部导航遮挡；周/分栏/阅读内容不被 FAB 压住（视口带预留）；snackbar 由 padding 让位；月视图为连续月流悬浮覆盖（见 §4），滚动余量已补。未发现需中止的范围外变化。
+- 逐张审查：light/dark/HC/2.0/split/wide/week；FAB 自身无裁切、不被系统栏/底部导航遮挡；月/周/分栏/阅读内容不被 FAB 压住（月流与 DayPanel/阅读均为视口带预留，视口边缘的滚动裁剪属正常滚动视口）；snackbar 由 padding 让位。未发现需中止的范围外变化。
 - 证据与哈希：`c6-6-quick-write-fab-diff/`
   - `before/` 51、`after/` 52、`diff/` 11；`diff-stats.json`、`preview-hashes.txt`、`before-sha256.txt`、`after-sha256.txt`、`SHA256SUMS.txt`。
   - 新增图 SHA-256：`e856f0565ab3f1e5339d39c24cb7add60a7d0333c5d41c49580dcb8d1d7732e6`（`home_week_light`）。
@@ -100,9 +100,10 @@
 ## 7. 文档 / 提交 / 回滚
 
 - 更新：`docs/screens/home.md`、`docs/screens/diary.md`、[c-design-direction.md](c-design-direction.md) §15、[ROADMAP-3.0.md](ROADMAP-3.0.md)（新增并勾选 C6.6）、[STATE.md](STATE.md)（单独提交）。
-- 建议提交拆分（最终 hash 见交付回复 / STATE）：
-  1. `feat(ui): add quick write floating button` —— QuickWriteFab、HomeScreen、DiaryReadScreen、DiaryPageScreen FAB 接线、预览 + refs、3 个 UI 测试套件（HomeQuickWriteFabTest / DiaryReadScreenTest + / DiaryQuickWriteFabTest / QuickWriteFabTest）；
+- 提交拆分（最终 hash 见交付回复 / STATE）：
+  1. `feat(ui): add quick write floating button` —— QuickWriteFab、HomeScreen、DiaryReadScreen、DiaryPageScreen FAB 接线、预览 + refs、4 个 UI 测试（HomeQuickWriteFabTest / DiaryReadScreenTest + / DiaryQuickWriteFabTest / QuickWriteFabTest）；
   2. `feat(navigation): open quick write directly in edit mode` —— RootScreen one-shot、RootQuickWriteNavigationTest、文档/证据/报告；
-  3. `chore: update refactor state` —— 仅 STATE。
-- 回滚：revert 上述 C6.6 两个 feat commit 即回 C6.5（51 refs / 104 suites 817 tests）；无数据/schema/依赖/版本变更，无迁移成本。
+  3. `fix(ui): reserve month viewport band for quick write fab` —— 月流视口让出 band（不改 rowH/cell/restOffset/morph），更新 home_month 5 张 refs/证据，修订报告/设计/Roadmap；
+  4. `chore: update refactor state` —— 仅 STATE。
+- 回滚：revert C6.6 的 feat/fix commits 即回 C6.5（51 refs / 104 suites 817 tests）；无数据/schema/依赖/版本变更，无迁移成本。
 - 不开始 C7；不发布。

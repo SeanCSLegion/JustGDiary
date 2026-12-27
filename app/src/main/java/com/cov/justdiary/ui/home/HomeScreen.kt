@@ -654,6 +654,9 @@ fun HomeScreen(
         val rowHKey = kotlin.math.round(rowH * 2f) / 2f
         val flowLayout = remember(weekStart, rowHKey) { MonthFlowLayout.of(weekStart, rowHKey) }
         val viewportH = maxOf(0f, bandH - titleH - weekdayH)
+        // C6.6：竖屏月流的可见视口底部让出 FAB band（quickWriteVisible 才非 0）。
+        // 只缩短滚动视口，不改 rowH / cell / restOffset / morph 数学；分栏左栏由右栏 DayPanel 让位。
+        val monthViewportH = maxOf(0f, viewportH - quickWriteContentClearance.value)
 
         // 年历的几何：年 morph 的终点是**当前月那张卡片的迷你网格**。
         // 两侧（年历页与 morph）必须用同一个函数算，否则收尾会跳。
@@ -890,7 +893,7 @@ fun HomeScreen(
                     //    morph 期间与周/年态只把不透明度压到 0、撤下手势。
                     MonthFlow(
                         layout = flowLayout,
-                        viewportH = viewportH,
+                        viewportH = monthViewportH,
                         widthDp = calendarW,
                         heightDp = bandH,
                         titleHeight = titleH,
@@ -921,9 +924,6 @@ fun HomeScreen(
                         // 月态 + 周进度回到 0 ⇒ 真实月流接手；年 morph 期间一律不画
                         // （那一段由 `YearMonthMorph` 重画本月网格）。
                         visible = showMonthFlow,
-                        // C6.6：仅竖屏月流在 FAB 出现时增加底部滚动余量（不改 layout/rowH/静止偏移）；
-                        // 分栏的左栏由右栏的 DayPanel 让位，月流本身不加。
-                        bottomInset = if (quickWriteVisible) quickWriteContentClearance.value else 0f,
                         onDayTap = onFlowDayTap,
                         onTopMonthChange = { key -> if (key != monthKey) monthKey = key },
                         onSettle = { key -> if (key != monthKey) monthKey = key },
