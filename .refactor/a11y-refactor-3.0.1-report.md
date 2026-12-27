@@ -42,4 +42,4 @@
 
 ## 5. 发布
 
-3.0.1 补丁将本批改动与已提交的 QuickWriteFab 悬浮修复、设置页精简合并发布；版本、APK / AAB 大小、签名、OSS / GitHub / `update.json` 验证与 Manual pending 记录见 [release-verification.txt](../docs/ui-audit/3.0.1/release-verification.txt)。
+3.0.1 补丁已把本批改动与已提交的 QuickWriteFab 悬浮修复、设置页精简合并发布。发布提交 `f0964ed`，tag `v3.0.1`；APK 4,712,948 bytes / SHA-256 `e0c6175d…bb8b22`，AAB 6,944,624 bytes / SHA-256 `9babcc54…3a771d`；OSS APK、GitHub Release v3.0.1、`update.json`（3.0.1 / 26，manifest SHA-256 `196263f1…f913d`，`Cache-Control: no-cache`）均经发布器验证。首次 `publishRelease` preflight 因短暂构建文件报“Working tree is not clean”（无上传），工作区恢复后按文档允许的 `--skip-tests --skip-build` 重试成功。完整验证与 Manual pending 见 [release-verification.txt](../docs/ui-audit/3.0.1/release-verification.txt)。

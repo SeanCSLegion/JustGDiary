@@ -1,23 +1,23 @@
 3.0.1 release verification — 2026-12-27
-APK: app/build/outputs/apk/release/app-release.apk
+APK: app/build/outputs/apk/release/JustGDiary-3.0.1.apk
 versionName: 3.0.1
 versionCode: 26
-size: PENDING publish build
-sha256: PENDING publish build
-AAB: app/build/outputs/bundle/release/app-release.aab (size / sha256 PENDING publish build)
-signing: expected same Signer #1 certificate SHA-256 885ef7ddaba8f4c17680ca92263a63bd8440b3de96667b75e91c9ab8d3b9dcb9 as 2.0.10 / 3.0.0 (to be re-verified by verify_release_apk.py)
-verify: PENDING publish build
-git: release commit / tag v3.0.1 PENDING
+size: 4712948 bytes
+sha256: e0c6175db78d4a8aca6551a7d0da2da731f8049d1540f41a2dc45b24f1bb8b22
+AAB: app/build/outputs/bundle/release/app-release.aab (6944624 bytes, sha256 9babcc5425b1eb6a0497b8bc13f04364180a74e320da16aab73b15df533a771d)
+signing: same certificate as 2.0.10 / 3.0.0 (Signer #1 SHA-256 885ef7ddaba8f4c17680ca92263a63bd8440b3de96667b75e91c9ab8d3b9dcb9)
+verify: python3 tools/verify_release_apk.py -> APK verified: com.cov.justdiary 3.0.1 (versionCode 26), signed, 4,712,948 bytes
+git: release commit f0964ed5b663a1dea8f1c05d3139c0b189f328e6; tag v3.0.1 -> f0964ed5b663a1dea8f1c05d3139c0b189f328e6 (pushed and confirmed at origin)
 
 Unit/Robolectric: 111 suites, 842 tests, 0 failures / 0 errors / 0 skipped (--rerun-tasks)
-Screenshot: 56/56 (9 suites) with --rerun-tasks after the version bump
+Screenshot: 56/56 (9 suites, --rerun-tasks after the version bump)
 Warnings: 29 (same set as the 3.0.0 baseline)
 Tools:
   verify_sqlite_schema.py -> PASS
   verify_backup_contract.sh -> PASS
   verify_docs.py -> PASS
   python3 -m unittest discover -s tools -p 'test_*.py' -> 4 tests PASS
-Build/Upload: pending publishRelease
+Build: first ./gradlew publishRelease -PnotesFile=docs/release-notes/3.0.1.md run completed :app:testDebugUnitTest / :app:assembleRelease / :app:bundleRelease -> PASS
 
 Changes in 3.0.1 (relative to 3.0.0, including commits after the 3.0.0 tag):
   - QuickWriteFab is now truly floating on Home month/week/split and DiaryRead:
@@ -54,5 +54,33 @@ Changes in 3.0.1 (relative to 3.0.0, including commits after the 3.0.0 tag):
     (2.0x and high-contrast dialog / Snackbar). Evidence:
     .refactor/a11y-refactor-3.0.1-diff/ and .refactor/a11y-refactor-3.0.1-report.md.
 
-Mirror publish: PENDING publishRelease.
-Manual pass: pending (real-device checks not claimed).
+Mirror publish: PASS. The first ./gradlew publishRelease
+-PnotesFile=docs/release-notes/3.0.1.md run completed test / assembleRelease /
+bundleRelease, then its publisher preflight stopped with "Working tree is not
+clean. Commit the release before publishing." (same transient build-session
+class as 2.0.10 / 3.0.0). No upload started: the public manifest was still
+3.0.0 / 25 and GitHub release v3.0.1 did not exist. After git status returned
+clean, the same already-built artifact was retried through the documented
+retry path:
+  JAVA_HOME=/Applications/Android Studio.app/Contents/jbr/Contents/Home \
+    python3 tools/publish_release.py --notes-file docs/release-notes/3.0.1.md \
+    --skip-tests --skip-build
+The retry verified the APK; uploaded the APK first and verified a V4-signed GET
+(4712948 bytes, sha256 e0c6175db78d4a8aca6551a7d0da2da731f8049d1540f41a2dc45b24f1bb8b22);
+created GitHub Release v3.0.1 with asset JustGDiary-3.0.1.apk (size 4712948,
+digest sha256:e0c6175db78d4a8aca6551a7d0da2da731f8049d1540f41a2dc45b24f1bb8b22);
+then uploaded update.json last. Public update.json:
+  version 3.0.1 / versionCode 26 / tag v3.0.1
+  manifest SHA-256 196263f1a2e1ea5ad8bfee14116a86063348cc6c18a041f3f9bfd2cf288f913d
+  Cache-Control: no-cache
+  local app/build/outputs/update/update.json bytes == public GET bytes
+  apks[0] mirror: 4712948 bytes / e0c6175db78d4a8aca6551a7d0da2da731f8049d1540f41a2dc45b24f1bb8b22
+  apks[1] GitHub fallback: 4712948 bytes / e0c6175db78d4a8aca6551a7d0da2da731f8049d1540f41a2dc45b24f1bb8b22
+
+Mirror APK: https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/apk/JustGDiary-3.0.1.apk
+update.json: https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/update.json
+GitHub Release: https://github.com/SeanCSLegion/JustGDiary/releases/tag/v3.0.1
+
+Manual pass: pending (3.0.0 -> 3.0.1 in-app update, real high contrast, TalkBack,
+2.0x, dark/dynamic color, reduce motion, and the 3.0.0 carry-over manual checks
+are not claimed as passed). The 3.0.0 manual pass remains pending as well.
