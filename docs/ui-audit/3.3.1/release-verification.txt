@@ -1,0 +1,84 @@
+3.3.1 release verification — 2026-12-27
+APK: app/build/outputs/apk/release/JustGDiary-3.3.1.apk
+versionName: 3.3.1
+versionCode: 30
+size: 4765860 bytes
+sha256: bbf57abfe62b8dfb7dcc0e0394c9ddbefcacc916702eb67202a135373e659f74
+AAB: app/build/outputs/bundle/release/app-release.aab (7060980 bytes, sha256 9aa961b573a8f3389d89fcf98de849f94c758e96a85eef5d9f4feada08bb015e)
+signing: same certificate as 2.0.10 / 3.0.0 / 3.0.1 / 3.1.0 / 3.2.0 / 3.3.0 (Signer #1 SHA-256 885ef7ddaba8f4c17680ca92263a63bd8440b3de96667b75e91c9ab8d3b9dcb9; apksigner verified)
+verify: python3 tools/verify_release_apk.py -> APK verified: com.cov.justdiary 3.3.1 (versionCode 30), signed, 4,765,860 bytes
+git: feature commit 4b55acd7a12c71bca14ed2ff43279bc93af77248 (floating overlays + no press ripples/tests/screenshots/docs); release commit dd706a2e76116daeef878a75866751624b510322; tag v3.3.1 -> dd706a2e76116daeef878a75866751624b510322 (lightweight tag; origin/main and origin tag both confirmed at the same commit)
+unit: 121 suites, 868 tests, 0 failures / 0 errors / 0 skipped (post-version rerun)
+screenshot: 12 suites, 85/85 tests (post-version rerun; 16 reference images updated)
+tools:
+  verify_sqlite_schema.py -> PASS (41 SQL constants, schema/FTS/delete checks)
+  verify_backup_contract.sh -> PASS (old backup rejection and 2.0 fixture)
+  verify_docs.py -> PASS
+  verify_release_apk.py -> PASS for the published 3.3.1 APK
+
+Build and publish:
+  ./gradlew publishRelease -PnotesFile=docs/release-notes/3.3.1.md
+  completed :app:testDebugUnitTest (up-to-date) / :app:assembleRelease /
+  :app:bundleRelease, verify_docs, verify_sqlite_schema,
+  verify_backup_contract, APK verification, update manifest generation,
+  OSS upload, GitHub Release creation and final update.json upload. Result: PASS.
+  - OSS APK uploaded first; publisher V4-signed GET verified 4,765,860 bytes
+    / sha256 bbf57abfe62b8dfb7dcc0e0394c9ddbefcacc916702eb67202a135373e659f74.
+    An independent V4-signed GET in this session returned HTTP 200,
+    4,765,860 bytes, the same SHA-256, and byte-for-byte equality with the
+    local APK.
+  - GitHub Release v3.3.1 created with asset JustGDiary-3.3.1.apk:
+    size 4,765,860, digest sha256:bbf57abf...659f74.
+  - update.json uploaded last: version 3.3.1 / versionCode 30 / tag v3.3.1;
+    content-length 4,382 bytes; public SHA-256
+    c618697b9fda516d290091144a9a07d9b2fd6d1760daae14bf3b5444b32ea6f4;
+    Cache-Control: no-cache; public bytes equal local
+    app/build/outputs/update/update.json byte-for-byte. Manifest APK entries
+    point to both the OSS mirror URL and the GitHub fallback URL with the same
+    size and SHA-256:
+      https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/apk/JustGDiary-3.3.1.apk
+      https://github.com/SeanCSLegion/JustGDiary/releases/download/v3.3.1/JustGDiary-3.3.1.apk
+  - update.json: https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/update.json
+  - GitHub release: https://github.com/SeanCSLegion/JustGDiary/releases/tag/v3.3.1
+  - Old 3.3.0 unchanged: tag v3.3.0 remains
+    1499452d86eb0191084eaecc5f243adc780aeb9d; GitHub asset remains
+    4,765,860 bytes / sha256 8d80b318...ae4bc89; OSS mirror V4-signed GET
+    independently returned HTTP 200, 4,765,860 bytes and the same SHA-256.
+
+Changes in 3.3.1:
+  - Bottom navigation moved out of Scaffold.bottomBar into a root overlay;
+    original near-full-width four-tab positions restored (12dp side margins,
+    no 300/336dp centered cap); content viewport extends under the dock.
+    LocalBottomDockClearance (86dp) is applied only at scroll ends and to
+    HomeWriteFab / Snackbar; Home MonthFlow, DayPanel, Search, Footprint and
+    Settings keep their last item reachable above the dock.
+  - Diary top bar moved out of Scaffold.topBar into a transparent overlay at
+    the safe-area top; original left back/close and right actions restored as
+    independent 48dp buttons with borders and static 2dp floating shadows.
+    Read/select lists start at the safe-area top and scroll content under the
+    bar; top bar height is only initial content padding; search bar offset and
+    editor top padding updated; blank top-bar scroll interception removed.
+  - All press ripples/state layers disabled globally: JustDiaryTheme provides
+    NoPressIndication and LocalRippleConfiguration = null; ShapedPressFeedback
+    and all handwritten ripple layers removed from navigation, settings rows,
+    diary cards/todos, format bar, menus and home cards. Static shadows remain;
+    interactive-state elevations stay constant.
+  - ThemePressFeedbackTest locks theme locals and verifies a pressed Material
+    Surface is pixel-identical to idle. Root/diary tests verify overlay bounds,
+    original positions and FAB placement above the dock.
+  - Compatibility unchanged: database schema v6, backup formatVersion 2,
+    ContentDocument v3; no new migration, permission, dependency or bundled font.
+
+Screenshot review (12 suites / 85 references, 16 updated references):
+  Expressive navigation light / dark / high contrast; diary read light / dark /
+  2.0x and top bar 2.0x; diary read empty / high contrast / select / wide;
+  editor light / dark / 2.0x / high contrast / wide. Reviewed: restored
+  near-full-width dock, left back/right actions, independent top bar buttons,
+  static shadows and 2.0x labels; no clipping or unexplained overlap.
+
+Manual pass remains pending (real device):
+  - 3.3.0 -> 3.3.1 in-app update check, download, SHA/version checks, install.
+  - Scroll content under bottom navigation and diary top bar; Home FAB and
+    Snackbar clear of the dock; settings and navigation taps show no ripple or
+    shadow effect; TalkBack, IME, high contrast, dynamic color, reduce-motion,
+    2.0x and 320dp spot checks.
