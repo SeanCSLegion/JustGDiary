@@ -1,6 +1,6 @@
 # JustDiary Expressive 设计系统（顶层母本）
 
-- 状态：**设计方向已确认**（2026-12-27）；**设置页（D1）与主导航已在 3.1.0 落地**（2026-12-27）。3.1.0 后的按压反馈、状态栏与条件行修补已进入 `main`，但未重新打包（§17）。**搜索页（§18）与足迹页（§19）Expressive 设计已逐项确认但尚未实现**（2026-12-27；搜索紧凑顶栏已按用户复核收紧，足迹页已确认取消全部卡片自定义）。**首页（§20）与日记页（§21）的 Expressive 设计已完成，待评审，尚未实现**。**2026-12-27 另确认全页 Hero 品牌 pill 统一为「页面图标 + JUSTDIARY」、不带版本；设置页设计源已跟随，代码未实现；QuickWrite FAB 只保留在首页也将据此实现。** 其余界面按 §12 的顺序逐步复用。
+- 状态：**设计方向已确认**（2026-12-27）；**设置页（D1）与主导航已在 3.1.0 落地**（2026-12-27）。3.1.0 后的按压反馈、状态栏与条件行修补已进入 `main`，但未重新打包（§17）。**搜索页（§18）与足迹页（§19）Expressive 设计已逐项确认但尚未实现**（2026-12-27；搜索紧凑顶栏已按用户复核收紧，足迹页已确认取消全部卡片自定义）。**首页（§20）与日记页（§21）已在 2026-12-27 实现**（代码、测试与受影响截图已进入 `main`；未升版本、未打包或发布）。**2026-12-27 另确认全页 Hero 品牌 pill 统一为「页面图标 + JUSTDIARY」、不带版本；设置页设计源已跟随，代码未实现。** 其余界面按 §12 的顺序逐步复用。
 - 适用范围：Compose UI 的页面 Hero、卡片、按钮、选择器、底部面板、对话框、忙碌遮罩等“界面外衣”。
 - 不变范围：阅读正文、编辑器段落、分享长图、日历几何、首页 morph、数据库 / 备份 / 权限 / 更新 / 设置行为。它们继续以当前代码与 `docs/screens/` 为准。
 - 与 3.0 的关系：本文件是下一轮 Expressive 改版的**视觉母本**。它有意放宽 3.0“纸面 90%，表达 10%”对页面 chrome 的限制，把更鲜明的颜色、形状与动效放到导航、标题和设置类控件上；**3.0 对阅读/编辑内容的保护、DynamicTypeMetrics、动态色、深色、reduce-motion、无障碍和数据契约继续有效**。
@@ -31,11 +31,11 @@
 |---|---|---|---|
 | **设置** | 高（首个试点，3.1.0 已落地） | Hero、分区色卡、动态色 tile、提醒时间块、备份大按钮、整套 Expressive 弹层 | 不折叠设置项；不改权限、备份、更新语义 |
 | **主导航** | 高（3.1.0 已落地） | 悬浮胶囊、4 个固定入口、primaryContainer 选中胶囊、指示器弹簧滑动 | 不改路由/入口数量；不遮挡内容；不隐藏入口或新增手势 |
-| **首页** | 中（设计完成，待评审，未实现） | 两枚同款 tonal 胶囊、secondary 墨条标记、DayPanel 纸卡与时间胶囊、唯一 HomeWriteFab（见 §20） | 不改日历几何、三态 morph 的 600ms 曲线/阈值与状态机；不加 Hero/PageSun/背景渐变；DayPanel 底部 CTA 去留待确认 |
+| **首页** | 中（已实现，2026-12-27） | 两枚同款 tonal 胶囊、secondary 墨条标记、DayPanel 纸卡与时间胶囊、唯一 HomeWriteFab（见 §20） | 不改日历几何、三态 morph 的 600ms 曲线/阈值与状态机；不加 Hero/PageSun/背景渐变；DayPanel 底部 CTA 已按用户确认移除 |
 | **搜索** | 中（设计已确认，未实现） | SearchHero 入口→紧凑搜索模式；搜索框、筛选卡与条件胶囊、结果卡、结果区计数与独立状态卡；宽屏顶部 bar；日期面板外衣（见 §18） | 不改“提交才查询”、AND、范围、历史与分页语义；不加联想、排序、位置筛选或逐条历史删除 |
 | **足迹** | 高（设计已确认，未实现；2026-12-27 已确认取消全部自定义） | FootprintHero；固定六卡 bento；焦点累计、青绿连续、莓粉月度之最、三张角色图表；数据字号（见 §19） | 不改统计口径；六张卡固定显示；无排序/尺寸/显隐/布局保存，卡片不可点、不新增动作 |
-| **日记阅读** | 中（设计完成，待评审，未实现） | DayCover 日期封面、页面/白纸条目换位、圆形顶栏按钮与写日记胶囊；**移除 FAB**（见 §21） | 不改正文排版、行高、阅读宽度、条目几何或滚动/选中行为；无品牌 Hero/PageSun |
-| **编辑器** | 低（设计完成，待评审，未实现） | 顶栏图标、纸张表面、日期上下文、中性格式栏；无 FAB | 不动输入、选区、段落、IME、草稿或格式动作 |
+| **日记阅读** | 中（已实现，2026-12-27） | DayCover 日期封面、页面/白纸条目换位、圆形顶栏按钮与写日记胶囊；**移除 FAB**（见 §21） | 不改正文排版、行高、阅读宽度、条目几何或滚动/选中行为；无品牌 Hero/PageSun |
+| **编辑器** | 低（已实现，2026-12-27） | 顶栏图标、纸张表面、日期上下文、中性格式栏；无 FAB | 不动输入、选区、段落、IME、草稿或格式动作 |
 | **全 App 弹层** | 高 | 设置先定义一套底部面板/居中结果对话框，再复用到其它页 | 不为“用上新组件”重排业务页面 |
 
 这套系统不是“每页都放大标题”。每个页面仍然只允许**一个首屏焦点**。设置页的焦点是 Hero + 提醒卡；其它页面的焦点应落在该页最重要的对象上。
@@ -375,7 +375,7 @@ Surface、胶囊、圆形按钮和卡片上出现矩形按压层，是视觉缺�
 
 ### 10.11 其它界面的后续工作
 
-主导航已在 3.1.0 落地（见 §10.12）。Home 的写作 FAB、DayPanel 纸卡，以及日记阅读/编辑器的 Expressive 外衣已有独立设计（§20/§21，待评审）；Calendar 几何、Share 长图模板和 FAB 菜单仍不在本次设计范围。后续实现继续复用本文件 token，不改首页三态 morph、日历几何、日记正文或编辑输入。
+主导航已在 3.1.0 落地（见 §10.12）。Home 的写作 FAB、DayPanel 纸卡，以及日记阅读/编辑器的 Expressive 外衣已按独立设计落地（§20/§21，2026-12-27）；Calendar 几何、Share 长图模板和 FAB 菜单仍不在本次设计范围。后续实现继续复用本文件 token，不改首页三态 morph、日历几何、日记正文或编辑输入。
 
 ### 10.12 主导航（ExpressiveNavigationBar）
 
@@ -400,9 +400,9 @@ Surface、胶囊、圆形按钮和卡片上出现矩形按压层，是视觉缺�
 - **动效**：保留现有柱形首次生长的动效，reduce-motion 直接落终态；没有重排、拖动、缩放或计数递增动画。
 - **无障碍**：图卡用一个合并摘要（当前 `footprint_a11y_*` 为基础）+ 可见峰值/月度胶囊；图标、装饰圆和图柱不重复朗读。所有可读文字用对应 on 角色，高对比加 1.5dp 描边与更强柱色。
 
-### 10.14 共享纸卡、时间胶囊与 HomeWriteFab（Home/Diary 设计，待评审）
+### 10.14 共享纸卡、时间胶囊与 HomeWriteFab（已实现，2026-12-27）
 
-设计详情见 [expressive-home-design.md](expressive-home-design.md) 与 [expressive-diary-design.md](expressive-diary-design.md)。这些是共享外观约定，不是当前已落地代码：
+设计详情见 [expressive-home-design.md](expressive-home-design.md) 与 [expressive-diary-design.md](expressive-diary-design.md)。这些共享外观约定已落地：
 
 - **条目卡 + 时间胶囊**：条目卡保持 16dp 圆角、12dp 内边距、1dp 轻描边、0dp 阴影；Home 使用 `surfaceContainerLow`，日记阅读使用 `quietCard`。首页与日记阅读的时间从纯文本改为 24dp 高的 `time chip`（`surfaceContainerHigh` 底、现有 `schedule` 图标、`onSurfaceVariant` 文字）；没有开始时间时不显示。正文、行高、图片、地点、引用和待办几何均由原组件负责，**不在本组件内重写**。
 - **首页写作胶囊（HomeWriteFab）**：仅首页月/周/分栏且选中今天、非 morph 时可见。64dp 高、28dp 圆角、2dp floating 阴影；`primaryContainer` 外底，左侧 48dp `primary` 圆章 + 现有编辑图标，标签沿用 `index_write` / `index_continue_write`。大字号或宽度不足时退为 64dp 图标按钮，动作与标签不变。日记阅读页不调用。
@@ -425,13 +425,13 @@ Surface、胶囊、圆形按钮和卡片上出现矩形按压层，是视觉缺�
 | 界面 | 采用什么 | 不采用什么 |
 |---|---|---|
 | 设置 | 本文件全部组件与 D1 规范 | 不改设置行为、不折叠 |
-| 首页 | 同款 tonal 顶栏胶囊、secondary 墨条、DayPanel 纸卡/时间胶囊、Home-only WriteFab、移除重复底部写作 CTA（§20，待评审） | 日历几何、三态 morph/状态机、白纸日历不加渐变和 PageSun；DayPanel CTA 去留待确认 |
+| 首页 | 同款 tonal 顶栏胶囊、secondary 墨条、DayPanel 纸卡/时间胶囊、Home-only WriteFab、移除重复底部写作 CTA（§20，已实现） | 日历几何、三态 morph/状态机、白纸日历不加渐变和 PageSun；DayPanel CTA 已移除 |
 | 搜索 | SearchHero + 紧凑搜索条、筛选/条件卡、结果卡与状态卡、计数移到结果区、宽屏顶部 bar（设计已确认，未实现；见 §18） | 查询语义、旧结果丢弃、分页；`DateRangeSheet` 当前实际只由搜索页调用，保留共享回调语义 |
 | 足迹 | FootprintHero、固定六卡 bento、主数字/图表 color roles、空态（设计已确认，未实现；见 §19） | 排序/尺寸/显隐/布局保存已取消；统计口径不变；卡片无点击或新增动作 |
-| 日记（读） | DayCover 日期封面、圆形顶栏按钮 + 写日记胶囊、页面/白纸条目换位、移除 FAB（§21，待评审） | 正文字号/行高/阅读宽度/条目内边距与动作；无 FAB、无品牌 Hero |
-| 编辑器 | 顶栏圆形按钮、保存主色、日期上下文、白纸表面、中性格式栏外衣（§21，待评审） | 输入、选区、段落、IME、草稿、格式栏顺序/宽高与滚动 |
+| 日记（读） | DayCover 日期封面、圆形顶栏按钮 + 写日记胶囊、页面/白纸条目换位、移除 FAB（§21，已实现） | 正文字号/行高/阅读宽度/条目内边距与动作；无 FAB、无品牌 Hero |
+| 编辑器 | 顶栏圆形按钮、保存主色、日期上下文、白纸表面、中性格式栏外衣（§21，已实现） | 输入、选区、段落、IME、草稿、格式栏顺序/宽高与滚动 |
 
-排期现状（2026-12-27）：设置（D1，已落地）→ 搜索（设计已确认，未实现）→ 足迹（设计已确认，未实现）→ 首页、日记/编辑器（设计完成，待评审）。每屏复用本文件的 token 与验收方式，不重新发明颜色/圆角/字号；先做 before/after，再决定是否扩大表达。
+排期现状（2026-12-27）：设置（D1，已落地）→ 搜索（设计已确认，未实现）→ 足迹（设计已确认，未实现）→ 首页、日记/编辑器（已实现）。每屏复用本文件的 token 与验收方式，不重新发明颜色/圆角/字号；先做 before/after，再决定是否扩大表达。
 
 ## 13. 实现约束与验收
 
@@ -454,15 +454,15 @@ Surface、胶囊、圆形按钮和卡片上出现矩形按压层，是视觉缺�
 3. 旧的居中 AlertDialog 已按内容迁移：选择/表单/多动作/长内容用底部 sheet，短结果/安装/错误用居中 ResultDialog；系统权限弹窗、文件选择器、未知来源安装页保持系统实现。
 4. ~~Hero 品牌标签跟随 `major.minor`（当前 `JUSTDIARY 3.1`）~~ —— 此项已被 2026-12-27 的复核决定取代：**所有页面统一为「页面图标 + JUSTDIARY」、不带版本**；完整版本只在关于卡显示。设置页的旧设计源/图稿已更新，3.1.0 当前代码仍是旧规则，待后续实现。
 5. 页光的固定金色与品牌插画色已接受为品牌资产；页面 UI 继续只走动态色/fallback 语义角色。
-6. 悬浮的“写日记 / 继续写日记”FAB **只在首页保留**；日记页不显示 FAB（用户 2026-12-27 确认，设计尚未实现）。首页 DayPanel 里与 FAB 重复的底部写作 CTA 去留见 §20（待确认）；日记阅读的顶部写入口与底部 CTA 数量不变。
+6. 悬浮的“写日记 / 继续写日记”FAB **只在首页保留**；日记页不显示 FAB（用户 2026-12-27 确认，已实现）。首页 DayPanel 里与 FAB 重复的底部写作 CTA 已按用户确认移除（A）；日记阅读的顶部写入口与底部 CTA 数量不变。
 
 ## 15. 资料索引
 
 - 设置页完整设计：[expressive-settings-design.md](expressive-settings-design.md)
 - 搜索页设计（已确认，未实现）：[expressive-search-design.md](expressive-search-design.md)
 - 足迹页设计（已确认，未实现）：[expressive-footprint-design.md](expressive-footprint-design.md)
-- 首页设计（待评审，未实现）：[expressive-home-design.md](expressive-home-design.md)
-- 日记页设计（待评审，未实现）：[expressive-diary-design.md](expressive-diary-design.md)
+- 首页设计（已实现，2026-12-27）：[expressive-home-design.md](expressive-home-design.md)
+- 日记页设计（已实现，2026-12-27）：[expressive-diary-design.md](expressive-diary-design.md)
 - 设计图与源文件：[design-proposal/README.md](design-proposal/README.md)
 - 页光矢量：[brand-page-sun.svg](design-proposal/brand-page-sun.svg)
 - 主导航设计图：[settings-expressive-navbar.png](design-proposal/settings-expressive-navbar.png)
@@ -485,7 +485,7 @@ Surface、胶囊、圆形按钮和卡片上出现矩形按压层，是视觉缺�
 状态栏沉浸、提醒开关直接切换而没有展开/收起过渡。代码已在 main 修复；**没有改
 versionCode/versionName、没有打新 tag、没有重新打包或上传**。因此 3.1.0 的已上传
 APK 仍是修补前的构建，下面的规则和代码以当前 `main` 为准。3.1.0 发布记录保持
-850 tests / 67 screenshots；当前 main 的验证为 **855 tests / 68 screenshots**。
+850 tests / 67 screenshots；首页/日记实现前的 main 为 **855 tests / 68 screenshots**。首页/日记实现后（2026-12-27）为 **860 tests / 71 screenshots**，见 §20/§21。
 
 - **按压反馈形状（通病）**：新增共享 `ui/components/PressFeedback.kt` 的
   `ShapedPressFeedback`，用同一 `MutableInteractionSource` 把 ripple 画在带形状的覆盖层上，
@@ -587,15 +587,16 @@ APK 仍是修补前的构建，下面的规则和代码以当前 `main` 为准�
   浅/深色逐张查看，英文 360dp 与英文宽屏检查了标签换行；设计图样例为 `WritingStats` 字段
   驱动的示意数据，空态用零值/`monthlyBest=null`；字体目录不提交。
 
-## 20. 首页设计（设计完成，待评审，未实现）
+## 20. 首页设计（已实现，2026-12-27）
 
 2026-12-27 用户要求首页只做小调整、保留月/周/年三态的基本逻辑与切换动画，并把悬浮的
 “继续写日记”限定在首页；日记页不再保留。已完成 [首页设计规范](expressive-home-design.md)、
 [design-proposal 图稿](design-proposal/README.md) 中的 5 张首页图，以及
 [home-expressive.html](design-proposal/home-expressive.html) /
-[home-expressive.css](design-proposal/home-expressive.css)。**只改设计记录与图稿；未改应用
-代码、资源、测试、截图基线、版本号、release notes，未打包或上传。** 当前应用仍按 3.1.0 后
-`main` 的首页实现运行；本文是待评审提案，代码未实现。
+[home-expressive.css](design-proposal/home-expressive.css)。**实现（2026-12-27）**：用户确认
+DayPanel 底部写作 CTA 移除（A），首页只保留唯一的 `HomeWriteFab`；顶栏 tonal 胶囊、secondary
+墨条、纸卡、时间胶囊、字重与 FAB 外观已落地，代码、测试与受影响截图已进入 `main`。未改数据、
+版本号或 release notes，未打包或发布；验证与真机待办见首页设计 §6.1。
 
 - **命题**：“安静日历，清晰落笔”。日历白纸、格位与三态切换保持现状；只在顶栏、日记标记、
   DayPanel 条目和写作入口上提高识别度。**不加整页 Hero、PageSun 或日历背后的渐变**；年历
@@ -615,9 +616,9 @@ APK 仍是修补前的构建，下面的规则和代码以当前 `main` 为准�
   48dp `primary` 编辑圆章，标签沿用现有 `index_write` / `index_continue_write`，动作仍直接
   进编辑；只在月/周/分栏、选中今天且非 morph 时显示。大字号/宽度不足时退为 64dp 图标按钮。
   **日记页不调用此组件，且日记路由移除 FAB。**
-- **待用户确认的产品取舍**：首页 DayPanel 当前的全宽“继续写日记”与“写日记”CTA 和 FAB
-  重复且在周态画面直接相叠。提案是移除首页这两个底部 CTA，让 FAB 成为唯一写作入口；卡片
-  仍点进阅读，日记阅读页的底部 CTA 保留。未确认前不实现。详见首页设计 §2.5。
+- **已确认的产品取舍（A）**：首页 DayPanel 的全宽“继续写日记”与“写日记”CTA 和 FAB
+  重复且在周态画面直接相叠。按用户确认移除首页这两个底部 CTA，让 FAB 成为唯一写作入口；
+  卡片仍点进阅读，日记阅读页的底部 CTA 保留。详见首页设计 §2.5。
 - **动效/无障碍**：不改首页三态切换、翻页落定和滚动物理；新控件只使用同形容器按压反馈，
   不新增 FAB/DayCover 的入场或循环动画。2.0× 下顶栏标签不裁切，FAB 退为图标形态；触控、
   TalkBack 标签、stateDescription 与动态色/高对比语义沿用现有约定。
@@ -625,14 +626,15 @@ APK 仍是修补前的构建，下面的规则和代码以当前 `main` 为准�
   包含 3.1.0 dock 作为 FAB 定位与整体性上下文；宽屏 840×420@2.75× 只画内容区，省略 dock。
   紫色是动态取色示例，日期/内容均为示意。
 
-## 21. 日记页设计（设计完成，待评审，未实现）
+## 21. 日记页设计（已实现，2026-12-27）
 
 2026-12-27 用户要求日记页大调整，但以写日记为本、不能过于花哨；所有界面要相对统一。
 已完成 [日记页设计规范](expressive-diary-design.md)、[design-proposal 图稿](design-proposal/README.md)
 中的 8 张日记图，以及 [diary-expressive.html](design-proposal/diary-expressive.html) /
-[diary-expressive.css](design-proposal/diary-expressive.css)。**只改设计记录与图稿；未改应用
-代码、资源、测试、截图基线、版本号、release notes，未打包或上传。** 当前应用仍按 3.1.0 后
-`main` 的日记实现运行；本文是待评审提案，代码未实现。
+[diary-expressive.css](design-proposal/diary-expressive.css)。**实现（2026-12-27）**：用户确认
+DayCover 保持 64sp 日号（复用现有 `heroDisplay`）与完整封面（A）；DayCover、paper / white
+条目、圆形顶栏、编辑器 chrome 与日记路由 FAB 移除已落地，代码、测试与受影响截图已进入
+`main`。未改数据、版本号或 release notes，未打包或发布；验证与真机待办见日记页设计 §8.1。
 
 - **命题**：“阅读像翻开一天，编辑像一张安静的纸”。阅读态增加唯一的 DayCover 日期封面，
   编辑器不引入封面、渐变或装饰。
@@ -661,5 +663,6 @@ APK 仍是修补前的构建，下面的规则和代码以当前 `main` 为准�
 - **图稿**：`diary-expressive-{read-light,read-dark,read-empty,read-select,editor-light,editor-dark,read-wide,editor-wide}.png`。
   手机图 393×852@2.75×；宽屏阅读 840×420、宽屏编辑 840×600@2.75×。宽屏保持 660dp 内容列，
   不改变正文/输入字号；设计图的状态栏颜色只作示意，不新增状态栏沉浸实现。
-- **备选方向**：若评审认为 64sp 日号过强，DayCover 可取现有 `pageDisplay` / 40sp 并减小
-  封面；推荐方案仍是 64sp 日期封面，因为它是阅读态“大调整”的单一焦点，且不影响正文。
+- **备选方向（未采用）**：若评审认为 64sp 日号过强，DayCover 可取现有 `pageDisplay` / 40sp
+  并减小封面；用户已确认采用 A（64sp 日期封面 + 完整封面），因为它是阅读态“大调整”的
+  单一焦点，且不影响正文。

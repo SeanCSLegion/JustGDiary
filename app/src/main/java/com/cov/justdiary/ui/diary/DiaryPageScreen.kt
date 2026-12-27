@@ -36,6 +36,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cov.justdiary.JustDiaryApplication
 import com.cov.justdiary.app.AppForeground
 import com.cov.justdiary.R
+import com.cov.justdiary.data.LunarVisibility
+import com.cov.justdiary.model.DateUtil
 import com.cov.justdiary.model.LocPrecision
 import com.cov.justdiary.ui.components.locPrecisionLabelFor
 import com.cov.justdiary.ui.components.AppSnackbarHost
@@ -47,6 +49,9 @@ import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.service.LocationCaptureResult
 import androidx.compose.ui.graphics.asImageBitmap
 import com.cov.justdiary.ui.theme.isDarkTheme
+import com.cov.justdiary.ui.theme.LocalJustDiaryExpressiveColors
+import java.time.LocalDate
+import java.util.Locale
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.runtime.mutableFloatStateOf
 
@@ -218,6 +223,15 @@ fun DiaryPageScreen(
     val formats = remember(state.settings.appLanguage, state.dayKey) {
         DateFormats.forContext(context, state.settings.appLanguage)
     }
+    val dayDate = remember(state.actualDayKey) {
+        DateUtil.parseDayKey(state.actualDayKey) ?: LocalDate.now()
+    }
+    val dayTitle = formats.dayTitle(dayDate)
+    val showLunar = LunarVisibility.showsLunar(
+        state.settings.appLanguage,
+        Locale.getDefault().language,
+    )
+    val page = LocalJustDiaryExpressiveColors.current.page
     // 分享图的深浅色跟随"当下界面"的取色规则（与 iOS 的 `UITraitCollection` 一致）
     val darkTheme = isDarkTheme(state.settings.themeMode)
     // 「分享」：**一步**弹面板（规范 §4.1）。面板先画进度圈，渲染完成换成预览
@@ -253,7 +267,7 @@ fun DiaryPageScreen(
                 translationX = size.width * p
                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
             },
-        color = MaterialTheme.colorScheme.background,
+        color = page,
     ) {
         // 全屏路由没有外层 Scaffold，系统栏避让要自己做（对应 iOS 的 safeArea）
         Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -281,7 +295,7 @@ fun DiaryPageScreen(
             }
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
-                containerColor = MaterialTheme.colorScheme.background,
+                containerColor = page,
                 topBar = {
                     DiaryTopBar(
                         state = topBarState,
@@ -307,11 +321,11 @@ fun DiaryPageScreen(
               if (state.isRead || state.selectMode) {
                 Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
                     DiaryReadScreen(
-                        dayTitle = formats.dayTitle(
-                            com.cov.justdiary.model.DateUtil.parseDayKey(state.actualDayKey)
-                                ?: java.time.LocalDate.now(),
-                        ),
+                        dayTitle = dayTitle,
                         isToday = state.canEditToday,
+                        dayDate = dayDate,
+                        dateFormats = formats,
+                        showLunar = showLunar,
                         blocks = state.blocks.map { block ->
                             ReadBlock(
                                 id = block.id,
@@ -365,11 +379,6 @@ fun DiaryPageScreen(
                         // 读到底也能接着写（用户 2026-11-14）：与顶栏同一动作，只限当天。
                         showWriteButton = state.canEditToday,
                         onWrite = viewModel::enterWrite,
-                        // C6.6：阅读态快速写日记 FAB；只在阅读模式、非多选、非搜索、当天可写时。
-                        // 编辑态不渲染 DiaryReadScreen；DiaryReadScreen 内部还会再挡 selectMode/showSearch/IME。
-                        showQuickWriteFab = state.isRead && !state.selectMode && !state.showSearch &&
-                            state.canEditToday,
-                        onQuickWrite = viewModel::enterWrite,
                     )
                     // 页内搜索栏悬浮在内容之上（钉住不滚动）：跳到命中处时
                     // 「第几个/共几个」与步进键都还在手边
@@ -388,6 +397,7 @@ fun DiaryPageScreen(
                 EditorScreen(
                     initialParts = state.loadParts,
                     loadToken = state.loadToken,
+                    dayTitle = dayTitle,
                     isNewBlock = !state.isEditingExistingBlock,
                     startTimeUtc = state.startTimeUtc,
                     actions = editorActions,

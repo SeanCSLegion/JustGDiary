@@ -19,7 +19,7 @@ import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.model.ContentFlatten
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.DateUtil
-import com.cov.justdiary.ui.components.QuickWriteFabTestTag
+import com.cov.justdiary.ui.components.HomeWriteFabTestTag
 import com.cov.justdiary.ui.theme.JustDiaryTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -34,7 +34,7 @@ import org.robolectric.annotation.Config
  * C6.6：根导航的 quick-write one-shot 回归。
  *
  * 真实 RootScreen / HomeScreen / DiaryPageScreen / ViewModel / DB：
- * 1. 首页 QuickWriteFab → DiaryPageScreen 以 startInWrite=true 直接进编辑；
+ * 1. 首页 HomeWriteFab → DiaryPageScreen 以 startInWrite=true 直接进编辑；
  * 2. 关闭后普通深链（onOpenDay 路径）打开同一天 → 阅读模式（不是编辑）；
  * 3. 普通入口没有被 onQuickWrite 的 one-shot 污染。
  */
@@ -96,15 +96,15 @@ class RootQuickWriteNavigationTest {
             }
         }
 
-        // Home loads today (with content) → QuickWriteFab appears.
+        // Home loads today (with content) → HomeWriteFab appears.
         rule.waitUntil(timeoutMillis = 10_000) {
-            rule.onAllNodesWithTag(QuickWriteFabTestTag).fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithTag(HomeWriteFabTestTag).fetchSemanticsNodes().isNotEmpty()
         }
-        rule.onNodeWithTag(QuickWriteFabTestTag).performClick()
+        rule.onNodeWithTag(HomeWriteFabTestTag).performClick()
 
         // 1) 直接进编辑（新建片段），不是先阅读再点铅笔。
         rule.waitUntil(timeoutMillis = 10_000) { findEditorEditText() != null }
-        rule.onNodeWithTag(QuickWriteFabTestTag).assertDoesNotExist()
+        rule.onNodeWithTag(HomeWriteFabTestTag).assertDoesNotExist()
 
         // 空的新片段按返回 → 回阅读态（不关页）。
         rule.onNodeWithContentDescription(app.getString(R.string.a11y_back)).performClick()

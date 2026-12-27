@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
@@ -100,11 +101,14 @@ fun DiaryCard(
      * 结果 TalkBack 只读得到描述、**按不动**（实测缺陷）。
      */
     contentModifier: Modifier = Modifier,
+    /** 纸面语义色：首页条目用 `surfaceContainerLow`，日记阅读/编辑用 `quietCard`。 */
+    color: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     content: @Composable () -> Unit,
 ) {
     DiaryCardShell(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
+        color = color,
         border = border,
         onClick = onClick,
         onLongClick = onLongClick,
@@ -217,6 +221,9 @@ enum class PillVariant {
 
     /** 动作用：`surfaceContainerLow` 底 + 阴影，微微浮起。 */
     Elevated,
+
+    /** 首页同款导航/动作胶囊：`primaryContainer` 底 + `onPrimaryContainer` 字。 */
+    Tonal,
 }
 
 /**
@@ -233,43 +240,66 @@ fun AssistPill(
     modifier: Modifier = Modifier,
     leading: ImageVector? = null,
     variant: PillVariant = PillVariant.Outlined,
+    /** Tonal 的紧凑形态（宽屏右栏 Today）：视觉 38dp，触控仍不小于 48dp。 */
+    compact: Boolean = false,
 ) {
     val shape = CircleShape
     val increasedContrast = LocalIncreasedContrast.current
     val justDiaryColors = LocalJustDiaryColors.current
-    val colors = if (variant == PillVariant.Elevated) {
-        AssistChipDefaults.assistChipColors(
+    val colors = when (variant) {
+        PillVariant.Elevated -> AssistChipDefaults.assistChipColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             labelColor = MaterialTheme.colorScheme.onSurface,
             leadingIconContentColor = MaterialTheme.colorScheme.onSurface,
         )
-    } else {
-        AssistChipDefaults.assistChipColors(
+
+        PillVariant.Outlined -> AssistChipDefaults.assistChipColors(
             containerColor = Color.Transparent,
             labelColor = MaterialTheme.colorScheme.onSurface,
             leadingIconContentColor = MaterialTheme.colorScheme.onSurface,
         )
+
+        PillVariant.Tonal -> AssistChipDefaults.assistChipColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            // 首页左胶囊的前导 chevron 用 primary，与设计样张一致；右胶囊没有前导图标。
+            leadingIconContentColor = MaterialTheme.colorScheme.primary,
+        )
+    }
+    val labelStyle = if (variant == PillVariant.Tonal) {
+        MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+    } else {
+        MaterialTheme.typography.labelLarge
+    }
+    val minVisualHeight = when {
+        variant != PillVariant.Tonal -> 40.dp
+        compact -> 38.dp
+        else -> 44.dp
     }
     AssistChip(
         onClick = onClick,
-        label = { Text(text, style = MaterialTheme.typography.labelLarge) },
-        modifier = modifier.heightIn(min = 40.dp),
+        label = { Text(text, style = labelStyle) },
+        modifier = modifier.heightIn(min = minVisualHeight),
         leadingIcon = leading?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(18.dp)) } },
         shape = shape,
         colors = colors,
-        border = if (variant == PillVariant.Elevated) null else AssistChipDefaults.assistChipBorder(
-            enabled = true,
-            borderColor = justDiaryColors.contentBorder,
-            borderWidth = if (increasedContrast) {
-                JustDiaryElevation.borderWidthStrong
-            } else {
-                JustDiaryElevation.borderWidth
-            },
-        ),
-        elevation = if (variant == PillVariant.Elevated) {
-            AssistChipDefaults.assistChipElevation(elevation = JustDiaryElevation.raised)
-        } else {
+        border = if (variant == PillVariant.Elevated) {
             null
+        } else {
+            AssistChipDefaults.assistChipBorder(
+                enabled = true,
+                borderColor = justDiaryColors.contentBorder,
+                borderWidth = if (increasedContrast) {
+                    JustDiaryElevation.borderWidthStrong
+                } else {
+                    JustDiaryElevation.borderWidth
+                },
+            )
+        },
+        elevation = if (variant == PillVariant.Outlined) {
+            null
+        } else {
+            AssistChipDefaults.assistChipElevation(elevation = JustDiaryElevation.raised)
         },
     )
 }

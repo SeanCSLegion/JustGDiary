@@ -1,9 +1,11 @@
 package com.cov.justdiary.ui.components
 
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonShapes
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.dp
 import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.ui.theme.JustDiaryShapes
 import com.cov.justdiary.ui.theme.JustDiaryTheme
@@ -46,6 +48,18 @@ class PrimaryCtaButtonShapesTest {
         assertEquals(CircleShape, shapes.shape)
         assertEquals(CircleShape, shapes.pressedShape)
         assertEquals("reduce 下静息/按下同形状，不 morph", shapes.shape, shapes.pressedShape)
+    }
+
+    @Test
+    fun `home write fab keeps its 28dp resting shape and shares the pressed small shape`() {
+        val resting = RoundedCornerShape(28.dp)
+        val normal = primaryCtaButtonShapesFor(JustDiaryShapes, reduceMotion = false, restingShape = resting)
+        val reduced = primaryCtaButtonShapesFor(JustDiaryShapes, reduceMotion = true, restingShape = resting)
+
+        assertEquals(resting, normal.shape)
+        assertEquals(JustDiaryShapes.small, normal.pressedShape)
+        assertEquals(resting, reduced.shape)
+        assertEquals(resting, reduced.pressedShape)
     }
 
     @Test

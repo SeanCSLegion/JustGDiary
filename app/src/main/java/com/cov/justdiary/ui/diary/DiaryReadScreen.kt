@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -30,7 +30,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -54,7 +53,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -70,19 +68,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -93,35 +89,37 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
+import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.model.CardImage
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
+import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.ui.adaptive.LocalAdaptiveLayout
 import com.cov.justdiary.ui.components.AppIcons
 import com.cov.justdiary.ui.components.BlockGeometry
 import com.cov.justdiary.ui.components.DiaryCard
-import com.cov.justdiary.ui.components.QuickWriteFab
-import com.cov.justdiary.ui.components.QuickWriteFabDefaults
 import com.cov.justdiary.ui.components.DiaryImageCard
 import com.cov.justdiary.ui.components.ImagePreviewOrigin
 import com.cov.justdiary.ui.components.LocationCard
+import com.cov.justdiary.ui.components.lunarFullLabelOf
 import com.cov.justdiary.ui.components.MarkerRow
 import com.cov.justdiary.ui.components.ReadLayout
 import com.cov.justdiary.ui.components.ShapedPressFeedback
+import com.cov.justdiary.ui.components.DiaryTimeChip
 import com.cov.justdiary.ui.components.rememberPrimaryCtaButtonShapes
-import com.cov.justdiary.ui.theme.DynamicTypeMetrics
 import com.cov.justdiary.ui.theme.EditorTypography
+import com.cov.justdiary.ui.theme.JustDiaryExpressiveType
+import com.cov.justdiary.ui.theme.LocalJustDiaryExpressiveColors
 import com.cov.justdiary.ui.theme.Radius
 import com.cov.justdiary.ui.theme.Spacing
-import com.cov.justdiary.ui.theme.TypeSize
 import com.cov.justdiary.ui.theme.rememberReduceMotion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 /**
  * 日记阅读页（只有内容区 —— 顶栏在 [DiaryTopBar]，由 `DiaryPageScreen` 的 `Scaffold` 提供）。
@@ -131,8 +129,9 @@ import kotlinx.coroutines.withContext
  *
  * ```
  * LazyColumn                        ← 命中定位需要 item 概念（iOS 是 ScrollViewReader）
- *  ├─ [showSearch] 页内搜索栏 52dp   ← 在 Hero **上方**
- *  ├─ Hero 卡（常驻，空的一天也在）
+ *  ├─ [showSearch] 页内搜索栏 52dp   ← 在 DayCover **上方**
+ *  ├─ DayCover（常驻，空的一天也在，片段数为 0）
+ *  ├─ 空日白纸（仅有空态的那一天）
  *  └─ 条目卡 × N（点→编辑；长按 400ms→多选）
  * ```
  *
@@ -157,6 +156,12 @@ fun DiaryReadScreen(
     blocks: List<ReadBlock>,
     modifier: Modifier = Modifier,
     isToday: Boolean = false,
+    /** 当前日期：DayCover 的月份、日号与星期都从它格式化，不新增业务字段。 */
+    dayDate: LocalDate = LocalDate.now(),
+    /** 应用语言/小时制的格式入口；缺省时按当前组合 Context 取系统语言。 */
+    dateFormats: DateFormats? = null,
+    /** 是否显示农历，沿用首页的语言判定结果。 */
+    showLunar: Boolean = false,
     showSearch: Boolean = false,
     keyword: String = "",
     /** 当前命中所在的片段 id（与 [currentHit] 一起决定"哪一处是当前命中"）。 */
@@ -180,20 +185,11 @@ fun DiaryReadScreen(
     /**
      * 列表末尾的「写日记 / 继续写日记」入口（只有当天、且不在多选态时显示）。
      *
-     * 顶栏的铅笔仍然保留 —— 这一颗是为了让长日记读到底时**不用再折回屏幕顶部**，
-     * 与首页周视图下方那颗 `Button` 是同一个动作、同一个尺寸（用户 2026-11-14 反馈）。
+     * 顶栏的写作胶囊仍然保留 —— 这一颗是为了让长日记读到底时**不用再折回屏幕顶部**，
+     * 与顶部入口是同一个动作；列表末尾 CTA 不含 FAB。
      */
     showWriteButton: Boolean = false,
     onWrite: () -> Unit = {},
-    /**
-     * C6.6：阅读态的快速写日记悬浮按钮。宿主只在「阅读模式 + 今天可写 + 不多选 +
-     * 不搜索 + 键盘未打开」时置 true；组件内再兜底检查 selectMode/showSearch/isToday/IME。
-     *
-     * 与底部 [showWriteButton] 是同一个动作；但 FAB 始终悬浮在视口右下，读长日记时
-     * 不用折回顶部或滚到底，直接进编辑。目标日仍由宿主传入的 `isToday` 守卫。
-     */
-    showQuickWriteFab: Boolean = false,
-    onQuickWrite: () -> Unit = onWrite,
 ) {
     // 正文列宽：一条公式、一处读取（`AdaptiveLayout.contentColumn`）。
     val columnWidth: Dp = LocalAdaptiveLayout.current
@@ -202,6 +198,19 @@ fun DiaryReadScreen(
     val reduceMotion = rememberReduceMotion()
     // C6：复用 C4 的主 CTA helper（静息 pill / 按下 8dp / reduce 不变形）。
     val ctaShapes = rememberPrimaryCtaButtonShapes()
+    val context = LocalContext.current
+    val coverFormats = dateFormats ?: remember(context) {
+        DateFormats.forContext(context, AppSettings.LANGUAGE_SYSTEM)
+    }
+    val monthLabel = remember(dayDate, coverFormats) {
+        coverFormats.monthTitle(dayDate.year, dayDate)
+    }
+    val weekdayLabel = remember(dayDate, coverFormats) {
+        coverFormats.weekdayShort(dayDate)
+    }
+    val lunarLabel = remember(dayDate, showLunar) {
+        if (showLunar) lunarFullLabelOf(dayDate) else ""
+    }
 
     // 命中定位：滚到命中的那张卡（iOS 是 `scrollTo(anchor: .center)`；
     // LazyColumn 没有 anchor 参数，用"视口 1/3 处"近似居中）
@@ -224,7 +233,7 @@ fun DiaryReadScreen(
 
     // 搜索栏**悬浮在内容之上**（宿主绘制，不进列表）。
     //
-    // 规范 §2.7 说"插在 Hero 卡上方"，那是按 iOS 的 ScrollView 直译的：iOS 里它跟着内容滚，
+    // 历史规范说"插在 Hero/DayCover 卡上方"，那是按 iOS 的 ScrollView 直译的：iOS 里它跟着内容滚，
     // 于是点「下一个匹配」跳到命中处以后，搜索栏连同计数与步进键一起被顶出屏幕 ——
     // 用户看不到"第几个/共几个"，也没法再点下一个，搜索就失去了意义（用户实测反馈）。
     // 改为钉在顶栏下方：列表在它下面滚动，计数与步进键始终在手边。
@@ -233,29 +242,11 @@ fun DiaryReadScreen(
     // 这里只接管"没落到任何可点区域"的那些点击。
     val focusManager = LocalFocusManager.current
 
-    // C6.6：QuickWriteFab 的可见性与底部让位。
-    // 可见性：阅读态（宿主）且 isToday、非多选、非页内搜索、IME 未弹出；编辑态根本不会
-    // 渲染 DiaryReadScreen，所以自然隐藏。host 的 showQuickWriteFab 是业务门；这里再兜底。
-    val density = LocalDensity.current
-    val imeVisible = WindowInsets.ime.getBottom(density) > 0
-    var quickWriteFabHeightPx by remember { mutableIntStateOf(0) }
-    val quickWriteFabHeight = with(density) { quickWriteFabHeightPx.toDp() }
-    val quickWriteVisible = diaryQuickWriteFabVisible(
-        showQuickWriteFab = showQuickWriteFab,
-        isToday = isToday,
-        selectMode = selectMode,
-        showSearch = showSearch,
-        imeVisible = imeVisible,
-    )
-    // C6.6：FAB 是覆盖在列表上的悬浮按钮；只为列表末尾追加滚动留白，
-    // 不缩短视口、不产生整条全宽占位带。滚到底时最后一条内容/写日记 CTA 位于 FAB 上方。
-    val quickWriteContentClearance = if (quickWriteVisible) {
-        QuickWriteFabDefaults.clearance(quickWriteFabHeight)
-    } else {
-        0.dp
-    }
-
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(LocalJustDiaryExpressiveColors.current.page),
+    ) {
     LazyColumn(
         state = listState,
         modifier = Modifier
@@ -270,13 +261,29 @@ fun DiaryReadScreen(
         contentPadding = PaddingValues(
             // 顶部要让开悬浮搜索栏，否则第一张卡被压在它下面
             top = 10.dp + if (showSearch) SearchBarMetrics.TotalHeight else 0.dp,
-            // 保留原有 32dp 列表底部留白，再追加 FAB 让位，避免删除安全距离。
-            bottom = 32.dp + quickWriteContentClearance,
+            // 日记路由没有 FAB：只保留原有 32dp 列表底部留白。
+            bottom = 32.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(Spacing.card),
     ) {
-        item(key = HERO_KEY) {
-            DiaryColumn(columnWidth) { DiaryHeroCard(dayTitle, isToday, blocks) }
+        item(key = COVER_KEY) {
+            DiaryColumn(columnWidth) {
+                DayCover(
+                    dayTitle = dayTitle,
+                    monthLabel = monthLabel,
+                    dayNumber = dayDate.dayOfMonth.toString(),
+                    weekdayLabel = weekdayLabel,
+                    lunarLabel = lunarLabel,
+                    isToday = isToday,
+                    firstTimeLabel = blocks.firstOrNull()?.timeLabel.orEmpty(),
+                    segmentCount = blocks.size,
+                )
+            }
+        }
+        if (blocks.isEmpty()) {
+            item(key = EMPTY_KEY) {
+                DiaryColumn(columnWidth) { EmptyDiaryCard() }
+            }
         }
         itemsIndexed(blocks, key = { _, block -> block.id }) { index, block ->
             DiaryColumn(columnWidth) {
@@ -299,24 +306,34 @@ fun DiaryReadScreen(
                 )
             }
         }
-        // 读到底就能接着写：与首页周视图下方那颗按钮同一个动作/尺寸。
+        // 读到底就能接着写：与顶部写作胶囊同一个动作，是列表末尾的既有 CTA。
         // 多选态不显示（那时整页的操作语义是"选与删"）。
         if (showWriteButton && !selectMode) {
             item(key = WRITE_KEY) {
                 DiaryColumn(columnWidth) {
                     Button(
                         onClick = onWrite,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
+                            .testTag(DiaryWriteCtaTestTag),
                         shapes = ctaShapes,
                         // shapes 重载默认 contentPadding 是 small 版；显式回传普通 Button
-                        // 的默认 padding，保持与首页 CTA 相同的既有大小/内边距/颜色。
+                        // 的默认 padding，保持既有内边距；高度由 56dp 下限与字号增长共同决定。
                         contentPadding = ButtonDefaults.ContentPadding,
                     ) {
+                        Icon(
+                            imageVector = AppIcons.Edit,
+                            contentDescription = null,
+                            modifier = Modifier.size(19.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
                         Text(
                             text = stringResource(
                                 // 空的一天仍然叫「写日记」；有内容才是「继续写日记」
                                 if (blocks.isEmpty()) R.string.index_write else R.string.index_continue_write,
                             ),
+                            style = JustDiaryExpressiveType.actionTitle(),
                         )
                     }
                 }
@@ -324,26 +341,14 @@ fun DiaryReadScreen(
         }
     }
 
-        if (quickWriteVisible) {
-            QuickWriteFab(
-                label = stringResource(
-                    if (blocks.isEmpty()) R.string.index_write else R.string.index_continue_write,
-                ),
-                onClick = onQuickWrite,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(
-                        end = QuickWriteFabDefaults.HorizontalMargin,
-                        bottom = QuickWriteFabDefaults.BottomMargin,
-                    )
-                    .onSizeChanged { quickWriteFabHeightPx = it.height },
-            )
-        }
     }
 }
 
-/** 阅读列表定位标签；仅供布局测试核对悬浮 FAB 没有把整条底部视口让成占位带。 */
+/** 阅读列表定位标签；仅供布局测试核对列表视口没有被整条占位带缩短。 */
 internal const val DiaryReadListTestTag = "diary_read_list"
+
+/** 阅读页底部写作 CTA 的定位标签；顶部写作胶囊使用 `DiaryWriteTopBarTestTag`。 */
+internal const val DiaryWriteCtaTestTag = "diary_write_cta"
 
 /** 一天里的一个片段（阅读渲染的输入）。 */
 data class ReadBlock(
@@ -363,88 +368,49 @@ internal fun DiaryColumn(width: Dp, content: @Composable ColumnScope.() -> Unit)
     }
 }
 
-// ---------------------------------------------------------------------------- Hero 卡
+// ---------------------------------------------------------------------------- 空日白纸
 
-/**
- * Hero 卡（规范 §2.3）：**常驻**，哪怕是空的一天。
- *
- * 空的一天**没有独立空态视图** —— 元信息行换成「这一天没有留下日记。」，
- * 日期、空态与当日概要统一显示在同一张卡片中。
- */
+/** 空日的白纸空态：不新增文案或第三个写作入口，当天仍由顶栏胶囊与底部 CTA 进入编辑。 */
 @Composable
-private fun DiaryHeroCard(dayTitle: String, isToday: Boolean, blocks: List<ReadBlock>) {
-    val fontScale = LocalDensity.current.fontScale
-    val meta = DynamicTypeMetrics.effectiveSp(TypeSize.meta, fontScale)
+private fun EmptyDiaryCard() {
+    val colors = MaterialTheme.colorScheme
     DiaryCard(
-        // Hero 卡也是**一条语义**：TalkBack 读作
-        // 「9月15日 周二，今日，9:41，2 个片段，东山区 · 京都府 · 日本」（规范 §5）
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics(mergeDescendants = true) { heading() },
-        contentPadding = PaddingValues(14.dp),
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        color = LocalJustDiaryExpressiveColors.current.quietCard,
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 24.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .background(colors.tertiaryContainer, MaterialTheme.shapes.largeIncreased),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = dayTitle,
-                    fontSize = DynamicTypeMetrics.effectiveSp(TypeSize.cardTitle, fontScale),
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                Icon(
+                    imageVector = AppIcons.Edit,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    tint = colors.onTertiaryContainer,
                 )
-                if (isToday) TodayPill(fontScale)
             }
-            val first = blocks.firstOrNull()
-            if (first == null) {
-                Text(
-                    text = stringResource(R.string.index_day_empty),
-                    fontSize = meta,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (first.timeLabel.isNotEmpty()) {
-                        Text(
-                            text = first.timeLabel,
-                            fontSize = meta,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.read_hero_segments, blocks.size),
-                        fontSize = meta,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            Text(
+                text = stringResource(R.string.index_day_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
     }
-}
-
-/** 「今日」胶囊（12sp medium、`primary` 底、`onPrimary` 字）—— 只在当天出现。 */
-@Composable
-private fun TodayPill(fontScale: Float) {
-    Text(
-        text = stringResource(R.string.index_today),
-        fontSize = DynamicTypeMetrics.effectiveSp(TypeSize.caption, fontScale),
-        fontWeight = FontWeight.Medium,
-        color = MaterialTheme.colorScheme.onPrimary,
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primary)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-    )
 }
 
 // ---------------------------------------------------------------------------- 条目卡
 
 /**
- * 条目卡（规范 §2.4）：12dp 内边距 · 16dp 圆角 · `surfaceContainerLow` · 无阴影。
+ * 条目纸卡：12dp 内边距 · 16dp 圆角 · `quietCard` · 1dp 轻描边 · 无阴影。
  *
  * 点整卡（含正文）→ 编辑；长按 → 多选（`combinedClickable` 的长按阈值是系统的 400ms，
  * 与 iOS 的 `minimumDuration: 0.4` 同值）。
@@ -464,7 +430,6 @@ private fun DiaryBlockCard(
     previewImageLoader: suspend (String) -> ImageBitmap?,
     currentHit: DiarySearch.Match?,
 ) {
-    val fontScale = LocalDensity.current.fontScale
     // 命中与高亮用的是同一份结果（`DiarySearch.findMatches`）—— 规范 §2.7 的"一套算法"。
     val matches = remember(block.parts, keyword) { DiarySearch.findMatches(block.parts, keyword) }
     val editLabel = stringResource(R.string.read_action_edit)
@@ -474,6 +439,7 @@ private fun DiaryBlockCard(
     DiaryCard(
         onClick = { if (selectMode) onToggleSelect() else onEdit() },
         onLongClick = onLongPress,
+        color = LocalJustDiaryExpressiveColors.current.quietCard,
         // 选中的卡加 2dp `primary` 描边（规范 §2.8）
         border = if (selectMode && selected) {
             BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
@@ -498,14 +464,9 @@ private fun DiaryBlockCard(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (selectMode) SelectCircle(selected)
             Column(verticalArrangement = Arrangement.spacedBy(BlockGeometry.ParagraphGap)) {
-                // 抬头：时间（13sp bold primary）+ 地点（12sp onSurfaceVariant，最多 2 行）
+                // 抬头：共享中性时间胶囊；auto_time 关闭时 timeLabel 为空，整个胶囊不渲染。
                 if (block.timeLabel.isNotEmpty()) {
-                    Text(
-                        text = block.timeLabel,
-                        fontSize = DynamicTypeMetrics.effectiveSp(TypeSize.meta, fontScale),
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                    DiaryTimeChip(label = block.timeLabel)
                 }
                 // 正文：逐段落渲染。连续的 image 段在这里合成一张多图卡；
                 // `index` 仍是首段的原始下标，搜索/待办的回写不会错位。
@@ -788,7 +749,7 @@ private fun ReadImagePart(
 // ---------------------------------------------------------------------------- 页内搜索栏
 
 /**
- * 页内搜索栏（规范 §2.7）：高 52dp，插在 Hero 卡**上方**。
+ * 页内搜索栏（规范 §2.7）：高 52dp，悬浮在 DayCover **上方**。
  *
  * `当前序号 / 总数` + 上一个 / 下一个步进；输入为空时只剩输入框。
  * 计数来自 `DiaryPageViewModel.hits`（[DiarySearch.findMatches] 的结果），
@@ -908,7 +869,7 @@ fun DiarySearchBarOverlay(
         .contentColumn(ReadLayout.CONTENT_MAX_WIDTH.toFloat()).dp
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.background,
+        color = LocalJustDiaryExpressiveColors.current.page,
         shadowElevation = 2.dp,
     ) {
         Box(
@@ -976,7 +937,8 @@ private fun AnnotatedString.withHighlights(highlights: List<DiarySearch.Highligh
 
 /** 段落里"整段"这个文本单元的下标（列表 / 待办用项下标，普通段落用 -1）。 */
 private const val ITEM_WHOLE_PART = -1
-private const val HERO_KEY = "diary-hero"
+private const val COVER_KEY = "diary-day-cover"
+private const val EMPTY_KEY = "diary-empty"
 private const val WRITE_KEY = "diary-write"
 
 /** 页内搜索栏的尺寸（规范 §2.7：栏高 52dp）。 */
@@ -995,17 +957,3 @@ private val NEXT_MATCH_LABEL: String
     @Composable get() = stringResource(R.string.read_search_next)
 private val CLEAR_LABEL: String
     @Composable get() = stringResource(R.string.search_time_clear)
-
-/**
- * C6.6：阅读态 QuickWriteFab 的可见性（纯函数，可单测）。
- *
- * 只有宿主允许 + 当前可写（isToday）+ 非多选 + 非页内搜索 + IME 未打开才显示。
- * 编辑态不会渲染 DiaryReadScreen（由 DiaryPageScreen 的 isRead 分支保证）。
- */
-internal fun diaryQuickWriteFabVisible(
-    showQuickWriteFab: Boolean,
-    isToday: Boolean,
-    selectMode: Boolean,
-    showSearch: Boolean,
-    imeVisible: Boolean,
-): Boolean = showQuickWriteFab && isToday && !selectMode && !showSearch && !imeVisible

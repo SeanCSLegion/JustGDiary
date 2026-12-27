@@ -196,7 +196,7 @@ private const val HIDDEN_ALPHA = 0.004f
  * @param enabled morph 期间为 false：整条手势撤下（规范 §1 规则 2）。
  * @param visible 月态为 true。false 时不透明度压到 0，但**仍然挂载** ——
  *   滚动位置是它自己的状态，卸载就丢（用户要求「返回的时候月视图就留在哪」）。
- * @param bottomInset C6.6：仅额外允许底部多滚这么多（给 QuickWriteFab 让位）；
+ * @param bottomInset 仅额外允许底部多滚这么多（给首页 HomeWriteFab 让位）；
  *   **不改 layout / rowH / restOffset / 任何日期格几何**，默认 0 = 旧行为。
  */
 @Composable

@@ -44,6 +44,7 @@ import com.cov.justdiary.ui.components.AnchoredMenuItem
 import com.cov.justdiary.ui.components.AppIcons
 import com.cov.justdiary.ui.components.iconActionSemantics
 import com.cov.justdiary.ui.theme.Radius
+import com.cov.justdiary.ui.theme.LocalIncreasedContrast
 
 /**
  * 编辑器格式栏。
@@ -211,7 +212,7 @@ private fun BlockStyleMenuButton(
     open: Boolean,
     onOpenChange: (Boolean) -> Unit,
 ) {
-    val menuBackground = MaterialTheme.colorScheme.secondaryContainer
+    val menuBackground = MaterialTheme.colorScheme.primaryContainer
     // 非聚焦浮层收不到返回键的 window 事件，菜单开着时由这里接管：先关菜单，不退出编辑态。
     androidx.activity.compose.BackHandler(enabled = open) { onOpenChange(false) }
 
@@ -220,7 +221,8 @@ private fun BlockStyleMenuButton(
             .width(FormatBarMetrics.MenuWidth)
             .height(FormatBarMetrics.TouchHeight)
             .clip(CircleShape)
-            .background(if (activeBlock.lightsStyleMenu) menuBackground else Color.Transparent)
+            // 段落样式默认中性；只有菜单展开时才占用 primaryContainer 激活底。
+            .background(if (open) menuBackground else Color.Transparent)
             .alpha(if (enabled) 1f else FormatBarMetrics.DisabledAlpha)
             .clickable(enabled = enabled, onClickLabel = label) { onOpenChange(!open) }
             // 当前段落样式作为 value 读出来（TalkBack：「段落样式，大标题」）
@@ -236,8 +238,8 @@ private fun BlockStyleMenuButton(
             imageVector = AppIcons.FormatSize,
             contentDescription = null,
             modifier = Modifier.size(18.dp),
-            tint = if (activeBlock.lightsStyleMenu) {
-                MaterialTheme.colorScheme.onSecondaryContainer
+            tint = if (open) {
+                MaterialTheme.colorScheme.onPrimaryContainer
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
@@ -246,8 +248,8 @@ private fun BlockStyleMenuButton(
             imageVector = AppIcons.ExpandMore,
             contentDescription = null,
             modifier = Modifier.size(14.dp),
-            tint = if (activeBlock.lightsStyleMenu) {
-                MaterialTheme.colorScheme.onSecondaryContainer
+            tint = if (open) {
+                MaterialTheme.colorScheme.onPrimaryContainer
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
@@ -321,12 +323,13 @@ private fun FormatButton(
 /** 组之间的分隔线：1 × 24dp，两侧各 2dp。 */
 @Composable
 private fun Separator() {
+    val alpha = if (LocalIncreasedContrast.current) 1f else 0.58f
     Spacer(
         modifier = Modifier
             .padding(horizontal = 2.dp)
             .width(1.dp)
             .height(24.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant),
+            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = alpha)),
     )
 }
 

@@ -6,12 +6,14 @@ import android.widget.EditText
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import com.cov.justdiary.JustDiaryApplication
+import com.cov.justdiary.R
 import com.cov.justdiary.model.DateUtil
-import com.cov.justdiary.ui.components.QuickWriteFabTestTag
+import com.cov.justdiary.ui.components.HomeWriteFabTestTag
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,12 +22,11 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * C6.6：阅读态的 QuickWriteFab 走既有的 `viewModel.enterWrite()`，直接进编辑器；
- * 编辑模式隐藏。真实 DiaryPageScreen（真 ViewModel / 真 Composable），不 mock 路由。
+ * 日记路由确认没有 FAB；阅读顶栏的“写日记”与列表末尾 CTA 仍进入既有编辑器。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = JustDiaryApplication::class)
-class DiaryQuickWriteFabTest {
+class DiaryWriteEntriesTest {
 
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
@@ -50,20 +51,29 @@ class DiaryQuickWriteFabTest {
     }
 
     @Test
-    fun `reading fab enters the existing editor and hides while editing`() {
+    fun `reading route has no fab and the top write action enters the existing editor`() {
         val dayKey = todayKey()
         rule.setContent {
             DiaryPageScreen(dayKey = dayKey, onClose = {})
         }
 
         rule.waitUntil(timeoutMillis = 10_000) {
-            rule.onAllNodesWithTag(QuickWriteFabTestTag).fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithTag(DiaryWriteTopBarTestTag).fetchSemanticsNodes().isNotEmpty()
         }
-        rule.onNodeWithTag(QuickWriteFabTestTag)
+        rule.onNodeWithTag(HomeWriteFabTestTag).assertDoesNotExist()
+        rule.onNodeWithTag(DiaryWriteTopBarTestTag)
             .assertIsDisplayed()
             .performClick()
 
+        rule.waitUntil(timeoutMillis = 10_000) {
+            rule.onAllNodesWithContentDescription(app.getString(R.string.save))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         rule.waitUntil(timeoutMillis = 10_000) { findEditorEditText() != null }
-        rule.onNodeWithTag(QuickWriteFabTestTag).assertDoesNotExist()
+        rule.onNodeWithTag(HomeWriteFabTestTag).assertDoesNotExist()
+        rule.waitUntil(timeoutMillis = 10_000) {
+            rule.onAllNodesWithTag(DiaryWriteTopBarTestTag).fetchSemanticsNodes().isEmpty()
+        }
+        rule.onNodeWithTag(DiaryWriteTopBarTestTag).assertDoesNotExist()
     }
 }

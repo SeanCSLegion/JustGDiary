@@ -1,5 +1,7 @@
 # 3.0.0 后待发布修复：QuickWriteFab 真正悬浮（compact and floating）
 
+> 后续变更（2026-12-27）：首页/日记 Expressive 实现将 QuickWriteFab 重命名为仅首页的 [HomeWriteFab.kt](../app/src/main/java/com/cov/justdiary/ui/components/HomeWriteFab.kt) 并移除日记路由调用；原 `QuickWriteFabTest` 由 [HomeWriteFabTest.kt](../app/src/test/java/com/cov/justdiary/ui/components/HomeWriteFabTest.kt) 接替。本报告中的旧名称保留为当时记录，下列路径已指向当前对应文件。
+
 - 记录时间：2026-12-27（Asia/Shanghai）
 - 开工基线：`git log -3` → HEAD `dab3483 chore: update refactor state`（其下 `35ac9f7 docs: record successful 3.0.0 automated publish`、`772895b chore(release): 3.0.0`）；`git status --short --branch` → `## main...origin/main`，工作区干净。最新发布仍为 **3.0.0 / v3.0.0**。
 - 范围：只修复 QuickWriteFab 的悬浮布局与对应回归测试、reference、文档。不改版本号、不打 tag、不打包、不上传或发布；这是 3.0.0 之后的待发布修复。
@@ -31,7 +33,7 @@
 1. [DiaryReadScreen.kt](../app/src/main/java/com/cov/justdiary/ui/diary/DiaryReadScreen.kt) 基线约 247–263 行：`quickWriteBand = QuickWriteFabDefaults.clearance(fabHeight)`，随后把 `quickWriteBand` 直接作为 `LazyColumn` 的 `Modifier.padding(bottom = ...)`。`padding` 在 `LazyColumn` 的 **viewport 外**，所以整条列表视口被缩短 88dp，内容被裁在带子上沿；不是只增加尾部滚动留白。
 2. [HomeScreen.kt](../app/src/main/java/com/cov/justdiary/ui/home/HomeScreen.kt) 基线约 657–659、896 行：竖屏月流计算 `monthViewportH = viewportH - quickWriteContentClearance` 并传给 `MonthFlow(viewportH = monthViewportH)`。月历内容层高度被减 88dp，底部 88dp 成为空白带。
 3. [HomeDayPanel.kt](../app/src/main/java/com/cov/justdiary/ui/home/HomeDayPanel.kt) 基线约 185–193 行：滚动 `Box` 采用 `fillMaxSize().padding(bottom = bottomContentPadding).verticalScroll(...)`。这个 `padding` 在滚动容器外，缩短周视图当日面板与宽屏分栏右栏的视口；首页周/分栏 FAB 坐在形成的全宽底带中。
-4. [QuickWriteFab.kt](../app/src/main/java/com/cov/justdiary/ui/components/QuickWriteFab.kt) 本身没有全宽约束；实际样式与尺寸正常。根因是调用点把“安全区让位”做成了**视口占位 band**，不是按钮/父 Row 的 `fillMaxWidth` 或 `weight`。
+4. [HomeWriteFab.kt](../app/src/main/java/com/cov/justdiary/ui/components/HomeWriteFab.kt)（当时名 `QuickWriteFab.kt`）本身没有全宽约束；实际样式与尺寸正常。根因是调用点把“安全区让位”做成了**视口占位 band**，不是按钮/父 Row 的 `fillMaxWidth` 或 `weight`。
 
 ## 2. 修复
 
@@ -41,7 +43,7 @@
 - [HomeScreen.kt:656,891-896](../app/src/main/java/com/cov/justdiary/ui/home/HomeScreen.kt#L656-L896)：删除 `monthViewportH`；`MonthFlow(viewportH = viewportH)` 恢复完整日历内容视口。`MonthFlow` 的 `bottomInset = quickWriteContentClearance.value` 只放宽滚动末端，不改 `rowH` / cell / `restOffset` / morph 数学。分栏左栏仍用完整视口，右栏 `DayPanel` 处理尾部留白。
 - [HomeDayPanel.kt:187-194](../app/src/main/java/com/cov/justdiary/ui/home/HomeDayPanel.kt#L187-L194)：移除 `verticalScroll` 之前的视口 padding，改为滚动内容内部的 `.padding(bottom = bottomContentPadding)`。周视图与分栏右栏因此保持完整高度视口，同时末尾留白保留，最后内容 / CTA 可滚到 FAB 上方。[HomeCalendarLayers.kt](../app/src/main/java/com/cov/justdiary/ui/home/HomeCalendarLayers.kt) 的 `WeekLayer` / `DayContentBlock` 参数传递未改。
 - [MonthFlow.kt:44-45,376-382](../app/src/main/java/com/cov/justdiary/ui/home/MonthFlow.kt#L44-L45)：只增加 `HomeMonthContentViewportTestTag` 测试定位标签，供布局测试核对视口；没有改几何、滚动或 morph 代码。
-- [QuickWriteFab.kt](../app/src/main/java/com/cov/justdiary/ui/components/QuickWriteFab.kt) **未改**：编辑图标（`contentDescription=null`）、短标签、`primaryContainer / onPrimaryContainer`、`JustDiaryShapes.large`、`JustDiaryElevation.floating`、M3 ≥48dp、reduce-motion、语义与 `QuickWriteFabTestTag` 全部保持。
+- 当时的 `QuickWriteFab.kt`（现 [HomeWriteFab.kt](../app/src/main/java/com/cov/justdiary/ui/components/HomeWriteFab.kt)）**未改**：编辑图标（`contentDescription=null`）、短标签、`primaryContainer / onPrimaryContainer`、`JustDiaryShapes.large`、`JustDiaryElevation.floating`、M3 ≥48dp、reduce-motion、语义与测试标签全部保持；后续首页 Expressive 实现才更新其外观并改为 HomeWriteFab。
 - [HomeScreen.kt:1116-1147](../app/src/main/java/com/cov/justdiary/ui/home/HomeScreen.kt#L1116-L1147)：FAB 仍用 `BoxWithConstraints` 内 `align(Alignment.BottomEnd)` + `end/bottom` 16dp；没有 `fillMaxWidth` / `weight`。首页 Snackbar 仍通过 `snackbarBottomPadding(fabHeight)` 上移到 FAB 上方；父层 `Scaffold` 的底部导航 / 系统栏 innerPadding 未改。日记页外层 `WindowInsets.safeDrawing` 与 `.imePadding()` 保留，IME 可见时 FAB 继续隐藏。
 
 ### 2.2 安全距离保留
@@ -59,7 +61,7 @@
 
 | 套件 | 测试 | 断言 |
 |---|---|---|
-| [QuickWriteFabTest.kt](../app/src/test/java/com/cov/justdiary/ui/components/QuickWriteFabTest.kt) | `fab stays content-sized and anchored to the bottom end with safe margins` | 在 360×800 容器中以 BottomEnd + 16dp 放 FAB；按钮宽度 < 屏宽 70%，右/底边距 16dp（容差 1dp），高度 ≥48dp |
+| [HomeWriteFabTest.kt](../app/src/test/java/com/cov/justdiary/ui/components/HomeWriteFabTest.kt)（当时为 `QuickWriteFabTest.kt`） | `fab stays content-sized and anchored to the bottom end with safe margins` | 在 360×800 容器中以 BottomEnd + 16dp 放 FAB；按钮宽度 < 屏宽 70%，右/底边距 16dp（容差 1dp），高度 ≥48dp |
 | [HomeQuickWriteFabTest.kt](../app/src/test/java/com/cov/justdiary/ui/home/HomeQuickWriteFabTest.kt) | `month fab floats over the full calendar content without a reserved band` | 月视图 FAB 紧凑 / 右底距 16dp / ≥48dp；月流内容视口底边 ≥ 根容器底边 − 1dp |
 | 同上 | `week fab floats over the full day panel viewport without a reserved band` | 周视图 FAB 同边界；`DayPanel` 滚动视口铺到内容区底部 |
 | 同上 | `wide split fab floats over the full day panel without a reserved band` | 840×420 宽屏分栏 FAB 同边界；右栏滚动视口铺到底部 |

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -54,6 +55,7 @@ import com.cov.justdiary.ui.theme.JustDiaryColors
 import com.cov.justdiary.ui.theme.JustDiaryTheme
 import com.cov.justdiary.ui.theme.LocalIncreasedContrast
 import com.cov.justdiary.ui.theme.LocalJustDiaryColors
+import com.cov.justdiary.ui.theme.LocalJustDiaryExpressiveColors
 import com.cov.justdiary.ui.theme.LocalReduceMotion
 import java.time.LocalDate
 
@@ -162,21 +164,69 @@ internal val previewReadBlocks = listOf(
 )
 
 @Composable
-private fun DiaryReadPreviewContent(dark: Boolean) {
+internal fun DiaryReadPagePreview(
+    dark: Boolean,
+    highContrast: Boolean = false,
+    wide: Boolean = false,
+    blocks: List<ReadBlock> = previewReadBlocks,
+    selectMode: Boolean = false,
+    selectedIds: Set<Long> = emptySet(),
+    showLunar: Boolean = false,
+) {
+    val context = LocalContext.current
+    val dateFormats = remember(context) {
+        DateFormats.forContext(context, AppSettings.LANGUAGE_EN)
+    }
     PreviewFrame(
         dark = dark,
-        widthDp = 360,
-        heightDp = 800,
+        widthDp = if (wide) 840 else 360,
+        heightDp = if (wide) 420 else 800,
+        highContrast = highContrast,
     ) {
-        DiaryReadScreen(
-            dayTitle = "September 28",
-            blocks = previewReadBlocks,
-            isToday = true,
-            showWriteButton = true,
-            showQuickWriteFab = true,
+        val topBarState = remember(selectMode, selectedIds) {
+            DiaryTopBarState.of(
+                isRead = true,
+                editingIndex = null,
+                selectMode = selectMode,
+                selectedIds = selectedIds,
+                canEditToday = true,
+                showSearch = false,
+            )
+        }
+        Scaffold(
             modifier = Modifier.fillMaxSize(),
-        )
+            containerColor = LocalJustDiaryExpressiveColors.current.page,
+            topBar = {
+                DiaryTopBar(
+                    state = topBarState,
+                    onBack = {},
+                    onToggleSearch = {},
+                    onWrite = {},
+                    onShare = {},
+                    onExitSelect = {},
+                    onDeleteSelected = {},
+                )
+            },
+        ) { innerPadding ->
+            DiaryReadScreen(
+                dayTitle = dateFormats.dayTitle(previewDay),
+                blocks = blocks,
+                isToday = true,
+                dayDate = previewDay,
+                dateFormats = dateFormats,
+                showLunar = showLunar,
+                selectMode = selectMode,
+                selectedIds = selectedIds,
+                showWriteButton = true,
+                modifier = Modifier.fillMaxSize().padding(innerPadding),
+            )
+        }
     }
+}
+
+@Composable
+private fun DiaryReadPreviewContent(dark: Boolean) {
+    DiaryReadPagePreview(dark = dark)
 }
 
 @PreviewTest
@@ -329,7 +379,6 @@ private fun HomeDayPanelPreviewContent(dark: Boolean) {
             showTime = true,
             imageLoader = { null },
             onOpenDay = {},
-            onWrite = {},
             onToday = {},
             showHeader = true,
             showLunar = false,

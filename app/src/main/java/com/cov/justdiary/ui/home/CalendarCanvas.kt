@@ -96,6 +96,7 @@ fun YearCanvas(
     // Canvas 的绘制 lambda 不是 @Composable 上下文，主题色必须在这里先取出
     val primary = MaterialTheme.colorScheme.primary
     val onPrimary = MaterialTheme.colorScheme.onPrimary
+    val secondary = MaterialTheme.colorScheme.secondary
     val onSurface = MaterialTheme.colorScheme.onSurface
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
     val hasDiaryLabel = stringResource(R.string.index_has_diary)
@@ -121,14 +122,14 @@ fun YearCanvas(
             if (yearTitle.isNotEmpty()) {
                 val titleStyle = TextStyle(
                     fontSize = DynamicTypeMetrics.effectiveSp(TypeSize.display, density.fontScale),
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.ExtraBold,
                     color = primary,
                 )
                 val titleText = textLayouts.layout(
                     measurer = measurer,
                     text = yearTitle,
                     fontSize = titleStyle.fontSize,
-                    fontWeight = titleStyle.fontWeight ?: FontWeight.Bold,
+                    fontWeight = titleStyle.fontWeight ?: FontWeight.ExtraBold,
                     color = titleStyle.color,
                     style = titleStyle,
                 )
@@ -265,7 +266,7 @@ fun YearCanvas(
                             // 挂在**日号行盒底**，而不是圆半径上 —— 放大圆不会把标记带远。
                             val markY = CalendarLayout.yearDiaryMarkTop(cy, layout.size.height.toFloat())
                             drawRoundRect(
-                                color = if (isSelected) onPrimary else primary,
+                                color = if (isSelected) onPrimary else secondary,
                                 topLeft = Offset(cx - markW / 2f, markY),
                                 size = androidx.compose.ui.geometry.Size(markW, 2f.dp.toPx()),
                                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(1f.dp.toPx()),

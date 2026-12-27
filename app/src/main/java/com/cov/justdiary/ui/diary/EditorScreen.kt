@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
@@ -57,7 +56,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -81,6 +79,7 @@ import com.cov.justdiary.ui.components.AppSnackbarHost
 import com.cov.justdiary.ui.components.AnchoredMenuItem
 import com.cov.justdiary.ui.components.BlockGeometry
 import com.cov.justdiary.ui.components.DiaryCard
+import com.cov.justdiary.ui.components.DiaryTimeChip
 import com.cov.justdiary.ui.components.ImagePreviewOrigin
 import com.cov.justdiary.ui.components.LocationCardMetrics
 import com.cov.justdiary.ui.components.ReadLayout
@@ -88,9 +87,11 @@ import com.cov.justdiary.ui.components.showActionSnackbar
 import com.cov.justdiary.ui.components.locPrecisionLabel
 import com.cov.justdiary.ui.theme.DynamicTypeMetrics
 import com.cov.justdiary.ui.theme.EditorTypography
+import com.cov.justdiary.ui.theme.JustDiaryExpressiveType
 import com.cov.justdiary.ui.theme.JustDiaryElevation
 import com.cov.justdiary.ui.theme.LocalIncreasedContrast
 import com.cov.justdiary.ui.theme.LocalJustDiaryColors
+import com.cov.justdiary.ui.theme.LocalJustDiaryExpressiveColors
 import com.cov.justdiary.ui.theme.Radius
 import com.cov.justdiary.ui.theme.Spacing
 import com.cov.justdiary.ui.theme.TypeSize
@@ -147,6 +148,8 @@ fun EditorScreen(
      * `remember(initialParts)` 不会重建 —— 实测表现为"点了放弃，内容一个字都没回去"。
      */
     loadToken: Int,
+    /** 顶栏下的安静日期上下文（现有 dayTitle）；空串只给不渲染该行的旧预览/测试。 */
+    dayTitle: String = "",
     isNewBlock: Boolean,
     startTimeUtc: Long,
     actions: EditorActions,
@@ -471,12 +474,22 @@ fun EditorScreen(
     var cardMenuIndex by remember { mutableStateOf<Int?>(null) }
     // 点图片卡：全屏预览的起点。来源与下标一起记，避免预览期间模型变化后错位。
     var imagePreview by remember { mutableStateOf<EditorImagePreviewRequest?>(null) }
+    val page = LocalJustDiaryExpressiveColors.current.page
+    val paper = LocalJustDiaryExpressiveColors.current.quietCard
 
-    Box(modifier = modifier.fillMaxSize().padding(contentPadding)) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(page)
+            .padding(contentPadding),
+    ) {
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (dayTitle.isNotEmpty()) {
+            EditorDateContext(dayTitle)
+        }
         // 编辑卡占满剩余高度（weight 挂在有界高度的外层 Column 上），格式栏钉在底部：
         // 两者不重叠，所以格式栏**不可能**盖住光标（规范 §3.5 的 caret-not-hidden 结果）
         Column(modifier = Modifier.weight(1f).width(columnWidth)) {
@@ -489,11 +502,15 @@ fun EditorScreen(
                         indication = null,
                     ) { dismissKeyboard(context, editText, focusManager) },
                 contentPadding = PaddingValues(Spacing.card),
+                color = paper,
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     // 时间胶囊：auto_time 关闭时不显示（`start_time_utc` 照常入库）
                     if (autoTime && startTimeLabel.isNotEmpty()) {
-                        TimeCapsule(startTimeLabel)
+                        DiaryTimeChip(
+                            label = startTimeLabel,
+                            modifier = Modifier.padding(bottom = 6.dp),
+                        )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     EditorTextArea(
@@ -777,19 +794,29 @@ object EditorLayout {
         EditorTypography.minimumInputHeight * DynamicTypeMetrics.effectiveMultiplier(16f, fontScale)
 }
 
-/** 时间胶囊：`primaryContainer` 底 + `primary` 字（规范 §3.1）。 */
+/** 编辑顶栏下独立的日期上下文行：不绑定输入区，2.0× 下允许自然变高换行。 */
 @Composable
-private fun TimeCapsule(label: String) {
-    Text(
-        text = label,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
+private fun EditorDateContext(dayTitle: String) {
+    Row(
         modifier = Modifier
-            .padding(bottom = 6.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-    )
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.page, vertical = 4.dp),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(
+            imageVector = AppIcons.CalendarMonth,
+            contentDescription = null,
+            modifier = Modifier.padding(top = 1.dp).size(16.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = dayTitle,
+            modifier = Modifier.weight(1f),
+            style = JustDiaryExpressiveType.listSupporting(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 /**

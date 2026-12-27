@@ -112,6 +112,7 @@ fun YearMonthMorph(
     // 主题色在组合期取出（Canvas 的绘制 lambda 不是 @Composable）
     val primary = MaterialTheme.colorScheme.primary
     val onPrimary = MaterialTheme.colorScheme.onPrimary
+    val secondary = MaterialTheme.colorScheme.secondary
     val onSurface = MaterialTheme.colorScheme.onSurface
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
     val dividerColor = MaterialTheme.colorScheme.outlineVariant
@@ -283,6 +284,7 @@ fun YearMonthMorph(
                             fontScale = fontScale,
                             primary = primary,
                             onPrimary = onPrimary,
+                            secondary = secondary,
                             onSurface = onSurface,
                             onSurfaceVariant = onSurfaceVariant,
                             dividerColor = dividerColor,
@@ -331,6 +333,7 @@ fun YearMonthMorph(
                         fontScale = fontScale,
                         primary = primary,
                         onPrimary = onPrimary,
+                        secondary = secondary,
                         onSurface = onSurface,
                         onSurfaceVariant = onSurfaceVariant,
                         hasLunar = showLunar,
@@ -378,6 +381,7 @@ fun YearMonthMorph(
                             fontScale = fontScale,
                             primary = primary,
                             onPrimary = onPrimary,
+                            secondary = secondary,
                             onSurface = onSurface,
                             onSurfaceVariant = onSurfaceVariant,
                             dividerColor = dividerColor,
@@ -466,6 +470,7 @@ internal fun DrawScope.drawWeekRow(
     fontScale: Float,
     primary: Color,
     onPrimary: Color,
+    secondary: Color,
     onSurface: Color,
     onSurfaceVariant: Color,
     dividerColor: Color,
@@ -521,6 +526,7 @@ internal fun DrawScope.drawWeekRow(
             fontScale = fontScale,
             primary = primary,
             onPrimary = onPrimary,
+            secondary = secondary,
             onSurface = onSurface,
             onSurfaceVariant = onSurfaceVariant,
             hasLunar = hasLunar,
@@ -567,6 +573,7 @@ internal fun DrawScope.drawDayCell(
     fontScale: Float,
     primary: Color,
     onPrimary: Color,
+    secondary: Color,
     onSurface: Color,
     onSurfaceVariant: Color,
     /**
@@ -724,7 +731,7 @@ internal fun DrawScope.drawDayCell(
         val miniMarkTop = CalendarLayout.yearDiaryMarkTop(dayCy, num.size.height.toFloat())
         val markTop = CalendarLayout.lerp(markTopDp * density, miniMarkTop, miniBlend)
         drawRoundRect(
-            color = (if (isSelected) onPrimary else primary).copy(alpha = alpha),
+            color = (if (isSelected) onPrimary else secondary).copy(alpha = alpha),
             topLeft = Offset(dayX - markW / 2f * density, markTop),
             size = Size(markW * density, 2f * density),
             cornerRadius = CornerRadius(1f * density),

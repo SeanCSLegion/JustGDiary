@@ -270,7 +270,7 @@ private fun TabContent(
     /** 设置版本号（设置页保存一次 +1）：各页面据此刷新自己那份"已经读进来的"设置。 */
     settingsVersion: Int,
     onOpenDay: (String) -> Unit,
-    /** C6.6：首页 QuickWriteFab 的直接编辑入口（one-shot startInWrite）。 */
+    /** 首页 HomeWriteFab 的直接编辑入口（one-shot startInWrite）。 */
     onQuickWrite: (String) -> Unit,
     /** C6.6：日记页覆盖首页时不在语义树里重复暴露首页 FAB。 */
     quickWriteFabEnabled: Boolean,
@@ -305,12 +305,10 @@ private fun TabContent(
                 onYearChange = viewModel::setVisibleYear,
                 onSelectDay = viewModel::select,
                 onOpenDay = { onOpenDay(DateUtil.dayKeyOf(it)) },
-                // iOS 的首页「写日记」也走 openDiary：先阅读，再在阅读态里进编辑。
-                onWrite = { onOpenDay(DateUtil.dayKeyOf(it)) },
-                // C6.6：QuickWriteFab 是新的直接编辑入口，走 one-shot startInWrite；
-                // 不改变上面的普通 onOpenDay / 现有底部 CTA 的阅读路线。
+                // 首页唯一的写作入口：HomeWriteFab 走 one-shot startInWrite 直接进编辑；
+                // 卡片仍走 onOpenDay 的阅读路线，DayPanel 底部不再有重复写作 CTA。
                 onQuickWrite = { onQuickWrite(DateUtil.dayKeyOf(it)) },
-                // 日记页覆盖期间不在语义树里重复暴露首页 FAB（编辑/阅读都由日记页自己的 FAB 负责）。
+                // 日记页覆盖期间不在语义树里重复暴露首页 FAB（日记路由不渲染 FAB）。
                 quickWriteFabEnabled = quickWriteFabEnabled,
                 // 首页当日面板是缩略图槽位，异步解码到 480px，绝不能占主线程。
                 imageLoader = { src ->

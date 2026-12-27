@@ -11,6 +11,7 @@ import com.android.tools.screenshot.PreviewTest
 import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.ui.home.HomeScreen
+import com.cov.justdiary.ui.home.HomeViewMode
 
 /**
  * C4 Home 月态静态基线：真实 HomeScreen（真实月流 / 顶栏 / 月历 / DayPanel），
@@ -18,7 +19,7 @@ import com.cov.justdiary.ui.home.HomeScreen
  * 分栏由 `LocalAdaptiveLayout(840, 420)` 触发；HighContrast / reduce 走 PreviewFrame 的测试注入。
  *
  * 首页非分栏的月态按现有实现只呈现顶栏 + 连续月流（当日面板仅在周态或分栏出现）；
- * 因此 `home_month_*` 里没有 CTA 是预期的，CTA 静息态在 `home_split_wide` 右栏可见。
+ * 月/周/分栏的写作入口只有 HomeWriteFab；年态没有 FAB，也没有 DayPanel 底部 CTA。
  */
 
 // 与 D2 的 2026-09 截图一致的三天有日记标记；2026-09-28 也有内容（previewDayBlocks）。
@@ -35,6 +36,7 @@ private fun HomePreviewContent(
     heightDp: Int = 800,
     highContrast: Boolean = false,
     wide: Boolean = false,
+    mode: HomeViewMode = HomeViewMode.MONTH,
     reduceMotion: Boolean = false,
 ) {
     val context = LocalContext.current
@@ -51,6 +53,8 @@ private fun HomePreviewContent(
         HomeScreen(
             modifier = Modifier.fillMaxSize(),
             today = previewDay,
+            initialMode = mode,
+            initialSelectedDate = previewDay,
             flags = previewHomeFlags,
             showLunar = true,
             dateFormats = dateFormats,
@@ -155,4 +159,20 @@ fun HomeSplitWidePreview() {
 @Composable
 fun HomeMonthReduceMotionPreview() {
     HomePreviewContent(dark = false, reduceMotion = true)
+}
+
+@PreviewTest
+@Preview(
+    name = "home_year_light",
+    group = "c4_home_pilot",
+    widthDp = 360,
+    heightDp = 800,
+    locale = "en-rUS",
+    fontScale = 1f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun HomeYearLightPreview() {
+    HomePreviewContent(dark = false, mode = HomeViewMode.YEAR)
 }

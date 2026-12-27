@@ -14,10 +14,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.cov.justdiary.R
 import com.cov.justdiary.data.DiaryTopBarState
-import com.cov.justdiary.ui.diary.DiaryReadScreen
 import com.cov.justdiary.ui.diary.DiaryTopBar
 import com.cov.justdiary.ui.diary.EditorActions
 import com.cov.justdiary.ui.diary.EditorScreen
+import com.cov.justdiary.ui.diary.ReadBlock
 
 /**
  * C6 Diary / Editor 静态基线（真实 `DiaryReadScreen` / `EditorScreen` + 固定假状态）。
@@ -35,22 +35,18 @@ private fun DiaryReadStatePreviewContent(
     dark: Boolean,
     highContrast: Boolean = false,
     wide: Boolean = false,
+    blocks: List<ReadBlock> = previewReadBlocks,
+    selectMode: Boolean = false,
+    selectedIds: Set<Long> = emptySet(),
 ) {
-    PreviewFrame(
+    DiaryReadPagePreview(
         dark = dark,
-        widthDp = if (wide) 840 else 360,
-        heightDp = if (wide) 420 else 800,
         highContrast = highContrast,
-    ) {
-        DiaryReadScreen(
-            dayTitle = "September 28",
-            blocks = previewReadBlocks,
-            isToday = true,
-            showWriteButton = true,
-            showQuickWriteFab = true,
-            modifier = Modifier.fillMaxSize(),
-        )
-    }
+        wide = wide,
+        blocks = blocks,
+        selectMode = selectMode,
+        selectedIds = selectedIds,
+    )
 }
 
 @PreviewTest
@@ -83,6 +79,42 @@ fun DiaryReadHighContrastPreview() {
 @Composable
 fun DiaryReadWidePreview() {
     DiaryReadStatePreviewContent(dark = false, wide = true)
+}
+
+@PreviewTest
+@Preview(
+    name = "diary_read_empty",
+    group = "c6_diary_pilot",
+    widthDp = 360,
+    heightDp = 800,
+    locale = "en-rUS",
+    fontScale = 1f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun DiaryReadEmptyPreview() {
+    DiaryReadStatePreviewContent(dark = false, blocks = emptyList())
+}
+
+@PreviewTest
+@Preview(
+    name = "diary_read_select",
+    group = "c6_diary_pilot",
+    widthDp = 360,
+    heightDp = 800,
+    locale = "en-rUS",
+    fontScale = 1f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun DiaryReadSelectPreview() {
+    DiaryReadStatePreviewContent(
+        dark = false,
+        selectMode = true,
+        selectedIds = setOf(previewReadBlocks.first().id),
+    )
 }
 
 @Composable
@@ -149,6 +181,7 @@ private fun EditorPreviewContent(
             EditorScreen(
                 initialParts = previewEditorParts,
                 loadToken = 1,
+                dayTitle = "September 28",
                 isNewBlock = false,
                 startTimeUtc = 1_790_000_000_000L,
                 actions = actions,

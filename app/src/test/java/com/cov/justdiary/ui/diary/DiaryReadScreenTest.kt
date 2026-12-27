@@ -24,10 +24,13 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
-import com.cov.justdiary.ui.components.QuickWriteFabTestTag
 import com.cov.justdiary.model.ContentLocation
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
+import com.cov.justdiary.model.AppSettings
+import com.cov.justdiary.service.DateFormats
+import com.cov.justdiary.ui.components.HomeWriteFabTestTag
+import com.cov.justdiary.ui.components.lunarFullLabelOf
 import org.junit.Assert.assertEquals
 import com.cov.justdiary.R
 import org.junit.Assert.assertTrue
@@ -37,6 +40,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.time.LocalDate
 
 /**
  * 阅读态的**语义与交互**回归（Robolectric + Compose 测试）。
@@ -47,7 +51,7 @@ import org.robolectric.annotation.Config
  * 1. 点整卡 → 编辑；长按 → 多选（规范 §2.4）；
  * 2. **整卡是一条语义**（TalkBack 读一句话，而不是逐段念），并带「编辑 / 删除」自定义动作（规范 §5）；
  * 3. 待办行是 `Checkbox`（有 state），点它只切待办、**不会**把整卡点进编辑；
- * 4. 空的一天：Hero 卡仍在，并显示「这一天没有留下日记。」
+ * 4. 空的一天：DayCover 仍在（0 个片段），下方白纸显示「这一天没有留下日记。」
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -165,29 +169,75 @@ class DiaryReadScreenTest {
     }
 
     @Test
-    fun `empty day keeps the hero card and says so`() {
+    fun `empty day keeps the day cover and empty paper and says so`() {
         rule.setContent {
-            DiaryReadScreen(dayTitle = "9月27日 周日", blocks = emptyList(), isToday = true)
+            DiaryReadScreen(
+                dayTitle = "9月27日 周日",
+                blocks = emptyList(),
+                isToday = true,
+                dayDate = LocalDate.of(2026, 9, 27),
+            )
         }
 
-        rule.onNodeWithText("9月27日 周日").assertIsDisplayed()
-        rule.onNodeWithText("9月27日 周日").assert(isHeading())
-        rule.onNodeWithText(str(R.string.index_today)).assertIsDisplayed()
+        val cover = rule.onNodeWithTag(DayCoverTestTag)
+        cover.assertIsDisplayed().assert(isHeading())
+        val description = cover.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+        assertTrue(description.contains("9月27日 周日"))
+        assertTrue(description.contains(str(R.string.index_today)))
         rule.onNodeWithText(str(R.string.index_day_empty)).assertIsDisplayed()
     }
 
     @Test
-    fun `hero card summarises the first block`() {
+    fun `day cover summarises the first block without repeating it as a second text node`() {
         rule.setContent {
-            DiaryReadScreen(dayTitle = "9月15日 周二", blocks = listOf(block(), block(id = 2L, time = "13:05")))
+            DiaryReadScreen(
+                dayTitle = "9月15日 周二",
+                blocks = listOf(block(), block(id = 2L, time = "13:05")),
+                dayDate = LocalDate.of(2026, 9, 15),
+            )
         }
 
-        // Hero 卡本身是一条合并语义：首条时间 + 「N 个片段」。2.0 起地点不再做片段抬头。
-        rule.onNode(
-            hasText("9:41") and hasText(str(R.string.read_hero_segments, 2)),
-        ).assertIsDisplayed()
-        // 条目卡各自也是合并节点，所以 "9:41" 一共出现在两处（Hero + 那张卡）
-        rule.onAllNodesWithText("9:41").assertCountEquals(2)
+        val description = rule.onNodeWithTag(DayCoverTestTag)
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.ContentDescription]
+            .single()
+        assertTrue(description.contains("9:41"))
+        assertTrue(description.contains(str(R.string.read_hero_segments, 2)))
+        // 封面整卡只有一个读屏节点；条目卡里的“9:41”只出现一次，不在封面再建一个 Text 节点。
+        rule.onAllNodesWithText("9:41").assertCountEquals(1)
+    }
+
+    @Test
+    fun `day cover uses existing formatted date and repeats no large-day text in semantics`() {
+        val date = LocalDate.of(2026, 9, 28)
+        val formats = DateFormats.forContext(context, AppSettings.LANGUAGE_EN)
+        val dayTitle = formats.dayTitle(date)
+        val expected = listOf(
+            dayTitle,
+            str(R.string.index_today),
+            "9:41",
+            str(R.string.read_hero_segments, 2),
+            lunarFullLabelOf(date),
+        ).joinToString(" · ")
+        rule.setContent {
+            DiaryReadScreen(
+                dayTitle = dayTitle,
+                blocks = listOf(block(), block(id = 2L, time = "18:20")),
+                isToday = true,
+                dayDate = date,
+                dateFormats = formats,
+                showLunar = true,
+            )
+        }
+
+        val cover = rule.onNodeWithTag(DayCoverTestTag).assertIsDisplayed().assert(isHeading())
+        assertEquals(
+            expected,
+            cover.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single(),
+        )
+        rule.onAllNodesWithText("28").assertCountEquals(0)
+        rule.onAllNodesWithText("September 2026").assertCountEquals(0)
+        rule.onAllNodesWithText("Mon").assertCountEquals(0)
     }
 
     @Test
@@ -244,7 +294,7 @@ class DiaryReadScreenTest {
     }
 
     @Test
-    fun `bottom write CTA keeps its 48dp tap target after the C6 shape helper reuse`() {
+    fun `bottom write CTA keeps its 56dp tap target after the C6 shape helper reuse`() {
         var writes = 0
         rule.setContent {
             DiaryReadScreen(
@@ -258,7 +308,7 @@ class DiaryReadScreenTest {
 
         rule.onNodeWithText(str(R.string.index_write))
             .assertIsDisplayed()
-            .assertHeightIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(56.dp)
             .assertHasClickAction()
             .performClick()
         assertEquals(1, writes)
@@ -372,123 +422,24 @@ class DiaryReadScreenTest {
 
 
     @Test
-    fun `quick write fab is visible on today read view and calls onQuickWrite`() {
-        var quickWrites = 0
+    fun `reading list never renders a floating write button`() {
         rule.setContent {
             DiaryReadScreen(
                 dayTitle = "9月28日 周一",
                 blocks = listOf(block()),
                 isToday = true,
-                showQuickWriteFab = true,
-                onQuickWrite = { quickWrites++ },
+                showWriteButton = true,
             )
         }
 
-        rule.onNodeWithTag(QuickWriteFabTestTag)
-            .assertIsDisplayed()
-            .assertHasClickAction()
-            .assertHeightIsAtLeast(48.dp)
-            .performClick()
-        assertEquals(1, quickWrites)
-        // 有内容 → 复用现有 index_continue_write
-        rule.onNodeWithText(str(R.string.index_continue_write)).assertIsDisplayed()
-    }
-
-    @Test
-    fun `quick write fab uses the write label on an empty day`() {
-        rule.setContent {
-            DiaryReadScreen(
-                dayTitle = "9月28日 周一",
-                blocks = emptyList(),
-                isToday = true,
-                showQuickWriteFab = true,
-                onQuickWrite = {},
-            )
-        }
-
-        rule.onNodeWithTag(QuickWriteFabTestTag).assertIsDisplayed()
-        rule.onNodeWithText(str(R.string.index_write)).assertIsDisplayed()
-    }
-
-    @Test
-    fun `quick write fab floats compactly over the full-height reading list`() {
-        rule.setContent {
-            DiaryReadScreen(
-                dayTitle = "9月28日 周一",
-                blocks = listOf(block()),
-                isToday = true,
-                showQuickWriteFab = true,
-                onQuickWrite = {},
-            )
-        }
-
+        rule.onNodeWithTag(HomeWriteFabTestTag).assertDoesNotExist()
         val root = rule.onRoot().getUnclippedBoundsInRoot()
-        val fab = rule.onNodeWithTag(QuickWriteFabTestTag).getUnclippedBoundsInRoot()
-        val rootWidth = root.right - root.left
-        val fabWidth = fab.right - fab.left
-
-        assertTrue(
-            "FAB 只能占图标+文字的自有宽度，不能撑满整行（实际 $fabWidth / 屏宽 $rootWidth）",
-            fabWidth.value < rootWidth.value * 0.7f,
-        )
-        assertEquals(
-            "FAB 右边缘应距内容区右侧 16dp",
-            16f,
-            (root.right - fab.right).value,
-            1f,
-        )
-        assertEquals(
-            "FAB 底边应距内容区底部 16dp",
-            16f,
-            (root.bottom - fab.bottom).value,
-            1f,
-        )
-        assertTrue("FAB 触控高度必须 ≥48dp", (fab.bottom - fab.top) >= 48.dp)
-
         val list = rule.onNodeWithTag(DiaryReadListTestTag).getUnclippedBoundsInRoot()
         assertTrue(
-            "阅读列表视口必须一直铺到内容区底部，不能被 FAB 占掉一整条横向带" +
+            "阅读列表视口必须铺到内容区底部；移除 FAB 后不应保留占位带" +
                 "（视口底 ${list.bottom} / 内容区底 ${root.bottom}）",
             list.bottom >= root.bottom - 1.dp,
         )
-    }
-
-    @Test
-    fun `quick write fab is hidden in select mode`() {
-        rule.setContent {
-            DiaryReadScreen(
-                dayTitle = "9月28日 周一",
-                blocks = listOf(block()),
-                isToday = true,
-                showQuickWriteFab = true,
-                selectMode = true,
-            )
-        }
-        rule.onNodeWithTag(QuickWriteFabTestTag).assertDoesNotExist()
-    }
-
-    @Test
-    fun `quick write fab is hidden while page search is open`() {
-        rule.setContent {
-            DiaryReadScreen(
-                dayTitle = "9月28日 周一",
-                blocks = listOf(block()),
-                isToday = true,
-                showQuickWriteFab = true,
-                showSearch = true,
-            )
-        }
-        rule.onNodeWithTag(QuickWriteFabTestTag).assertDoesNotExist()
-    }
-
-    @Test
-    fun `quick write fab visibility policy also hides non-today and keyboard-open states`() {
-        assertTrue(diaryQuickWriteFabVisible(true, true, false, false, false))
-        assertTrue(!diaryQuickWriteFabVisible(true, false, false, false, false))
-        assertTrue(!diaryQuickWriteFabVisible(true, true, true, false, false))
-        assertTrue(!diaryQuickWriteFabVisible(true, true, false, true, false))
-        assertTrue(!diaryQuickWriteFabVisible(true, true, false, false, true))
-        assertTrue(!diaryQuickWriteFabVisible(false, true, false, false, false))
     }
 
 }

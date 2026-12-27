@@ -6,14 +6,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Shape
 import com.cov.justdiary.ui.theme.rememberReduceMotion
 
 /**
- * C4：Home 主 CTA（写日记 / 继续写日记）的 Button 按压 shape 规则（唯一来源，便于单测）。
+ * C4：主 CTA（及首页写作胶囊）的 Button 按压 shape 规则（唯一来源，便于单测）。
  *
  * - 正常：静息 = full / pill（`CircleShape`，与当前 `ButtonDefaults.shape` 一致）；
  *   按下 = `MaterialTheme.shapes.small`（8dp）；松手回 pill。
- * - reduce motion：静息与按下都 = full（保持静息 pill，不 morph）。
+ * - reduce motion：静息与按下都 = 传入的静息形状（不 morph）。
+ *
+ * 首页写作胶囊传入 28dp 的圆角形状；普通主按钮保持默认的 pill。
  *
  * 仅用于 Button 的 `shapes =` 重载；该重载内部用 Material 3 1.5.0 的
  * `MotionSchemeKeyTokens.DefaultEffects`（源码注释明确避免 bounce），不要自定义按压动画。
@@ -24,15 +27,18 @@ import com.cov.justdiary.ui.theme.rememberReduceMotion
 internal fun primaryCtaButtonShapesFor(
     shapes: Shapes,
     reduceMotion: Boolean,
+    restingShape: Shape = CircleShape,
 ): ButtonShapes = if (reduceMotion) {
-    ButtonShapes(shape = CircleShape, pressedShape = CircleShape)
+    ButtonShapes(shape = restingShape, pressedShape = restingShape)
 } else {
-    ButtonShapes(shape = CircleShape, pressedShape = shapes.small)
+    ButtonShapes(shape = restingShape, pressedShape = shapes.small)
 }
 
 @Composable
-internal fun rememberPrimaryCtaButtonShapes(): ButtonShapes {
+internal fun rememberPrimaryCtaButtonShapes(restingShape: Shape = CircleShape): ButtonShapes {
     val reduceMotion = rememberReduceMotion()
     val shapes = MaterialTheme.shapes
-    return remember(shapes, reduceMotion) { primaryCtaButtonShapesFor(shapes, reduceMotion) }
+    return remember(shapes, reduceMotion, restingShape) {
+        primaryCtaButtonShapesFor(shapes, reduceMotion, restingShape)
+    }
 }

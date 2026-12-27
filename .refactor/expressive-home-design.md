@@ -1,6 +1,6 @@
 # 首页 Expressive 设计（小调整）
 
-- 状态：**设计完成（2026-12-27），待评审，未实现。** 当前首页仍按 3.1.0 后 `main` 的实现运行；本文只记录视觉与交互外衣建议。
+- 状态：**已实现（2026-12-27）。** 用户已确认：首页 DayPanel 底部写作 CTA 移除（A），首页只保留唯一的 `HomeWriteFab`；顶栏 tonal 胶囊、secondary 墨条、纸卡、时间胶囊、字重与 FAB 外观均已落地。实现与验证记录见 §6.1。
 - 母本：[expressive-design-system.md](expressive-design-system.md)。
 - 设计图与源文件索引：[design-proposal/README.md](design-proposal/README.md)。
 - 设计源：[home-expressive.html](design-proposal/home-expressive.html) / [home-expressive.css](design-proposal/home-expressive.css)。场景参数：`scene=month|week|year|wide`，可加 `dark=1`、`lang=en`。
@@ -78,14 +78,14 @@
 - 大字号或可用宽度不足时切换为 64dp 圆形图标按钮（内部仍是 48dp 圆章 + 编辑图标），`contentDescription` 使用同一个写日记/继续写日记标签，触控不小于 48dp；不把标签裁成省略号。
 - 内容末尾的让位继续使用现有 `QuickWriteFabDefaults` 的实测高度与 clearance；不把整个底部视口让成空白带。
 
-### 2.5 首页不再重复显示 DayPanel 底部写作 CTA（待评审）
+### 2.5 首页不再重复显示 DayPanel 底部写作 CTA（已确认：移除）
 
-当前周态/宽屏下方还有一个全宽的“继续写日记”按钮，和悬浮 FAB 同时出现；在 800dp 高的测试画面里两者直接相叠。本稿建议：
+当前周态/宽屏下方还有一个全宽的“继续写日记”按钮，和悬浮 FAB 同时出现；在 800dp 高的测试画面里两者直接相叠。用户确认采用 A：
 
 - 删除首页 DayPanel 的底部写作 CTA（有内容时的“继续写日记”、空日里的“写日记”）。首页只保留 FAB 作为写入口。
 - 卡片点击进入阅读的行为不变；`onOpenDay` 的阅读路径不受影响。FAB 仍直接进编辑，和现有分工一致。
 - 日记阅读页的底部 CTA 保留，不跟着删除；阅读页没有 FAB，因此不存在双入口问题。
-- 这是本轮唯一需要用户拍板的产品级取舍：是否接受首页不再显示底部 CTA，把 FAB 作为唯一的写作入口。
+- 用户已拍板接受：首页不再显示底部 CTA，把 FAB 作为唯一的写作入口。
 
 技术边界：实现时只应复用现有 `homeQuickWriteFabVisible` / layout clearance 规则，不复制一套 mode 判断，不改三态状态机或 morph。
 
@@ -111,7 +111,7 @@
 | 视图 | 顶栏 | 当天内容 | 写作入口 | 底部 dock |
 |---|---|---|---|---|
 | 月态 | 左年份胶囊 + 右今天胶囊 | 竖屏不显示 DayPanel | FAB（选中今天时） | 3.1.0 不变 |
-| 周态 | 左月份/回月胶囊 + 右今天胶囊 | DayPanel 与条目 | FAB（选中今天时）；建议不再有底部 CTA | 3.1.0 不变 |
+| 周态 | 左月份/回月胶囊 + 右今天胶囊 | DayPanel 与条目 | FAB（选中今天时）；无底部 CTA | 3.1.0 不变 |
 | 年态 | 只显示今天胶囊 | 无 | 隐藏 | 3.1.0 不变 |
 | 宽屏分栏 | 隐藏顶栏 | 右栏标题 + 条目 | 右栏右下 FAB（选中今天时） | 实际仍有；设计图省略 |
 
@@ -133,7 +133,7 @@
 ## 5. 无障碍、字号与主题
 
 - 顶栏两枚胶囊继续保留 48dp 触控下限、固定 a11y contentDescription 与当前日期 stateDescription；视觉高度变小不缩触控。
-- FAB 至少 64dp，图标/标签合并为可读的按钮语义；仅图标时标签不丢失。删除 DayPanel CTA 后，首页不再同时向 TalkBack 暴露两个同名写作入口（待评审）。
+- FAB 至少 64dp，图标/标签合并为可读的按钮语义；仅图标时标签不丢失。删除 DayPanel CTA 后，首页不再同时向 TalkBack 暴露两个同名写作入口。
 - 2.0× 字号下：胶囊按现有 `AssistPill` 的可增长行为保留完整标签，不裁切；不为了维持视觉 44dp 而缩小正文类文字。FAB 在 `fontScale ≥ 1.5` 或宽度不足时切换为图标形态。实现要覆盖既有 `home_top_bar_font_scale_2`、`home_month_font_scale_2` 与新的 FAB 截图场景。
 - 高对比：描边改为 1.5dp 强描边，阴影让位给颜色/边界；选中、今天、有内容三种状态仍可区分，不依赖颜色单独传达。
 - 深色：顶部胶囊、FAB、dock 与条目卡全部使用语义角色/`LocalJustDiaryExpressiveColors`；设计图紫色是动态取色示例，不把十六进制写进实现。
@@ -141,24 +141,30 @@
 
 ## 6. 实现范围与验收
 
-设计阶段没有改应用代码、资源、版本、测试或截图基线。
+设计阶段（基线 `962a04f`）没有改应用代码、资源、版本、测试或截图基线；实现阶段已按本节范围落地代码、测试与受影响基线。
 
-未来实现建议只触碰：
+实现触碰：
 
 - `ui/home/HomeTopBar.kt`：胶囊视觉与同款样式，保持状态文案和动作。
 - `ui/components/QuickWriteFab.kt`：新的 Home-only 外观；从 Diary 调用点移除（见日记设计）。
-- `ui/home/HomeDayPanel.kt`：Today 胶囊、条目外衣、时间 chip；按确认结果处理底部 CTA。
+- `ui/home/HomeDayPanel.kt`：Today 胶囊、条目外衣、时间 chip；按 A 移除底部 CTA。
 - `ui/home/HomeScreen.kt`：仅传参/布局 clearance 与 CTA 条件，不碰三态状态机和 morph。
 - 自绘日历的 marker 颜色/形状、标题字重；不改 `CalendarLayout`、几何或 morph。
 
 验收至少覆盖：
 
-- [ ] 月、周、年三态逐项对比：状态逻辑、morph 时长/曲线、取消与预测性返回不变。
-- [ ] 月态、周态、年态的 `home_month_*`、`home_split_wide`、`home_week_*`、`HomeTopBarFontScale2` 基线与截图重新评审。
-- [ ] 首页 FAB 只在指定状态出现，仍直达编辑；条目标签仍打开阅读。
-- [ ] 周/分栏不再出现 FAB 与底部写作 CTA 重叠；若本提案被否决，改用不新增入口的布局方案后再评审。
-- [ ] 分栏、横屏、320dp 窄屏、2.0× 字号、高对比与 reduce-motion 无裁切/重叠。
-- [ ] 未改 `docs/screens/home.md`、数据库、备份、设置和日记语义。
+- [x] 月、周、年三态逐项对比：状态逻辑、morph 时长/曲线、取消与预测性返回不变。
+- [x] 新增 / 更新首页月、周、年、分栏、2.0×、高对比与 reduce-motion 截图并逐张审查；标题字重的 morph 端点 / 自绘层同步调整。
+- [x] 首页 FAB 只在指定状态出现，仍直达编辑；条目标签仍打开阅读。
+- [x] 周/分栏不再出现 FAB 与底部写作 CTA 重叠；底部 CTA 已按用户选择 A 移除。
+- [x] 分栏、横屏、2.0× 字号、高对比与 reduce-motion 截图无裁切 / 重叠；320dp 窄屏与真机体验仍待补。
+- [x] 已同步 `docs/screens/home.md`；数据库、备份、设置与日记语义未改。
+
+### 6.1 实现记录（2026-12-27）
+
+- 收紧共享组件：`AssistPill` 新增 `Tonal` 与紧凑形态；`DiaryCard` 支持纸面语义色；新增共享 `DiaryTimeChip`；主 CTA shape helper 支持首页胶囊的 28dp 静息形状。
+- 首页：顶栏与 DayPanel 的 Today 改为同款 tonal 胶囊；DayPanel 条目改用共享纸卡 / 时间胶囊并移除底部 CTA；日历“有日记”使用 `secondary` 墨条（选中日 `onPrimary`），月/年大标题字重 800；`HomeWriteFab` 64dp 外观、图标回落与按真实标签宽度判断可用宽度。`CalendarLayout`、`HomeViewMode`、`HomeMotion` / 600ms 曲线、分栏阈值与 Canvas 几何未改。
+- 验证：静态截图新增 `home_year_light` 并更新月/周/分栏/2.0×/高对比/reduce 基线；真机仍需补 320dp 窄屏、滚动末端 clearance、TalkBack 与系统动态色 / 高对比抽检。
 
 ## 7. 图稿
 

@@ -163,6 +163,7 @@ fun CalendarDayGrid(
                         fontScale = fontScale,
                         primary = scheme.primary,
                         onPrimary = scheme.onPrimary,
+                        secondary = scheme.secondary,
                         onSurface = scheme.onSurface,
                         onSurfaceVariant = scheme.onSurfaceVariant,
                         // 排版完全由字号驱动，这里只需要告诉它"要不要画农历"
@@ -351,7 +352,11 @@ internal fun CalendarDayCell(
         isFuture -> MaterialTheme.colorScheme.onSurfaceVariant
         else -> MaterialTheme.colorScheme.onSurface
     }
-    val markColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
+    val markColor = if (isSelected) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        MaterialTheme.colorScheme.secondary
+    }
     val interaction = remember { MutableInteractionSource() }
 
     Box(

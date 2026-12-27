@@ -14,7 +14,7 @@ import com.cov.justdiary.ui.home.HomeScreen
 import com.cov.justdiary.ui.home.HomeViewMode
 
 /**
- * C6.6：首页周视图 + QuickWriteFab 的静态基线（此前只有月/分栏的 Home 全屏基线）。
+ * 首页周视图 + HomeWriteFab 的静态基线（此前只有月/分栏的 Home 全屏基线）。
  *
  * 真实 HomeScreen：`initialMode = WEEK` 让首次组合直接落在周态端点（`weekMorphing=false`，
  * 不经过 morph）；固定 `today = 2026-09-28`（已选中，有内容 → “Continue writing”）。

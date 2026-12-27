@@ -34,12 +34,12 @@ import java.time.LocalDate
 // ---------------------------------------------------------------------- 顶栏
 
 /**
- * 首页顶栏（规范 §3）：两枚 M3 **assist chip**。
+ * 首页顶栏（规范 §3）：两枚同款 tonal 胶囊。
  *
  * | 位置 | 变体 | 月态 | 周态 | 年态 |
  * | --- | --- | --- | --- | --- |
- * | 左 | `Outlined` + 前导 `chevron_left` | `2026年`（→ 年历） | `九月`（→ 回月态） | **整枚隐藏** |
- * | 右 | `Elevated` + 前导 `calendar_today` | 相对日 / 具体日期（→ 回到今天） | 同左 | 同左 |
+ * | 左 | `Tonal` + 前导 `chevron_left` | `2026年`（→ 年历） | `九月`（→ 回月态） | **整枚隐藏** |
+ * | 右 | `Tonal`（无前导图标） | 相对日 / 具体日期（→ 回到今天） | 同左 | 同左 |
  *
  * **这里没有"月↔周"按钮**：iOS 没有那个入口，而且它的图标在月/周两态下完全一样，
  * 摆在「今天」旁边只会被读成第二个日历入口（缺陷 ）。
@@ -65,9 +65,8 @@ internal fun HomeTopBar(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = CalendarLayout.HEADER_H.dp)
-            // 8dp + 48dp 胶囊 + 8dp = 64dp = HEADER_H。
-            // M3 的 chip 布局高是 48dp（`minimumInteractiveComponentSize`，触控目标硬要求），
-            // 所以这里不能再按"视觉 40dp"去配 12dp 上边距，否则整条会超到 72dp。
+            // 8dp + 48dp 触控 + 8dp = 64dp = HEADER_H。Tonal 视觉高度 44dp，
+            // 触控仍由 M3 的 48dp 下限兜住；2.0× 字号时按内容自然增高。
             .padding(horizontal = Spacing.page, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -76,7 +75,7 @@ internal fun HomeTopBar(
                 text = leftLabel,
                 onClick = onLeftClick,
                 leading = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                variant = PillVariant.Outlined,
+                variant = PillVariant.Tonal,
                 modifier = Modifier.semantics { contentDescription = a11yLeftLabel },
             )
         }
@@ -87,11 +86,8 @@ internal fun HomeTopBar(
         AssistPill(
             text = todayLabel,
             onClick = onToday,
-            // **与左胶囊同款**（用户反馈："今天按钮的样式似乎和年份月份的按钮样式
-            // 不太一样，统一一下"）。同一根顶栏上两枚胶囊用两种填充是没道理的 ——
-            // `Elevated` 的浅底+阴影让它看起来比左胶囊"高一级"，但两者只是
-            // "导航"与"回到今天"的区别，没有主次。
-            variant = PillVariant.Outlined,
+            // 与左胶囊同款（primaryContainer / onPrimaryContainer），不另加日历图标。
+            variant = PillVariant.Tonal,
             modifier = Modifier.semantics {
                 contentDescription = a11yTodayLabel
                 stateDescription = todayLabel

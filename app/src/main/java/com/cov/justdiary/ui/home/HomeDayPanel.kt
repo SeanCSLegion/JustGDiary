@@ -15,10 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -53,17 +50,17 @@ import com.cov.justdiary.model.ContentPartStyle
 import com.cov.justdiary.model.DateUtil
 import com.cov.justdiary.model.EditBlock
 import com.cov.justdiary.service.DateFormats
-import com.cov.justdiary.service.Lunar
 import com.cov.justdiary.ui.components.AppIcons
 import com.cov.justdiary.ui.components.AssistPill
 import com.cov.justdiary.ui.components.BlockGeometry
+import com.cov.justdiary.ui.components.DiaryCard
 import com.cov.justdiary.ui.components.DiaryImageCard
-import com.cov.justdiary.ui.components.DiaryCardShell
 import com.cov.justdiary.ui.components.EmptyState
+import com.cov.justdiary.ui.components.DiaryTimeChip
+import com.cov.justdiary.ui.components.lunarFullLabelOf
 import com.cov.justdiary.ui.components.LocationCard
 import com.cov.justdiary.ui.components.MarkerRow
 import com.cov.justdiary.ui.components.PillVariant
-import com.cov.justdiary.ui.components.rememberPrimaryCtaButtonShapes
 import com.cov.justdiary.ui.components.ReadLayout
 import com.cov.justdiary.ui.theme.EditorTypography
 import com.cov.justdiary.ui.theme.Spacing
@@ -84,13 +81,13 @@ import java.time.LocalDate
  * 竖屏下方的「选中日」面板 / 横屏右栏。对应 iOS `Views/Home/DayContentView.swift`
  * 与 `CalendarPaneViews.swift` 的 `DayPane`。
  *
- * 与 iOS 相同的三条业务规则：
- *  1. 只有**今天**才有写入口；未来的日期显示"还没有到来"；
- *  2. 有内容时底部给「继续写日记」→ **阅读态**（[onOpenDay]），空态给「写日记」→ 编辑态（[onWrite]）；
+ * 与 iOS 相同的业务规则：
+ *  1. 面板只负责展示与阅读；只有**今天**才有首页写作入口（顶部 FAB），未来日期显示"还没有到来"；
+ *  2. 卡片点击进入阅读（[onOpenDay]）；本轮按用户确认移除面板底部写作 CTA，
+ *     首页唯一的写作入口是悬浮的 `HomeWriteFab`；
  *  3. 标题行显示完整日期 + 农历。
  *
- * 可见性放宽到 `internal` 是为了让 `HomeDayPanelTest` 能直接钉住第 2 条 ——
- * 从整个首页走一遍要先摆出周态才有当日面板，那样的用例测的是日历而不是这两个入口。
+ * 可见性放宽到 `internal` 是为了让 `HomeDayPanelTest` 直接核对面板内不再出现重复写入口。
  */
 @Composable
 internal fun DayPanel(
@@ -100,32 +97,21 @@ internal fun DayPanel(
     dateFormats: DateFormats?,
     showTime: Boolean,
     imageLoader: suspend (String) -> ImageBitmap?,
-    /** 点日记卡片 / 「继续写日记」→ 进**阅读态**（iOS 的 `openDiary`）。 */
+    /** 点日记卡片 → 进**阅读态**（iOS 的 `openDiary`）。 */
     onOpenDay: () -> Unit,
-    /**
-     * 「写日记」（空态那一颗）→ 进**编辑态**（iOS 的 `openEditor`）。
-     *
-     * ⚠️「继续写日记」走的是 [onOpenDay]，不是这里（2026-09-28 用户返工：
-     * 这一天已经有内容了，点「继续写日记」应该先让用户看到写过的东西，不该直接进编辑器）。
-     */
-    onWrite: () -> Unit,
     onToday: (() -> Unit)?,
     showHeader: Boolean,
     showLunar: Boolean = true,
     /**
-     * C6.6：QuickWriteFab 出现时，滚动内容末尾额外让出的底部距离（默认 0，旧调用点不变）。
+     * 首页 HomeWriteFab 出现时，滚动内容末尾额外让出的底部距离（默认 0，旧调用点不变）。
      * 这是滚动内容的内边距，不是视口占位：内容仍可滚到 FAB 背后，滚到底时最后一条
-     * 内容/底部 CTA 能完整停在 FAB 上方。
+     * 最后一条内容能完整停在 FAB 上方。
      */
     bottomContentPadding: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
     val dayKey = DateUtil.dayKeyOf(selectedDate)
-    val isToday = dayKey == todayKey
     val isFuture = dayKey > todayKey
-    // C4：只给「写日记 / 继续写日记」主 CTA 按压 shape（静息 pill / 按下 8dp；reduce 同 pill）。
-    val ctaShapes = rememberPrimaryCtaButtonShapes()
-
     Column(modifier = modifier) {
         if (showHeader) {
             Row(
@@ -159,7 +145,7 @@ internal fun DayPanel(
                 Spacer(modifier = Modifier.weight(1f))
                 if (showLunar) {
                     Text(
-                        text = lunarLabelOf(selectedDate),
+                        text = lunarFullLabelOf(selectedDate),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -170,7 +156,8 @@ internal fun DayPanel(
                     AssistPill(
                         text = stringResource(R.string.index_today),
                         onClick = onToday,
-                        variant = PillVariant.Outlined,
+                        variant = PillVariant.Tonal,
+                        compact = true,
                     )
                 }
             }
@@ -221,22 +208,6 @@ internal fun DayPanel(
                                     onOpenDay = onOpenDay,
                                 )
                             }
-                            if (isToday) {
-                                // 「继续写日记」= **进阅读态**（2026-09-28 用户返工）。
-                                // 这一天已经有内容，先让用户看到写过的内容；要接着写就在阅读页点
-                                // 顶栏的「写点什么」，那才是「新建片段」的入口（与 iOS 的
-                                // `openDiary` / `openEditor` 两个入口的分工一致）。
-                                Button(
-                                    onClick = onOpenDay,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shapes = ctaShapes,
-                                    // shapes 重载默认 contentPadding 是 small 版；显式回传普通 Button
-                                    // 的默认 padding，保持按钮的现有大小/内边距不变。
-                                    contentPadding = ButtonDefaults.ContentPadding,
-                                ) {
-                                    Text(stringResource(R.string.index_continue_write))
-                                }
-                            }
                         }
                         else -> EmptyState(
                             icon = if (isFuture) AppIcons.DarkMode else AppIcons.Edit,
@@ -248,9 +219,6 @@ internal fun DayPanel(
                             iconContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                             contentPadding = PaddingValues(top = 24.dp),
                             textMaxWidth = null,
-                            actionLabel = if (isToday) stringResource(R.string.index_write) else null,
-                            onAction = if (isToday) onWrite else null,
-                            buttonShapes = if (isToday) ctaShapes else null,
                         )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -277,24 +245,15 @@ internal fun DayBlockCard(
             append(dateFormats?.timeOf(Instant.ofEpochMilli(block.startTimeUtc)).orEmpty())
         }
     }
-    DiaryCardShell(
+    DiaryCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
         onClick = onOpenDay,
-        // 普通对比度不加边界（保持原外观）；高对比时补上与 DiaryCard 同值的强描边。
-        showBorder = false,
-        contentPadding = PaddingValues(0.dp),
     ) {
         Column(
-            modifier = Modifier.padding(Spacing.card),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (startLine.isNotEmpty()) {
-                Text(
-                    text = startLine,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                DiaryTimeChip(label = startLine)
             }
             // ⚠️ 必须 remember：解析是 JSON 解码 +（v1 回退时）抛异常 + 逐 part `copy`，
             // 长日记 5~30ms，而它在**组合期**同步跑 —— 不 remember 的话每次重组
@@ -406,7 +365,3 @@ internal fun QuotePreview(text: String) {
         )
     }
 }
-
-/** 该日期的农历全称（干支年 + 闰月 + 日），如「丙午年八月初四」。 */
-internal fun lunarLabelOf(date: LocalDate): String =
-    Lunar.fullLabel(Lunar.ChineseCalendarProvider.lunarDateOf(date, java.time.ZoneId.systemDefault()))

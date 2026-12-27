@@ -48,8 +48,8 @@ import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.ui.components.DiaryVerticalDivider
 import com.cov.justdiary.ui.components.AppSnackbarHost
-import com.cov.justdiary.ui.components.QuickWriteFab
-import com.cov.justdiary.ui.components.QuickWriteFabDefaults
+import com.cov.justdiary.ui.components.HomeWriteFab
+import com.cov.justdiary.ui.components.HomeWriteFabDefaults
 import com.cov.justdiary.ui.components.showActionSnackbar
 import com.cov.justdiary.app.DebugFlags
 import com.cov.justdiary.model.DateUtil
@@ -113,15 +113,8 @@ fun HomeScreen(
     initialSelectedDate: LocalDate? = null,
     onOpenDay: (LocalDate) -> Unit = {},
     /**
-     * 「写日记」（**空态**那一颗）的去向：直接进编辑器（对应 iOS 的 `openEditor(dayKey)`）。
-     *
-     * ⚠️「继续写日记」（这一天已经有内容）**不走这里**，它走 [onOpenDay] 进阅读态
-     * （2026-09-28 用户返工）。不传时退回 [onOpenDay]（阅读页），保证旧调用点行为不变。
-     */
-    onWrite: (LocalDate) -> Unit = onOpenDay,
-    /**
-     * C6.6：QuickWriteFab 的直接编辑入口。根导航用 one-shot `startInWrite` 接线；
-     * 未接时退回 [onOpenDay]（与旧调用点/旧行为一致）。现有 onOpenDay / onWrite 不变。
+     * 首页 HomeWriteFab 的直接编辑入口。根导航用 one-shot `startInWrite` 接线；
+     * 未接时退回 [onOpenDay]（与旧调用点/旧行为一致）。卡片仍只走 onOpenDay 阅读路线。
      */
     onQuickWrite: (LocalDate) -> Unit = onOpenDay,
     /**
@@ -591,7 +584,7 @@ fun HomeScreen(
         val availableW = maxWidth.value
         val adaptive = LocalAdaptiveLayout.current
         val split = adaptive.splitsMasterDetail
-        // C6.6：QuickWriteFab 的可见性（纯函数，见文件底部）。
+        // 首页写作胶囊的可见性（纯函数，见文件底部）。
         // 月/周/分栏且选中今天且不在 morph 中；年态隐藏；未来/历史只读日隐藏。
         val quickWriteVisible = quickWriteFabEnabled && homeQuickWriteFabVisible(
             mode = mode,
@@ -603,7 +596,7 @@ fun HomeScreen(
         var quickWriteFabHeightPx by remember { mutableIntStateOf(0) }
         val quickWriteFabHeight = with(LocalDensity.current) { quickWriteFabHeightPx.toDp() }
         val quickWriteContentClearance = if (quickWriteVisible) {
-            QuickWriteFabDefaults.clearance(quickWriteFabHeight)
+            HomeWriteFabDefaults.clearance(quickWriteFabHeight)
         } else {
             0.dp
         }
@@ -851,7 +844,6 @@ fun HomeScreen(
                     showTime = showTime,
                     imageLoader = imageLoader,
                     onOpenDay = { onOpenDay(selectedDate) },
-                    onWrite = { onWrite(selectedDate) },
                     onToday = ::goToday,
                     showHeader = true,
                     showLunar = showLunarHere,
@@ -985,7 +977,6 @@ fun HomeScreen(
                             onDayClick = onWeekDayClick,
                             onPageWeek = ::pageWeek,
                             onOpenDay = { onOpenDay(selectedDate) },
-                            onWrite = { onWrite(selectedDate) },
                             bottomContentPadding = quickWriteContentClearance,
                             modifier = Modifier.align(Alignment.TopCenter),
                         )
@@ -1073,7 +1064,6 @@ fun HomeScreen(
                                 showTime = showTime,
                                 imageLoader = imageLoader,
                                 onOpenDay = { onOpenDay(selectedDate) },
-                                onWrite = { onWrite(selectedDate) },
                                 showLunar = showLunarHere,
                             )
                         },
@@ -1115,7 +1105,7 @@ fun HomeScreen(
 
         // C6.6：首页月/周/分栏的快速写日记 FAB（年态 / 非今天 / morph 中由上面条件隐藏）。
         if (quickWriteVisible) {
-            QuickWriteFab(
+            HomeWriteFab(
                 label = stringResource(
                     if (dayBlocks.isNullOrEmpty()) R.string.index_write else R.string.index_continue_write,
                 ),
@@ -1123,8 +1113,8 @@ fun HomeScreen(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(
-                        end = QuickWriteFabDefaults.HorizontalMargin,
-                        bottom = QuickWriteFabDefaults.BottomMargin,
+                        end = HomeWriteFabDefaults.HorizontalMargin,
+                        bottom = HomeWriteFabDefaults.BottomMargin,
                     )
                     // 量实际高度，让列表尾部留白和 Snackbar 一起按 FAB 真实高度让位。
                     .onSizeChanged { quickWriteFabHeightPx = it.height },
@@ -1140,7 +1130,7 @@ fun HomeScreen(
                 .padding(16.dp)
                 .padding(
                     bottom = if (quickWriteVisible) {
-                        QuickWriteFabDefaults.snackbarBottomPadding(quickWriteFabHeight)
+                        HomeWriteFabDefaults.snackbarBottomPadding(quickWriteFabHeight)
                     } else {
                         0.dp
                     },
@@ -1150,7 +1140,7 @@ fun HomeScreen(
 }
 
 /**
- * C6.6：首页 QuickWriteFab 的可见性策略（纯函数，供状态测试 / 组件共用）。
+ * 首页 HomeWriteFab 的可见性策略（纯函数，供状态测试 / 组件共用）。
  *
  * - 月态 / 周态（含宽屏分栏的月份视图）：显示；
  * - 年态：隐藏；

@@ -1,6 +1,6 @@
 # 日记页 Expressive 设计（阅读大调整，编辑保持安静）
 
-- 状态：**设计完成（2026-12-27），待评审，未实现。** 当前日记阅读/编辑仍按 3.1.0 后 `main` 的实现运行。
+- 状态：**已实现（2026-12-27）。** 用户已确认：DayCover 保持 64sp 日号（复用现有 `heroDisplay`）与完整封面（A）；阅读 / 编辑外衣、纸卡、时间胶囊、圆形顶栏与日记 FAB 移除均已落地。实现与验证记录见 §8.1。
 - 母本：[expressive-design-system.md](expressive-design-system.md)。
 - 设计图与源文件索引：[design-proposal/README.md](design-proposal/README.md)。
 - 设计源：[diary-expressive.html](design-proposal/diary-expressive.html) / [diary-expressive.css](design-proposal/diary-expressive.css)。场景：`scene=read|empty|select|editor|wide|editor-wide`，可加 `dark=1`、`lang=en`。
@@ -22,7 +22,7 @@
 - 编辑器的内边距、输入宽度、内容列宽上限、光标/IME/草稿/跨日保存/格式状态/撤销重做/格式栏顺序与动作全部保持。现有阅读卡片 16dp 圆角、12dp 内边距和 660dp 内容列宽上限继续作为纸张基线，不引入“大圆角正文卡”。
 - 阅读卡片点击/长按/删除动作、多选、搜索命中、高亮、滚动到命中、待办切换、图片预览、地点精度、分享与日期范围逻辑不变。
 - 顶部安全区处理、系统返回、预测性返回动画、日记作为全屏路由的开合方式、Scaffold/IME 行为不因本稿改变。
-- **FAB 移除**属于已确认的产品行为：日记阅读页不再渲染它，也不再有仅为 FAB 保留的底部 clearance、测量或 Snackbar 抬高；`QuickWriteFab` 可继续作为首页专用外观组件。日记页顶部写入口与底部 CTA 保持。
+- **FAB 移除**属于已确认的产品行为：日记阅读页不再渲染它，也不再有仅为 FAB 保留的底部 clearance、测量或 Snackbar 抬高；原 `QuickWriteFab` 已重命名为仅首页使用的 `HomeWriteFab`。日记页顶部写入口与底部 CTA 保持。
 - 不新增可见文案、资源名或图标：日期取现有 `DateFormats` / dayTitle / 农历，片段数取现有 `read_hero_segments`，空日取 `index_day_empty`，写作取 `index_write` / `index_continue_write`；“首条”这种新标签不加入，封面元信息直接显示“第一条时间 · 片段数”。
 
 ## 2. 阅读态
@@ -47,7 +47,7 @@
 - DayCover 只做展示，不可点击。整卡作为一个读屏节点，语义仍是这一天（日期、今天、首条时间、片段数等），大日号不重复朗读。
 - 非当天没有“今天”胶囊；空日的片段数是 0。宽屏继续在 660dp 内容列内居中，使用同一个 DayCover、同一个日号字号；不新增另一套封面结构。
 - DayCover 随列表滚动，不固定在顶栏下；滚动与预测性返回保持现状。
-- 若评审认为日号过于抢眼，备选是使用现有 `pageDisplay`（40sp）并减小封面高度；这不是本稿推荐，封面是“大调整”的主要视觉抓手。
+- 若评审认为日号过于抢眼，备选是使用现有 `pageDisplay`（40sp）并减小封面高度；用户已确认采用 A（64sp + 完整封面），备选未采用，封面是“大调整”的主要视觉抓手。
 
 ### 2.3 纸页条目
 
@@ -139,22 +139,29 @@
 
 ## 8. FAB 移除与实现边界
 
-未来实现阅读页时：
+实现已按以下边界完成：
 
-- 从 `DiaryPageScreen` 的传入、`DiaryReadScreen` 的渲染以及阅读列表的 FAB clearance/height 测量和调用处移除 `showQuickWriteFab` / `onQuickWrite` 相关逻辑；清理只为日记页 FAB 声明的参数与 import。共享 `QuickWriteFab` 组件保留给首页（外观按首页设计更新）。
-- 列表底部恢复为现有阅读留白规则；不影响底部 CTA、Snackbar 与搜索浮条的既有位置。删除依赖“日记页有 FAB”的测试/截图假设，新增“日记阅读不显示 FAB、首页仍显示”的断言。
-- 顶部“写日记”和底部 CTA 的动作、可用条件与文案不变；不因为移除 FAB 而增加第三处入口。
-- `DiaryPageScreen`/`DiaryReadScreen` 的页面角色与顶栏/卡片色切换仅使用现有语义表面；不改数据、持久化、恢复、备份、分享、搜索、通知或版本。
+- 已从 `DiaryPageScreen` 的传入、`DiaryReadScreen` 的渲染以及阅读列表的 `showQuickWriteFab` / `onQuickWrite`、FAB clearance / height 测量和调用处移除相关逻辑并清理参数与 import；共享写作胶囊重命名并保留为仅首页的 `HomeWriteFab`（外观按首页设计更新）。
+- 列表底部恢复为原有 32dp 阅读留白；不影响底部 CTA、Snackbar 与搜索浮条的既有位置。依赖“日记页有 FAB”的测试/截图假设已移除，新增“日记阅读 / 编辑不显示 FAB、首页仍显示”的断言。
+- 顶部“写日记”和底部 CTA 的动作、可用条件与文案不变；不因为移除 FAB 而增加第三处入口。底部 CTA 保持为列表最后一项，并改为主色 56dp 胶囊 + 装饰性编辑图标。
+- 已用 `LocalJustDiaryExpressiveColors.page` / `quietCard` 接入页面 / 白纸与顶栏色；未改数据、持久化、恢复、备份、分享、搜索、通知或版本。
 
-允许的变更集中在日记路由的**外衣层**：`DiaryTopBar`、`DiaryReadScreen` 的 DayCover/条目壳/底部 CTA、`EditorScreen` 的顶栏/纸面/格式栏、相关预览与测试。阅读正文与编辑器内部的实现不在此列表。
+实际变更集中在日记路由的**外衣层**：`DiaryTopBar`、`DiaryReadScreen` 的 DayCover/条目壳/底部 CTA、`EditorScreen` 的顶栏/纸面/格式栏、相关预览与测试；阅读正文与编辑器内部的实现未改。
 
 验收至少覆盖：
 
-- [ ] 阅读浅/深色、空日、多选、宽屏逐项核对；DayCover 只有日期语义，无品牌/新文案。
-- [ ] 日记路由没有 FAB；首页仍保留 FAB 并直达编辑。底部 CTA 与顶部写日记动作不变。
-- [ ] 编辑输入布局、光标、IME、选段、草稿、跨日、保存失败与只读历史无回归。
-- [ ] 360dp/393dp、320dp 窄屏、2.0×、高对比、reduce-motion、键盘弹出时无重叠/裁切。
-- [ ] 未改 `docs/screens/diary.md`、数据库、备份、版本、发布说明或现有截图基线；实现完成后再更新维护文档与截图。
+- [x] 阅读浅/深色、空日、多选、宽屏与高对比逐项核对；DayCover 只有日期语义，无品牌/新文案。
+- [x] 日记路由没有 FAB；首页仍保留 FAB 并直达编辑。底部 CTA 与顶部写日记动作不变。
+- [x] 编辑输入布局、光标、IME、选段、草稿、跨日、保存失败与只读历史由现有测试与像素对照回归验证。
+- [x] 360dp 截图、2.0×、高对比与动态内容宽度已核对；320dp 窄屏、reduce-motion 与键盘弹出的真机抽检仍待补。
+- [x] 实现完成后已同步 `docs/screens/diary.md`；数据库、备份、版本与发布说明未改，受影响截图基线已审查更新。
+
+### 8.1 实现记录（2026-12-27）
+
+- 新增 `DayCover`：主题三容器渐变、28dp 圆角、64sp 现有 `heroDisplay`、当日“今天”、首条时间 + `read_hero_segments` 元信息；高对比改为纯 `primaryContainer` + 1.5dp 强描边，整卡 `clearAndSetSemantics` + `heading()`，大日号不重复朗读。
+- 阅读页：`page` 页面底、`quietCard` 纸卡、共享 `DiaryTimeChip`、空日白纸、底部 56dp 主色 CTA；顶栏按返回 / 搜索 / 分享 / 写日记排列，48dp 圆形 tonal 按钮 + 可回落的写作胶囊；阅读 / 多选 / 搜索 / 编辑均无 FAB。
+- 编辑器：顶栏圆形按钮与主色保存圆、独立日期上下文行、`quietCard` 纸张、中性时间胶囊；格式栏保持 56dp、28dp 圆角、原顺序 / 宽度预算 / 横向滚动，只移除常驻粉色样式块并降低分隔线对比。正文、输入、选区、光标、IME、草稿、跨日、只读、格式动作与滚动未改。
+- 自动验证：完整单元测试与截图校验通过；截图新增空日、多选与宽屏编辑/阅读覆盖，编辑浅/深、2.0×、高对比与宽屏均已目视检查。真机仍待补 TalkBack、320dp 窄屏、键盘弹出、系统动态色 / 高对比 / reduce-motion 与 2.0× 输入体验。
 
 ## 9. 图稿
 
