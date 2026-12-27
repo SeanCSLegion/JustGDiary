@@ -3,6 +3,7 @@ package com.cov.justdiary.ui.footprint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -17,14 +18,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle as ComposeTextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.TextUnit
 import com.cov.justdiary.R
 import com.cov.justdiary.ui.components.DiaryHorizontalDivider
@@ -140,6 +147,42 @@ internal fun FootprintCardBody(
     }
 }
 
+/** C5：1.0× Overview 五列里数值放不下时，只把该数值逐步缩小；短数字保持 titleLarge 原样。 */
+private val FOOTPRINT_STAT_FIT_MIN_FONT_SIZE = 12.sp
+private val FOOTPRINT_STAT_FIT_STEP = 0.5.sp
+
+/**
+ * 给单个 Overview 数值选字号：先量 titleLarge；溢出才以 0.5sp 步进缩小，直到完整放下。
+ * 字号变小但 lineHeight 保持原值，所以该列高度与标签位置不变；其它列仍是等宽 weight，
+ * 不挤压/不重排。短数字（baseStyle 已 fit）原样返回 baseStyle，外观零变化。
+ */
+internal fun fitFootprintStatValueStyle(
+    text: String,
+    baseStyle: ComposeTextStyle,
+    maxWidthPx: Int,
+    measurer: TextMeasurer,
+): ComposeTextStyle {
+    if (maxWidthPx <= 0 || maxWidthPx == Constraints.Infinity) return baseStyle
+    if (baseStyle.fontSize == TextUnit.Unspecified) return baseStyle
+    fun fits(style: ComposeTextStyle): Boolean = !measurer.measure(
+        text = text,
+        style = style,
+        overflow = TextOverflow.Clip,
+        softWrap = false,
+        maxLines = 1,
+        constraints = Constraints(maxWidth = maxWidthPx),
+    ).hasVisualOverflow
+    if (fits(baseStyle)) return baseStyle
+    val minSize = FOOTPRINT_STAT_FIT_MIN_FONT_SIZE.value
+    var size = baseStyle.fontSize.value
+    while (size - FOOTPRINT_STAT_FIT_STEP.value >= minSize) {
+        size -= FOOTPRINT_STAT_FIT_STEP.value
+        val candidate = baseStyle.copy(fontSize = size.sp)
+        if (fits(candidate)) return candidate
+    }
+    return baseStyle.copy(fontSize = minSize.sp)
+}
+
 @Composable
 private fun OverviewCard(
     heightUnits: Int,
@@ -212,14 +255,25 @@ private fun RowScope.StatCell(
     locale: Locale,
     maxLabelLines: Int = 1,
 ) {
+    val valueText = formatNumber(value.toDouble(), locale)
+    val baseStyle = MaterialTheme.typography.titleLarge
+    val measurer = rememberTextMeasurer()
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-        Text(
-            text = formatNumber(value.toDouble(), locale),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            softWrap = false,
-        )
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            val fittedStyle = remember(valueText, baseStyle, constraints.maxWidth, measurer) {
+                fitFootprintStatValueStyle(valueText, baseStyle, constraints.maxWidth, measurer)
+            }
+            Text(
+                text = valueText,
+                style = fittedStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
@@ -315,7 +369,9 @@ private fun StreakStat(
         Text(
             text = formatNumber(value.toDouble(), Locale.getDefault()),
             style = if (primary) {
-                MaterialTheme.typography.displaySmall
+                // C5：Footprint 主连续记录数字用官方 emphasized 角色（36/44，medium）；
+                // secondary 数字（headlineSmall）与标签不变。
+                MaterialTheme.typography.displaySmallEmphasized
             } else {
                 MaterialTheme.typography.headlineSmall
             },
