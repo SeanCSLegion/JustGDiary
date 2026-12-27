@@ -243,6 +243,33 @@ class FootprintScreenTest {
     }
 
     @Test
+    fun `all adjacent footprint cards use the 16dp settings section gap`() {
+        setContent()
+        val overview = bounds(footprintCardTestTag(FootprintCard.Overview))
+        val streak = bounds(footprintCardTestTag(FootprintCard.Streak))
+        val best = bounds(footprintCardTestTag(FootprintCard.MonthlyBest))
+        val time = bounds(footprintCardTestTag(FootprintCard.TimeOfDay))
+        val weekday = bounds(footprintCardTestTag(FootprintCard.Weekday))
+        val monthly = bounds(footprintCardTestTag(FootprintCard.Monthly))
+
+        val density = context.resources.displayMetrics.density
+        fun assertGap(label: String, expectedDp: Float, actualPx: Float) {
+            assertEquals(
+                "$label（实际 ${actualPx / density}dp）",
+                expectedDp * density,
+                actualPx,
+                0.75f * density,
+            )
+        }
+
+        assertGap("累计 → 连续记录行", 16f, streak.top - overview.bottom)
+        assertGap("连续记录 → 月度之最", 16f, best.left - streak.right)
+        assertGap("连续记录行 → 写作时段行", 16f, time.top - streak.bottom)
+        assertGap("写作时段 → 星期分布", 16f, weekday.left - time.right)
+        assertGap("写作时段行 → 最近 12 个月", 16f, monthly.top - time.bottom)
+    }
+
+    @Test
     fun `large text switches paired cards to one equal-order column`() {
         setContent(fontScale = 2f)
         val streak = bounds(footprintCardTestTag(FootprintCard.Streak))

@@ -35,7 +35,7 @@
 
 以下改动已进入 `main`，但**没有升版本号、没有打新 tag、没有重新打包**；已发布的 3.1.0 APK 不包含它们。
 
-- **沉浸式顶栏**：设置、搜索、足迹通过 `AppTab.drawsBehindStatusBar = true` 显式 opt-in（设置仍为齿轮品牌 pill + JUSTDIARY）。`RootScreen.tabContentPadding` 只去掉这三个目标页的顶部 Scaffold inset，左右与底部 inset 保留；三个 Hero / 渐变顶栏的全宽背景继续铺到状态栏下，内容在页面内部通过 `WindowInsets.safeDrawing` 的顶部 inset 避让。首页与日记页不在此 opt-in 范围，仍由 Scaffold 统一避让状态栏。见 [横屏与可变窗口](../landscape-and-foldables.md) 和设计系统 §7.4。
+- **沉浸式顶栏**：设置、搜索、足迹通过 `AppTab.drawsBehindStatusBar = true` 显式 opt-in（设置仍为齿轮品牌 pill + JUSTDIARY）。`RootScreen.tabContentPadding` 只去掉这三个目标页的顶部 Scaffold inset，左右与底部 inset 保留；三个 Hero / 渐变顶栏的全宽背景继续铺到状态栏下，内容在页面内部通过 `WindowInsets.safeDrawing` 的顶部 inset 避让。首页不在此 opt-in 范围，仍由 Scaffold 统一避让状态栏；日记作为独立全屏路由在 3.3.2 起自行处理顶部沉浸（见[日记页说明](diary.md)）。见 [横屏与可变窗口](../landscape-and-foldables.md) 和设计系统 §7.4。
 - **按压反馈（3.3.1 起无状态层）**：3.1.0 后曾为设置行、主导航等使用 `ShapedPressFeedback` 让 ripple 贴合圆角容器；3.3.1 按用户要求已全部移除。`JustDiaryTheme` 现在通过 `LocalIndication = NoPressIndication` 与 `LocalRippleConfiguration = null` 全局关闭 ripple / hover / focus 状态层，设置行的整行点击、`Role`、`toggleable` 语义与 48dp 触控区保持不变，按下不再出现任何阴影或明暗特效。卡片静态阴影与选中态不变。规则见设计系统 §6.1。
 - **条件行过渡**：写日记提醒开关打开/关闭时，提醒卡的全部语义色（容器、文字、图标、switch、装饰）用 220ms 同曲线过渡；提醒时间行和通知权限行使用 `AnimatedVisibility` 从开关下方展开、向顶部收起并淡入淡出；通知权限单独变化时也过渡。reduce-motion 下颜色与显隐直接落终态。没有把条件内容做成会残留焦点的 `if` 切换。
 

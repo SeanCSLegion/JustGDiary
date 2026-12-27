@@ -44,6 +44,7 @@ import com.cov.justdiary.ui.components.LocalBottomDockClearance
 import com.cov.justdiary.ui.theme.JustDiaryEasing
 import com.cov.justdiary.ui.theme.JustDiaryMotion
 import com.cov.justdiary.ui.theme.LocalJustDiaryExpressiveColors
+import com.cov.justdiary.ui.theme.Spacing
 import com.cov.justdiary.ui.theme.rememberReduceMotion
 import java.util.Locale
 
@@ -158,7 +159,7 @@ private fun FootprintBento(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
         if (singleColumn) {
             FootprintCard.entries.forEach { card ->
@@ -219,7 +220,7 @@ private fun FootprintCardPair(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
         FootprintCardSurface(
             card = first,

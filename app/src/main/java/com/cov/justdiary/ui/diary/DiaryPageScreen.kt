@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
@@ -231,6 +234,12 @@ fun DiaryPageScreen(
         Locale.getDefault().language,
     )
     val page = LocalJustDiaryExpressiveColors.current.page
+    // 顶部状态栏沉浸：只把左右 / 底部安全区交给外层，阅读列表与编辑器视口从 y=0 开始，
+    // 滚动内容可以经过状态栏与悬浮顶栏下方；顶栏按钮自身再单独下移 topInset。
+    val topInset = WindowInsets.safeDrawing
+        .only(WindowInsetsSides.Top)
+        .asPaddingValues()
+        .calculateTopPadding()
     // 分享图的深浅色跟随"当下界面"的取色规则（与 iOS 的 `UITraitCollection` 一致）
     val darkTheme = isDarkTheme(state.settings.themeMode)
     // 「分享」：**一步**弹面板（规范 §4.1）。面板先画进度圈，渲染完成换成预览
@@ -268,8 +277,13 @@ fun DiaryPageScreen(
             },
         color = page,
     ) {
-        // 全屏路由没有外层 Scaffold，系统栏避让要自己做（对应 iOS 的 safeArea）
-        Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        // 全屏路由没有外层 Scaffold，系统栏避让要自己做（对应 iOS 的 safeArea）。
+        // 顶部 inset 不包住整个内容视口，否则长内容会在状态栏下沿被硬切。
+        Box(
+            modifier = Modifier.fillMaxSize().windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+            ),
+        ) {
             // 顶栏由宿主提供，**钉在页面顶部不进滚动区**（规范 §2.2；iOS 早期挂在
             // safeAreaInset 上，键盘一弹就被滚出屏幕）。三种形态共用一个 `DiaryTopBar`，
             // 形态判断全交给纯函数 `DiaryTopBarState.of`。
@@ -292,9 +306,9 @@ fun DiaryPageScreen(
                 lifecycleOwner.lifecycle.addObserver(observer)
                 onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
             }
-            // 顶栏是覆盖层：不放进 Scaffold.topBar，内容视口从安全区顶部开始。
+            // 顶栏是覆盖层：不放进 Scaffold.topBar，内容视口从屏幕顶部开始。
             // 内容只把 DiaryTopBarHeight 当作初始留白（列表 contentPadding / 编辑页顶部
-            // padding），滚动时仍可从悬浮按钮下方经过。
+            // padding），并额外避开状态栏；滚动时仍可从悬浮按钮 / 状态栏下方经过。
             Box(modifier = Modifier.fillMaxSize()) {
               if (state.isRead || state.selectMode) {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -354,7 +368,7 @@ fun DiaryPageScreen(
                         previewImageLoader = { src ->
                             container.mediaStore.imageOriginalAsync(src)?.asImageBitmap()
                         },
-                        contentPadding = PaddingValues(top = DiaryTopBarHeight),
+                        contentPadding = PaddingValues(top = topInset + DiaryTopBarHeight),
                         // 读到底也能接着写（用户 2026-11-14）：与顶栏同一动作，只限当天。
                         showWriteButton = state.canEditToday,
                         onWrite = viewModel::enterWrite,
@@ -370,7 +384,7 @@ fun DiaryPageScreen(
                             onSearchStep = viewModel::stepHit,
                             modifier = Modifier
                                 .align(Alignment.TopCenter)
-                                .padding(top = DiaryTopBarHeight),
+                                .padding(top = topInset + DiaryTopBarHeight),
                         )
                     }
                 }
@@ -384,7 +398,7 @@ fun DiaryPageScreen(
                     actions = editorActions,
                     initialDraft = state.editorDraft,
                     onDraftChanged = viewModel::onEditorDraftChanged,
-                    contentPadding = PaddingValues(top = DiaryTopBarHeight),
+                    contentPadding = PaddingValues(top = topInset + DiaryTopBarHeight),
                     autoTime = state.settings.autoTime,
                     startTimeLabel = formats.timeOf(java.time.Instant.ofEpochMilli(state.startTimeUtc)),
                     onCheckLocationAccess = locationPermissionGate.checkLocationAccess,
@@ -432,7 +446,9 @@ fun DiaryPageScreen(
                     onInsertLocation = editorActions::insertLocation,
                     insertingLocation = editorActions.locatingLocation,
                     onSave = editorActions::save,
-                    modifier = Modifier.align(Alignment.TopStart),
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(top = topInset),
                 )
             }
         }

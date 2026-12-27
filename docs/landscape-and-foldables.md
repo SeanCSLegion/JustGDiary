@@ -7,6 +7,6 @@
 - 足迹使用居中的固定四列 bento（半宽卡在 320dp / 大字号时改单列），不再可自定义；阅读与设置保持单列内容。设置页卡片内容列上限 720dp 居中，Hero 背景可全宽；底部导航是覆盖层，不占整行，内容可经过其下方，列表末端另留导航 clearance。
 - 窗口变化时保留选中日期、搜索条件、编辑内容和滚动状态。
 
-顶部安全区的分配也属于窗口几何：默认页面（首页、日记页）继续由根 `Scaffold` 统一避让状态栏；设置、搜索、足迹因为顶部有全宽 Hero / 渐变顶栏，已通过 `AppTab.drawsBehindStatusBar` opt-in，只去掉根顶部 inset，背景绘制到状态栏下，内容自行消费 `WindowInsets.safeDrawing` 的顶部 inset。左右/底部安全区 inset 仍由根 Scaffold 下发；底部悬浮导航覆盖在页面底部，由 `LocalBottomDockClearance` 单独提供内容避让高度。未来页面若要顶部出血，必须显式 opt-in 并自己处理安全区，不能直接给整页加状态栏 padding 或负 padding。
+顶部安全区的分配也属于窗口几何：首页继续由根 `Scaffold` 统一避让状态栏；设置、搜索、足迹因为顶部有全宽 Hero / 渐变顶栏，已通过 `AppTab.drawsBehindStatusBar` opt-in，只去掉根顶部 inset，背景绘制到状态栏下，内容自行消费 `WindowInsets.safeDrawing` 的顶部 inset。日记是覆盖标签页的全屏路由，不经过 `AppTab`：3.3.2 起外层只消费左右 / 底部安全区，顶栏、页内搜索浮条与阅读 / 编辑初始内容各自叠加顶部 inset，视口与滚动内容可从屏幕顶部 / 状态栏下经过。标签页左右/底部安全区 inset 仍由根 Scaffold 下发；底部悬浮导航覆盖在页面底部，由 `LocalBottomDockClearance` 单独提供内容避让高度。未来页面若要顶部出血，必须显式 opt-in 并自己处理安全区，不能直接给整页加状态栏 padding 或负 padding。
 
 布局判断见 `ui/adaptive/AdaptiveLayout.kt`，页面实现见 `ui/home/`、`ui/search/`、`ui/footprint/`，主导航见 `ui/root/ExpressiveNavigationBar.kt`。新增窗口行为时应在对应页面指南描述状态保持与窄窗口回退。

@@ -1,6 +1,6 @@
 # 足迹页 Expressive 设计（Footprint）
 
-- 状态：**已实现（3.3.0，2026-12-27）**。用户确认取消卡片的全部自定义：排序、大小、隐藏/显示和布局入口都已移除；`FootprintLayoutStore` / 本机布局状态与旧资源也已清理。六张卡片始终按本稿的固定顺序、宽度和基准大小显示；固定版式、时段粒度、可访问性增高/单列、数据字号、图标、文案和空数据态均已落地（§12、§16）。
+- 状态：**已实现（3.3.0，2026-12-27；3.3.2 间距对齐设置页）**。用户确认取消卡片的全部自定义：排序、大小、隐藏/显示和布局入口都已移除；`FootprintLayoutStore` / 本机布局状态与旧资源也已清理。六张卡片始终按本稿的固定顺序、宽度和基准大小显示；固定版式、时段粒度、可访问性增高/单列、数据字号、图标、文案和空数据态均已落地（§12、§16）。3.3.2 起六卡横纵间距改为 16dp，与设置页分区间距一致。
 - 顶层母本：[expressive-design-system.md](expressive-design-system.md)。搜索页的设计：[expressive-search-design.md](expressive-search-design.md)。设置页的设计：[expressive-settings-design.md](expressive-settings-design.md)。
 - 设计图总索引：[design-proposal/README.md](design-proposal/README.md)。现有实现说明：[docs/screens/footprint.md](../docs/screens/footprint.md)（仍描述当前带自定义功能的应用，不是本设计已经落地的证明）。
 - 当前实现：[FootprintScreen.kt](../app/src/main/java/com/cov/justdiary/ui/footprint/FootprintScreen.kt)、[FootprintCards.kt](../app/src/main/java/com/cov/justdiary/ui/footprint/FootprintCards.kt)、[FootprintViewModel.kt](../app/src/main/java/com/cov/justdiary/ui/footprint/FootprintViewModel.kt)、[WritingStatsAggregator.kt](../app/src/main/java/com/cov/justdiary/data/WritingStatsAggregator.kt)。`FootprintLayout.kt` / `FootprintLayoutStore.kt` 已随自定义功能一起删除。
@@ -59,7 +59,7 @@
 
 ### 3.1 顺序与尺寸
 
-页面从上到下是：Hero → 16dp → 卡片 bento。卡片 bento 为 4 列等宽网格，间距 12dp，内容最大宽 720dp 居中；正常字号下不再 split、不再切换成其他卡片组合。
+页面从上到下是：Hero → 16dp → 卡片 bento。卡片 bento 为 4 列等宽网格，横纵间距均为 16dp（3.3.2 起），内容最大宽 720dp 居中；正常字号下不再 split、不再切换成其他卡片组合。
 
 | 顺序 | 卡片 | 列宽 | 基准高度 | 角色 | 在叙事中的位置 |
 |---|---|---|---|---|---|
@@ -82,7 +82,7 @@
 - 结构：状态栏 → 品牌 pill（`JUSTDIARY` + `directions_walk` 图标，不带版本）→ 64sp/900 标题「足迹 / Footprint」→ 15sp/600 支持句 → 右侧 PageSun 图形。三容器渐变、底部 32dp 圆角和顶部状态栏背景沿用设置/搜索 Hero 的同一配方。
 - 新支持句：中文 **「把写下的日子，连成你的足迹。」** / 英文 **“The days you wrote become your path.”**；建议资源名 `footprint_tagline`。
 - 复用既有 **PageSun**（不新画插画），固定品牌插画色，装饰不朗读；`fontScale ≥ 1.5` 或窄宽时 PageSun 可以让位/缩小，标题和支持句不裁切。
-- **Hero 不显示数据，也没有按钮。** 没有结果数、总天数、版本号、更新状态、自定义按钮或“查看全部”等假控件。Hero 下方不叠压卡片（16dp 间距）；只有搜索页展开态的搜索框保留 Hero 叠压，那条规则不带到足迹页。
+- **Hero 不显示数据，也没有按钮。** 没有结果数、总天数、版本号、更新状态、自定义按钮或“查看全部”等假控件。Hero 下方不叠压卡片（16dp 间距）；搜索页展开态自 3.3.2 起也改为搜索框位于 Hero 下方 16dp，那条叠压规则不再存在。
 - 视觉焦点顺序：Hero → 累计焦点卡 → 其余卡片。Hero 与累计卡之间不再插入 page header 或动作条。
 - 顶部渐变背景必须沉浸到状态栏下，内容避让安全区。后续实现需要像设置页一样处理 `WindowInsets.safeDrawing`，并把 Footprint 纳入根导航的顶部 opt-in；当前只有 Settings 开启，不能直接给整页加 status bar padding 或用负 padding 抵消。左右、底部安全区继续交给根导航。
 
@@ -192,7 +192,7 @@
 
 ### 5.3 形状与间距
 
-- 卡片 28dp（`extraLarge`）；Hero 底部 32dp；卡片内 16dp 内边距；卡片间距 12dp；页面左右 16dp；内容列最大 720dp。
+- 卡片 28dp（`extraLarge`）；Hero 底部 32dp；卡片内 16dp 内边距；卡片间距 16dp（3.3.2 起）；页面左右 16dp；内容列最大 720dp。
 - 卡片头图标容器 36dp、12dp 圆角（`medium`）；图标 20dp。月度之最内嵌 tile 16dp（`large`）；28 天格 4dp（`extraSmall`）；图表柱、轨道、pill 全圆角。
 - 只有卡片表面使用轻量 `card-shadow`（无边框/1px tonal edge），焦点与彩色卡靠色块层次，不加厚阴影；装饰圆限制在卡片圆角内。
 - 不再出现用户拖拽/缩放的尺寸档位、角标、编辑按钮或恢复默认的半径/尺寸。

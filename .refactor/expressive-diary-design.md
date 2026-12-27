@@ -1,6 +1,6 @@
 # 日记页 Expressive 设计（阅读大调整，编辑保持安静）
 
-- 状态：**已实现（2026-12-27）。** 用户已确认：DayCover 保持 64sp 日号（复用现有 `heroDisplay`）与完整封面（A）；阅读 / 编辑外衣、纸卡、时间胶囊、圆形顶栏与日记 FAB 移除均已落地。3.3.1 起顶部工具条改为不占位的透明覆盖层，按钮恢复原先左右位置，并全局移除点击 ripple / 状态层（详见母本 §6.1 与本文 §2.1 / §4.1）。实现与验证记录见 §8.1。
+- 状态：**已实现（2026-12-27；3.3.2 接入状态栏沉浸）。** 用户已确认：DayCover 保持 64sp 日号（复用现有 `heroDisplay`）与完整封面（A）；阅读 / 编辑外衣、纸卡、时间胶囊、圆形顶栏与日记 FAB 移除均已落地。3.3.1 起顶部工具条改为不占位的透明覆盖层，按钮恢复原先左右位置，并全局移除点击 ripple / 状态层（详见母本 §6.1 与本文 §2.1 / §4.1）。3.3.2 起阅读 / 多选 / 编辑视口从屏幕顶部开始，顶栏与初始内容单独避让顶部 inset，滚动内容可穿过状态栏与顶栏下方。实现与验证记录见 §8.1。
 - 母本：[expressive-design-system.md](expressive-design-system.md)。
 - 设计图与源文件索引：[design-proposal/README.md](design-proposal/README.md)。
 - 设计源：[diary-expressive.html](design-proposal/diary-expressive.html) / [diary-expressive.css](design-proposal/diary-expressive.css)。场景：`scene=read|empty|select|editor|wide|editor-wide`，可加 `dark=1`、`lang=en`。
@@ -21,7 +21,7 @@
 - 阅读正文与编辑器中的**文字内容、字号、字重、行高、段落间距、对齐、列表/引用/待办/图片/地点的绘制、选区和输入行为**继续由现有 `ReadLayout`、`EditorTypography`、`EditorTextArea` 与编辑模型决定。本稿只改它们的外层容器、时间行与操作 chrome。
 - 编辑器的内边距、输入宽度、内容列宽上限、光标/IME/草稿/跨日保存/格式状态/撤销重做/格式栏顺序与动作全部保持。现有阅读卡片 16dp 圆角、12dp 内边距和 660dp 内容列宽上限继续作为纸张基线，不引入“大圆角正文卡”。
 - 阅读卡片点击/长按/删除动作、多选、搜索命中、高亮、滚动到命中、待办切换、图片预览、地点精度、分享与日期范围逻辑不变。
-- 顶部安全区处理、系统返回、预测性返回动画、日记作为全屏路由的开合方式、根 Scaffold / IME 行为不因本稿改变；3.3.1 起日记顶栏不再占用 Scaffold 槽位。
+- 顶部安全区处理、系统返回、预测性返回动画、日记作为全屏路由的开合方式、根 Scaffold / IME 行为不因本稿改变；3.3.1 起日记顶栏不再占用 Scaffold 槽位；3.3.2 起顶部 inset 由日记路由分层处理，内容视口进入状态栏区域。
 - **FAB 移除**属于已确认的产品行为：日记阅读页不再渲染它，也不再有仅为 FAB 保留的底部 clearance、测量或 Snackbar 抬高；原 `QuickWriteFab` 已重命名为仅首页使用的 `HomeWriteFab`。日记页顶部写入口与底部 CTA 保持。
 - 不新增可见文案、资源名或图标：日期取现有 `DateFormats` / dayTitle / 农历，片段数取现有 `read_hero_segments`，空日取 `index_day_empty`，写作取 `index_write` / `index_continue_write`；“首条”这种新标签不加入，封面元信息直接显示“第一条时间 · 片段数”。
 
@@ -29,8 +29,8 @@
 
 ### 2.1 页面与顶栏
 
-- 页面底改用 Expressive 的 `page`（浅色与搜索/足迹同源的浅紫页面；深色为深紫灰）；顶栏不再是一条白色的独立工具条，也不使用居中胶囊，而是安全区顶部的透明覆盖层：左侧返回，右侧搜索 / 分享 / 写日记（当天才显示），保持 3.2.0 之前用户认可的按钮位置。**不改变**顶部安全区避让，不额外承诺状态栏沉浸。
-- 阅读顶栏覆盖层高 64dp，不参与布局：阅读 / 多选列表的视口从安全区顶部开始，只在 `contentPadding` 顶部预留 64dp 初始空间（搜索激活时再加搜索浮条高度），滚动时内容从按钮下方经过。动作仍是返回 → 搜索 → 分享 → 写日记；按钮为独立 48dp 控件，不激活时 `surfaceContainerHigh` 中性圆底、`onSurface` 图标，搜索激活用 `primaryContainer`；各按钮保留描边与静态 2dp floating 阴影，高对比用强描边。点击不改变形状、不增加阴影、不绘制 ripple / 状态层。
+- 页面底改用 Expressive 的 `page`（浅色与搜索/足迹同源的浅紫页面；深色为深紫灰）；顶栏不再是一条白色的独立工具条，也不使用居中胶囊，而是透明覆盖层：左侧返回，右侧搜索 / 分享 / 写日记（当天才显示），保持 3.2.0 之前用户认可的按钮位置。3.3.2 起外层只消费左右 / 底部安全区，背景与内容视口从屏幕顶部开始，顶栏整体位于顶部 inset 下方。
+- 阅读顶栏覆盖层高 64dp，不参与布局并叠加 `topInset`；阅读 / 多选列表的视口从屏幕顶部 y=0 开始，只在 `contentPadding` 顶部预留 `topInset + 64dp` 初始空间（搜索激活时再加搜索浮条高度，搜索浮条自身也加 `topInset`），滚动时内容可穿过状态栏下沿并从按钮下方经过。动作仍是返回 → 搜索 → 分享 → 写日记；按钮为独立 48dp 控件，不激活时 `surfaceContainerHigh` 中性圆底、`onSurface` 图标，搜索激活用 `primaryContainer`；各按钮保留描边与静态 2dp floating 阴影，高对比用强描边。点击不改变形状、不增加阴影、不绘制 ripple / 状态层。
 - “写日记”从纯图标升级为 48dp 高的 **写作胶囊**：`primaryContainer` 底、`onPrimaryContainer` 文字、现有编辑图标，可见文案沿用 `index_write`（“写日记” / “Write”）。视觉更明确，但动作仍是既有“新增片段”。
 - `fontScale ≥ 1.5` 或可用宽度不足时，写作胶囊收成 48dp 圆形图标按钮，保留“写日记”的 contentDescription；搜索/分享仍 48dp。不要让标签被裁切或让五个控件挤出顶栏。
 - 多选态仍用返回位左侧的关闭按钮、中间计数（现有 `read_select_count`）与右侧删除按钮；删除用 `errorContainer` 圆形强调，计数仍直接读当前选中数。搜索激活时复用同一圆形按钮的激活态，既有搜索浮条和命中逻辑不动。
@@ -176,4 +176,4 @@
 - 英文宽屏阅读：[diary-expressive-read-wide.png](design-proposal/diary-expressive-read-wide.png)（840×420@2.75×）
 - 英文宽屏编辑：[diary-expressive-editor-wide.png](design-proposal/diary-expressive-editor-wide.png)（840×600@2.75×）
 
-设计源里的日期、农历、写作内容、片段时间均为示例；设计图不是 app 截图或资源。设计图的状态栏与页面颜色是样张示意；不新增状态栏沉浸实现。
+设计源里的日期、农历、写作内容、片段时间均为示例；设计图不是 app 截图或资源。3.3.2 起日记路由已接入状态栏沉浸：阅读 / 多选 / 编辑外层只消费左右与底部安全区，顶栏、页内搜索浮条、编辑顶部留白与 Snackbar 各自叠加顶部 inset；`DiaryImmersiveInsetTest` 锁住阅读列表视口从 0 开始与顶栏位置。

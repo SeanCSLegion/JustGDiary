@@ -6,7 +6,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -63,6 +62,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,8 +73,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -96,6 +98,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.data.SearchFilterItem
@@ -121,6 +124,7 @@ import com.cov.justdiary.ui.components.QuietCard
 import com.cov.justdiary.ui.components.expressiveHeroBrush
 import com.cov.justdiary.ui.components.rememberFilterChipShapes
 import com.cov.justdiary.ui.components.rememberPrimaryCtaButtonShapes
+import com.cov.justdiary.ui.theme.JustDiaryEasing
 import com.cov.justdiary.ui.theme.JustDiaryExpressiveType
 import com.cov.justdiary.ui.theme.JustDiaryMotion
 import com.cov.justdiary.ui.theme.LocalIncreasedContrast
@@ -130,6 +134,7 @@ import com.cov.justdiary.ui.theme.Spacing
 import com.cov.justdiary.ui.theme.rememberReduceMotion
 import java.time.Instant
 import java.time.LocalDate
+import kotlin.math.roundToInt
 
 /**
  * 搜索页：SearchHero 入口 → 紧凑搜索模式。
@@ -190,25 +195,19 @@ fun SearchScreen(
         !searchFocused &&
         !largeText
     val stackedCancel = largeText || LocalConfiguration.current.screenWidthDp < 320
-    val compactBarHeight = topInset + 82.dp + if (stackedCancel && searchFocused) 56.dp else 0.dp
-    val heroHeight = topInset + 228.dp
-    val animationSpec = tween<androidx.compose.ui.unit.Dp>(
-        durationMillis = if (reduceMotion) 0 else JustDiaryMotion.DefaultMs,
-    )
-    val backgroundHeight by animateDpAsState(
-        targetValue = if (expanded) heroHeight else compactBarHeight,
-        animationSpec = animationSpec,
-        label = "search-header-background",
-    )
-    val fieldTop by animateDpAsState(
-        targetValue = if (expanded) heroHeight - 30.dp else topInset + 4.dp,
-        animationSpec = animationSpec,
-        label = "search-field-top",
-    )
-    val headerHeight by animateDpAsState(
-        targetValue = if (expanded) heroHeight + 34.dp else compactBarHeight,
-        animationSpec = animationSpec,
-        label = "search-header-height",
+    // Search 的 PageSun 与设置 / 足迹共用一次性入场：首次真正露出 Hero 时播放，
+    // 同一页面内之后反复聚焦 / 清空、收放顶栏不再重播。
+    var pageSunEntryEnabled by remember { mutableStateOf(expanded) }
+    LaunchedEffect(expanded) {
+        if (expanded) pageSunEntryEnabled = true
+    }
+    val headerExpansion by animateFloatAsState(
+        targetValue = if (expanded) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = if (reduceMotion) 0 else JustDiaryMotion.DefaultMs,
+            easing = JustDiaryEasing.Standard,
+        ),
+        label = "search-header-expansion",
     )
 
     val showCount = state.total > 0 &&
@@ -235,9 +234,8 @@ fun SearchScreen(
                 onFocusChanged = { searchFocused = it },
                 stackedCancel = stackedCancel,
                 topInset = topInset,
-                backgroundHeight = backgroundHeight,
-                fieldTop = fieldTop,
-                headerHeight = headerHeight,
+                headerExpansion = headerExpansion,
+                pageSunEntryEnabled = pageSunEntryEnabled,
                 onKeywordChange = onKeywordChange,
                 onCommitKeyword = onCommitKeyword,
                 onCancel = {
@@ -248,13 +246,13 @@ fun SearchScreen(
             )
 
             if (split) {
-                Row(modifier = Modifier.fillMaxSize()) {
+                Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     Column(
                         modifier = Modifier
                             .width(320.dp)
                             .fillMaxHeight()
                             .testTag("search_filter_column")
-                            .padding(start = Spacing.page, top = 12.dp, end = 8.dp),
+                            .padding(start = Spacing.page, end = 8.dp),
                     ) {
                         SearchFilterCard(
                             state = state,
@@ -278,8 +276,9 @@ fun SearchScreen(
                             SearchResultsHeader(
                                 state = state,
                                 showCount = showCount,
-                                modifier = Modifier.padding(top = 12.dp),
+                                modifier = Modifier.fillMaxWidth(),
                             )
+                            Spacer(Modifier.height(Spacing.md))
                         }
                         SearchResultsBody(
                             state = state,
@@ -296,8 +295,8 @@ fun SearchScreen(
                     }
                 }
             } else {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    Box(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.page).padding(top = 12.dp)) {
+                Column(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    Box(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.page)) {
                         SearchFilterCard(
                             state = state,
                             filterItems = filterItems,
@@ -310,14 +309,14 @@ fun SearchScreen(
                             onClearAll = onClearAll,
                         )
                     }
+                    Spacer(Modifier.height(Spacing.lg))
                     if (state.hasAnyCondition) {
                         SearchResultsHeader(
                             state = state,
                             showCount = showCount,
-                            modifier = Modifier
-                                .padding(horizontal = Spacing.page)
-                                .padding(top = 12.dp, bottom = 4.dp),
+                            modifier = Modifier.padding(horizontal = Spacing.page),
                         )
+                        Spacer(Modifier.height(Spacing.md))
                     }
                     SearchResultsBody(
                         state = state,
@@ -353,69 +352,173 @@ private fun SearchHeader(
     onFocusChanged: (Boolean) -> Unit,
     stackedCancel: Boolean,
     topInset: androidx.compose.ui.unit.Dp,
-    backgroundHeight: androidx.compose.ui.unit.Dp,
-    fieldTop: androidx.compose.ui.unit.Dp,
-    headerHeight: androidx.compose.ui.unit.Dp,
+    headerExpansion: Float,
+    pageSunEntryEnabled: Boolean,
     onKeywordChange: (String) -> Unit,
     onCommitKeyword: () -> Unit,
     onCancel: () -> Unit,
     focusRequester: FocusRequester?,
 ) {
+    val reduceMotion = rememberReduceMotion()
+    val compactBarHeightTarget = topInset + 82.dp +
+        if (stackedCancel && searchFocused) 52.dp else 0.dp
+    val compactBarHeight by animateDpAsState(
+        targetValue = compactBarHeightTarget,
+        animationSpec = tween(
+            durationMillis = if (reduceMotion) 0 else JustDiaryMotion.DefaultMs,
+            easing = JustDiaryEasing.Standard,
+        ),
+        label = "search-compact-bar-height",
+    )
+    val compactTitle = stringResource(R.string.search_title)
+    Layout(
+        modifier = Modifier.fillMaxWidth().testTag("search_header"),
+        content = {
+            if (split) {
+                WideSearchTopBar(
+                    title = compactTitle,
+                    topInset = topInset,
+                    height = compactBarHeight,
+                )
+            } else {
+                SearchHeroSurface(
+                    title = title,
+                    tagline = stringResource(R.string.search_tagline),
+                    topInset = topInset,
+                    compactBarHeight = compactBarHeight,
+                    expanded = expanded,
+                    expansion = headerExpansion,
+                    animatePageSun = pageSunEntryEnabled,
+                )
+            }
+            SearchFieldRow(
+                value = state.keyword,
+                placeholder = placeholder,
+                clearLabel = clearLabel,
+                cancelLabel = cancelLabel,
+                focused = searchFocused,
+                wide = split,
+                stackedCancel = stackedCancel,
+                onValueChange = onKeywordChange,
+                onFocusChanged = onFocusChanged,
+                onCommit = onCommitKeyword,
+                onClear = { onKeywordChange("") },
+                onCancel = onCancel,
+                focusRequester = focusRequester,
+                modifier = Modifier.fillMaxWidth().testTag("search_field_row"),
+            )
+            if (!split && !expanded) {
+                HiddenPageHeading(title = compactTitle)
+            } else {
+                Spacer(Modifier)
+            }
+        },
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val childConstraints = Constraints(minWidth = width, maxWidth = width)
+        val hero = measurables[0].measure(childConstraints)
+        val field = measurables[1].measure(childConstraints)
+        val compactTop = topInset.roundToPx()
+        val compactFieldTop = compactTop + 4.dp.roundToPx()
+        val gap = Spacing.lg.roundToPx()
+        val expandedFieldTop = if (split) compactFieldTop else hero.height + gap
+        val progress = if (split) 0f else headerExpansion
+        val fieldTop = (compactFieldTop + (expandedFieldTop - compactFieldTop) * progress)
+            .roundToInt()
+        val headerHeight = maxOf(hero.height, fieldTop + field.height + gap)
+        val heading = measurables[2].measure(Constraints())
+        layout(width, headerHeight) {
+            hero.placeRelative(0, 0)
+            field.placeRelative(0, fieldTop)
+            heading.placeRelative(0, compactTop)
+        }
+    }
+}
+
+/**
+ * 搜索页的共享 Hero 高度来源：[PageHeroContent] 按当前宽度 / 字体 / 顶栏 inset 自然测量，
+ * 渐变背景随 Hero 收放插值，并始终裁剪到 Hero 形状内。展开态高度与设置 / 足迹完全同源。
+ */
+@Composable
+private fun SearchHeroSurface(
+    title: String,
+    tagline: String,
+    topInset: androidx.compose.ui.unit.Dp,
+    compactBarHeight: androidx.compose.ui.unit.Dp,
+    expanded: Boolean,
+    expansion: Float,
+    animatePageSun: Boolean,
+) {
+    Layout(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(ExpressiveHeroShape)
+            .background(expressiveHeroBrush())
+            .testTag("search_hero_surface"),
+        content = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("search_hero_visual")
+                    .graphicsLayer { alpha = expansion }
+                    .then(
+                        if (expanded) {
+                            Modifier
+                        } else {
+                            Modifier.clearAndSetSemantics {}
+                        },
+                    ),
+            ) {
+                PageHeroContent(
+                    title = title,
+                    tagline = tagline,
+                    brandIcon = Icons.Filled.Search,
+                    topInset = topInset,
+                    animatePageSun = animatePageSun,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (expanded) Modifier.testTag("search_hero") else Modifier),
+                )
+            }
+        },
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val hero = measurables.first().measure(Constraints(minWidth = width, maxWidth = width))
+        val compactHeight = compactBarHeight.roundToPx()
+        val height = (compactHeight + (hero.height - compactHeight) * expansion)
+            .roundToInt()
+            .coerceAtLeast(0)
+        layout(width, height) {
+            hero.placeRelative(0, 0)
+        }
+    }
+}
+
+@Composable
+private fun WideSearchTopBar(
+    title: String,
+    topInset: androidx.compose.ui.unit.Dp,
+    height: androidx.compose.ui.unit.Dp,
+) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(headerHeight)
-            .testTag("search_header"),
+            .height(height)
+            .clip(ExpressiveHeroShape)
+            .background(expressiveHeroBrush()),
     ) {
         Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .height(backgroundHeight)
-                .clip(ExpressiveHeroShape)
-                .background(expressiveHeroBrush()),
+            modifier = Modifier.fillMaxSize().padding(top = topInset),
         ) {
-            if (expanded) {
-                PageHeroContent(
-                    title = title,
-                    tagline = stringResource(R.string.search_tagline),
-                    brandIcon = Icons.Filled.Search,
-                    topInset = topInset,
-                    minimumHeight = 0.dp,
-                    animatePageSun = false,
-                    modifier = Modifier.testTag("search_hero"),
-                )
-            } else if (split) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
                 PageHeroTopBarTitle(
                     title = title,
                     modifier = Modifier
-                        .align(Alignment.CenterStart)
                         .padding(start = Spacing.page)
                         .testTag("search_top_bar_title"),
                 )
-            } else {
-                HiddenPageHeading(title = title)
             }
         }
-        SearchFieldRow(
-            value = state.keyword,
-            placeholder = placeholder,
-            clearLabel = clearLabel,
-            cancelLabel = cancelLabel,
-            focused = searchFocused,
-            wide = split,
-            stackedCancel = stackedCancel,
-            onValueChange = onKeywordChange,
-            onFocusChanged = onFocusChanged,
-            onCommit = onCommitKeyword,
-            onClear = { onKeywordChange("") },
-            onCancel = onCancel,
-            focusRequester = focusRequester,
-            modifier = Modifier
-                .fillMaxWidth()
-                .offset(y = fieldTop)
-                .testTag("search_field_row"),
-        )
     }
 }
 
@@ -807,7 +910,10 @@ private fun SearchResultsHeader(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = 32.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 32.dp)
+            .testTag("search_results_header"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -847,8 +953,9 @@ private fun SearchResultsBody(
     LazyColumn(
         state = listState,
         modifier = modifier,
-        contentPadding = PaddingValues(top = 8.dp, bottom = bottomDockClearance + 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        // 搜索框 / 筛选卡 / 搜索区域之间由页面顶层统一留 16dp；列表内部不再叠顶部 padding。
+        contentPadding = PaddingValues(top = 0.dp, bottom = bottomDockClearance + 24.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
         if (!state.hasAnyCondition) {
             if (history.isNotEmpty()) {
@@ -986,7 +1093,10 @@ private fun RecentSearchesCard(
 
 @Composable
 private fun StartGuideCard() {
-    QuietCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
+    QuietCard(
+        modifier = Modifier.fillMaxWidth().testTag("search_start_card"),
+        contentPadding = PaddingValues(16.dp),
+    ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
