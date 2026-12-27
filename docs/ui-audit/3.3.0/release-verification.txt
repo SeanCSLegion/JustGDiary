@@ -1,0 +1,100 @@
+3.3.0 release verification — 2026-12-27
+APK: app/build/outputs/apk/release/JustGDiary-3.3.0.apk
+versionName: 3.3.0
+versionCode: 29
+size: 4765860 bytes
+sha256: 8d80b3181c74dfaa9dbeca3a9c9d8ebd448324f694c21c40eb47e27a9be4bc89
+AAB: app/build/outputs/bundle/release/app-release.aab (7067669 bytes, sha256 536f713b0722451449d9cd23c1819a4f2973cc245554212c4beb5442a309a969)
+signing: same certificate as 2.0.10 / 3.0.0 / 3.0.1 / 3.1.0 / 3.2.0 (Signer #1 SHA-256 885ef7ddaba8f4c17680ca92263a63bd8440b3de96667b75e91c9ab8d3b9dcb9; apksigner verified)
+verify: python3 tools/verify_release_apk.py -> APK verified: com.cov.justdiary 3.3.0 (versionCode 29), signed, 4,765,860 bytes
+git: feature commit aed33cb (search/footprint/brand pill/tests/screenshots/docs); release commit 1499452d86eb0191084eaecc5f243adc780aeb9d; tag v3.3.0 -> 1499452d86eb0191084eaecc5f243adc780aeb9d (lightweight tag; origin/main and origin tag both confirmed at the same commit)
+unit: 120 suites, 865 tests, 0 failures / 0 errors / 0 skipped (post-version rerun)
+screenshot: 12 suites, 85/85 tests (post-version rerun; 71 -> 85 references)
+tools:
+  verify_sqlite_schema.py -> PASS (41 SQL constants, schema/FTS/delete checks)
+  verify_backup_contract.sh -> PASS (old backup rejection and 2.0 fixture)
+  verify_docs.py -> PASS
+  verify_release_apk.py -> PASS for the published 3.3.0 APK
+
+Build and publish:
+  First ./gradlew publishRelease -PnotesFile=docs/release-notes/3.3.0.md completed
+  :app:testDebugUnitTest (up-to-date) / :app:assembleRelease / :app:bundleRelease
+  and then the publisher preflight stopped with "Working tree is not clean.
+  Commit the release before publishing." No upload started: public update.json
+  was still 3.2.0 / 28 / tag v3.2.0 and GitHub release v3.3.0 did not exist.
+  The working tree was clean immediately afterwards; the documented retry path
+  was used with the same verified artifacts:
+    python3 tools/publish_release.py --notes-file docs/release-notes/3.3.0.md --skip-tests --skip-build
+  Result: PASS.
+  - OSS APK uploaded first; publisher V4-signed GET verified 4,765,860 bytes
+    / sha256 8d80b318...be4bc89. An independent V4-signed GET in this session
+    returned HTTP 200, 4,765,860 bytes, the same SHA-256, and byte-for-byte
+    equality with the local APK. (Anonymous OSS GET of the APK returns 400
+    because this bucket requires the app's existing V4 signed-download path;
+    this is the documented mirror contract, not a release failure.)
+  - GitHub Release v3.3.0 created with asset JustGDiary-3.3.0.apk:
+    size 4,765,860, digest sha256:8d80b318...be4bc89. Public GitHub asset
+    download independently verified the same size and SHA-256.
+  - update.json uploaded last: version 3.3.0 / versionCode 29 / tag v3.3.0;
+    content-length 6,490 bytes; public SHA-256 f099819f41ed18a24ba00ff6da95dc0f87c534ab4d9f2e675ba396bdf1fc7094;
+    Cache-Control: no-cache; public bytes equal local
+    app/build/outputs/update/update.json byte-for-byte. Manifest APK entries
+    point to both the OSS mirror URL and the GitHub fallback URL with the same
+    size and SHA-256:
+      https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/apk/JustGDiary-3.3.0.apk
+      https://github.com/SeanCSLegion/JustGDiary/releases/download/v3.3.0/JustGDiary-3.3.0.apk
+  - update.json: https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/update.json
+  - GitHub release: https://github.com/SeanCSLegion/JustGDiary/releases/tag/v3.3.0
+  - Old 3.2.0 unchanged: tag v3.2.0 remains 0d2c197efb62e1fcef8b0b446dbc22ee63dc1a68;
+    GitHub asset remains 4,782,524 bytes / sha256 cf500532...3371ac05; OSS
+    mirror V4-signed GET independently returned HTTP 200, 4,782,524 bytes,
+    the same SHA-256.
+
+Changes in 3.3.0:
+  - Search: SearchHero -> compact gradient top bar (same search field node),
+    non-empty input stays compact after blur, hidden visual title with heading
+    semantics, wide top bar + 320dp filter-only left column, filter/condition
+    card, results title row with total>0-only count, start/history, initial
+    loading skeletons, load-more, independent no-result/error/preparing states,
+    results card a11y and secondaryContainer+bold highlight (underline in high
+    contrast), DateRangeSheet Expressive chrome and subtitle; query/FTS/AND/
+    history/pagination/cancel semantics unchanged.
+  - Footprint: FootprintHero, fixed six-card bento (4/4x260, 2/4x252 x2,
+    2/4x286 x2, 4/4x280), fixed 8 three-hour buckets, metricDisplay /
+    metricFocus, four new icons, two new strings, empty state; all card
+    customization, FootprintLayout, FootprintLayoutStore, AppContainer wiring,
+    layout state, related strings/tests removed; old local keys ignored;
+    WritingStats* aggregation/formatting/week-start/language unchanged.
+  - Brand pill: settings/search/footprint heroes use page icon + JUSTDIARY with
+    no version (gear / search / walking); full version remains in Settings About.
+  - Top immersion: only Search, Footprint (new) and Settings opt in; Home/Diary
+    continue under the root Scaffold inset; navigation and back behavior
+    unchanged.
+  - Includes the previously unpublished 3.2.0 post-release fixes (compact
+    floating navigation, floating diary top bar, no press shadow increase).
+  - Compatibility unchanged: database schema v6, backup formatVersion 2,
+    ContentDocument v3; no new migration, permission, dependency or bundled font.
+
+Screenshot review (12 suites / 85 references, 71 -> 85):
+  Updated/added: search hero light/dark, compact focus, results light/dark,
+  empty, loading, error, preparing, wide, date sheet light/dark and 2.0x,
+  search 2.0x/high-contrast/reduce-motion; footprint viewport light/dark,
+  full light/dark, wide, empty, 320dp, 2.0x, high-contrast, reduce-motion;
+  settings light/dark/zh/2.0x/high-contrast/hero-safe-inset and the date panel
+  used by Material3Upgrade previews. No Home/Diary/Editor references changed.
+  Reviewed each affected/new reference. Fixed before final baselines:
+  footprint 360dp "May" month-label clipping (monthly bar spacing 4 -> 2dp;
+  320dp uses compact numeric month axis), footprint 2.0x hero text/PageSun
+  overlap (PageSun yields at fontScale >= 1.5, text uses full width), search
+  loading/preparing progress track colour (surfaceContainerHigh).
+  Footprint reduce-motion reference is byte-identical to its light full-page
+  counterpart (chart bars land at final state). No unexplained clipping or
+  overlap remained in the reviewed baselines.
+
+Manual/device checks still pending (not claimed as passed):
+  - TalkBack reading/focus for Search and Footprint, real high contrast,
+    dynamic colour/fallback, reduce-motion, 2.0x / 320dp, IME and scroll-end
+    clearance on a physical device.
+  - 3.2.0 -> 3.3.0 in-app check update, signed mirror download, SHA/version
+    verification and installation; carry-over manual items from 3.0.0–3.2.0.
+  - No device instrumentation/connected test was run in this release.
