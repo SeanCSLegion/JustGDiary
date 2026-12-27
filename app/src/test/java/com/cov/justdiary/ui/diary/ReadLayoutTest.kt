@@ -49,8 +49,9 @@ class ReadLayoutTest {
         val unknown = ContentPart(style = ContentPartStyle.image, src = "images/a.jpg")
         assertEquals(0.75, ReadLayout.imageRatio(unknown), 1e-6)
 
-        // 极扁的图被 40 托住
+        // 极扁的图被 48dp 触控下限托住
         val flat = ContentPart(style = ContentPartStyle.image, src = "images/a.jpg", w = 2000.0, h = 40.0)
+        assertEquals(48.0, ReadLayout.IMAGE_MIN_HEIGHT, 1e-6)
         assertEquals(ReadLayout.IMAGE_MIN_HEIGHT, ReadLayout.imageDisplayHeight(flat, 343.0), 1e-6)
     }
 

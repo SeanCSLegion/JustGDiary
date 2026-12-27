@@ -12,7 +12,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,6 +37,7 @@ import com.cov.justdiary.ui.root.RootScreen
 import com.cov.justdiary.ui.root.StartupErrorScreen
 import com.cov.justdiary.ui.settings.SettingsViewModel
 import com.cov.justdiary.ui.theme.JustDiaryTheme
+import com.cov.justdiary.ui.components.JustDiaryAlertDialog
 import com.cov.justdiary.ui.theme.isDarkTheme
 import kotlinx.coroutines.launch
 
@@ -130,7 +130,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 if (showNotificationRationale) {
-                    AlertDialog(
+                    JustDiaryAlertDialog(
                         onDismissRequest = {
                             showNotificationRationale = false
                             notificationPromptPrefs.edit().putBoolean(KEY_NOTIFICATION_ASKED, true).apply()

@@ -733,7 +733,6 @@ internal fun DrawScope.drawDayCell(
 }
 
 /** 流里农历字号的参考值（`CalendarLayout.flowMetrics` 的 `lunarFont`，竖屏是 11）。 */
-private const val FLOW_LUNAR_FONT_REF = 11f
 
 /**
  * morph 期间的文本测量缓存条数。

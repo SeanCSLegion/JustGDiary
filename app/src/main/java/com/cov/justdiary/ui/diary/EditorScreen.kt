@@ -30,9 +30,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
@@ -79,12 +77,14 @@ import com.cov.justdiary.service.MediaStore
 import com.cov.justdiary.ui.adaptive.LocalAdaptiveLayout
 import com.cov.justdiary.ui.components.AppIcons
 import com.cov.justdiary.ui.components.AnchoredMenu
+import com.cov.justdiary.ui.components.AppSnackbarHost
 import com.cov.justdiary.ui.components.AnchoredMenuItem
 import com.cov.justdiary.ui.components.BlockGeometry
 import com.cov.justdiary.ui.components.DiaryCard
 import com.cov.justdiary.ui.components.ImagePreviewOrigin
 import com.cov.justdiary.ui.components.LocationCardMetrics
 import com.cov.justdiary.ui.components.ReadLayout
+import com.cov.justdiary.ui.components.showActionSnackbar
 import com.cov.justdiary.ui.components.locPrecisionLabel
 import com.cov.justdiary.ui.theme.DynamicTypeMetrics
 import com.cov.justdiary.ui.theme.EditorTypography
@@ -287,45 +287,45 @@ fun EditorScreen(
     /** 定位失败时的可执行 Snackbar；返回是否要立刻重试。 */
     suspend fun showLocationFailure(result: LocationCaptureResult): Boolean = when (result) {
         LocationCaptureResult.PermissionDenied -> {
-            val action = snackbarHostState.showSnackbar(
+            val action = snackbarHostState.showActionSnackbar(
                 message = locationPermissionText,
                 actionLabel = retryLocationText,
                 withDismissAction = true,
                 duration = androidx.compose.material3.SnackbarDuration.Long,
             )
-            action == SnackbarResult.ActionPerformed
+            action
         }
 
         LocationCaptureResult.PermissionPermanentlyDenied -> {
-            val action = snackbarHostState.showSnackbar(
+            val action = snackbarHostState.showActionSnackbar(
                 message = locationPermissionText,
                 actionLabel = locationSettingsText,
                 withDismissAction = true,
                 duration = androidx.compose.material3.SnackbarDuration.Long,
             )
-            if (action == SnackbarResult.ActionPerformed) onOpenAppSettings()
+            if (action) onOpenAppSettings()
             false
         }
 
         LocationCaptureResult.ServicesOff -> {
-            val action = snackbarHostState.showSnackbar(
+            val action = snackbarHostState.showActionSnackbar(
                 message = locationServicesText,
                 actionLabel = openLocationSettingsText,
                 withDismissAction = true,
                 duration = androidx.compose.material3.SnackbarDuration.Long,
             )
-            if (action == SnackbarResult.ActionPerformed) onOpenLocationSettings()
+            if (action) onOpenLocationSettings()
             false
         }
 
         LocationCaptureResult.Failed -> {
-            val action = snackbarHostState.showSnackbar(
+            val action = snackbarHostState.showActionSnackbar(
                 message = locationFailedText,
                 actionLabel = retryLocationText,
                 withDismissAction = true,
                 duration = androidx.compose.material3.SnackbarDuration.Long,
             )
-            action == SnackbarResult.ActionPerformed
+            action
         }
 
         is LocationCaptureResult.Success -> false
@@ -666,7 +666,7 @@ fun EditorScreen(
         }
 
         // 插图失败 / 提示（不阻塞键盘）
-        SnackbarHost(
+        AppSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)

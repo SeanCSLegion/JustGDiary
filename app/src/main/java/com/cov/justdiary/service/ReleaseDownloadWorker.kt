@@ -35,15 +35,11 @@ class ReleaseDownloadWorker(context: Context, params: WorkerParameters) : Corout
 
     companion object {
         const val UNIQUE_WORK = "release-apk-download"
-        const val CHANNEL_ID = ReleaseDownloadNotification.CHANNEL_ID
-        const val NOTIFICATION_ID = ReleaseDownloadNotification.NOTIFICATION_ID
         const val KEY_TAG = ReleaseWorkData.KEY_TAG
         const val KEY_VERSION = ReleaseWorkData.KEY_VERSION
-        const val KEY_VERSION_CODE = ReleaseWorkData.KEY_VERSION_CODE
         const val KEY_SOURCE = ReleaseWorkData.KEY_SOURCE
         const val KEY_NOTES = ReleaseWorkData.KEY_NOTES
         const val KEY_URL = ReleaseWorkData.KEY_URL
-        const val KEY_URLS = ReleaseWorkData.KEY_URLS
         const val KEY_SIZE = ReleaseWorkData.KEY_SIZE
         const val KEY_SHA256 = ReleaseWorkData.KEY_SHA256
         const val KEY_FILE = ReleaseWorkData.KEY_FILE

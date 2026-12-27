@@ -181,6 +181,13 @@ class MonthFlowLayoutTest {
         // 系统字号放大时行高要跟着长，否则内容会被裁掉
         val big = CalendarLayout.flowCellHeightFor(bandH, fontScale = 2f, showLunar = true)
         assertTrue("字号放大后行高要跟着长", big > rowH)
+        // 矮视口也不能把行高压到 48dp 触控目标以下；多出来的部分由月流滚动承载。
+        val short = CalendarLayout.flowCellHeightFor(
+            areaH = 328f,
+            headerH = CalendarLayout.COMPACT_MONTH_TITLE_H + CalendarLayout.COMPACT_WEEKDAY_HEADER_H,
+            showLunar = false,
+        )
+        assertEquals(48f, short, 0.001f)
     }
 
     /** 3) 静止位置 = 该月第一行的顶；此时顶部月份就是它自己。 */
@@ -372,6 +379,11 @@ class MonthFlowLayoutTest {
     fun `label band height is one line of text`() {
         assertEquals(21f, CalendarLayout.flowLabelBandHeight(compact = false), 0.001f)
         assertEquals(18f, CalendarLayout.flowLabelBandHeight(compact = true), 0.001f)
+        // 行盒高度 = 带高 + 紧贴间隙：1x 时与旧 bodyLarge 行高 24dp 一致，
+        // 大字号时物理高度不膨胀，不会溢进上一行或被标题层盖住。
+        assertEquals(24f, CalendarLayout.flowLabelLineHeight(compact = false), 0.001f)
+        assertEquals(21f, CalendarLayout.flowLabelLineHeight(compact = true), 0.001f)
+        assertTrue(CalendarLayout.flowLabelLineHeight(false) >= labelH + CalendarLayout.LABEL_TIGHT_GAP)
         assertEquals(15f, CalendarLayout.flowLabelFontSize(compact = false), 0.001f)
         assertEquals(13f, CalendarLayout.flowLabelFontSize(compact = true), 0.001f)
     }

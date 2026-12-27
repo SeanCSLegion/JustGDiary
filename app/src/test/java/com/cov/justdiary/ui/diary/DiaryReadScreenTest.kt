@@ -92,14 +92,16 @@ class DiaryReadScreenTest {
     }
 
     @Test
-    fun `a block card reads as one element with edit and delete custom actions`() {
+    fun `a block card reads as one element with edit, select and delete custom actions`() {
         var edited: Int? = null
+        var selected: Int? = null
         var deleted: Int? = null
         rule.setContent {
             DiaryReadScreen(
                 dayTitle = "9月15日 周二",
                 blocks = listOf(block(id = 7L)),
                 onEditBlock = { edited = it },
+                onLongPressBlock = { selected = it },
                 onDeleteBlock = { deleted = it },
             )
         }
@@ -107,11 +109,16 @@ class DiaryReadScreenTest {
         // 合并之后：卡片节点自己带上了抬头与正文的全部文字
         val card = rule.onNode(hasText("9:41") and hasText("这一段是正文") and hasClickAction())
         card.assertIsDisplayed()
-        // 自定义动作「编辑」「删除」挂在同一节点上（TalkBack 的转子菜单）
+        // 自定义动作「编辑」「选择」「删除」挂在同一节点上（TalkBack 的转子菜单）
         val actions = card.fetchSemanticsNode().config[SemanticsActions.CustomActions]
-        assertEquals(listOf(str(R.string.read_action_edit), str(R.string.delete)), actions.map { it.label })
+        assertEquals(
+            listOf(str(R.string.read_action_edit), str(R.string.read_select_action), str(R.string.delete)),
+            actions.map { it.label },
+        )
         actions.first { it.label == str(R.string.read_action_edit) }.action()
         assertEquals(0, edited)
+        actions.first { it.label == str(R.string.read_select_action) }.action()
+        assertEquals("选择动作应走长按同一条多选入口", 0, selected)
         actions.first { it.label == str(R.string.delete) }.action()
         assertEquals("删除动作要真的删这一条，而不是默默加选中", 0, deleted)
     }

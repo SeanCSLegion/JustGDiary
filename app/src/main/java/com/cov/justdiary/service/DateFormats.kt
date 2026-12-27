@@ -7,6 +7,7 @@ import com.cov.justdiary.model.AppLanguage
 import com.cov.justdiary.model.DateUtil
 import java.time.Instant
 import java.time.LocalDate
+import java.time.Month
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -114,28 +115,6 @@ class DateFormats(
         String.format(locale, "%d:%02d %s", hour12, minute, amPm)
     }
 
-    /**
-     * 旧版"新一天的开始时间"轮盘文案。当前设置页使用 [timeOf] 显示时间；此 helper 仅保留
-     * 旧文案格式测试，不用于设置行或时间选择弹窗。
-     * （0 / 1–5 / 6–11 / 12 / 13–17 / 18–23）。
-     *
-     * **与 iOS 的差异（第 4 处有意修正）**：iOS 把原始 0–23 的小时直接塞进这些模板，
-     * 而模板本身是 12 小时制的（`下午 %1$ld:00`、`%1$ld:00 PM`），于是 13 点会显示成
-     * "下午 13:00"（中文）/"13:00 PM"（英文）。这里先把小时归一到 12 小时制再套模板 ——
-     * 档位**区间**仍按原始小时判定。
-     */
-    fun dayStartLabel(hour: Int): String {
-        val display = if (hour % 12 == 0) 12 else hour % 12
-        return when (hour) {
-            0 -> template(KEY_MIDNIGHT)
-            in 1..5 -> format(template(KEY_DAWN), display)
-            in 6..11 -> format(template(KEY_MORNING), display)
-            12 -> template(KEY_NOON)
-            in 13..17 -> format(template(KEY_AFTERNOON), display)
-            else -> format(template(KEY_EVENING), display)
-        }
-    }
-
     // ------------------------------------------------------------------ 相对日与起始行
 
     /** 今天 / 昨天 / 明天 / N 天前 / N 天后。 */
@@ -164,16 +143,6 @@ class DateFormats(
      * 重复一遍反而更乱（iOS `ShareRenderer.metaLine` 的注释）。
      */
     fun startTimeOnly(time: String): String = format(template(KEY_START_TIME), time)
-
-    /**
-     * 片段的元信息行，**受 `auto_time` 控制**。
-     *
-     * `auto_time` 关闭时不显示开始时间，只剩地点（与 iOS 的 `vm.showsTime` 语义一致）。
-     * 注意：这只是**显示**开关 —— `start_time_utc` 照旧记录，`day_key` / `created_utc` /
-     * 排序都依赖它，跨端契约不允许把它写成 0。
-     */
-    fun blockStartLine(showTime: Boolean, time: String, locText: String): String =
-        if (showTime) startLine(time, locText) else locText
 
     // ------------------------------------------------------------------ 内部
 
@@ -208,12 +177,6 @@ class DateFormats(
         const val KEY_DAYS_LATER = "index_days_later"
         const val KEY_START_TIME = "read_start_time"
         const val KEY_START_TIME_LOC = "read_start_time_loc"
-        const val KEY_MIDNIGHT = "time_label_midnight"
-        const val KEY_DAWN = "time_label_dawn"
-        const val KEY_MORNING = "time_label_morning"
-        const val KEY_NOON = "time_label_noon"
-        const val KEY_AFTERNOON = "time_label_afternoon"
-        const val KEY_EVENING = "time_label_evening"
 
         /** key → 资源 id。显式映射而不是 `getIdentifier`，这样改名会在编译期被发现。 */
         val RESOURCE_IDS: Map<String, Int> = mapOf(
@@ -230,12 +193,6 @@ class DateFormats(
             KEY_DAYS_LATER to R.string.index_days_later,
             KEY_START_TIME to R.string.read_start_time,
             KEY_START_TIME_LOC to R.string.read_start_time_loc,
-            KEY_MIDNIGHT to R.string.time_label_midnight,
-            KEY_DAWN to R.string.time_label_dawn,
-            KEY_MORNING to R.string.time_label_morning,
-            KEY_NOON to R.string.time_label_noon,
-            KEY_AFTERNOON to R.string.time_label_afternoon,
-            KEY_EVENING to R.string.time_label_evening,
         )
 
         /** 应用内语言 → 格式化用的 [Locale]（iOS `zh-Hans` ↔ Android `zh-CN`）。 */
@@ -262,11 +219,18 @@ class DateFormats(
         }
 
         /** 星期名按设置的周起始排列（0 = 该周第一天）。 */
-        fun weekdayNames(locale: Locale, weekStart: String): List<String> {
+        fun weekdayNames(locale: Locale, weekStart: String): List<String> =
+            weekdayNames(locale, weekStart, TextStyle.SHORT)
+
+        /** 极短星期名（`一 二 三 …` / `M T W …`），周起始顺序与 [weekdayNames] 一致。 */
+        fun weekdayNarrowNames(locale: Locale, weekStart: String): List<String> =
+            weekdayNames(locale, weekStart, TextStyle.NARROW)
+
+        private fun weekdayNames(locale: Locale, weekStart: String, style: TextStyle): List<String> {
             val anchor = LocalDate.of(2026, 9, 14) // 周一
             val first = DateUtil.weekFirst(anchor, weekStart)
             return (0..6).map { offset ->
-                first.plusDays(offset.toLong()).dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
+                first.plusDays(offset.toLong()).dayOfWeek.getDisplayName(style, locale)
             }
         }
 
@@ -285,12 +249,12 @@ class DateFormats(
             } else {
                 TextStyle.SHORT
             }
-            val anchor = LocalDate.of(2026, 9, 14) // 周一
-            val first = DateUtil.weekFirst(anchor, weekStart)
-            return (0..6).map { offset ->
-                first.plusDays(offset.toLong()).dayOfWeek.getDisplayName(style, locale)
-            }
+            return weekdayNames(locale, weekStart, style)
         }
+
+        /** 月份短名（`1月` / `Jan`），供足迹等非标题位置复用。 */
+        fun monthShortName(month: Int, locale: Locale): String =
+            Month.of(month.coerceIn(1, 12)).getDisplayName(TextStyle.SHORT, locale)
 
         /**
          * 日历日格的无障碍文案（月+日+星期）：zh `9月15日 周二` / en `Tue, Sep 15`。
@@ -304,15 +268,6 @@ class DateFormats(
          * `AppCompatDelegate.setApplicationLocales` 生效后，它就是应用语言。
          */
         /** 非 Composable 场景下的"月 + 日"（与 `DateFormats.dateOnly` 同模板）。 */
-        fun dateOnlyFor(date: LocalDate, locale: Locale = Locale.getDefault()): String {
-            val month = date.month.getDisplayName(TextStyle.SHORT, locale)
-            return if (locale.language == Locale.CHINESE.language) {
-                "${month}${date.dayOfMonth}日"
-            } else {
-                "$month ${date.dayOfMonth}"
-            }
-        }
-
         fun dayTitleFor(date: LocalDate, locale: Locale = Locale.getDefault()): String {
             val month = date.month.getDisplayName(TextStyle.SHORT, locale)
             val weekday = date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)

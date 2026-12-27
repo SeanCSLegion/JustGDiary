@@ -1,11 +1,9 @@
 package com.cov.justdiary.model
 
-import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
 /**
@@ -87,15 +85,6 @@ object DateUtil {
         return runCatching { LocalDate.of(year, month, day) }.getOrNull()
     }
 
-    /**
-     * 时间控件用的"参考日"（2000-01-01 的 h:m）。
-     *
-     * iOS 侧因为 `DatePicker` 只认 `Date` 而库里只存时分才需要它；Android 的
-     * `TimePicker` 直接吃 hour/minute，这个函数主要为对齐语义与测试而保留。
-     */
-    fun referenceTime(hour: Int, minute: Int): LocalDateTime =
-        LocalDateTime.of(2000, 1, 1, hour, minute)
-
     fun hourOf(instant: Instant, zone: ZoneId = ZoneId.systemDefault()): Int =
         instant.atZone(zone).hour
 
@@ -137,14 +126,7 @@ object DateUtil {
         to: LocalDate,
     ): Long = ChronoUnit.DAYS.between(to, from)
 
-    /** 方便按序号取星期名（0 = 该周第一天）。 */
-    fun dayOfWeekAt(date: LocalDate, indexInWeek: Int, weekStart: String): DayOfWeek {
-        val first = weekFirst(date, weekStart)
-        return first.plusDays(indexInWeek.toLong()).dayOfWeek
-    }
-
     const val WEEK_START_MONDAY: String = "monday"
     const val WEEK_START_SUNDAY: String = "sunday"
 
-    val ISO_DATE: DateTimeFormatter = DateTimeFormatter.ISO_LOCAL_DATE
 }

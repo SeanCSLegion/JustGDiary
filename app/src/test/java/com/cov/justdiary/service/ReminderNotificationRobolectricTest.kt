@@ -23,7 +23,7 @@ class ReminderNotificationRobolectricTest {
 
     @Test
     fun `the reminder uses the white silhouette icon and a write action`() {
-        val notification = buildReminderNotification(context)
+        val notification = ReminderNotifier.buildReminderNotification(context)
 
         assertEquals(R.drawable.ic_notification, notification.smallIcon.resId)
         assertEquals(1, notification.actions.size)
@@ -36,7 +36,7 @@ class ReminderNotificationRobolectricTest {
 
     @Test
     fun `tapping the notification or the action opens today without a hard-coded day key`() {
-        val notification = buildReminderNotification(context)
+        val notification = ReminderNotifier.buildReminderNotification(context)
         val content = Shadows.shadowOf(notification.contentIntent).savedIntent
         val action = Shadows.shadowOf(notification.actions[0].actionIntent).savedIntent
 
@@ -53,8 +53,8 @@ class ReminderNotificationRobolectricTest {
 
     @Test
     fun `the notification is auto cancel and uses the reminder channel`() {
-        val notification = buildReminderNotification(context)
+        val notification = ReminderNotifier.buildReminderNotification(context)
         assertEquals(Notification.FLAG_AUTO_CANCEL, notification.flags and Notification.FLAG_AUTO_CANCEL)
-        assertEquals(ReminderScheduler.CHANNEL_ID, notification.channelId)
+        assertEquals(ReminderNotifier.CHANNEL_ID, notification.channelId)
     }
 }

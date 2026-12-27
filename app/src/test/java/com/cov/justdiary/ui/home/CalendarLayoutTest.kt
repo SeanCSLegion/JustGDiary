@@ -57,7 +57,7 @@ class CalendarLayoutTest {
         assertEquals(64f, CalendarLayout.HEADER_H, 1e-6f)
         assertEquals(72f, CalendarLayout.BIG_TITLE_H, 1e-6f)
         assertEquals(200f, CalendarLayout.SANITY_MAX_CELL_H, 1e-6f)
-        assertEquals(44f, CalendarLayout.MIN_CELL_H, 1e-6f)
+        assertEquals(48f, CalendarLayout.MIN_CELL_H, 1e-6f)
     }
 
     // --------------------------------------------------------------- 竖屏（本轮重写）
@@ -92,16 +92,16 @@ class CalendarLayoutTest {
         assertEquals(129f, CalendarLayout.cellHeightFor(876f), 1e-3f)
         // 矮窗口按可用高压缩：(440 − 102) / 6 = 56.33
         assertEquals(56.333f, CalendarLayout.cellHeightFor(440f), 1e-3f)
-        // 再矮：(280 − 102) / 6 = 29.67 → 抬到 MIN_CELL_H
-        assertEquals(44f, CalendarLayout.cellHeightFor(280f), 1e-3f)
+        // 再矮：(280 − 102) / 6 = 29.67 → 抬到 MIN_CELL_H（48dp 触控目标）
+        assertEquals(48f, CalendarLayout.cellHeightFor(280f), 1e-3f)
         // 极矮窗口仍然守住 MIN_CELL_H（不会压成 0，也不会抛异常）
-        assertEquals(44f, CalendarLayout.cellHeightFor(100f), 1e-3f)
-        assertEquals(44f, CalendarLayout.cellHeightFor(0f), 1e-3f)
+        assertEquals(48f, CalendarLayout.cellHeightFor(100f), 1e-3f)
+        assertEquals(48f, CalendarLayout.cellHeightFor(0f), 1e-3f)
         // 区间永不反转：MIN_CELL_H < SANITY_MAX_CELL_H，任何可用高都不抛异常
         var previous = -1f
         for (h in 0..2000 step 37) {
             val cell = CalendarLayout.cellHeightFor(h.toFloat())
-            assertTrue("行高必须落在 [44, 200]", cell in 44f..200f)
+            assertTrue("行高必须落在 [48, 200]", cell in 48f..200f)
             assertTrue("行高必须随可用高单调不减", cell >= previous - 1e-3f)
             previous = cell
         }
@@ -160,28 +160,28 @@ class CalendarLayoutTest {
         assertEquals(268f, paneH, 1e-3f)
 
         // 横屏面板也要守 MIN_CELL_H（格子太矮就点不准）：
-        // (268 − 60) / 6 = 34.67 → 抬到 44
-        assertEquals(44f, CalendarLayout.cellHeightFor(paneH, headerH), 1e-3f)
+        // (268 − 60) / 6 = 34.67 → 抬到 48；月流通过滚动容纳，不削触控高度。
+        assertEquals(48f, CalendarLayout.cellHeightFor(paneH, headerH), 1e-3f)
 
         val sixRows = CalendarLayout.monthMetrics(
             landscapeCalendarW, paneH, false, rows = 6, headerH = headerH,
         )
-        assertEquals(44f, sixRows.cellH, 1e-3f)
-        assertEquals(14.96f, sixRows.dayFont, 1e-3f)
+        assertEquals(48f, sixRows.cellH, 1e-3f)
+        assertEquals(16.32f, sixRows.dayFont, 1e-3f)
         assertEquals(0f, sixRows.lunarAlpha, 1e-6f)
         assertEquals(49.2857f, sixRows.cellW, 1e-3f)
 
         // 需要"必须铺满、不许留白"的面板时用均分版（不夹取）
         assertEquals(34.666f, CalendarLayout.fitCellHeight(paneH - headerH, 6), 1e-3f)
 
-        // 高一些的横屏面板：6 行各 45
+        // 高一些的横屏面板：(330 − 60) / 6 = 45 → 仍须抬到 48dp 触控下限
         val tall = CalendarLayout.monthMetrics(
             landscapeCalendarW, 330f, false, rows = 6, headerH = headerH,
         )
-        assertEquals(45f, tall.cellH, 1e-3f)
-        assertEquals(15.3f, tall.dayFont, 1e-3f)
-        // dayFont 15.3 + 缝 2 + 标记 3（横屏不显示农历 ⇒ 没有后面那一缝）
-        assertEquals(20.3f, tall.contentH, 1e-3f)
+        assertEquals(48f, tall.cellH, 1e-3f)
+        assertEquals(16.32f, tall.dayFont, 1e-3f)
+        // dayFont 16.32 + 缝 2 + 标记 3（横屏不显示农历 ⇒ 没有后面那一缝）
+        assertEquals(21.32f, tall.contentH, 1e-3f)
     }
 
     @Test
@@ -306,16 +306,12 @@ class CalendarLayoutTest {
         assertTrue("迷你月不显示农历", mini.lunarAlpha == 0f && mini.lunarFont == 6f)
         assertTrue("迷你月日号字号被夹在 9..14", mini.dayFont in 9f..14f)
 
-        // 带 headerH 的新签名：年历网格必须从与月历相同的内容区起点开始
+        // 年历网格必须从与月历相同的内容区起点开始
         val full = CalendarLayout.fullMonthGridRect(portraitW, areaH, headerH = CalendarLayout.WEEKDAY_HEADER_H)
         assertEquals(0f, full.x, 1e-3f)
         assertEquals(30f, full.y, 1e-3f)
         assertEquals(402f, full.w, 1e-3f)
         assertEquals(areaH - 30f, full.h, 1e-3f)
-
-        // 旧签名保留（大标题槽版本）
-        val legacy = CalendarLayout.fullMonthGridRect(portraitW, areaH)
-        assertEquals(102f, legacy.y, 1e-3f)
     }
 
     @Test

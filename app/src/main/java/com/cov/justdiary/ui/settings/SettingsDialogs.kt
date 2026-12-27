@@ -3,6 +3,8 @@ package com.cov.justdiary.ui.settings
 import android.text.format.DateFormat as AndroidDateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -13,7 +15,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
+import com.cov.justdiary.ui.components.JustDiaryAlertDialog
 import com.cov.justdiary.ui.components.diaryOutlinedTextFieldColors
 import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.service.MirrorCredentialBackup
@@ -56,7 +58,7 @@ internal fun SettingsOptionDialog(
     onDismiss: () -> Unit,
     onSelect: (MenuOption) -> Unit,
 ) {
-    AlertDialog(
+    JustDiaryAlertDialog(
         onDismissRequest = onDismiss,
         shape = MaterialTheme.shapes.extraLarge,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -106,7 +108,7 @@ internal fun ReminderTimeDialog(
         initialMinute = initialMinute,
         is24Hour = AndroidDateFormat.is24HourFormat(context),
     )
-    AlertDialog(
+    JustDiaryAlertDialog(
         onDismissRequest = onDismiss,
         shape = MaterialTheme.shapes.extraLarge,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -124,9 +126,10 @@ internal fun ReminderTimeDialog(
 }
 
 /** 导入方式确认（对应 iOS 的 `confirmationDialog`：这是确认破坏性动作，不是选值）。 */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ImportModeDialog(onSkip: () -> Unit, onOverwrite: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
+    JustDiaryAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_import_mode_title)) },
         text = {
@@ -160,7 +163,8 @@ internal fun ImportModeDialog(onSkip: () -> Unit, onOverwrite: () -> Unit, onDis
             }
         },
         dismissButton = {
-            Row {
+            // 两个按钮都不带额外间距（保留原外观）；大字号/长译文放不下时由 FlowRow 换行。
+            FlowRow {
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
                 TextButton(onClick = onSkip) { Text(stringResource(R.string.settings_import_skip)) }
             }
@@ -185,7 +189,7 @@ internal fun ExportBackupDialog(
     val valid = passphrase.isEmpty() ||
         (passphrase.length >= MirrorCredentialBackup.MIN_PASSPHRASE_LENGTH && passphrase == confirmation)
 
-    AlertDialog(
+    JustDiaryAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.backup_export_passphrase_title)) },
         text = {
@@ -241,6 +245,7 @@ internal fun ExportBackupDialog(
  * Asked only when the selected `.jdiary` contains encrypted mirror credentials.
  * Skipping still imports the diary and settings; only the credential is left alone.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ImportCredentialPassphraseDialog(
     onDismiss: () -> Unit,
@@ -248,7 +253,7 @@ internal fun ImportCredentialPassphraseDialog(
     onConfirm: (String) -> Unit,
 ) {
     var passphrase by remember { mutableStateOf("") }
-    AlertDialog(
+    JustDiaryAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.backup_import_passphrase_title)) },
         text = {
@@ -271,7 +276,7 @@ internal fun ImportCredentialPassphraseDialog(
             ) { Text(stringResource(R.string.backup_import_passphrase_restore)) }
         },
         dismissButton = {
-            Row {
+            FlowRow {
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
                 TextButton(onClick = onSkip) {
                     Text(stringResource(R.string.backup_import_passphrase_skip))
@@ -336,7 +341,7 @@ internal fun SettingsAlertDialog(alert: SettingsAlert, onDismiss: () -> Unit) {
         is SettingsAlert.ImportFailed -> stringResource(R.string.settings_import_failed_title)
         is SettingsAlert.ImportSucceeded -> stringResource(R.string.settings_import_success_title)
     }
-    AlertDialog(
+    JustDiaryAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(message) },

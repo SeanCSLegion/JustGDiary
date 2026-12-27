@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
@@ -48,8 +47,10 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.ui.components.DiaryVerticalDivider
+import com.cov.justdiary.ui.components.AppSnackbarHost
 import com.cov.justdiary.ui.components.QuickWriteFab
 import com.cov.justdiary.ui.components.QuickWriteFabDefaults
+import com.cov.justdiary.ui.components.showActionSnackbar
 import com.cov.justdiary.app.DebugFlags
 import com.cov.justdiary.model.DateUtil
 import com.cov.justdiary.model.EditBlock
@@ -794,7 +795,7 @@ fun HomeScreen(
             when {
                 key != selectedKey -> selectedKey = key
                 key > todayKey -> scope.launch {
-                    snackbarHostState.showSnackbar(
+                    snackbarHostState.showActionSnackbar(
                         message = futureToastText,
                         actionLabel = gotItLabel,
                     )
@@ -1132,7 +1133,7 @@ fun HomeScreen(
 
         // Snackbar 落在内容之上、底栏之上（底栏由 RootScreen 的 Scaffold 占位，不重叠）。
         // C6.6：FAB 可见时再抬到 FAB 上沿之上，两者互不遮挡（未来日期的 toast 用）。
-        SnackbarHost(
+        AppSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)

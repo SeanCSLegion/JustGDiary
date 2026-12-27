@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -149,6 +150,11 @@ fun MonthFlowLabel(
             CalendarLayout.flowLabelFontSize(compact).dp,
             fontScale,
         ),
+        // 行盒高度固定在设计带高（1x 与旧外观一致）；不写死 `height(...)`，
+        // 免得一行的字体度量放不下时被 Compose 整行丢弃（见上面的注释）。
+        lineHeight = with(LocalDensity.current) {
+            CalendarLayout.flowLabelLineHeight(compact).dp.toSp()
+        },
         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.SemiBold,
         color = if (isCurrent) {
             MaterialTheme.colorScheme.primary
@@ -483,7 +489,11 @@ fun MonthFlow(
             titleHeight = titleHeight,
             weekdayHeight = weekdayHeight,
             weekStart = weekStart,
-            modifier = Modifier.graphicsLayer { alpha = headerAlpha() },
+            modifier = Modifier
+                .graphicsLayer { alpha = headerAlpha() }
+                // 周/年态下月流仍挂载以保留滚动位置，但它的标题和星期栏已不可见；
+                // 从语义树清掉，避免 TalkBack 读到隐藏层。年历本身会提供标题/生肖语义。
+                .then(if (visible) Modifier else Modifier.clearAndSetSemantics { }),
         )
     }
 }

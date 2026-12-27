@@ -171,7 +171,15 @@ class DynamicTypeMetricsTest {
         // （iOS 侧是 Apple HIG 的 Title1 28 / Title2 22 / Body 17 / Subheadline 15 —— 两端有意不同）
         assertEquals(28f, TypeSize.editorTitle.value, 1e-6f)
         assertEquals(22f, TypeSize.editorHeading.value, 1e-6f)
-        assertEquals(listOf(28f, 22f, 16f, 14f), TypeSize.editorLadder.map { it.value })
+        assertEquals(
+            listOf(28f, 22f, 16f, 14f),
+            listOf(
+                TypeSize.editorTitle,
+                TypeSize.editorHeading,
+                TypeSize.editorBody,
+                TypeSize.editorQuote,
+            ).map { it.value },
+        )
     }
 
     /**
@@ -209,20 +217,20 @@ class DynamicTypeMetricsTest {
     fun `m3 component roles keep the official type scale at fontScale 1`() {
         // 官方基线（material3 1.4.0 的 Typography 默认值）。
         // 这条守住"顶栏 / 对话框 / 输入框 / 按钮用的是 Google 的字号，不是本项目自定的梯级"。
-        assertEquals(28f, JustDiaryTypography.headlineMedium.fontSize.value, 1e-3f)
-        assertEquals(24f, JustDiaryTypography.headlineSmall.fontSize.value, 1e-3f)
-        assertEquals(22f, JustDiaryTypography.titleLarge.fontSize.value, 1e-3f)
-        assertEquals(16f, JustDiaryTypography.titleMedium.fontSize.value, 1e-3f)
-        assertEquals(14f, JustDiaryTypography.titleSmall.fontSize.value, 1e-3f)
-        assertEquals(16f, JustDiaryTypography.bodyLarge.fontSize.value, 1e-3f)
-        assertEquals(14f, JustDiaryTypography.bodyMedium.fontSize.value, 1e-3f)
-        assertEquals(12f, JustDiaryTypography.bodySmall.fontSize.value, 1e-3f)
-        assertEquals(14f, JustDiaryTypography.labelLarge.fontSize.value, 1e-3f)
-        assertEquals(12f, JustDiaryTypography.labelMedium.fontSize.value, 1e-3f)
-        assertEquals(11f, JustDiaryTypography.labelSmall.fontSize.value, 1e-3f)
+        assertEquals(28f, justDiaryTypography(1f).headlineMedium.fontSize.value, 1e-3f)
+        assertEquals(24f, justDiaryTypography(1f).headlineSmall.fontSize.value, 1e-3f)
+        assertEquals(22f, justDiaryTypography(1f).titleLarge.fontSize.value, 1e-3f)
+        assertEquals(16f, justDiaryTypography(1f).titleMedium.fontSize.value, 1e-3f)
+        assertEquals(14f, justDiaryTypography(1f).titleSmall.fontSize.value, 1e-3f)
+        assertEquals(16f, justDiaryTypography(1f).bodyLarge.fontSize.value, 1e-3f)
+        assertEquals(14f, justDiaryTypography(1f).bodyMedium.fontSize.value, 1e-3f)
+        assertEquals(12f, justDiaryTypography(1f).bodySmall.fontSize.value, 1e-3f)
+        assertEquals(14f, justDiaryTypography(1f).labelLarge.fontSize.value, 1e-3f)
+        assertEquals(12f, justDiaryTypography(1f).labelMedium.fontSize.value, 1e-3f)
+        assertEquals(11f, justDiaryTypography(1f).labelSmall.fontSize.value, 1e-3f)
         // 行高也用官方值（不再自算比例）
-        assertEquals(24f, JustDiaryTypography.bodyLarge.lineHeight.value, 1e-3f)
-        assertEquals(28f, JustDiaryTypography.titleLarge.lineHeight.value, 1e-3f)
+        assertEquals(24f, justDiaryTypography(1f).bodyLarge.lineHeight.value, 1e-3f)
+        assertEquals(28f, justDiaryTypography(1f).titleLarge.lineHeight.value, 1e-3f)
     }
 
     @Test
@@ -276,10 +284,10 @@ class DynamicTypeMetricsTest {
 
     @Test
     fun `editor paragraph ladder equals the material role sizes`() {
-        assertEquals(TypeSize.editorTitle.value, JustDiaryTypography.headlineMedium.fontSize.value, 1e-3f)
-        assertEquals(TypeSize.editorHeading.value, JustDiaryTypography.titleLarge.fontSize.value, 1e-3f)
-        assertEquals(TypeSize.editorBody.value, JustDiaryTypography.bodyLarge.fontSize.value, 1e-3f)
-        assertEquals(TypeSize.editorQuote.value, JustDiaryTypography.bodyMedium.fontSize.value, 1e-3f)
+        assertEquals(TypeSize.editorTitle.value, justDiaryTypography(1f).headlineMedium.fontSize.value, 1e-3f)
+        assertEquals(TypeSize.editorHeading.value, justDiaryTypography(1f).titleLarge.fontSize.value, 1e-3f)
+        assertEquals(TypeSize.editorBody.value, justDiaryTypography(1f).bodyLarge.fontSize.value, 1e-3f)
+        assertEquals(TypeSize.editorQuote.value, justDiaryTypography(1f).bodyMedium.fontSize.value, 1e-3f)
     }
 
     @Test

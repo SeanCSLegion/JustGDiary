@@ -254,9 +254,6 @@ object TypeSize {
     /** 引用 → M3 `bodyMedium`（14sp / 行高 20）。 */
     val editorQuote: Dp = 14.dp
 
-    /** 编辑器四档梯级，从大到小（往返不变量测试用）。 */
-    val editorLadder: List<Dp> = listOf(editorTitle, editorHeading, editorBody, editorQuote)
-
     /** 全部设计字号，从大到小。 */
     val ladder: List<Dp> = listOf(
         display, editorTitle, pageTitle, editorHeading, cardTitle,

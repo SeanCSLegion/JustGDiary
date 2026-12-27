@@ -287,7 +287,6 @@ fun CalendarDayGrid(
 private const val GRID_TEXT_CACHE = 512
 
 /** 量农历盒子高度的探针文本（与 `YearMonthMorph` 同一个）。 */
-private const val LUNAR_PROBE_TEXT = "初一"
 
 /**
  * 单个日期格。
@@ -508,6 +507,8 @@ fun CalendarWeekdayHeader(
                 style = MaterialTheme.typography.labelMedium,
                 // 规范 §4.4：星期栏 13sp（原来写 11 且覆盖了 labelMedium 的 12）
                 fontSize = DynamicTypeMetrics.calendarSp(13.dp, fontScale),
+                // 条带高度固定：行盒也固定到同一物理高度，2x 时不会把文字顶出条带。
+                lineHeight = with(LocalDensity.current) { height.dp.toSp() },
                 maxLines = 1,
             )
         }

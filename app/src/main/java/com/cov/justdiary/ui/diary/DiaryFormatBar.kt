@@ -34,17 +34,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.ui.components.AnchoredMenuItem
 import com.cov.justdiary.ui.components.AppIcons
+import com.cov.justdiary.ui.components.iconActionSemantics
 import com.cov.justdiary.ui.theme.Radius
 
 /**
@@ -225,13 +220,12 @@ private fun BlockStyleMenuButton(
             .background(if (activeBlock.lightsStyleMenu) menuBackground else Color.Transparent)
             .alpha(if (enabled) 1f else FormatBarMetrics.DisabledAlpha)
             .clickable(enabled = enabled, onClickLabel = label) { onOpenChange(!open) }
-            .semantics {
-                role = Role.Button
-                contentDescription = label
-                // 当前段落样式作为 value 读出来（TalkBack：「段落样式，大标题」）
-                stateDescription = currentStyleLabel
-                selected = activeBlock.lightsStyleMenu
-            },
+            // 当前段落样式作为 value 读出来（TalkBack：「段落样式，大标题」）
+            .iconActionSemantics(
+                label = label,
+                selected = activeBlock.lightsStyleMenu,
+                stateDescription = currentStyleLabel,
+            ),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -272,7 +266,7 @@ private fun BlockStyleMenuButton(
 private val EditorBlockStyle.lightsStyleMenu: Boolean
     get() = this == EditorBlockStyle.Title || this == EditorBlockStyle.Heading
 
-/** 单个格式按钮：40dp 圆 + 48dp 高触控区；active 用 `secondaryContainer` 胶囊底。 */
+/** 单个格式按钮：40dp 视觉圆 + 48×48dp 触控区；active 用 `secondaryContainer` 胶囊底。 */
 @Composable
 private fun FormatButton(
     icon: ImageVector,
@@ -289,16 +283,12 @@ private fun FormatButton(
             .height(FormatBarMetrics.TouchHeight)
             .alpha(if (enabled) 1f else FormatBarMetrics.DisabledAlpha)
             .clickable(enabled = enabled, onClickLabel = label) { onClick() }
-            .semantics {
-                role = Role.Button
-                contentDescription = label
-                selected = active
-            },
+            .iconActionSemantics(label = label, selected = active),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
-                .size(FormatBarMetrics.ButtonWidth)
+                .size(FormatBarMetrics.VisualDiameter)
                 .clip(CircleShape)
                 .background(if (active) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent),
             contentAlignment = Alignment.Center,
@@ -327,7 +317,9 @@ private fun Separator() {
 
 /** 格式栏的几何常量（同时是"一行放得下"那张宽度预算表）。 */
 object FormatBarMetrics {
-    val ButtonWidth: Dp = 40.dp
+    /** 图标按钮触控目标：40dp 视觉圆 + 48dp 宽/高可点区域。 */
+    val ButtonWidth: Dp = 48.dp
+    val VisualDiameter: Dp = 40.dp
 
     /** 段落样式是菜单，比普通按钮宽 8dp（图标 + 下拉指示）；48dp 触控宽。 */
     val MenuWidth: Dp = 48.dp
@@ -339,12 +331,7 @@ object FormatBarMetrics {
 
     const val DisabledAlpha = 0.38f
 
-    /**
-     * 一行放得下所需的总宽：48 + 40×8 + 5×2 + 8 = 386dp。
-     *
-     * FormatButton 仍为 40dp 宽：8 个都补到 48dp 会超出 412dp 的可用宽
-     * （横向滚动会藏起按钮），本轮保持原样、延后到下一批。
-     */
+    /** 一行所需的总宽：48 + 48×8 + 5×2 + 8 = 450dp；窄屏通过既有横向滚动查看后续按钮。 */
     val TotalWidth: Dp = MenuWidth + ButtonWidth * 8 + 5.dp * 2 + 8.dp
 }
 

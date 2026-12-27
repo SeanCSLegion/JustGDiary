@@ -47,6 +47,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -63,6 +68,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import android.graphics.drawable.ColorDrawable
 import android.view.View
 import android.view.ViewParent
@@ -373,7 +379,7 @@ fun DiaryImageGalleryPreview(
  * 一旦放大，单指继续用于平移，不会误触退出。
  */
 @Composable
-private fun ZoomableImage(
+internal fun ZoomableImage(
     bitmap: ImageBitmap,
     contentDescription: String,
     onTapDismiss: () -> Unit,
@@ -409,12 +415,56 @@ private fun ZoomableImage(
         val appearScaleY = lerpFloat(originScaleY, 1f, appearProgress)
         val appearTranslationX = lerpFloat(originCenter.x - center.x, 0f, appearProgress)
         val appearTranslationY = lerpFloat(originCenter.y - center.y, 0f, appearProgress)
+        val zoomInLabel = stringResource(R.string.image_zoom_in)
+        val zoomOutLabel = stringResource(R.string.image_zoom_out)
+        val zoomResetLabel = stringResource(R.string.image_zoom_reset)
+        val zoomState = stringResource(R.string.image_zoom_state, (scale * 100f).roundToInt())
+        val zoomActions = buildList {
+            if (scale < maxScale - 0.01f) {
+                add(CustomAccessibilityAction(zoomInLabel) {
+                    scale = previewZoomedScale(scale, maxScale, zoomIn = true)
+                    offset = clampPreviewOffset(
+                        offset = offset,
+                        scale = scale,
+                        fitScale = fitScale,
+                        bitmap = bitmap,
+                        viewportWidth = viewportWidth,
+                        viewportHeight = viewportHeight,
+                    )
+                    true
+                })
+            }
+            if (scale > 1.01f) {
+                add(CustomAccessibilityAction(zoomOutLabel) {
+                    scale = previewZoomedScale(scale, maxScale, zoomIn = false)
+                    offset = clampPreviewOffset(
+                        offset = offset,
+                        scale = scale,
+                        fitScale = fitScale,
+                        bitmap = bitmap,
+                        viewportWidth = viewportWidth,
+                        viewportHeight = viewportHeight,
+                    )
+                    true
+                })
+                add(CustomAccessibilityAction(zoomResetLabel) {
+                    scale = 1f
+                    offset = Offset.Zero
+                    true
+                })
+            }
+        }
 
         Image(
             bitmap = bitmap,
-            contentDescription = contentDescription,
+            contentDescription = null,
             modifier = Modifier
                 .fillMaxSize()
+                .semantics {
+                    this.contentDescription = contentDescription
+                    stateDescription = zoomState
+                    customActions = zoomActions
+                }
                 .pointerInput(bitmap, viewportWidth, viewportHeight, gesturesEnabled) {
                     if (!gesturesEnabled) return@pointerInput
                     detectTapGestures(
@@ -496,7 +546,7 @@ private fun lerpFloat(start: Float, stop: Float, fraction: Float): Float =
     start + (stop - start) * fraction
 
 /** 放大后把平移限制在图片范围内（fit 尺寸 × scale 与视口的差的一半）。 */
-private fun clampPreviewOffset(
+internal fun clampPreviewOffset(
     offset: Offset,
     scale: Float,
     fitScale: Float,
@@ -513,6 +563,16 @@ private fun clampPreviewOffset(
         offset.x.coerceIn(-maxX, maxX),
         offset.y.coerceIn(-maxY, maxY),
     )
+}
+
+/** 读屏的放大/缩小动作：每次按 1.5× 步进，并钳制在 [1, maxScale] 内。 */
+internal fun previewZoomedScale(current: Float, maxScale: Float, zoomIn: Boolean): Float {
+    val step = 1.5f
+    return if (zoomIn) {
+        (current * step).coerceIn(1f, maxScale)
+    } else {
+        (current / step).coerceAtLeast(1f)
+    }
 }
 
 /**

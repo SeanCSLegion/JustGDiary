@@ -127,7 +127,6 @@ object JustDiarySchema {
     const val COUNT_BLOCKS_OF_DIARY: String =
         "SELECT COUNT(*) AS cnt FROM edit_block WHERE diary_id = ?;"
 
-    const val SELECT_DAY_KEY_OF_DIARY: String = "SELECT day_key FROM diary WHERE id = ?;"
     const val DELETE_DIARY_BY_ID: String = "DELETE FROM diary WHERE id = ?;"
 
     /** 由片段重算某一天的 `summary` / `search_text`（全库最热的语句）。 */

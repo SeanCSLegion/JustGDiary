@@ -182,10 +182,6 @@ class BackupService(
         const val MANIFEST_NAME: String = BackupManifestReader.MANIFEST_NAME
         const val DATABASE_NAME: String = "db/just_diary.db"
         const val LEGACY_PREFIX: String = BackupManifestReader.LEGACY_PREFIX
-        const val DEFAULT_IMAGE_EXT: String = BackupManifestReader.DEFAULT_IMAGE_EXT
-        val IMAGE_EXTENSIONS: Set<String> = BackupManifestReader.IMAGE_EXTENSIONS
         const val DEFAULT_APP_VERSION: String = "1.0"
-        const val BACKUP_EXTENSION: String = "jdiary"
-        const val BACKUP_MIME: String = "application/octet-stream"
     }
 }

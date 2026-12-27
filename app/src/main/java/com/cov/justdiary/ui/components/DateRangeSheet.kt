@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -108,29 +106,23 @@ fun DateRangeSheet(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
-                FilterChip(
+                FilterChipOption(
+                    label = stringResource(R.string.search_time_week),
                     selected = false,
                     onClick = { onQuickPick(TimeRangeKind.ThisWeek) },
-                    label = { Text(stringResource(R.string.search_time_week)) },
-                    shapes = chipShapes,
-                    colors = FilterChipDefaults.filterChipColors(),
-                    horizontalArrangement = FilterChipDefaults.horizontalArrangement(),
+                    chipShapes = chipShapes,
                 )
-                FilterChip(
+                FilterChipOption(
+                    label = stringResource(R.string.search_time_month),
                     selected = false,
                     onClick = { onQuickPick(TimeRangeKind.ThisMonth) },
-                    label = { Text(stringResource(R.string.search_time_month)) },
-                    shapes = chipShapes,
-                    colors = FilterChipDefaults.filterChipColors(),
-                    horizontalArrangement = FilterChipDefaults.horizontalArrangement(),
+                    chipShapes = chipShapes,
                 )
-                FilterChip(
+                FilterChipOption(
+                    label = stringResource(R.string.search_time_year),
                     selected = false,
                     onClick = { onQuickPick(TimeRangeKind.ThisYear) },
-                    label = { Text(stringResource(R.string.search_time_year)) },
-                    shapes = chipShapes,
-                    colors = FilterChipDefaults.filterChipColors(),
-                    horizontalArrangement = FilterChipDefaults.horizontalArrangement(),
+                    chipShapes = chipShapes,
                 )
             }
             if (largeText) {

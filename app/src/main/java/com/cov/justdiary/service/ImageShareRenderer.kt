@@ -379,6 +379,5 @@ class ImageShareRenderer(
         const val SHARE_DIR = "share"
 
         /** 品牌名（`EntryAbility_label`，与 `app_name` 同值）。 */
-        const val BRAND_NAME = "一页时光"
     }
 }

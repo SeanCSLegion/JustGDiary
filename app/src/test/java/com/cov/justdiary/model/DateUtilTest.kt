@@ -113,12 +113,6 @@ class DateUtilTest {
     }
 
     @Test
-    fun `reference time is on two thousand january first`() {
-        assertEquals(4, DateUtil.referenceTime(4, 0).hour)
-        assertEquals(0, DateUtil.referenceTime(4, 0).minute)
-    }
-
-    @Test
     fun `hour and minute come from the zone`() {
         val instant = Instant.parse("2026-09-15T16:30:00Z")
         assertEquals(0, DateUtil.hourOf(instant, shanghai))

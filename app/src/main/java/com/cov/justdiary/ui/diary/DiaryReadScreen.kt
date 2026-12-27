@@ -466,6 +466,7 @@ private fun DiaryBlockCard(
     // 命中与高亮用的是同一份结果（`DiarySearch.findMatches`）—— 规范 §2.7 的"一套算法"。
     val matches = remember(block.parts, keyword) { DiarySearch.findMatches(block.parts, keyword) }
     val editLabel = stringResource(R.string.read_action_edit)
+    val selectLabel = stringResource(R.string.read_select_action)
     val deleteLabel = stringResource(R.string.delete)
 
     DiaryCard(
@@ -479,13 +480,17 @@ private fun DiaryBlockCard(
         },
         modifier = Modifier.semantics(mergeDescendants = true) {
             this.selected = selectMode && selected
-            // 整卡一条语义 + 「编辑 / 删除」两个自定义动作（规范 §5）
-            customActions = listOf(
-                CustomAccessibilityAction(editLabel) { onEdit(); true },
+            // 整卡一条语义 + 「编辑 / 选择 / 删除」读屏动作（规范 §5）。
+            // 「选择」是非多选态下长按的等价替代；多选态点击卡片本身即切换选中。
+            customActions = buildList {
+                add(CustomAccessibilityAction(editLabel) { onEdit(); true })
+                if (!selectMode) {
+                    add(CustomAccessibilityAction(selectLabel) { onLongPress(); true })
+                }
                 // 这里过去调的是 onToggleSelect —— 非多选态只会默默加一个选中项，
                 // 看不到任何变化。现在直接走单条删除（宿主弹「删除这一条？」确认）。
-                CustomAccessibilityAction(deleteLabel) { onDelete(); true },
-            )
+                add(CustomAccessibilityAction(deleteLabel) { onDelete(); true })
+            }
         },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

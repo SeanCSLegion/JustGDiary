@@ -178,9 +178,13 @@ object CalendarLayout {
     const val SANITY_MAX_CELL_H = 200f
 
     /**
-     * 月格行高的下限（dp）。低于它就要走周条降级（横屏/矮窗口）。
+     * 月格行高的下限（dp）。
+     *
+     * Material 最小触控目标 48dp。矮窗口/横屏分栏设下限后月份总高会超过视口，
+     * 由连续月流自身的滚动承接（不再为塞进一屏而把日格压到点不准）。
+     * 降级为周条仍由 [resolveDensity] 根据每行可用高度独立判断。
      */
-    const val MIN_CELL_H = 44f
+    const val MIN_CELL_H = 48f
 
     /**
      * 年历区的最小高度（dp）。
@@ -439,6 +443,18 @@ object CalendarLayout {
         (flowLabelFontSize(compact) * 1.4f).roundToInt().toFloat()
 
     /**
+     * 小标题的实际行盒高度（dp，物理像素不随字体缩放变化）。
+     *
+     * `MonthFlowLabel` 的 `offset` 是按这个高度摆的，但 Text 默认会继承
+     * `bodyLarge` 的 24sp 行高；fontScale=2 时行盒被放大到 72dp，字会向上一行、
+     * 向遮挡层溢出（`home_month_font_scale_2` 里能看到被切掉的月份字样）。
+     * 把 `lineHeight` 显式设成「带高 + 间隙」并换算成 sp，就能让节点高度在所有
+     * 字号下都等于它实际占用的设计几何，同时保留「让 Text 自己量高」避免整行被裁掉。
+     */
+    fun flowLabelLineHeight(compact: Boolean): Float =
+        flowLabelBandHeight(compact) + LABEL_TIGHT_GAP
+
+    /**
      * **月与月之间的真实距离**（dp）。
      *
      * 用户 2026-09-27："我的意思是，你直接调整两个月之间的总距离不行吗？" —— 对，
@@ -586,10 +602,6 @@ object CalendarLayout {
         h = card.h - MINI_PAD * 2 - MINI_TITLE_H,
     )
 
-    /** 真实月格的完整网格区（旧签名，保留给旧调用点；新代码用带 `headerH` 的那个）。 */
-    fun fullMonthGridRect(width: Float, height: Float): Rect =
-        Rect(0f, BIG_TITLE_H + WEEKDAY_HEADER_H, width, height - BIG_TITLE_H - WEEKDAY_HEADER_H)
-
     // ------------------------------------------------------------------ 密度降级
 
     enum class DensityKind { Month, WeekStrip }
@@ -630,9 +642,6 @@ object CalendarLayout {
     /** 农历文字的中心 y。 */
     fun lunarCenterY(top: Float, metrics: DayMetrics): Float =
         top + metrics.dayFont + 4f + metrics.lunarLineH / 2f
-
-    /** 选中圆的中心 y。 */
-    fun circleCenterY(top: Float, metrics: DayMetrics): Float = top + metrics.contentH / 2f
 
     /** "有日记"下划线的宽度与位置（`w = min(20, cellW*0.5)`，高 2，圆角 1）。 */
     data class DiaryMark(val width: Float, val y: Float, val height: Float, val cornerRadius: Float)

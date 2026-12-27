@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -40,6 +38,8 @@ import com.cov.justdiary.app.AppForeground
 import com.cov.justdiary.R
 import com.cov.justdiary.model.LocPrecision
 import com.cov.justdiary.ui.components.locPrecisionLabelFor
+import com.cov.justdiary.ui.components.AppSnackbarHost
+import com.cov.justdiary.ui.components.JustDiaryAlertDialog
 import com.cov.justdiary.data.DiaryProgress
 import com.cov.justdiary.data.ShareLayout
 import com.cov.justdiary.data.DiaryTopBarState
@@ -434,7 +434,7 @@ fun DiaryPageScreen(
     // 盖住整屏 —— 底部的 Snackbar 会被那个窗口整个遮住（真机实测：提示根本不出现）。
     // 顶部这一段在面板占位之上（面板最高到 `skipPartiallyExpanded` 的顶部留白），
     // 因此"已保存到相册"能真的被看见。
-    SnackbarHost(
+    AppSnackbarHost(
         hostState = snackbarHostState,
         modifier = Modifier
             .align(Alignment.TopCenter)
@@ -495,7 +495,7 @@ private fun DiaryAlertDialog(
     val title: String
     val message: String
     if (alert == DiaryPageAlert.ExitConfirm) {
-        AlertDialog(
+        JustDiaryAlertDialog(
             onDismissRequest = viewModel::consumeAlert,
             title = { Text(EXIT_TITLE) },
             text = { Text(EXIT_MESSAGE) },
@@ -564,7 +564,7 @@ private fun DiaryAlertDialog(
     val alertIsSaveConfirm = alert is DiaryPageAlert.CrossDay
     val cancel: () -> Unit = if (alertIsSaveConfirm) viewModel::cancelPendingSave else viewModel::consumeAlert
 
-    AlertDialog(
+    JustDiaryAlertDialog(
         onDismissRequest = cancel,
         title = { Text(title) },
         text = { Text(message) },

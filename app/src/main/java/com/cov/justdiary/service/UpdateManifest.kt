@@ -61,19 +61,6 @@ internal object UpdateManifest {
         )
     }
 
-    fun allowedDownloadHosts(manifestUrl: String): Set<String> =
-        UpdateUrlPolicy.allowedDownloadHosts(manifestUrl)
-
-    fun requireTrustedDownloadUrl(url: String, manifestUrl: String?) {
-        UpdateUrlPolicy.requireTrustedDownloadUrl(url, manifestUrl)
-    }
-
-    fun requireTrustedGitHubDownloadUrl(url: String) {
-        UpdateUrlPolicy.requireTrustedGitHubDownloadUrl(url)
-    }
-
-    fun sourceFor(url: String): UpdateSource = UpdateUrlPolicy.sourceFor(url)
-
     private fun JsonObject.text(name: String): String {
         val value = this[name] as? JsonPrimitive ?: error("Update manifest field is missing: $name")
         require(value.isString) { "Update manifest field is not a string: $name" }

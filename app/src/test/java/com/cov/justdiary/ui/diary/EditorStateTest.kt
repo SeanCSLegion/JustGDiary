@@ -1,6 +1,7 @@
 package com.cov.justdiary.ui.diary
 
 import android.text.SpannableStringBuilder
+import android.view.inputmethod.BaseInputConnection
 import com.cov.justdiary.model.CardImage
 import com.cov.justdiary.model.ContentPartStyle
 import com.cov.justdiary.model.DiaryCard
@@ -328,11 +329,12 @@ class EditorStateTest {
         val state = state(EditorLine(text = "正文"))
         state.onSelectionChanged(EditorSelection(0, 2, 2))
         // 组合中：改 span 会被输入法覆盖（FormatGate 的规则）
-        state.setComposingForTest(true)
+        val composing = SpannableStringBuilder("正文").also(BaseInputConnection::setComposingSpans)
+        state.updateComposition(composing)
         state.toggleInline(InlineFlag.Bold)
         assertFalse("组合期间不动样式", state.activeFlags.bold)
 
-        state.setComposingForTest(false)
+        state.updateComposition(SpannableStringBuilder("正文"))
         state.toggleInline(InlineFlag.Bold)
         assertTrue(state.activeFlags.bold)
     }

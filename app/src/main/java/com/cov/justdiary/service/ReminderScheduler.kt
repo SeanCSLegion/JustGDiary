@@ -89,7 +89,6 @@ class ReminderScheduler(
     }
 
     companion object {
-        const val CHANNEL_ID = ReminderNotifier.CHANNEL_ID
         const val TAG = "daily_reminder"
     }
 }
@@ -133,14 +132,4 @@ class DailyReminderWorker(
         runCatching { ReminderNotifier.notifyReminder(context) }
             .onFailure { Log.app.w("投递提醒通知失败：${it.message}") }
     }
-}
-
-/**
- * 构建提醒通知（独立出来便于 Robolectric 断言小图标 / 动作 / 深链）。
- *
- * 点通知 / 动作「写日记」都直达**当天**阅读页；不写死 dayKey，打开时按当时的
- * 本地零点分界计算，跨午夜也正确。
- */
-internal fun buildReminderNotification(context: Context): android.app.Notification {
-    return ReminderNotifier.buildReminderNotification(context)
 }

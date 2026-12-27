@@ -117,11 +117,11 @@ class SettingsImportRobolectricTest {
         addBlock(at(hour = 5), dayStartHour = 4, text = "本机 05:00 的日记")
         viewModel.refreshSettings()
 
-        // 3. stage → runImport。
+        // 3. stage → 确认导入方式（与设置页同一入口）。
         viewModel.stageImport(context, Uri.fromFile(backupFile))
         val staged = await { it.pendingImport != null || it.alert != null }
         assertNotNull("文件应当被复制进缓存", staged.pendingImport)
-        viewModel.runImport(ImportMode.SKIP)
+        viewModel.onImportModeChosen(ImportMode.SKIP)
 
         val done = await { it.alert is SettingsAlert.ImportSucceeded }
         assertEquals(0, container.settings.load().dayStartHour)

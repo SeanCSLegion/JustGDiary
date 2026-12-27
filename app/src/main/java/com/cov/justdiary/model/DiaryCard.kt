@@ -48,15 +48,6 @@ enum class CardKind { Location, Images }
 /** `ContentPart` ↔ [DiaryCard] 的纯映射（读入侧把连续的图片段合成一张卡）。 */
 object DiaryCards {
 
-    /** 一个段落如果是卡片，返回它；图片段只取本段这一张（调用方负责合并连续段）。 */
-    fun fromPart(part: ContentPart): DiaryCard? = when (part.style) {
-        ContentPartStyle.location -> part.location?.let(DiaryCard::Location)
-        ContentPartStyle.image -> part.src?.takeIf { it.isNotEmpty() }?.let {
-            DiaryCard.Images(listOf(CardImage(it, part.w, part.h)))
-        }
-        else -> null
-    }
-
     /** 一张图片卡落库成几个 `style=image` 段（顺序保持不变）。 */
     fun imageParts(card: DiaryCard.Images): List<ContentPart> = card.images.map { image ->
         ContentPart(

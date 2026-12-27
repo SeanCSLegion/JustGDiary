@@ -83,21 +83,6 @@ class DateFormatsTest {
         assertEquals("21:00 · 于深圳市开始写", f.startLine("21:00", "深圳市"))
     }
 
-    @Test
-    fun `chinese hour wheel labels follow the ios ranges`() {
-        val f = zhFormats()
-        assertEquals("凌晨 0:00", f.dayStartLabel(0))
-        assertEquals("凌晨 1:00", f.dayStartLabel(1))
-        assertEquals("凌晨 5:00", f.dayStartLabel(5))
-        assertEquals("上午 6:00", f.dayStartLabel(6))
-        assertEquals("上午 11:00", f.dayStartLabel(11))
-        assertEquals("中午 12:00", f.dayStartLabel(12))
-        assertEquals("下午 1:00", f.dayStartLabel(13))
-        assertEquals("下午 5:00", f.dayStartLabel(17))
-        assertEquals("晚上 6:00", f.dayStartLabel(18))
-        assertEquals("晚上 11:00", f.dayStartLabel(23))
-    }
-
     // ------------------------------------------------------------------ 英文
 
     @Test
@@ -129,17 +114,6 @@ class DateFormatsTest {
         val f = enFormats()
         assertEquals("Started at 9:00 PM", f.startLine("9:00 PM", ""))
         assertEquals("Started at 9:00 PM in Shenzhen", f.startLine("9:00 PM", "Shenzhen"))
-    }
-
-    @Test
-    fun `english hour wheel labels follow the ios ranges`() {
-        val f = enFormats()
-        assertEquals("12:00 AM", f.dayStartLabel(0))
-        assertEquals("1:00 AM", f.dayStartLabel(1))
-        assertEquals("6:00 AM", f.dayStartLabel(6))
-        assertEquals("12:00 PM", f.dayStartLabel(12))
-        assertEquals("1:00 PM", f.dayStartLabel(13))
-        assertEquals("6:00 PM", f.dayStartLabel(18))
     }
 
     // ------------------------------------------------------------------ 小时制
@@ -186,6 +160,24 @@ class DateFormatsTest {
             listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
             DateFormats.weekdayNames(en, "monday"),
         )
+        assertEquals(
+            listOf("一", "二", "三", "四", "五", "六", "日"),
+            DateFormats.weekdayNarrowNames(zh, "monday"),
+        )
+        assertEquals(
+            listOf("日", "一", "二", "三", "四", "五", "六"),
+            DateFormats.weekdayNarrowNames(zh, "sunday"),
+        )
+        assertEquals(
+            listOf("M", "T", "W", "T", "F", "S", "S"),
+            DateFormats.weekdayNarrowNames(en, "monday"),
+        )
+    }
+
+    @Test
+    fun `short month names are shared across locales`() {
+        assertEquals("9月", DateFormats.monthShortName(9, zh))
+        assertEquals("Sep", DateFormats.monthShortName(9, en))
     }
 
     @Test
@@ -203,9 +195,7 @@ class DateFormatsTest {
             DateFormats.KEY_DAY_TITLE, DateFormats.KEY_RANGE, DateFormats.KEY_WEEK_HEAD,
             DateFormats.KEY_TODAY, DateFormats.KEY_YESTERDAY, DateFormats.KEY_TOMORROW,
             DateFormats.KEY_DAYS_AGO, DateFormats.KEY_DAYS_LATER, DateFormats.KEY_START_TIME,
-            DateFormats.KEY_START_TIME_LOC, DateFormats.KEY_MIDNIGHT, DateFormats.KEY_DAWN,
-            DateFormats.KEY_MORNING, DateFormats.KEY_NOON, DateFormats.KEY_AFTERNOON,
-            DateFormats.KEY_EVENING,
+            DateFormats.KEY_START_TIME_LOC,
         )
         assertEquals(expectedKeys, DateFormats.RESOURCE_IDS.keys)
 

@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import org.junit.Assert.assertEquals
@@ -239,7 +240,9 @@ class DiaryFormatBarTest {
 
         rule.onNodeWithContentDescription(str(R.string.editor_tool_list)).performClick()
         assertEquals(1, listToggled)
-        rule.onNodeWithContentDescription(str(R.string.editor_tool_strike)).performClick()
+        rule.onNodeWithContentDescription(str(R.string.editor_tool_strike))
+            .performScrollTo()
+            .performClick()
         assertEquals(InlineFlag.Strike, flag)
     }
 
@@ -257,7 +260,7 @@ class DiaryFormatBarTest {
     }
 
     @Test
-    fun `format controls keep a 48dp touch height and the style menu is 48 wide`() {
+    fun `format controls keep a 48dp touch target in both dimensions`() {
         rule.setContent {
             DiaryFormatBar(activeBlock = EditorBlockStyle.Body, flags = InlineFlags())
         }
@@ -265,12 +268,12 @@ class DiaryFormatBarTest {
         labels().forEach { label ->
             rule.onNodeWithContentDescription(label).assertHeightIsAtLeast(48.dp)
         }
-        // 段落样式是唯一在 412dp 预算内补到 48dp 宽的格式按钮。
-        rule.onNodeWithContentDescription(str(R.string.editor_tool_style))
-            .assertWidthIsAtLeast(48.dp)
+        labels().forEach { label ->
+            rule.onNodeWithContentDescription(label).assertWidthIsAtLeast(48.dp)
+        }
         assertTrue(
-            "格式栏一行总宽仍须落在 412dp 预算内",
-            FormatBarMetrics.TotalWidth <= 412.dp,
+            "格式栏保留单行横向滚动，48dp 触控总宽不超过预算",
+            FormatBarMetrics.TotalWidth <= 450.dp,
         )
     }
 }

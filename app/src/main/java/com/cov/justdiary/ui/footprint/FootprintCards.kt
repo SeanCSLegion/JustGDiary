@@ -38,12 +38,9 @@ import com.cov.justdiary.ui.components.DiaryHorizontalDivider
 import com.cov.justdiary.data.FootprintCardConfig
 import com.cov.justdiary.data.FootprintCardId
 import com.cov.justdiary.data.WritingStats
-import com.cov.justdiary.model.AppSettings
+import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.ui.theme.DynamicTypeMetrics
 import java.text.NumberFormat
-import java.time.DayOfWeek
-import java.time.Month
-import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
@@ -703,26 +700,11 @@ private fun VerticalBars(
 internal fun hourRange(start: Int, size: Int): String =
     String.format(Locale.US, "%02d–%02d", start, (start + size) % 24)
 
-internal fun weekdayLabels(weekStart: String, locale: Locale): List<String> {
-    val mondayFirst = listOf(
-        DayOfWeek.MONDAY,
-        DayOfWeek.TUESDAY,
-        DayOfWeek.WEDNESDAY,
-        DayOfWeek.THURSDAY,
-        DayOfWeek.FRIDAY,
-        DayOfWeek.SATURDAY,
-        DayOfWeek.SUNDAY,
-    )
-    val order = if (weekStart == AppSettings.WEEK_START_SUNDAY) {
-        listOf(mondayFirst.last()) + mondayFirst.dropLast(1)
-    } else {
-        mondayFirst
-    }
-    return order.map { it.getDisplayName(TextStyle.NARROW, locale) }
-}
+internal fun weekdayLabels(weekStart: String, locale: Locale): List<String> =
+    DateFormats.weekdayNarrowNames(locale, weekStart)
 
 internal fun monthLabel(month: Int, locale: Locale): String =
-    Month.of(month.coerceIn(1, 12)).getDisplayName(TextStyle.SHORT, locale)
+    DateFormats.monthShortName(month, locale)
 
 internal fun formatNumber(value: Double, locale: Locale): String {
     val format = NumberFormat.getNumberInstance(locale)

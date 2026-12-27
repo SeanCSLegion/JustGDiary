@@ -19,11 +19,17 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ChipShapes
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
@@ -35,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -44,6 +51,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.model.LocPrecision
@@ -89,55 +97,95 @@ fun DiaryCard(
     contentModifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    DiaryCardShell(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.large,
+        border = border,
+        onClick = onClick,
+        onLongClick = onLongClick,
+        contentPadding = contentPadding,
+        contentModifier = contentModifier,
+        content = content,
+    )
+}
+
+/**
+ * 共享卡片外壳：DiaryCard、首页 DayBlockCard、FootprintCardSlot 与 LocationCard
+ * 都从这里取同一套 surfaceContainerLow / 高对比描边规则。
+ *
+ * 各调用点可以覆盖 shape、是否显示普通对比度描边、拖动 elevation 与内容 padding，
+ * 但不再各自重复计算 `LocalIncreasedContrast` / `LocalJustDiaryColors`。
+ */
+@Composable
+internal fun DiaryCardShell(
+    modifier: Modifier = Modifier,
+    shape: Shape = MaterialTheme.shapes.large,
+    color: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    showBorder: Boolean = true,
+    border: BorderStroke? = null,
+    onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(Spacing.card),
+    contentModifier: Modifier = Modifier,
+    tonalElevation: Dp = 0.dp,
+    shadowElevation: Dp = 0.dp,
+    content: @Composable () -> Unit,
+) {
     val increased = LocalIncreasedContrast.current
     val justDiaryColors = LocalJustDiaryColors.current
-    val shape = MaterialTheme.shapes.large
-
-    // 增强对比度：描边加深加粗（与 iOS 的规则一致）。颜色与宽度均来自 B4 token，
-    // 与原来的 if/else 逐项同值。
-    val resolvedBorder = border ?: BorderStroke(
-        width = if (increased) {
-            JustDiaryElevation.borderWidthStrong
-        } else {
-            JustDiaryElevation.borderWidth
-        },
-        color = if (increased) {
-            justDiaryColors.contentBorderStrong
-        } else {
-            justDiaryColors.contentBorder
-        },
-    )
+    // 增强对比度：所有卡片都使用同一强描边；普通对比度由 showBorder 决定是否显示细描边。
+    val resolvedBorder = border ?: when {
+        increased -> BorderStroke(
+            width = JustDiaryElevation.borderWidthStrong,
+            color = justDiaryColors.contentBorderStrong,
+        )
+        showBorder -> BorderStroke(
+            width = JustDiaryElevation.borderWidth,
+            color = justDiaryColors.contentBorder,
+        )
+        else -> null
+    }
+    val body: @Composable () -> Unit = {
+        Box(modifier = Modifier.padding(contentPadding).then(contentModifier)) { content() }
+    }
 
     if (onLongClick != null) {
         Surface(
             modifier = modifier.combinedClickable(onClick = onClick ?: {}, onLongClick = onLongClick),
             shape = shape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = MaterialTheme.colorScheme.onSurface,
+            color = color,
+            contentColor = contentColor,
             border = resolvedBorder,
+            tonalElevation = tonalElevation,
+            shadowElevation = shadowElevation,
         ) {
-            Box(modifier = Modifier.padding(contentPadding).then(contentModifier)) { content() }
+            body()
         }
     } else if (onClick != null) {
         Surface(
             onClick = onClick,
             modifier = modifier,
             shape = shape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = MaterialTheme.colorScheme.onSurface,
+            color = color,
+            contentColor = contentColor,
             border = resolvedBorder,
+            tonalElevation = tonalElevation,
+            shadowElevation = shadowElevation,
         ) {
-            Box(modifier = Modifier.padding(contentPadding).then(contentModifier)) { content() }
+            body()
         }
     } else {
         Surface(
             modifier = modifier,
             shape = shape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = MaterialTheme.colorScheme.onSurface,
+            color = color,
+            contentColor = contentColor,
             border = resolvedBorder,
+            tonalElevation = tonalElevation,
+            shadowElevation = shadowElevation,
         ) {
-            Box(modifier = Modifier.padding(contentPadding).then(contentModifier)) { content() }
+            body()
         }
     }
 }
@@ -239,6 +287,38 @@ fun InputPill(
             selectedTrailingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ),
         border = null,
+    )
+}
+
+/**
+ * 搜索与日期范围的唯一筛选 chip 入口。
+ *
+ * 复用 [rememberFilterChipShapes] 的 shape 规则，并显式回传标准 colors /
+ * horizontalArrangement，避免 shapes 重载的 tonal 默认值改变未选中外观。
+ * [showCheck] 只在选中时显示对勾（时间范围用）；历史词与快捷日期不显示。
+ */
+@Composable
+fun FilterChipOption(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    showCheck: Boolean = false,
+    chipShapes: ChipShapes = rememberFilterChipShapes(),
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        modifier = modifier,
+        shapes = chipShapes,
+        colors = FilterChipDefaults.filterChipColors(),
+        horizontalArrangement = FilterChipDefaults.horizontalArrangement(),
+        leadingIcon = if (showCheck && selected) {
+            { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+        } else {
+            null
+        },
     )
 }
 
@@ -455,26 +535,52 @@ fun EmptyState(
     onAction: (() -> Unit)? = null,
     /** 图标与标题的着色（错误态传 `error`）。 */
     tint: Color? = null,
+    /** 图标的尺寸；默认沿用搜索空态的 40dp，首页空态用 28dp。 */
+    iconSize: Dp = 40.dp,
+    /** 给图标加圆形底板（首页空态使用）；null 表示只有图标本身。 */
+    iconContainerColor: Color? = null,
+    /** 整个空态的外边距；默认沿用搜索空态的四边页边距。 */
+    contentPadding: PaddingValues = PaddingValues(Spacing.page),
+    /** 主文案限宽；null 表示不额外限宽（首页日空态沿用整行）。 */
+    textMaxWidth: Dp? = 320.dp,
+    /** 有行动按钮时使用的按钮形状；默认普通 Button，首页用共享主 CTA 形状。 */
+    buttonShapes: ButtonShapes? = null,
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(Spacing.page),
+            .padding(contentPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            modifier = Modifier.size(40.dp),
-            tint = tint ?: MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (iconContainerColor != null) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(iconContainerColor, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = contentDescription,
+                    modifier = Modifier.size(iconSize),
+                    tint = tint ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                modifier = Modifier.size(iconSize),
+                tint = tint ?: MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = 320.dp),
+            modifier = if (textMaxWidth != null) Modifier.widthIn(max = textMaxWidth) else Modifier,
         )
         if (hint != null) {
             Text(
@@ -486,7 +592,15 @@ fun EmptyState(
             )
         }
         if (actionLabel != null && onAction != null) {
-            Button(onClick = onAction) { Text(actionLabel) }
+            if (buttonShapes != null) {
+                Button(
+                    onClick = onAction,
+                    shapes = buttonShapes,
+                    contentPadding = ButtonDefaults.ContentPadding,
+                ) { Text(actionLabel) }
+            } else {
+                Button(onClick = onAction) { Text(actionLabel) }
+            }
         }
     }
 }

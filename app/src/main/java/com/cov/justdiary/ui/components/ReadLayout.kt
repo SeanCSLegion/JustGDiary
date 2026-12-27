@@ -26,9 +26,9 @@ object ReadLayout {
     const val INSERT_MAX_WIDTH = 343.0
     const val INSERT_SIDE_MARGIN = 24.0
 
-    /** 图片尺寸的两条下限（规范 §2.6：宽 ≥ 60dp、高 ≥ 40dp）。 */
+    /** 图片尺寸的两条下限：宽 ≥ 60dp、可点击单图高 ≥ 48dp（Material 最小触控目标）。 */
     const val IMAGE_MIN_WIDTH = 60.0
-    const val IMAGE_MIN_HEIGHT = 40.0
+    const val IMAGE_MIN_HEIGHT = 48.0
 
     /** 图片上下各留 10dp（iOS `EditorDesignSize.imageSpacing = 17 × 0.6`）。 */
     const val IMAGE_SPACING = 10.0
@@ -73,7 +73,7 @@ object ReadLayout {
         return if (w > 0 && h > 0) h / w else IMAGE_FALLBACK_RATIO
     }
 
-    /** 图片的显示高度：`max(40, ratio × 显示宽)`。 */
+    /** 图片的显示高度：`max(48, ratio × 显示宽)`。 */
     fun imageDisplayHeight(part: ContentPart, displayWidth: Double): Double =
         max(IMAGE_MIN_HEIGHT, imageRatio(part) * displayWidth)
 

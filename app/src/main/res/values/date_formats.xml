@@ -28,10 +28,4 @@
     <string name="read_start_time_loc">Started at %1$s in %2$s</string>
 
     <!-- 时间选择器的小时档位文案 -->
-    <string name="time_label_midnight">12:00 AM</string>
-    <string name="time_label_dawn">%1$d:00 AM</string>
-    <string name="time_label_morning">%1$d:00 AM</string>
-    <string name="time_label_noon">12:00 PM</string>
-    <string name="time_label_afternoon">%1$d:00 PM</string>
-    <string name="time_label_evening">%1$d:00 PM</string>
 </resources>

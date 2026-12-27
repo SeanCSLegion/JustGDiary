@@ -1,12 +1,11 @@
 package com.cov.justdiary.ui.home
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,15 +16,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
@@ -64,15 +59,14 @@ import com.cov.justdiary.ui.components.AppIcons
 import com.cov.justdiary.ui.components.AssistPill
 import com.cov.justdiary.ui.components.BlockGeometry
 import com.cov.justdiary.ui.components.DiaryImageCard
+import com.cov.justdiary.ui.components.DiaryCardShell
+import com.cov.justdiary.ui.components.EmptyState
 import com.cov.justdiary.ui.components.LocationCard
 import com.cov.justdiary.ui.components.MarkerRow
 import com.cov.justdiary.ui.components.PillVariant
 import com.cov.justdiary.ui.components.rememberPrimaryCtaButtonShapes
 import com.cov.justdiary.ui.components.ReadLayout
 import com.cov.justdiary.ui.theme.EditorTypography
-import com.cov.justdiary.ui.theme.JustDiaryElevation
-import com.cov.justdiary.ui.theme.LocalIncreasedContrast
-import com.cov.justdiary.ui.theme.LocalJustDiaryColors
 import com.cov.justdiary.ui.theme.Spacing
 import java.time.Instant
 import java.time.LocalDate
@@ -245,10 +239,19 @@ internal fun DayPanel(
                                 }
                             }
                         }
-                        else -> DayEmptyState(
-                            isFuture = isFuture,
-                            isToday = isToday,
-                            onWrite = onWrite,
+                        else -> EmptyState(
+                            icon = if (isFuture) AppIcons.DarkMode else AppIcons.Edit,
+                            text = stringResource(
+                                if (isFuture) R.string.index_future_empty else R.string.index_day_empty,
+                            ),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            iconSize = 28.dp,
+                            iconContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            contentPadding = PaddingValues(top = 24.dp),
+                            textMaxWidth = null,
+                            actionLabel = if (isToday) stringResource(R.string.index_write) else null,
+                            onAction = if (isToday) onWrite else null,
+                            buttonShapes = if (isToday) ctaShapes else null,
                         )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -260,50 +263,6 @@ internal fun DayPanel(
 /** DayPanel 滚动视口定位标签；仅供布局测试核对悬浮 FAB 没有占用整行视口。 */
 internal const val DayPanelScrollViewportTestTag = "day_panel_scroll_viewport"
 
-/** 空态：图标 + 一行说明 +（仅今天）写入口。垂直居中，不靠"顶到 56dp"的硬编码。 */
-@Composable
-internal fun DayEmptyState(isFuture: Boolean, isToday: Boolean, onWrite: () -> Unit) {
-    val ctaShapes = rememberPrimaryCtaButtonShapes()
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            // Material 图标而不是 emoji：emoji 的字形随厂商变化，也不是设计语言的一部分
-            Icon(
-                imageVector = if (isFuture) AppIcons.DarkMode else AppIcons.Edit,
-                contentDescription = null,
-                modifier = Modifier.size(28.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Text(
-            text = stringResource(
-                if (isFuture) R.string.index_future_empty else R.string.index_day_empty,
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        if (isToday) {
-            Button(
-                onClick = onWrite,
-                shapes = ctaShapes,
-                // 同上：保持普通 Button 的默认 contentPadding / 尺寸不变。
-                contentPadding = ButtonDefaults.ContentPadding,
-            ) { Text(stringResource(R.string.index_write)) }
-        }
-    }
-}
-
 /** 一天的日记片段卡片（只读渲染；编辑与勾选都在日记页里）。 */
 @Composable
 internal fun DayBlockCard(
@@ -313,27 +272,20 @@ internal fun DayBlockCard(
     imageLoader: suspend (String) -> ImageBitmap?,
     onOpenDay: () -> Unit,
 ) {
-    val increasedContrast = LocalIncreasedContrast.current
-    val justDiaryColors = LocalJustDiaryColors.current
     // `auto_time` 关闭时不显示开始时间。地点是正文里的内容卡，不再做片段抬头。
     val startLine = buildString {
         if (showTime && block.startTimeUtc > 0) {
             append(dateFormats?.timeOf(Instant.ofEpochMilli(block.startTimeUtc)).orEmpty())
         }
     }
-    Card(
+    DiaryCardShell(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onOpenDay),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+        shape = MaterialTheme.shapes.medium,
         // 普通对比度不加边界（保持原外观）；高对比时补上与 DiaryCard 同值的强描边。
-        border = if (increasedContrast) {
-            BorderStroke(JustDiaryElevation.borderWidthStrong, justDiaryColors.contentBorderStrong)
-        } else {
-            null
-        },
+        showBorder = false,
+        contentPadding = PaddingValues(0.dp),
     ) {
         Column(
             modifier = Modifier.padding(Spacing.card),

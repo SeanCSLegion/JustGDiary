@@ -364,7 +364,7 @@ class EditorSelectionStateLinesEquivalenceTest {
         val harness = scenario("composing", listOf(EditorLine("abcd")), EditorSelection(0, 4, 4)) {
             typeAt(4, "xy") // 组合开始：先输入，再把整篇标为 composing
             BaseInputConnection.setComposingSpans(view.text!!)
-            state.setComposingForTest(true)
+            state.updateComposition(view.text!!)
             settle()
             assertTrue(state.composing)
 
@@ -374,7 +374,7 @@ class EditorSelectionStateLinesEquivalenceTest {
             type("xyz")
             // 平台替换候选后重新挂 composing span；下一次 move 的 listener 也处于组合中。
             BaseInputConnection.setComposingSpans(view.text!!)
-            state.setComposingForTest(true)
+            state.updateComposition(view.text!!)
             settle()
             assertTrue(state.composing)
 

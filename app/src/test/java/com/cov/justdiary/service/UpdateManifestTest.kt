@@ -105,7 +105,7 @@ class UpdateManifestTest {
     @Test
     fun `rejects an insecure manifest url before trusting its host`() {
         assertThrows(IllegalArgumentException::class.java) {
-            UpdateManifest.allowedDownloadHosts("http://justdiary-mirror.oss-cn-hangzhou.aliyuncs.com/update.json")
+            UpdateUrlPolicy.allowedDownloadHosts("http://justdiary-mirror.oss-cn-hangzhou.aliyuncs.com/update.json")
         }
     }
 
@@ -131,22 +131,22 @@ class UpdateManifestTest {
 
     @Test
     fun `github url validation requires an exact https host`() {
-        UpdateManifest.requireTrustedGitHubDownloadUrl(githubUrl)
+        UpdateUrlPolicy.requireTrustedGitHubDownloadUrl(githubUrl)
         assertThrows(IllegalArgumentException::class.java) {
-            UpdateManifest.requireTrustedGitHubDownloadUrl("https://github.com.evil.example/JustGDiary.apk")
+            UpdateUrlPolicy.requireTrustedGitHubDownloadUrl("https://github.com.evil.example/JustGDiary.apk")
         }
         assertThrows(IllegalArgumentException::class.java) {
-            UpdateManifest.requireTrustedGitHubDownloadUrl("http://github.com/JustGDiary.apk")
+            UpdateUrlPolicy.requireTrustedGitHubDownloadUrl("http://github.com/JustGDiary.apk")
         }
     }
 
     @Test
     fun `classifies the source of each trusted download url`() {
-        assertEquals(UpdateSource.MIRROR, UpdateManifest.sourceFor(mirrorUrl))
-        assertEquals(UpdateSource.GITHUB, UpdateManifest.sourceFor(githubUrl))
+        assertEquals(UpdateSource.MIRROR, UpdateUrlPolicy.sourceFor(mirrorUrl))
+        assertEquals(UpdateSource.GITHUB, UpdateUrlPolicy.sourceFor(githubUrl))
         assertEquals(
             UpdateSource.GITHUB,
-            UpdateManifest.sourceFor("https://objects.githubusercontent.com/github-production-release-asset/JustGDiary.apk"),
+            UpdateUrlPolicy.sourceFor("https://objects.githubusercontent.com/github-production-release-asset/JustGDiary.apk"),
         )
     }
 }

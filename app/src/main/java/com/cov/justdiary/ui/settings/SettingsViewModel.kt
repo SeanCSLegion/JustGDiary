@@ -283,11 +283,6 @@ class SettingsViewModel(
         backupCoordinator.submitImportCredentialPassphrase(passphrase)
     }
 
-    /** 执行导入（对应 iOS `runImport(mode:)`）。 */
-    fun runImport(mode: ImportMode) {
-        backupCoordinator.runImport(mode)
-    }
-
     fun consumeAlert() {
         backupCoordinator.consumeAlert()
     }

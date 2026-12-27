@@ -24,13 +24,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -76,6 +73,7 @@ import com.cov.justdiary.ui.components.CountBadge
 import com.cov.justdiary.ui.components.DateRangeSheet
 import com.cov.justdiary.ui.components.DiaryCard
 import com.cov.justdiary.ui.components.EmptyState
+import com.cov.justdiary.ui.components.FilterChipOption
 import com.cov.justdiary.ui.components.InputPill
 import com.cov.justdiary.ui.components.rememberFilterChipShapes
 import com.cov.justdiary.ui.components.PageHeader
@@ -200,20 +198,14 @@ fun SearchScreen(
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             timeRangeOptions().forEach { (kind, label) ->
-                FilterChip(
+                FilterChipOption(
+                    label = label,
                     selected = state.timeKind == kind,
                     onClick = {
                         if (kind == TimeRangeKind.Custom) showCustomRange = true else onTimeKindChange(kind)
                     },
-                    label = { Text(label) },
-                    shapes = chipShapes,
-                    colors = FilterChipDefaults.filterChipColors(),
-                    horizontalArrangement = FilterChipDefaults.horizontalArrangement(),
-                    leadingIcon = if (state.timeKind == kind) {
-                        { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                    } else {
-                        null
-                    },
+                    showCheck = true,
+                    chipShapes = chipShapes,
                 )
             }
         }
@@ -558,10 +550,10 @@ private fun RecentSearches(
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             history.forEach { word ->
-                FilterChip(
+                FilterChipOption(
+                    label = word,
                     selected = false,
                     onClick = { onSelect(word) },
-                    label = { Text(word) },
                 )
             }
         }

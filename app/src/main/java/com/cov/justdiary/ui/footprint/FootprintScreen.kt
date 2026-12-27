@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -35,7 +34,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -91,12 +89,11 @@ import com.cov.justdiary.model.AppLanguage
 import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.ui.components.AppIcons
+import com.cov.justdiary.ui.components.DiaryCardShell
+import com.cov.justdiary.ui.components.JustDiaryAlertDialog
 import com.cov.justdiary.ui.components.PageHeader
 import com.cov.justdiary.ui.theme.JustDiaryEasing
-import com.cov.justdiary.ui.theme.JustDiaryElevation
 import com.cov.justdiary.ui.theme.JustDiaryMotion
-import com.cov.justdiary.ui.theme.LocalIncreasedContrast
-import com.cov.justdiary.ui.theme.LocalJustDiaryColors
 import com.cov.justdiary.ui.theme.Radius
 import com.cov.justdiary.ui.theme.Spacing
 import com.cov.justdiary.ui.theme.rememberReduceMotion
@@ -458,7 +455,7 @@ fun FootprintScreen(
     }
 
     if (resetPrompt) {
-        AlertDialog(
+        JustDiaryAlertDialog(
             onDismissRequest = onDismissReset,
             title = { Text(stringResource(R.string.footprint_reset_title)) },
             text = { Text(stringResource(R.string.footprint_reset_msg)) },
@@ -542,8 +539,6 @@ private fun FootprintCardSlot(
     modifier: Modifier = Modifier,
 ) {
     var appeared by remember { mutableStateOf(false) }
-    val increasedContrast = LocalIncreasedContrast.current
-    val justDiaryColors = LocalJustDiaryColors.current
     LaunchedEffect(Unit) { appeared = true }
     val progress by animateFloatAsState(
         targetValue = if (appeared || reduceMotion) 1f else 0f,
@@ -589,7 +584,7 @@ private fun FootprintCardSlot(
         }
     }
 
-    Surface(
+    DiaryCardShell(
         modifier = modifier
             .fillMaxWidth()
             .height(footprintCardHeightFor(config.height, LocalDensity.current.fontScale))
@@ -618,15 +613,11 @@ private fun FootprintCardSlot(
                 }
             },
         shape = RoundedCornerShape(Radius.card),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
         tonalElevation = if (dragging) 4.dp else 0.dp,
         shadowElevation = if (dragging) 8.dp else 0.dp,
         // 普通对比度维持无描边；高对比时与 DiaryCard 同值的强描边，让 dashboard 卡片边界可见。
-        border = if (increasedContrast) {
-            BorderStroke(JustDiaryElevation.borderWidthStrong, justDiaryColors.contentBorderStrong)
-        } else {
-            null
-        },
+        showBorder = false,
+        contentPadding = PaddingValues(0.dp),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.fillMaxSize()) {

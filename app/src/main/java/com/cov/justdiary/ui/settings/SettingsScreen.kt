@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cov.justdiary.JustDiaryApplication
 import com.cov.justdiary.R
 import com.cov.justdiary.ui.components.diaryOutlinedTextFieldColors
+import com.cov.justdiary.ui.components.JustDiaryAlertDialog
 import com.cov.justdiary.data.ImportMode
 import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.service.DateFormats
@@ -246,7 +246,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     }
 
     when (val update = updaterState) {
-        is UpdaterUiState.Available -> AlertDialog(
+        is UpdaterUiState.Available -> JustDiaryAlertDialog(
             onDismissRequest = { updateController.dismissAvailableUpdate() },
             title = { Text(stringResource(R.string.update_available_title, update.release.versionName)) },
             text = {
@@ -262,7 +262,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             },
             dismissButton = { TextButton(onClick = { updateController.dismissAvailableUpdate() }) { Text(stringResource(R.string.cancel)) } },
         )
-        is UpdaterUiState.Ready -> AlertDialog(
+        is UpdaterUiState.Ready -> JustDiaryAlertDialog(
             onDismissRequest = updateController::dismissDownloadResult,
             title = { Text(stringResource(R.string.update_ready_title)) },
             text = {
@@ -282,7 +282,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             }) { Text(stringResource(R.string.update_open_installer)) } },
             dismissButton = { TextButton(onClick = updateController::dismissDownloadResult) { Text(stringResource(R.string.cancel)) } },
         )
-        is UpdaterUiState.Failed -> AlertDialog(
+        is UpdaterUiState.Failed -> JustDiaryAlertDialog(
             onDismissRequest = updateController::dismissDownloadResult,
             title = { Text(stringResource(R.string.update_failed_title)) },
             text = { Text(update.message) },
@@ -317,7 +317,7 @@ private fun MirrorAuthDialog(
 ) {
     var accessKeyId by remember(initial) { mutableStateOf(initial?.accessKeyId.orEmpty()) }
     var accessKeySecret by remember(initial) { mutableStateOf(initial?.accessKeySecret.orEmpty()) }
-    AlertDialog(
+    JustDiaryAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.update_mirror_auth_title)) },
         text = {

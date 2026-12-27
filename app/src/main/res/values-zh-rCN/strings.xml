@@ -296,11 +296,17 @@
     <string name="a11y_next_year">下一年</string>
     <string name="read_select_count">已选择 %1$d 项</string>
     <string name="read_select_exit">退出多选</string>
+    <string name="read_select_action">选择</string>
     <string name="read_action_edit">编辑</string>
     <string name="read_image_label">图片，宽 %1$d 高 %2$d</string>
     <string name="read_image_open">双击全屏查看</string>
     <string name="image_gallery_position">第 %1$d 张，共 %2$d 张</string>
+    <string name="image_zoom_in">放大</string>
+    <string name="image_zoom_out">缩小</string>
+    <string name="image_zoom_reset">重置缩放</string>
+    <string name="image_zoom_state">缩放 %1$d%%</string>
     <string name="a11y_close">关闭</string>
+    <string name="a11y_dismiss">关闭</string>
     <string name="a11y_remove_item">移除 %1$s</string>
     <string name="a11y_date_field">%1$s：%2$s</string>
     <string name="settings_value_action_description">%1$s %2$s，%3$s</string>

@@ -514,11 +514,6 @@ class EditorTextState(
         }
     }
 
-    /** 测试用：直接指定"是否在组合中"（生产路径由 [updateComposition] 从 Spannable 读）。 */
-    internal fun setComposingForTest(value: Boolean) {
-        composing = value
-    }
-
     internal fun updateComposition(spanned: Spanned) {
         val range = SpannableBridge.compositionRange(spanned as android.text.Spannable)
         composing = FormatGate.hasComposition(range.first, range.last + 1)

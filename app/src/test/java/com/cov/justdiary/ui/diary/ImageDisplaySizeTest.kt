@@ -1,6 +1,7 @@
 package com.cov.justdiary.ui.diary
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -64,5 +65,15 @@ class ImageDisplaySizeTest {
         assertEquals(1000 to 1000, ImageDisplaySize.fit(1000, 600.0, 600.0, 0, 0))
         // 容器比图小 → 按容器缩，比例不变
         assertEquals(300 to 300, ImageDisplaySize.fit(300, 600.0, 600.0, 0, 0))
+    }
+
+    @Test
+    fun `accessibility zoom actions step and clamp between fit and maximum`() {
+        assertEquals(1.5f, previewZoomedScale(1f, maxScale = 4f, zoomIn = true), 0.001f)
+        assertEquals(2.25f, previewZoomedScale(1.5f, maxScale = 4f, zoomIn = true), 0.001f)
+        assertEquals(4f, previewZoomedScale(3.5f, maxScale = 4f, zoomIn = true), 0.001f)
+        assertEquals(1f, previewZoomedScale(1.5f, maxScale = 4f, zoomIn = false), 0.001f)
+        assertEquals(1f, previewZoomedScale(1f, maxScale = 4f, zoomIn = false), 0.001f)
+        assertTrue("放大不能越过最大倍率", previewZoomedScale(4f, maxScale = 4f, zoomIn = true) <= 4f)
     }
 }

@@ -96,13 +96,6 @@ fun justDiaryTypography(fontScale: Float): Typography {
 }
 
 /**
- * 预览与测试用的默认排版（fontScale = 1）。
- *
- * 运行时的排版由 [justDiaryTypography] 按当前系统字体缩放构造，见 `JustDiaryTheme`。
- */
-val JustDiaryTypography: Typography = justDiaryTypography(fontScale = 1f)
-
-/**
  * 编辑器段落的**内容层排版**：段落样式 → Material 3 的排版角色（规范 §3.2、§6.3）。
  *
  * Android 侧按 **Material 3** 来（iOS 侧按 Apple HIG，两端有意不同，见 [TypeSize] 的注释）：

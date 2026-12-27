@@ -10,11 +10,16 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -23,6 +28,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
@@ -266,6 +272,39 @@ fun YearCanvas(
                             )
                         }
                     }
+                }
+            }
+        }
+
+        // 年历标题与生肖只在 Canvas 里绘制；给它们独立的语义节点，读屏先读年份标题
+        // 和生肖，再读 12 张月卡（不要合并进任何一张月卡）。
+        if (yearTitle.isNotEmpty() || zodiacLabel.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(CalendarLayout.YEAR_TITLE_H.dp)
+                    .padding(horizontal = CalendarLayout.YEAR_PAD.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Spacer(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .semantics(mergeDescendants = true) {
+                            if (yearTitle.isNotEmpty()) {
+                                heading()
+                                contentDescription = yearTitle
+                            }
+                        },
+                )
+                if (zodiacLabel.isNotEmpty()) {
+                    Spacer(
+                        modifier = Modifier
+                            .height(CalendarLayout.YEAR_TITLE_H.dp)
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = zodiacLabel
+                            },
+                    )
                 }
             }
         }

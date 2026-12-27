@@ -2,13 +2,6 @@ package com.cov.justdiary.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-/**
- * 品牌蓝（#2563EB）的常量值；当前没有代码引用 `BrandSeed`。
- *
- * 动态取色使用系统壁纸色；回落色板使用下面的 `BrandLightPrimary` / `BrandDarkPrimary` 等固定值。
- */
-val BrandSeed = Color(0xFF2563EB)
-
 // ---------------------------------------------------------------------------
 // 回落色板：品牌蓝的 M3 tonal 取值。
 // 说明：这些值是按 Material 3 的色调规则（tone 40/90/10 用于浅色，80/30/90 用于深色）

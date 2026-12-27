@@ -16,11 +16,5 @@
     <string name="read_start_time">%1$s 开始写</string>
     <string name="read_start_time_loc">%1$s · 于%2$s开始写</string>
 
-    <string name="time_label_midnight">凌晨 0:00</string>
-    <string name="time_label_dawn">凌晨 %1$d:00</string>
-    <string name="time_label_morning">上午 %1$d:00</string>
-    <string name="time_label_noon">中午 12:00</string>
-    <string name="time_label_afternoon">下午 %1$d:00</string>
-    <string name="time_label_evening">晚上 %1$d:00</string>
     <string name="date_range">%1$s – %2$s</string>
 </resources>
