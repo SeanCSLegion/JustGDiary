@@ -184,6 +184,37 @@ fun HomeScreen(
     var yearMorphing by remember { mutableStateOf(mode == HomeViewMode.YEAR) }
     val morphing = weekMorphing || yearMorphing
 
+    // C4：这三项只在阈值（<= 0 / >= 1 / >= 0.5）翻转时才改变，因此订阅派生结果而不是
+    // `weekProgress.value`。此前在组合期直接读 `.value`，会让 HomeScreen 主内容作用域
+    // 在整个周 morph 的每一帧重组；derivedStateOf 只在布尔/枚举真正变化时触发读取方失效。
+    // 阈值判断本身仍由 HomeCalendarNavigation 的纯函数负责（未改语义）。
+    val showMonthFlow by remember {
+        derivedStateOf {
+            HomeCalendarNavigation.showMonthFlow(
+                mode = mode,
+                yearMorphing = yearMorphing,
+                weekProgress = weekProgress.value,
+            )
+        }
+    }
+    val showWeekLayer by remember {
+        derivedStateOf {
+            HomeCalendarNavigation.showWeekLayer(
+                mode = mode,
+                weekProgress = weekProgress.value,
+            )
+        }
+    }
+    val topBarMode by remember {
+        derivedStateOf {
+            HomeCalendarNavigation.topBarMode(
+                mode = mode,
+                weekMorphing = weekMorphing,
+                weekProgress = weekProgress.value,
+            )
+        }
+    }
+
     // 月↔周 morph 的**冻结源**：按下那一刻屏幕上真实的行几何。
     // 开合两个方向共用同一份（用户："从哪来到哪去"），关到月态才丢。
     var weekSource by remember { mutableStateOf<MonthFlowMorphSource?>(null) }
@@ -844,11 +875,7 @@ fun HomeScreen(
                         // ⚠️ 按**进度**交班，不按 `morphing` 标志位（理由见下面周层那一处）。
                         // 月态 + 周进度回到 0 ⇒ 真实月流接手；年 morph 期间一律不画
                         // （那一段由 `YearMonthMorph` 重画本月网格）。
-                        visible = HomeCalendarNavigation.showMonthFlow(
-                            mode = mode,
-                            yearMorphing = yearMorphing,
-                            weekProgress = weekProgress.value,
-                        ),
+                        visible = showMonthFlow,
                         onDayTap = onFlowDayTap,
                         onTopMonthChange = { key -> if (key != monthKey) monthKey = key },
                         onSettle = { key -> if (key != monthKey) monthKey = key },
@@ -880,11 +907,7 @@ fun HomeScreen(
                     // 日期区是**整片空的**（当日内容那一大块首次组合要花一帧以上），
                     // 下一帧才补上，观感就是"最后闪一下"。现在真层在 p 到端点那一帧就挂上，
                     // 而 morph 层继续在它**上面**多盖几帧（见 morph 层的条件）。
-                    val weekSettled = HomeCalendarNavigation.showWeekLayer(
-                        mode = mode,
-                        weekProgress = weekProgress.value,
-                    )
-                    if (weekSettled) {
+                    if (showWeekLayer) {
                         WeekLayer(
                             calendarW = calendarW,
                             weekStart = weekStart,
@@ -1022,11 +1045,6 @@ fun HomeScreen(
                 // 判据：**屏幕上哪一层占主导**（morph 过半即算目标形态占主导）。
                 //  · 月→周（p 从 0 涨到 1）：p < 0.5 时月层主导 ⇒ 文案仍是月态；
                 //  · 周→月（p 从 1 降到 0）：p >= 0.5 时周层主导 ⇒ 文案仍是周态。
-                val topBarMode = HomeCalendarNavigation.topBarMode(
-                    mode = mode,
-                    weekMorphing = weekMorphing,
-                    weekProgress = weekProgress.value,
-                )
                 HomeTopBar(
                     // 月态只放年份（月份由下面 72dp 的 32sp 大标题承担）；周态放月份名 = 回月历
                     leftLabel = homeTitle(topBarMode, year, monthFirst, dateFormats, context),
