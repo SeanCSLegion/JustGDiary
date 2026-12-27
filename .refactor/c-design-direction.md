@@ -1,12 +1,13 @@
-# JustDiary 3.0 设计方向与页面迁移计划（C1–C5）
+# JustDiary 3.0 设计方向与页面迁移计划（C1–C6）
 
-- **状态：C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成（2026-12-27）；C6–C7 未开始**。C 阶段未完成；本文件同时记录 C1 的确认结果、C2–C5 的实施/验证（§9–§12）。
+- **状态：C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成（2026-12-27）；C7 未开始**。C 阶段未完成；本文件同时记录 C1 的确认结果、C2–C6 的实施/验证（§9–§13）。
 - 记录时间：2026-12-27（Asia/Shanghai）；C1 开工基线 `0f1adfb`，C2 开工基线 `c60af9f`，C3 开工基线 `7cd91a0`（每轮均先核对 `git log` / `git status`，工作区干净）。
 - C1 范围（历史）：只新增/更新设计文档（本文件、[ROADMAP-3.0.md](ROADMAP-3.0.md)、[STATE.md](STATE.md)）；**未修改业务代码、资源、依赖、测试或 screenshot reference**，未运行 screenshot update，未开始 C2。
 - C2 范围（**已完成 2026-12-27**）：按用户确认执行主题入口、fallback secondary 角色、PageHeader Emphasized、Settings 四张静态预览与验证。结果见 §9、[c2-theme-settings-diff-report.md](c2-theme-settings-diff-report.md) 与 [c2-theme-settings-diff/](c2-theme-settings-diff/)。
 - C3 范围（**已完成 2026-12-27**）：Search 时间范围 `FilterChip` 与 DateRangeSheet 快选 chip 的 shape morph 试点、reduce-motion 门控、3 张 Search 新预览、`MotionScheme.expressive()` 局部评估（已回退）。结果见 §10、[c3-search-diff-report.md](c3-search-diff-report.md) 与 [c3-search-diff/](c3-search-diff/)。
 - C4 范围（**已完成 2026-12-27**）：`weekProgress.value` 三处组合期读取改 `derivedStateOf`（先测基线再改）、Home 主 CTA 按压 shape 试点、6 张 Home 月态预览。结果见 §11、[c4-home-report.md](c4-home-report.md) 与 [c4-home-diff/](c4-home-diff/)。
-- C5 范围（**已完成 2026-12-27**）：Footprint 主连续记录数字 `displaySmallEmphasized`、1.0× Overview 五列长数字 fit、`footprint_light`/`footprint_dark` 两张新预览；**未开始** C6。结果见 §12、[c5-footprint-diff-report.md](c5-footprint-diff-report.md) 与 [c5-footprint-diff/](c5-footprint-diff/)。
+- C5 范围（**已完成 2026-12-27**）：Footprint 主连续记录数字 `displaySmallEmphasized`、1.0× Overview 五列长数字 fit、`footprint_light`/`footprint_dark` 两张新预览。结果见 §12、[c5-footprint-diff-report.md](c5-footprint-diff-report.md) 与 [c5-footprint-diff/](c5-footprint-diff/)。
+- C6 范围（**已完成 2026-12-27**）：DiaryRead 底端 CTA 复用 `PrimaryCtaButtonShapes`；新增 7 张 Editor/DiaryRead 基线；E1 单键 trace 回归；**未开始** C7。结果见 §13、[c6-diary-report.md](c6-diary-report.md) 与 [c6-diary-diff/](c6-diary-diff/)。
 - 输入与依据：[README.md](../README.md)、[docs/app-current-state.md](../docs/app-current-state.md)、[docs/screens/](../docs/screens/)、[design-system-audit.md](design-system-audit.md) §1–§11（及 §13–§22 的 B 阶段结果）、[b-stage-final-report.md](b-stage-final-report.md)、[performance-baseline.md](performance-baseline.md)、[ROADMAP-3.0.md](ROADMAP-3.0.md)。
 - API 事实：2026-12-27 重新读取 `androidx.compose.material3:material3-android:1.5.0` 的 sources jar（与 B3 的 pin 一致；`gradle/libs.versions.toml:9`）。本文的稳定性判断以 1.5.0 源码上的 `@Experimental*` 注解为准，而不是以 KDoc 的 `@material3expressive` 标签为准。
 - 记号：`ui/...` 是 `app/src/main/java/com/cov/justdiary/ui/...` 的缩写；`§` 默认指本文，资料文档会写明文件名。
@@ -21,7 +22,7 @@
 2. **三个支柱**：① 纸面底盘，内容优先；② 表达有边，只在三个点；③ 每个人都能安静地读（dark / 动态色 / 高对比 / 2.0× / reduce motion / 宽屏与无障碍是底线）。
 3. **三个明确不做**：不做全局高饱和（不换主题色、不全局 expressive color）；不做全局弹簧（不全局开 `MotionScheme.expressive()`，不改 600ms morph）；不做「M3E 组件大赏」或借机重排页面（不引入 ButtonGroup / SplitButton / ToggleButton / FloatingToolbar / wavy progress / LoadingIndicator / SegmentedListItem / MaterialShapes 等）。
 4. **主题入口**：C2 把 `JustDiaryTheme` 的入口改成 **显式四参** 的 `MaterialExpressiveTheme(colorScheme = …, motionScheme = MotionScheme.standard(), shapes = JustDiaryShapes, typography = justDiaryTypography(fontScale))`。**不得零参、不得省 colorScheme/shapes/typography**；否则会回到 `expressiveLightColorScheme()` + `MotionScheme.expressive()` + `Shapes()` + `Typography()`，丢掉 dynamic color、深色与既有字体/形状。显式四参后与当前 `MaterialTheme` 等价、无视觉变化（1.5.0 的 `LocalUsingExpressiveTheme` 只在 `MaterialTheme.kt` 内部使用）。
-5. **普通字号外观**：**不是全局换肤，但有可枚举的局部变化**。会变的是：PageHeader 标题字重（`headlineMedium` → `headlineMediumEmphasized`，字级/行高不变）；Footprint 主连续记录数字字重（`displaySmall` → `displaySmallEmphasized`；C5 已完成）；fallback 的 `secondaryContainer` / `onSecondaryContainer`（M3 基线紫 → 品牌蓝 tonal，C2 已确认修；只影响关闭动态色时的选中 chip、IconBadge、格式栏 active 等）；Search 被选中的筛选 chip 形状（8dp → full，未选中仍是 8dp；C3 已完成）；主 CTA 被按下时的形状（静息仍是 pill；C4 已完成 Home 试点 / C6 阅读页再复用）。正文、编辑器、字号、行高、间距、版式、其余颜色、卡片外壳、日历几何、600ms morph 均不变（§4.10 有逐项表）。
+5. **普通字号外观**：**不是全局换肤，但有可枚举的局部变化**。会变的是：PageHeader 标题字重（`headlineMedium` → `headlineMediumEmphasized`，字级/行高不变）；Footprint 主连续记录数字字重（`displaySmall` → `displaySmallEmphasized`；C5 已完成）；fallback 的 `secondaryContainer` / `onSecondaryContainer`（M3 基线紫 → 品牌蓝 tonal，C2 已确认修；只影响关闭动态色时的选中 chip、IconBadge、格式栏 active 等）；Search 被选中的筛选 chip 形状（8dp → full，未选中仍是 8dp；C3 已完成）；主 CTA 被按下时的形状（静息仍是 pill；C4 已完成 Home 试点，C6 已完成阅读页复用）。正文、编辑器、字号、行高、间距、版式、其余颜色、卡片外壳、日历几何、600ms morph 均不变（§4.10 有逐项表）。
 6. **迁移顺序**：**Settings → Search → Home → Footprint → Diary/Editor**；用户建议的 Settings → Search → Home → Diary/Editor 主序不变，Footprint 作为低风险数据页插在 Home 之后、最高风险的 Diary/Editor 之前，Diary/Editor 仍为最后。理由见 §5.1。
 7. **Home 专项**：C4 必须修 `weekProgress.value` 的三处组合期读取（[HomeScreen.kt:850](../app/src/main/java/com/cov/justdiary/ui/home/HomeScreen.kt#L850)、[HomeScreen.kt:885](../app/src/main/java/com/cov/justdiary/ui/home/HomeScreen.kt#L885)、[HomeScreen.kt:1028](../app/src/main/java/com/cov/justdiary/ui/home/HomeScreen.kt#L1028)），用 `derivedStateOf` 把每帧重组降为只在阈值/交班点变化；测量方法、验收门槛与交班回归见 §5.4。
 8. **验证**：现有 27 张 static screenshot 是底线；建议按 C2–C6 扩到约 49 张（+22：Settings 4、Search 3、Home 6、Footprint 2、Diary/Editor 7），补 light/dark、fontScale 2.0、高对比、reduce motion、宽屏与空态。性能门槛采用 B6 的同一 AVD/数据/协议：不劣化 E1 / B1 / D2 / morph / 滚动；C4 另要求 HomeScreen 作用域重组次数显著下降且不随帧数增长。回滚靠每屏独立 commit 的 revert，不改数据库/备份/依赖，也不做运行时设计开关。详见 §6。
@@ -128,7 +129,7 @@
 | `SplitButtonLayout` + `SplitButtonDefaults.LeadingButton/TrailingButton` | 稳定；没有单函数 `SplitButton`，公开入口是 `SplitButtonLayout` 与 `SplitButtonDefaults.*` | **不做** | 产品没有「主动作 + 溢出次要动作」的场景；硬造会引入层级与可发现性问题。 |
 | `ToggleButton`（及 `ToggleButtonDefaults` / `ToggleButtonShapes`） | 稳定；默认形状 full → pressed small → checked medium（方形化）；最小高度 40dp 级别 | **不做** | 与现有 Switch / FilterChip 角色重叠；40dp 高与 32dp chip 密度不一致，「选中变方」对日记偏吵；可用的筛选场景交给 Chip 的保守 morph。 |
 | **Chip 的 shape morph**：`FilterChip(..., shapes: ChipShapes)`（`ElevatedFilterChip`/`InputChip` 同样有重载） | 稳定，opt-in 重载；默认普通 `FilterChip` 仍是单形状 `shape`（小=8dp）；`FilterChipDefaults.shapes()` = 未选中 medium(12) / 选中 full / 按下 small(8)；`ChipShapes(shape, selectedShape, pressedShape)`；**shapes 重载默认 `colors = tonalFilterChipColors()`（与现有 `filterChipColors()` 不同），且带图标时的默认 `horizontalArrangement` 与现有无参默认不同；必须显式传回原值** | **试点中评估 → C3 试点保留（仅 Search 时间筛选）** | 只在 C3 的 Search 时间范围筛选与 DateRangeSheet 快选 chip 试用。**首选保守 shapes：未选中 `small`(8，保持现状) / 选中 `full` / 按下 `small`**；不改未选中外观；`reduce` 时三态同 shape，不 morph。若 trial 太跳或影响布局，回退现状（8dp 单形状，颜色 + 勾选已足够）。 |
-| **Button 按压 shape morph**：`Button(..., shapes: ButtonShapes)` | 稳定，opt-in 重载；`ButtonDefaults.shapes()` = 静息 full(pill) / 按下 small(8)；源码用 `DefaultEffects` 且注释明确「避免 bounce」；`ButtonDefaults.shape` 当前也是 full | **试点中评估 → C4 试点保留（仅 Home 主 CTA）** | C4 只在 Home「写日记 / 继续写日记」主 CTA 使用 `PrimaryCtaButtonShapes`：静息 pill / 按下 8dp / reduce 同 pill；显式 `contentPadding=ButtonDefaults.ContentPadding` 保尺寸。旧 34 张截图（含 `home_day_panel_*`）逐字节未变。阅读页复用留 C6。 |
+| **Button 按压 shape morph**：`Button(..., shapes: ButtonShapes)` | 稳定，opt-in 重载；`ButtonDefaults.shapes()` = 静息 full(pill) / 按下 small(8)；源码用 `DefaultEffects` 且注释明确「避免 bounce」；`ButtonDefaults.shape` 当前也是 full | **试点中评估 → C4 试点保留（仅 Home 主 CTA）** | C4 在 Home「写日记 / 继续写日记」主 CTA 使用 `PrimaryCtaButtonShapes`，C6 在同一 helper 上复用给 DiaryRead「写日记 / 继续写日记」底端 CTA：静息 pill / 按下 8dp / reduce 同 pill；显式 `contentPadding=ButtonDefaults.ContentPadding` 保尺寸。旧 34 张（C4）与旧 42 张（C6）均逐字节未变。 |
 | `FloatingToolbar`（`HorizontalFloatingToolbar` / `VerticalFloatingToolbar`、`FloatingToolbarDefaults`、`FloatingToolbarScrollBehavior`） | 稳定；带展开/收起、滚动行为与 FAB 位置 | **不做** | 编辑器已有 `DiaryFormatBar`（9 个 48dp 控件、横向滚动、语义完整，B6 刚修过）；换成浮动工具栏会改输入区高度、滚动与 IME/可达性，风险远大于收益。 |
 | wavy progress（`LinearWavyProgressIndicator` / `CircularWavyProgressIndicator`） | 稳定；波浪 + 循环动画 | **不做** | 波浪是注意力装饰，且 3.0 没有需要它的进度场景；现有 `LinearProgressIndicator` / `CircularProgressIndicator` 保持。 |
 | `LoadingIndicator` / `ContainedLoadingIndicator` | **实验** | **不做** | 实验 API；形变循环更抢眼；`BusyOverlay`、`SkeletonRows` 与现有进度指示已满足。 |
@@ -251,7 +252,7 @@
 | PageHeader 标题（Settings / Search / Footprint） | **变（字重）** | `headlineMedium` regular → `headlineMediumEmphasized` medium；28/36 与行高不变；视觉上标题更「实」一点 | C2 |
 | Footprint 主连续记录数字 | **变（字重）** | `displaySmall` regular → `displaySmallEmphasized` medium；36/44 不变 | C5 已完成 |
 | Search 被选中的筛选 chip | **变（仅选中态）** | 选中形状 8dp → full（pill）；未选中仍 8dp；颜色/勾选不变；只在选中时可见 | C3 已完成 |
-| Home/阅读页「写日记」主 CTA 按下时 | **变（仅按压态）** | 静息 pill 不变；按下 morph 到 8dp；`DefaultEffects` 无回弹 | C4 已完成（Home）/ C6 阅读页 |
+| Home/阅读页「写日记」主 CTA 按下时 | **变（仅按压态）** | 静息 pill 不变；按下 morph 到 8dp；`DefaultEffects` 无回弹 | C4 已完成（Home）/ C6 已完成（DiaryRead） |
 | 1.0× Footprint 五列长数字 | **修 bug，不是改版** | 仅长数值（如 `86,420`）完整显示；列数/行高/默认布局不变 | C5 已完成 |
 
 - **确认记录**：2026-12-27 用户接受两处 Emphasized 白名单与 fallback 的 secondary 修补（§7）。若之后想撤回字重，回退 PageHeader/Footprint 对应的少量改动即可；fallback 修补同样可单独回退。Chip/Button shape morph 都是交互态、静息不变；C3 已完成 Search，C4 已完成 Home（阅读页 C6）。
@@ -284,7 +285,7 @@
 | **C3** | Search 迁移 | Search 时间范围 `FilterChip` shape morph（未选中/按下 8dp，选中 full；reduce 三态同 small，`colors` / `horizontalArrangement` 显式回传原值）；`DateRangeSheet` 快选 chip 共用 helper（实际是 `selected=false` 的动作 chip，无选中态/无视觉变化）；新增 `search_screen_font_scale_2` / `search_screen_empty` / `search_screen_reduce_motion`；`MotionScheme.expressive()` 局部评估后回退。**结果：101 suites / 807 tests、34/34 screenshot、29 warning；6 张 diff（4 旧 Search + 2 新变体）全部是选中 chip 四角轮廓，reduce 预览逐字节不变。** | **已完成（2026-12-27；`11d24ff`）** |
 | **C4** | Home 迁移（含 `weekProgress.value` 修复） | 三处组合期读取改 `derivedStateOf`；临时重组计数 + `morph-log` 5 轮前后对照；补 Home 月态 light/dark/2.0/HC/宽屏/reduce 预览；Home 主 CTA 按压 shape morph 试点；600ms + iOS morph 与几何不变。**结果：重组 43→4/循环（−90.70%）；四方向 fps 均 ≥ B6−10%，最长帧/合计墙钟无实质劣化；slow-morph 端点/0.5 顶栏通过；旧 34 张像素一致，新增 6 张 → 40；102 suites / 811 tests、29 warning。** | **已完成（2026-12-27；`bf6a651` / `1e4e425`）** |
 | **C5** | Footprint 迁移与跨屏收口 | PageHeader 已随 C2；Footprint 主数字 Emphasized；修 1.0× Overview 五列长数字裁切；补 Footprint light/dark 预览；B6/D1–D8 延后项给出最终去留；跨屏收口（只做低成本一致性，不合并外壳）。**结果：86,420 从 lineRight 64dp/59dp（可见 86,42(）→ 19.5sp 时 160≤163px 完整；主 6 转 Medium；旧 40 张仅 2 张 Footprint 变化（仅主 6），新增 2 → 42/42；103 suites / 813 tests；29 warning。** | **已完成（2026-12-27；`cdd75a9`）** |
-| **C6** | Diary / Editor 迁移（最后） | 阅读页「写日记」按压 morph（仅在 C4 试点通过后复用）；补 Editor（light/dark/2.0/HC/宽屏）与 DiaryRead 宽屏/HC 预览；编辑器、正文排版、格式栏、IME、草稿、图片预览、分享、地点**不改**；E1 与全量 diary 测试回归。 | 未开始 |
+| **C6** | Diary / Editor 迁移（最后） | 阅读页「写日记」按压 morph（复用 C4 helper）；补 Editor（light/dark/2.0/HC/宽屏）与 DiaryRead 宽屏/HC 预览；编辑器、正文排版、格式栏、IME、草稿、图片预览、分享、地点**不改**；E1 与全量 diary 测试回归。**结果：旧 42 张不变，新增 7 张 → 49/49；103 suites / 814 tests；E1 fromSpannable 1/键（9/9），W1 中位 388.3ms（B6 468.2 / 门槛 515.0）；29 warning。** | **已完成（2026-12-27；`c67ae92`）** |
 | **C7** | 全量验证与 3.0 收尾 | 约 49 张截图全量 validate；99+ 单测全绿；B6 性能协议复测（E1/B1/D2/morph/滚动）与 C4 重组结论；a11y 语义/触控回归；`verify_docs`；最终报告与 ROADMAP/STATE 收口。是否发版另行决定，不自动发布。 | 未开始 |
 
 ### 5.3 逐屏：要改什么、不改什么、验收标准
@@ -371,7 +372,7 @@
   - **测试**：新增 [FootprintTypographyFitTest.kt](../app/src/test/java/com/cov/justdiary/ui/footprint/FootprintTypographyFitTest.kt) 2 tests（NATIVE 图形下 360dp：长数字不溢出、短数字保持 titleLarge、五个 value 互不重叠；主 6 Medium、secondary 不变）。全量 **103 suites / 813 tests**（+1 suite / +2 tests）、29 warning、validate 42/42。
   - **范围收口**：D1/D3–D8 仍不合并；CalendarDayGrid 大字号等 B6 延后项继续延后；本轮只做 Footprint 主数字 Emphasized + 长数字 fit + light/dark 预览，无其它改版。
 
-#### Diary / Editor（C6，最后）
+#### Diary / Editor（C6，已完成 2026-12-27）
 
 - **要改（尽量少）**
   - 阅读页「写日记」按钮在 C4 试点通过后复用同一个 `ButtonShapes` helper（静息不变；reduce 同 shape）。若不通过或影响布局，保持零改动。
@@ -384,6 +385,13 @@
   - 既有 diary 测试全绿：`DiaryReadScreenTest`、`DiaryFormatBarTest`、`DiarySearchBarKeyboardTest`、`DiaryDraftLifecycleTest`、`ShareSheetTest`、`EditReadPixelParityTest` 等；`EditReadPixelParityTest` 的 ≤8% parity 阈值不变（diff 不应因此上升）。
   - 新增 Editor 预览（light/dark/2.0/HC/wide）与 DiaryRead HC/wide 无裁切、无重叠；文本与格式栏几何与当前一致；现有 4 张 DiaryRead/FormatBar 参考保持不变（除非 C6 CTA 试点影响静态图；按下态不进静态基线）。
   - E1：`fromSpannable` 仍 1 次/键；W1 中位不劣于 B6 的 468.2ms + 10%（按同 session 对照判定）；无新增 warning；a11y 语义/触控不回退。
+
+- **C6 结果（已完成）**
+  - **CTA**：[DiaryReadScreen.kt](../app/src/main/java/com/cov/justdiary/ui/diary/DiaryReadScreen.kt) 底端 `showWriteButton` 按钮复用 [PrimaryCtaButtonShapes](../app/src/main/java/com/cov/justdiary/ui/components/PrimaryCtaButtonShapes.kt)：静息 pill / 按下 8dp / reduce pill；显式 `contentPadding=ButtonDefaults.ContentPadding` 保尺寸；只此一个阅读页 CTA，编辑器内按钮未动。`DiaryReadScreenTest` +1（48dp tap target、可点击、onWrite 回调）；旧 42 张逐字节不变（CTA 不在旧静态首屏内；静息外观不变）。
+  - **新增 7 张**：`editor_light` / `editor_dark` / `editor_font_scale_2` / `editor_high_contrast` / `editor_wide`（360×800 或 840×600，真实 `DiaryTopBar`(Edit)+`EditorScreen`+真实 EditText，静态 `previewReadBlocks`）、`diary_read_high_contrast` / `diary_read_wide`（真实 `DiaryReadScreen`）。`editor_dark` 的 AndroidView 默认文字色需宿主 DayNight 主题：仅 preview wrapper 提供 night 配置 + `Theme.JustDiary` Context；未改生产主题/Context/EditorTextArea。360dp 格式栏沿用既有 `horizontalScroll`（最右 U 需横滑），非本轮裁切。**旧 42 张全部逐字节不变 → 49/49 screenshot**（7 classes）。证据 [c6-diary-diff/](c6-diary-diff/)、[c6-diary-report.md](c6-diary-report.md)。
+  - **E1**：同 AVD / D2 / 协议 9 轮；W1 `496.0/392.0/388.3/400.0/383.1/381.5/377.8/382.0/397.1` → 中位 **388.3ms**（B6 468.2，门槛 515.0）；**fromSpannable 9/9 轮 = 1 次/键**。证据 [c6-diary-e1-evidence.json](c6-diary-e1-evidence.json)。E1 后清掉草稿，DB 3,088 / 3,642。`DiaryReadScreenTest` / `DiaryFormatBarTest` / `DiarySearchBarKeyboardTest` / `DiaryDraftLifecycleTest` / `ShareSheetTest` / `EditReadPixelParityTest`（8% 阈值不变）全过。
+  - **验证**：**103 suites / 814 tests / 0-0-0**（+1 test）、**49/49 screenshot**、**29 warning**、`verify_docs` PASS、`git diff --check` 0。
+  - **范围**：未改 EditorTextArea/EditorTextState/格式栏/ParagraphOps/IME/键盘/草稿/跨日/返回/多选/删除/页内搜索/图片预览/分享/地点捕获；未引入 FloatingToolbar/ToggleButton/新字体/阴影/卡片形状/动效。**未开始 C7**。
 
 ### 5.4 Home 专项：`weekProgress.value` 组合期读取（修复 + 测量）
 
@@ -462,11 +470,11 @@
   4. 不新增依赖（material3 1.5.0 已 pin）、不改 DB/schema/备份/权限/导出格式；不改 CI。
 - **C7**：全量上述门禁 + B6 性能协议 + 汇总报告。
 
-### 6.2 截图基线：C5 后 42 张 + 后续建议（C6 约 +7，目标约 49）
+### 6.2 截图基线：C6 后 49 张（C1 建议的 22 张新增已全部补齐）
 
-**C5 后现状**：**42 张 reference**（旧 27 + C2 Settings 4 + C3 Search 3 + C4 Home 6 + C5 Footprint 2）在 `app/src/screenshotTestDefaultDebug/reference/`；6 个 preview 源文件、42 个 `@PreviewTest`（B2 12 + smoke 2 + B3 6 + B6 9 + C2 Settings 4 + C3 Search 3 + C4 Home 6）。C5 补上 Footprint light/dark（含 86,420）。仍缺：Editor 无预览、Home 周/年整屏无预览；宽屏只有 Search/Home 分栏。
+**C6 后现状**：**49 张 reference**（旧 27 + C2 Settings 4 + C3 Search 3 + C4 Home 6 + C5 Footprint 2 + C6 Diary 7）在 `app/src/screenshotTestDefaultDebug/reference/`；7 个 preview 源文件、49 个 `@PreviewTest`（B2 12 + smoke 2 + B3 6 + B6 9 + C2 Settings 4 + C3 Search 3 + C4 Home 6 + C6 Diary 7）。C6 补上 Editor light/dark/2.0/HC/wide 与 DiaryRead HC/wide。仍缺（非本阶段新增项）：Home 周/年整屏、Editor 更多交互态等。
 
-**C1 建议的 22 张新增中，C2 的 4 张 + C3 的 3 张 + C4 的 6 张 + C5 的 2 张已完成；C6 待补 7 张（名称可随实现微调）**：
+**C1 建议的 22 张新增已全部补齐：C2 4 + C3 3 + C4 6 + C5 2 + C6 7 = 22**：
 
 | 波次 | 新 preview（建议名） | 状态 / 目的 |
 |---|---|---|
@@ -482,12 +490,12 @@
 | C4（已完成） | `home_split_wide` | 840×420；真实分栏（左连续月流 + 右 DayPanel 内容） |
 | C4（已完成） | `home_month_reduce_motion` | 360×800；reduce 静态，与 light 逐字节相同 |
 | C5（已完成） | `footprint_light`、`footprint_dark` | 360×800；1.0× 普通字号，真实 FootprintScreen + 假状态，含 `86,420`；验证 fit / 首次 dark |
-| C6 | `editor_light`、`editor_dark` | 首次 Editor 全屏基线 |
-| C6 | `editor_font_scale_2` | 2.0× 编辑器正文/格式栏/时间胶囊不裁切 |
-| C6 | `editor_high_contrast` | 高对比编辑器边界 |
-| C6 | `editor_wide` | 宽屏编辑器（如 840×600 或与其他宽屏一致） |
-| C6 | `diary_read_wide` | 阅读页宽屏 |
-| C6 | `diary_read_high_contrast` | 阅读页高对比（补现有 light/dark/2.0） |
+| C6（已完成） | `editor_light`、`editor_dark` | 360×800；真实 DiaryTopBar(Edit)+EditorScreen+真实 EditText；dark 预览用 preview-only night Context |
+| C6（已完成） | `editor_font_scale_2` | 360×800；2.0× 时间胶囊/顶栏/格式栏完整；长正文由 EditText 滚动（同 DiaryRead 2.0） |
+| C6（已完成） | `editor_high_contrast` | 360×800；高对比编辑器（卡片/格式栏边界） |
+| C6（已完成） | `editor_wide` | 840×600（设计允许 Editor 因 420 放不下而用 600）；660dp 正文列居中，9 键格式栏完整 |
+| C6（已完成） | `diary_read_wide` | 840×420；真实 DiaryReadScreen，660dp 正文列居中 |
+| C6（已完成） | `diary_read_high_contrast` | 360×800；阅读页高对比（补现有 light/dark/2.0） |
 
 - **说明**：
   - 宽屏统一采用现有 `SearchScreenWide` 的 840×420 几何（`PreviewFrame` + `LocalAdaptiveLayout` 同步 pin）；Editor 若 420 高放不下，用 840×600 并在 C6 报告注明。
@@ -499,12 +507,13 @@
 - **C3 实际 diff（已完成）**：总参考 **34 张**；变化 **6 张**（旧 Search light/dark/HC/wide 4 张 + 新 `search_screen_font_scale_2` / `search_screen_empty` 2 张），全部是选中 chip 四角轮廓 `8dp → full`（0.04–0.08%）；`search_screen_reduce_motion` 与 before 逐字节相同；`DateRangeSheet` 2 张、`m3_upgrade_chips` 与其它 25 张旧图逐字节不变。无未解释 diff。详见 [c3-search-diff-report.md](c3-search-diff-report.md) §4 与 [c3-search-diff/](c3-search-diff/)。
 - **C4 实际 diff（已完成）**：**旧 34 张全部逐字节不变**（含 `home_day_panel_*` CTA 静息态）；**新增 6 张 Home 基线** → 40 张。CTA 按压态不进 static，故无旧图差异。`home_month_reduce_motion` 与 `home_month_light` 相同。`home_month_font_scale_2` 既有 2.0× 裁切见 C4 报告 §7（live 复现，未修）。详见 [c4-home-report.md](c4-home-report.md) §7 与 [c4-home-diff/](c4-home-diff/)。
 - **C5 实际 diff（已完成）**：before 42（C4 的 40 + 2 新 Footprint 旧外观基线）→ after 42；**4 张变化** = `footprint_light`（4,026 px / 0.18%）、`footprint_dark`（4,029 / 0.18%，两段：`86,420` + 主 `6`）、`footprint_font_scale_2`（679 / 0.01%，仅主 `6` 字重）、`footprint_high_contrast`（676 / 0.03%，仅主 `6` 字重）；**38 张逐字节不变**。无未解释 diff、无裁切/重叠。详见 [c5-footprint-diff-report.md](c5-footprint-diff-report.md)。
-- **后续 diff 预期**：C6 仅 CTA helper 与新增 Editor/DiaryRead 预览。其余 reference byte-identical；未解释 diff 按失败处理。
-- **diff 流程**（沿用 B6）：保存 before/after/diff 与 SHA → 人工审查（裁切/重叠/对比/层级/图注）→ 记录报告与接受的 diff → 才运行 `:app:updateDebugScreenshotTestDefaultTestSuite` 并提交 reference；随后 validate（含 `--rerun-tasks`）确认稳定。C2 已按此执行（16 张逐类审查后 update；validate 31/31）；C3 先以旧外观生成 3 张新基线再叠加 feature（6 张 diff 审查，validate 34/34）；C4 在 derived+CTA 后先 validate 旧 34/34 逐字节不变，再加入 6 张 Home 新基线并 validate 40/40；C5 先以旧外观生成 2 张新 Footprint 基线（42），再审查 4 张预期 diff 并 validate 42/42。**C1 未执行任何 update，也未改 reference。**
+- **C6 实际 diff（已完成）**：**旧 42 张全部逐字节不变**（CTA 静息未变；按下态不进 static）；新增 7 张 → **49 张**。无未解释 diff、无新裁切/重叠；360dp 格式栏的既有横向滚动（最右 U）记录在 C6 报告。详见 [c6-diary-report.md](c6-diary-report.md) 与 [c6-diary-diff/](c6-diary-diff/)。
+- **后续 diff 预期**：C7 只做全量验证/收尾文档，不再引入运行时视觉改动（参考维持 49）。
+- **diff 流程**（沿用 B6）：保存 before/after/diff 与 SHA → 人工审查（裁切/重叠/对比/层级/图注）→ 记录报告与接受的 diff → 才运行 `:app:updateDebugScreenshotTestDefaultTestSuite` 并提交 reference；随后 validate（含 `--rerun-tasks`）确认稳定。C2 已按此执行（16 张逐类审查后 update；validate 31/31）；C3 先以旧外观生成 3 张新基线再叠加 feature（6 张 diff 审查，validate 34/34）；C4 在 derived+CTA 后先 validate 旧 34/34 逐字节不变，再加入 6 张 Home 新基线并 validate 40/40；C5 先以旧外观生成 2 张新 Footprint 基线（42），再审查 4 张预期 diff 并 validate 42/42；C6 验证旧 42 逐字节不变后加入 7 张新基线并 validate 49/49。**C1 未执行任何 update，也未改 reference。**
 
 ### 6.3 非截图的验证
 
-- **单测基线**：C1 起点 99 suites / 794 tests；C2 后 100/803；C3 后 101/807；C4 后 102/811；**C5 后 103 suites / 813 tests（+1 suite / +2 tests：FootprintTypographyFitTest）**。C6 新增测试最少覆盖：Footer/Editor 预览相关断言、CTA helper 复用；预期总 suite/test 数增加，不减少。
+- **单测基线**：C1 起点 99 suites / 794 tests；C2 后 100/803；C3 后 101/807；C4 后 102/811；C5 后 103/813；**C6 后 103 suites / 814 tests（+1 test：DiaryReadScreenTest CTA 48dp/tap；suite 数不变）**。C7 全量回归；预期总 suite/test 数不减少。
 - **既有行为测试**：`SettingsImportRobolectricTest` / `SettingsRowsA11yTest` / `SettingsEffectsTest`、`SearchScreenTest`、`HomeCalendarNavigationTest` / `HomeMotionTest` / `MonthA11yTest` / `HomeDayPanelTest` / `MonthFlowLayoutTest`、`FootprintScreenTest`、`DiaryReadScreenTest` / `DiaryFormatBarTest` / `DiarySearchBarKeyboardTest` / `DiaryDraftLifecycleTest` / `ShareSheetTest` / `EditReadPixelParityTest` 全部保持通过。
 - **无障碍**：现有 48dp/heading/paneTitle/onClickLabel/liveRegion/`clearAndSetSemantics` 等语义不回退；新控件（chip、CTA）保留 `selected`/`Role.Button`/可点击文本与点击标签；无新 icon 无描述。真机 TalkBack 仍 pending；高对比/大字号用预览与既有单测验证；不新增未验证的「已通过」断言。
 - **文档**：`python3 tools/verify_docs.py` PASS（所有链接仓库相对、目标存在）；本节与 ROADMAP/STATE 同步；C2–C6 各写结果与证据（diff 报告/哈希/测量 JSON）。维护文档（README / app-current-state / docs/screens）除非行为或架构真的变化，否则不改；纯视觉变化可在 `docs/screens` 相关句子必要时补一句，但不在 C1。
@@ -621,4 +630,20 @@
 - **测试**：新增 [FootprintTypographyFitTest.kt](../app/src/test/java/com/cov/justdiary/ui/footprint/FootprintTypographyFitTest.kt)（NATIVE，w360dp-h800dp-mdpi，2 tests）：五值单行 `getLineRight<=maxWidth`、`86,420` 缩字号但 lineHeight 28、短值保持 titleLarge 22/28/regular、五个 bounds 不重叠；主 `6` Medium 36/44，secondary `21` 仍 headlineSmall regular。`FootprintScreenTest` 等既有全绿。**103 suites / 813 tests / 0-0-0**（+1 suite / +2 tests）；**29 条既有 warning**；截图 validate **42/42**；`verify_docs` PASS；`git diff --check` 0。
 - **范围收口**：D1/D3–D8 不合并、CalendarDayGrid 大字号等 B6 延后项继续延后；本轮只修 1.0× Footprint 长数字、主数字 Emphasized、补 light/dark 基线，未做其它改版。
 - 提交：`cdd75a9 feat(footprint): emphasize streak and fit long numbers`（FootprintCards、FootprintTypographyFitTest、2 张旧 Footprint refs）；`test(footprint): add footprint light dark baselines`（2 预览/refs、证据/报告、本文/ROADMAP）；随后 `chore: update refactor state`（STATE）。
-- 状态：**C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6–C7 未开始；C 阶段未完成。** 到此停下，不进入 C6。
+- 状态（C5 记录时）：C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；当时 C6–C7 未开始。**C6 已于 2026-12-27 完成，见 §13。**
+
+---
+
+## 13. C6 实施与验证记录（已完成 2026-12-27）
+
+- 开工头 `0056dcb`、工作区干净；只做 C6 Diary / Editor。**未开始 C7**；未改 Home、Search、Settings、Footprint；未改 EditorTextArea/EditorTextState/格式栏/ParagraphOps/IME/键盘/草稿/跨日/返回/多选/删除/页内搜索/图片预览/分享/地点捕获；未引入 FloatingToolbar、ToggleButton、新字体/阴影/卡片形状/新动效。
+- **阅读页 CTA**：`DiaryReadScreen` 底端 `showWriteButton` 按钮复用 `PrimaryCtaButtonShapes`（静息 pill / 按下 8dp / reduce pill）；`shapes = ctaShapes` 并显式 `contentPadding = ButtonDefaults.ContentPadding`；仅此一个 CTA，编辑器内按钮未动。`DiaryReadScreenTest` +1（48dp tap target、clickable、onWrite）；旧 42 张逐字节不变。
+- **7 张新预览**：`C6DiaryPreviews.kt`（真实 `DiaryTopBar`(Edit) + `EditorScreen` + 真实 `EditorTextArea`/EditText，静态 `previewReadBlocks`；`DiaryReadScreen` 复用同一静态数据）：
+  - `editor_light`、`editor_dark`（360×800）——`editor_dark` 的 AndroidView 默认文字色需要宿主 DayNight Context：仅 preview wrapper 用 `createConfigurationContext(UI_MODE_NIGHT_YES)` + `ContextThemeWrapper(Theme.JustDiary)`；未改生产主题/Context/EditorTextArea；
+  - `editor_font_scale_2`（360×800；正文长于视口由 EditText 自身滚动，同既有 DiaryRead 2.0，非布局裁切）、`editor_high_contrast`（360×800）、`editor_wide`（840×600；按设计「420 放不下用 600」，9 键格式栏完整）；
+  - `diary_read_high_contrast`（360×800）、`diary_read_wide`（840×420）。
+  - 旧 42 张全部逐字节不变 → **49/49 screenshot**（7 classes）；360dp 格式栏沿用既有 `horizontalScroll`（最右 U 需横滑，非本轮 bug）。未发现本轮代码引入的新裁切/溢出。证据 [c6-diary-diff/](c6-diary-diff/)、[c6-diary-report.md](c6-diary-report.md)。
+- **E1 回归**（同 Pixel 10 Pro AVD / API37 / 60Hz / SwiftShader，debug 2.0.10/24，D2 3,088/3,642，`2023-06-15` 56,424 字符）：9 轮单键 trace（–sampling 1000）→ W1 `496.0/392.0/388.3/400.0/383.1/381.5/377.8/382.0/397.1`，中位 **388.3ms**（B6 468.2，门槛 515.0）；**fromSpannable 9/9 轮 = 1 次/键**；`onUserText` 中位 21.3ms、`serializeContent` 25.1ms。C6 未改 Editor 代码；W1 已低于 B6 17.1%，无同 session 旧版对照必要。E1 后清草稿，DB 3,088 / 3,642。证据 [c6-diary-e1-evidence.json](c6-diary-e1-evidence.json)。
+- **测试**：全量 `./gradlew :app:assembleDebug :app:testDebugUnitTest --rerun-tasks --console=plain` → **103 suites / 814 tests / 0-0-0**（+1 test）；截图 validate **49/49**；**29 条既有 warning**；`verify_docs` PASS；`git diff --check` 0。`DiaryReadScreenTest` / `DiaryFormatBarTest` / `DiarySearchBarKeyboardTest` / `DiaryDraftLifecycleTest` / `ShareSheetTest` / `EditReadPixelParityTest`（8% parity 阈值未改）全过。
+- 提交：`c67ae92 feat(diary): reuse primary CTA press shape`（DiaryReadScreen CTA + DiaryReadScreenTest）；`test(diary): add editor and reader baselines`（7 预览/refs、C6 证据/报告、本文/ROADMAP）；随后 `chore: update refactor state`（STATE）。
+- 状态：**C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成；C7 未开始；C 阶段未完成。** 到此停下，不进入 C7。

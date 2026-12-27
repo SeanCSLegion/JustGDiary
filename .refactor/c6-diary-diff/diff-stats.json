@@ -1,0 +1,17 @@
+{
+ "existing_refs_checked": 42,
+ "existing_changed": [],
+ "new_baselines": 7,
+ "new_baseline_files": [
+  "DiaryReadHighContrastPreview_diary_read_high_contrast_d6b28032_0.png",
+  "DiaryReadWidePreview_diary_read_wide_5fde7f46_0.png",
+  "EditorDarkPreview_editor_dark_3aa49250_0.png",
+  "EditorFontScale2Preview_editor_font_scale_2_ffea443b_0.png",
+  "EditorHighContrastPreview_editor_high_contrast_7b6e63c4_0.png",
+  "EditorLightPreview_editor_light_1d658f01_0.png",
+  "EditorWidePreview_editor_wide_0b2ed176_0.png"
+ ],
+ "total_refs": 49,
+ "old_changed_stats": {},
+ "notes": "C6: old 42 must be byte-identical (CTA rest unchanged; press state not static); new 7 are additional baselines."
+}

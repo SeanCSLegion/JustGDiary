@@ -106,7 +106,7 @@ internal fun PreviewFrame(
 
 // ---------------------------------------------------------------------- DiaryReadScreen
 
-private val previewReadBlocks = listOf(
+internal val previewReadBlocks = listOf(
     ReadBlock(
         id = 1L,
         startTimeUtc = 1_790_000_000_000L,
