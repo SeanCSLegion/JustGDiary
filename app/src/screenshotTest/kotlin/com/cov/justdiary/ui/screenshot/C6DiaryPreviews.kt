@@ -47,6 +47,7 @@ private fun DiaryReadStatePreviewContent(
             blocks = previewReadBlocks,
             isToday = true,
             showWriteButton = true,
+            showQuickWriteFab = true,
             modifier = Modifier.fillMaxSize(),
         )
     }

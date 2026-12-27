@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +29,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -51,6 +53,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -66,6 +69,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
@@ -99,6 +103,8 @@ import com.cov.justdiary.ui.adaptive.LocalAdaptiveLayout
 import com.cov.justdiary.ui.components.AppIcons
 import com.cov.justdiary.ui.components.BlockGeometry
 import com.cov.justdiary.ui.components.DiaryCard
+import com.cov.justdiary.ui.components.QuickWriteFab
+import com.cov.justdiary.ui.components.QuickWriteFabDefaults
 import com.cov.justdiary.ui.components.DiaryImageCard
 import com.cov.justdiary.ui.components.ImagePreviewOrigin
 import com.cov.justdiary.ui.components.LocationCard
@@ -176,6 +182,15 @@ fun DiaryReadScreen(
      */
     showWriteButton: Boolean = false,
     onWrite: () -> Unit = {},
+    /**
+     * C6.6：阅读态的快速写日记悬浮按钮。宿主只在「阅读模式 + 今天可写 + 不多选 +
+     * 不搜索 + 键盘未打开」时置 true；组件内再兜底检查 selectMode/showSearch/isToday/IME。
+     *
+     * 与底部 [showWriteButton] 是同一个动作；但 FAB 始终悬浮在视口右下，读长日记时
+     * 不用折回顶部或滚到底，直接进编辑。目标日仍由宿主传入的 `isToday` 守卫。
+     */
+    showQuickWriteFab: Boolean = false,
+    onQuickWrite: () -> Unit = onWrite,
 ) {
     // 正文列宽：一条公式、一处读取（`AdaptiveLayout.contentColumn`）。
     val columnWidth: Dp = LocalAdaptiveLayout.current
@@ -214,13 +229,38 @@ fun DiaryReadScreen(
     // 点正文 / 卡片之间的空白收键盘（iOS R14）。子组件（卡片、待办）自己消费点击，
     // 这里只接管"没落到任何可点区域"的那些点击。
     val focusManager = LocalFocusManager.current
+
+    // C6.6：QuickWriteFab 的可见性与底部让位。
+    // 可见性：阅读态（宿主）且 isToday、非多选、非页内搜索、IME 未弹出；编辑态根本不会
+    // 渲染 DiaryReadScreen，所以自然隐藏。host 的 showQuickWriteFab 是业务门；这里再兜底。
+    val density = LocalDensity.current
+    val imeVisible = WindowInsets.ime.getBottom(density) > 0
+    var quickWriteFabHeightPx by remember { mutableIntStateOf(0) }
+    val quickWriteFabHeight = with(density) { quickWriteFabHeightPx.toDp() }
+    val quickWriteVisible = diaryQuickWriteFabVisible(
+        showQuickWriteFab = showQuickWriteFab,
+        isToday = isToday,
+        selectMode = selectMode,
+        showSearch = showSearch,
+        imeVisible = imeVisible,
+    )
+    // 给 FAB 留出**视口底部**的整条带（不是只加列表尾部 padding）：
+    // 滚动到任何位置时，最后一条内容/底部写日记 CTA 都不会落在 FAB 之下；滚到底时可完整读到。
+    val quickWriteBand = if (quickWriteVisible) {
+        QuickWriteFabDefaults.clearance(quickWriteFabHeight)
+    } else {
+        0.dp
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
     LazyColumn(
         state = listState,
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .padding(contentPadding)
             // 页内搜索会拉起键盘：内容区要让开 IME，否则最后一张卡被键盘压住滚不上来
             .imePadding()
+            .padding(bottom = quickWriteBand)
             .pointerInput(Unit) {
                 detectTapGestures { focusManager.clearFocus() }
             },
@@ -277,6 +317,23 @@ fun DiaryReadScreen(
                     }
                 }
             }
+        }
+    }
+
+        if (quickWriteVisible) {
+            QuickWriteFab(
+                label = stringResource(
+                    if (blocks.isEmpty()) R.string.index_write else R.string.index_continue_write,
+                ),
+                onClick = onQuickWrite,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(
+                        end = QuickWriteFabDefaults.HorizontalMargin,
+                        bottom = QuickWriteFabDefaults.BottomMargin,
+                    )
+                    .onSizeChanged { quickWriteFabHeightPx = it.height },
+            )
         }
     }
 }
@@ -915,3 +972,17 @@ private val NEXT_MATCH_LABEL: String
     @Composable get() = stringResource(R.string.read_search_next)
 private val CLEAR_LABEL: String
     @Composable get() = stringResource(R.string.search_time_clear)
+
+/**
+ * C6.6：阅读态 QuickWriteFab 的可见性（纯函数，可单测）。
+ *
+ * 只有宿主允许 + 当前可写（isToday）+ 非多选 + 非页内搜索 + IME 未打开才显示。
+ * 编辑态不会渲染 DiaryReadScreen（由 DiaryPageScreen 的 isRead 分支保证）。
+ */
+internal fun diaryQuickWriteFabVisible(
+    showQuickWriteFab: Boolean,
+    isToday: Boolean,
+    selectMode: Boolean,
+    showSearch: Boolean,
+    imeVisible: Boolean,
+): Boolean = showQuickWriteFab && isToday && !selectMode && !showSearch && !imeVisible

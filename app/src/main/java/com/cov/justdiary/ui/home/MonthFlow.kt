@@ -186,6 +186,8 @@ private const val HIDDEN_ALPHA = 0.004f
  * @param enabled morph 期间为 false：整条手势撤下（规范 §1 规则 2）。
  * @param visible 月态为 true。false 时不透明度压到 0，但**仍然挂载** ——
  *   滚动位置是它自己的状态，卸载就丢（用户要求「返回的时候月视图就留在哪」）。
+ * @param bottomInset C6.6：仅额外允许底部多滚这么多（给 QuickWriteFab 让位）；
+ *   **不改 layout / rowH / restOffset / 任何日期格几何**，默认 0 = 旧行为。
  */
 @Composable
 fun MonthFlow(
@@ -206,6 +208,7 @@ fun MonthFlow(
     jump: MonthFlowJump?,
     enabled: Boolean,
     visible: Boolean,
+    bottomInset: Float = 0f,
     onDayTap: (LocalDate, MonthFlowMorphSource) -> Unit,
     onTopMonthChange: (Int) -> Unit,
     onSettle: (Int) -> Unit,
@@ -378,9 +381,9 @@ fun MonthFlow(
                     clip = true
                     alpha = contentAlpha()
                 }
-                .pointerInput(layout, viewportH, enabled, reduceMotion) {
+                .pointerInput(layout, viewportH, enabled, reduceMotion, bottomInset) {
                     if (!enabled) return@pointerInput
-                    flowDrag(scroll, layout, viewportH, density, scope, onSettle, reduceMotion)
+                    flowDrag(scroll, layout, viewportH, density, scope, onSettle, reduceMotion, bottomInset)
                 }
                 .semantics { if (!visible) hideFromAccessibility() },
         ) {
@@ -460,7 +463,12 @@ fun MonthFlow(
             }
 
             // 滚动指示条：贴在右缘（iOS 的 `scrollIndicator`）
-            FlowScrollIndicator(scroll = scroll, layout = layout, viewportH = viewportH)
+            FlowScrollIndicator(
+                scroll = scroll,
+                layout = layout,
+                viewportH = viewportH,
+                bottomInset = bottomInset,
+            )
         }
 
         // ---------------- 钉住层（画在最后 = 最上面） ----------------

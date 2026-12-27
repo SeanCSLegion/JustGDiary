@@ -17,10 +17,12 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import com.cov.justdiary.ui.components.QuickWriteFabTestTag
 import com.cov.justdiary.model.ContentLocation
 import com.cov.justdiary.model.ContentPart
 import com.cov.justdiary.model.ContentPartStyle
@@ -358,4 +360,83 @@ class DiaryReadScreenTest {
         assertEquals(0, toggled)
         assertTrue("多选态点卡片只切换选中，不进编辑", edited == null)
     }
+
+
+    @Test
+    fun `quick write fab is visible on today read view and calls onQuickWrite`() {
+        var quickWrites = 0
+        rule.setContent {
+            DiaryReadScreen(
+                dayTitle = "9月28日 周一",
+                blocks = listOf(block()),
+                isToday = true,
+                showQuickWriteFab = true,
+                onQuickWrite = { quickWrites++ },
+            )
+        }
+
+        rule.onNodeWithTag(QuickWriteFabTestTag)
+            .assertIsDisplayed()
+            .assertHasClickAction()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertEquals(1, quickWrites)
+        // 有内容 → 复用现有 index_continue_write
+        rule.onNodeWithText(str(R.string.index_continue_write)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `quick write fab uses the write label on an empty day`() {
+        rule.setContent {
+            DiaryReadScreen(
+                dayTitle = "9月28日 周一",
+                blocks = emptyList(),
+                isToday = true,
+                showQuickWriteFab = true,
+                onQuickWrite = {},
+            )
+        }
+
+        rule.onNodeWithTag(QuickWriteFabTestTag).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.index_write)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `quick write fab is hidden in select mode`() {
+        rule.setContent {
+            DiaryReadScreen(
+                dayTitle = "9月28日 周一",
+                blocks = listOf(block()),
+                isToday = true,
+                showQuickWriteFab = true,
+                selectMode = true,
+            )
+        }
+        rule.onNodeWithTag(QuickWriteFabTestTag).assertDoesNotExist()
+    }
+
+    @Test
+    fun `quick write fab is hidden while page search is open`() {
+        rule.setContent {
+            DiaryReadScreen(
+                dayTitle = "9月28日 周一",
+                blocks = listOf(block()),
+                isToday = true,
+                showQuickWriteFab = true,
+                showSearch = true,
+            )
+        }
+        rule.onNodeWithTag(QuickWriteFabTestTag).assertDoesNotExist()
+    }
+
+    @Test
+    fun `quick write fab visibility policy also hides non-today and keyboard-open states`() {
+        assertTrue(diaryQuickWriteFabVisible(true, true, false, false, false))
+        assertTrue(!diaryQuickWriteFabVisible(true, false, false, false, false))
+        assertTrue(!diaryQuickWriteFabVisible(true, true, true, false, false))
+        assertTrue(!diaryQuickWriteFabVisible(true, true, false, true, false))
+        assertTrue(!diaryQuickWriteFabVisible(true, true, false, false, true))
+        assertTrue(!diaryQuickWriteFabVisible(false, true, false, false, false))
+    }
+
 }

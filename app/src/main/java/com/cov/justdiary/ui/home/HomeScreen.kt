@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
@@ -47,6 +48,8 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.ui.components.DiaryVerticalDivider
+import com.cov.justdiary.ui.components.QuickWriteFab
+import com.cov.justdiary.ui.components.QuickWriteFabDefaults
 import com.cov.justdiary.app.DebugFlags
 import com.cov.justdiary.model.DateUtil
 import com.cov.justdiary.model.EditBlock
@@ -101,6 +104,12 @@ fun HomeScreen(
     weekStart: String = DateUtil.WEEK_START_MONDAY,
     showLunar: Boolean = true,
     dateFormats: DateFormats? = null,
+    /**
+     * C6.6 preview / test 的初态（默认月态 + 今天）。只决定首次 rememberSaveable 的初值，
+     * 之后仍完全走原有月/周/年状态机；生产不传，行为不变。
+     */
+    initialMode: HomeViewMode = HomeViewMode.MONTH,
+    initialSelectedDate: LocalDate? = null,
     onOpenDay: (LocalDate) -> Unit = {},
     /**
      * 「写日记」（**空态**那一颗）的去向：直接进编辑器（对应 iOS 的 `openEditor(dayKey)`）。
@@ -109,6 +118,16 @@ fun HomeScreen(
      * （2026-09-28 用户返工）。不传时退回 [onOpenDay]（阅读页），保证旧调用点行为不变。
      */
     onWrite: (LocalDate) -> Unit = onOpenDay,
+    /**
+     * C6.6：QuickWriteFab 的直接编辑入口。根导航用 one-shot `startInWrite` 接线；
+     * 未接时退回 [onOpenDay]（与旧调用点/旧行为一致）。现有 onOpenDay / onWrite 不变。
+     */
+    onQuickWrite: (LocalDate) -> Unit = onOpenDay,
+    /**
+     * C6.6：根导航在日记页覆盖首页时置 false，避免首页 FAB 在覆盖层后面仍被 TalkBack 读到；
+     * 默认 true，直接调用 HomeScreen 的 test/preview 不变。
+     */
+    quickWriteFabEnabled: Boolean = true,
     /** 当前选中日的片段（当日面板用；`null` = 这一天还没有日记）。 */
     dayBlocks: List<EditBlock>? = null,
     /**
@@ -132,10 +151,15 @@ fun HomeScreen(
     settingsVersion: Int = 0,
 ) {
     val todayKey = DateUtil.dayKeyOf(today)
+    val startDate = initialSelectedDate ?: today
+    val startSelectedKey = DateUtil.dayKeyOf(startDate)
+    // preview/test 传入的非月态初态已经处在端点（不是从月态 morph 过来）；
+    // 不传时仍完全沿用原来的初始化（恢复态可能正在 morph，行为不变）。
+    val startsSettledFromParameter = initialMode != HomeViewMode.MONTH
 
-    var monthKey by rememberSaveable { mutableStateOf(CalendarGrid.monthKeyOf(today)) }
-    var selectedKey by rememberSaveable { mutableStateOf(todayKey) }
-    var mode by rememberSaveable { mutableStateOf(HomeViewMode.MONTH) }
+    var monthKey by rememberSaveable { mutableStateOf(CalendarGrid.monthKeyOf(startDate)) }
+    var selectedKey by rememberSaveable { mutableStateOf(startSelectedKey) }
+    var mode by rememberSaveable { mutableStateOf(initialMode) }
 
     // `today` 可能因为换日时刻/回前台而变化。只有“用户当前选中的正好是旧的今天”时才
     // 跟着切到新的今天；如果他在看别的日期，不要把他拽回来。
@@ -180,8 +204,12 @@ fun HomeScreen(
     // ⚠️ 判据从进度值改成标志位是这一轮的关键改动之一：进度值要在**组合期**读
     // （`yearProgress.value`），而那会让整个 HomeScreen 在 morph 的 600ms 里
     // 每帧重组一次（含当日面板、图片）。标志位只在动画的一头一尾各变一次。
-    var weekMorphing by remember { mutableStateOf(mode == HomeViewMode.WEEK) }
-    var yearMorphing by remember { mutableStateOf(mode == HomeViewMode.YEAR) }
+    var weekMorphing by remember {
+        mutableStateOf(mode == HomeViewMode.WEEK && !startsSettledFromParameter)
+    }
+    var yearMorphing by remember {
+        mutableStateOf(mode == HomeViewMode.YEAR && !startsSettledFromParameter)
+    }
     val morphing = weekMorphing || yearMorphing
 
     // C4：这三项只在阈值（<= 0 / >= 1 / >= 0.5）翻转时才改变，因此订阅派生结果而不是
@@ -562,6 +590,22 @@ fun HomeScreen(
         val availableW = maxWidth.value
         val adaptive = LocalAdaptiveLayout.current
         val split = adaptive.splitsMasterDetail
+        // C6.6：QuickWriteFab 的可见性（纯函数，见文件底部）。
+        // 月/周/分栏且选中今天且不在 morph 中；年态隐藏；未来/历史只读日隐藏。
+        val quickWriteVisible = quickWriteFabEnabled && homeQuickWriteFabVisible(
+            mode = mode,
+            morphing = morphing,
+            split = split,
+            selectedKey = selectedKey,
+            todayKey = todayKey,
+        )
+        var quickWriteFabHeightPx by remember { mutableIntStateOf(0) }
+        val quickWriteFabHeight = with(LocalDensity.current) { quickWriteFabHeightPx.toDp() }
+        val quickWriteContentClearance = if (quickWriteVisible) {
+            QuickWriteFabDefaults.clearance(quickWriteFabHeight)
+        } else {
+            0.dp
+        }
         // 竖屏：日历限宽 640dp 居中。不限宽时单元格会过宽，
         // 日号缩在中间、年份卡片更是被拉成 224dp 的空盒子。分栏时用主栏宽度公式。
         val calendarW = if (split) {
@@ -810,6 +854,7 @@ fun HomeScreen(
                     onToday = ::goToday,
                     showHeader = true,
                     showLunar = showLunarHere,
+                    bottomContentPadding = quickWriteContentClearance,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
@@ -876,6 +921,9 @@ fun HomeScreen(
                         // 月态 + 周进度回到 0 ⇒ 真实月流接手；年 morph 期间一律不画
                         // （那一段由 `YearMonthMorph` 重画本月网格）。
                         visible = showMonthFlow,
+                        // C6.6：仅竖屏月流在 FAB 出现时增加底部滚动余量（不改 layout/rowH/静止偏移）；
+                        // 分栏的左栏由右栏的 DayPanel 让位，月流本身不加。
+                        bottomInset = if (quickWriteVisible) quickWriteContentClearance.value else 0f,
                         onDayTap = onFlowDayTap,
                         onTopMonthChange = { key -> if (key != monthKey) monthKey = key },
                         onSettle = { key -> if (key != monthKey) monthKey = key },
@@ -937,6 +985,7 @@ fun HomeScreen(
                             onPageWeek = ::pageWeek,
                             onOpenDay = { onOpenDay(selectedDate) },
                             onWrite = { onWrite(selectedDate) },
+                            bottomContentPadding = quickWriteContentClearance,
                             modifier = Modifier.align(Alignment.TopCenter),
                         )
                     }
@@ -1063,12 +1112,56 @@ fun HomeScreen(
             }
         }
 
-        // Snackbar 落在内容之上、底栏之上（底栏由 RootScreen 的 Scaffold 占位，不重叠）
+        // C6.6：首页月/周/分栏的快速写日记 FAB（年态 / 非今天 / morph 中由上面条件隐藏）。
+        if (quickWriteVisible) {
+            QuickWriteFab(
+                label = stringResource(
+                    if (dayBlocks.isNullOrEmpty()) R.string.index_write else R.string.index_continue_write,
+                ),
+                onClick = { onQuickWrite(selectedDate) },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(
+                        end = QuickWriteFabDefaults.HorizontalMargin,
+                        bottom = QuickWriteFabDefaults.BottomMargin,
+                    )
+                    // 2.0× 时 FAB 高度会随字号增长；量实际高度，让内容底距和 Snackbar 一起让位。
+                    .onSizeChanged { quickWriteFabHeightPx = it.height },
+            )
+        }
+
+        // Snackbar 落在内容之上、底栏之上（底栏由 RootScreen 的 Scaffold 占位，不重叠）。
+        // C6.6：FAB 可见时再抬到 FAB 上沿之上，两者互不遮挡（未来日期的 toast 用）。
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(16.dp),
+                .padding(16.dp)
+                .padding(
+                    bottom = if (quickWriteVisible) {
+                        QuickWriteFabDefaults.snackbarBottomPadding(quickWriteFabHeight)
+                    } else {
+                        0.dp
+                    },
+                ),
         )
     }
 }
+
+/**
+ * C6.6：首页 QuickWriteFab 的可见性策略（纯函数，供状态测试 / 组件共用）。
+ *
+ * - 月态 / 周态（含宽屏分栏的月份视图）：显示；
+ * - 年态：隐藏；
+ * - morph（周/年动画）进行中：隐藏（避免在过渡中触到半成品状态）；
+ * - 只有选中日 = 今天（当前唯一可写日）才显示；未来 / 历史只读日不显示。
+ */
+internal fun homeQuickWriteFabVisible(
+    mode: HomeViewMode,
+    morphing: Boolean,
+    split: Boolean,
+    selectedKey: String,
+    todayKey: String,
+): Boolean = !morphing &&
+    selectedKey == todayKey &&
+    (split || mode == HomeViewMode.MONTH || mode == HomeViewMode.WEEK)

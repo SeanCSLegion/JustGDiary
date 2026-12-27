@@ -76,6 +76,11 @@ fun DiaryPageScreen(
      */
     startInWrite: Boolean = false,
     /**
+     * C6.6：`startInWrite` 被本次 `open(dayKey, true)` 消费后回调一次。
+     * 根导航用它清掉 one-shot，下一次普通进入仍是阅读态（配置变更/进程恢复也不会重复开写）。
+     */
+    onStartInWriteConsumed: () -> Unit = {},
+    /**
      * 设置版本号（设置页保存一次 +1）。
      *
      * 本页要跟着刷新的是**"今天"**：`dayStartHour` 改了之后，"今天"可能变成另一天，
@@ -139,6 +144,7 @@ fun DiaryPageScreen(
         val keepEditing = sameDay && (!current.isRead || current.selectMode)
         if (!keepEditing) {
             viewModel.open(dayKey, startInWrite)
+            if (startInWrite) onStartInWriteConsumed()
         }
     }
     // 设置变过（尤其是"新一天的开始时间"）：重算 todayKey 与位置/时间等显示设置。
@@ -359,6 +365,11 @@ fun DiaryPageScreen(
                         // 读到底也能接着写（用户 2026-11-14）：与顶栏同一动作，只限当天。
                         showWriteButton = state.canEditToday,
                         onWrite = viewModel::enterWrite,
+                        // C6.6：阅读态快速写日记 FAB；只在阅读模式、非多选、非搜索、当天可写时。
+                        // 编辑态不渲染 DiaryReadScreen；DiaryReadScreen 内部还会再挡 selectMode/showSearch/IME。
+                        showQuickWriteFab = state.isRead && !state.selectMode && !state.showSearch &&
+                            state.canEditToday,
+                        onQuickWrite = viewModel::enterWrite,
                     )
                     // 页内搜索栏悬浮在内容之上（钉住不滚动）：跳到命中处时
                     // 「第几个/共几个」与步进键都还在手边

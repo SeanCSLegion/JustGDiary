@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.ui.components.DiaryHorizontalDivider
@@ -155,6 +156,7 @@ internal fun WeekLayer(
     onPageWeek: (Int) -> Unit,
     onOpenDay: () -> Unit,
     onWrite: () -> Unit,
+    bottomContentPadding: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
     val metrics = remember(calendarW, showLunar) {
@@ -183,6 +185,7 @@ internal fun WeekLayer(
             onOpenDay = onOpenDay,
             onWrite = onWrite,
             showLunar = showLunar,
+            bottomContentPadding = bottomContentPadding,
             modifier = Modifier.weight(1f),
         )
     }
@@ -205,6 +208,7 @@ internal fun DayContentBlock(
     onOpenDay: () -> Unit,
     onWrite: () -> Unit,
     showLunar: Boolean,
+    bottomContentPadding: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -221,6 +225,7 @@ internal fun DayContentBlock(
             onToday = null,
             showHeader = true,
             showLunar = showLunar,
+            bottomContentPadding = bottomContentPadding,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),

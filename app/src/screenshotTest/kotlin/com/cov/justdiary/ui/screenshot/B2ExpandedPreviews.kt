@@ -173,6 +173,7 @@ private fun DiaryReadPreviewContent(dark: Boolean) {
             blocks = previewReadBlocks,
             isToday = true,
             showWriteButton = true,
+            showQuickWriteFab = true,
             modifier = Modifier.fillMaxSize(),
         )
     }

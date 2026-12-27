@@ -52,7 +52,9 @@ internal suspend fun PointerInputScope.flowDrag(
     scope: CoroutineScope,
     onSettle: (Int) -> Unit,
     reduceMotion: Boolean,
+    bottomInset: Float = 0f,
 ) {
+    val maxOff = layout.maxOffset(viewportH) + bottomInset
     val slopPx = 2.dp.toPx()
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
@@ -88,7 +90,7 @@ internal suspend fun PointerInputScope.flowDrag(
             change.consume()
             scroll.offsetDp = MonthFlowPhysics.rubberClamped(
                 raw = origin - accumulatedPx / density,
-                maxOff = layout.maxOffset(viewportH),
+                maxOff = maxOff,
                 viewportH = viewportH,
             )
         }
@@ -104,7 +106,7 @@ internal suspend fun PointerInputScope.flowDrag(
             val translationDp = accumulatedPx / density
             val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
                 try {
-                settle(scroll, layout, viewportH, origin, translationDp, velocityDp, reduceMotion)
+                settle(scroll, layout, viewportH, origin, translationDp, velocityDp, reduceMotion, bottomInset)
                 val index = layout.dominantBlockIndex(scroll.offsetDp, viewportH)
                 layout.blocks.getOrNull(index)?.let { onSettle(it.key) }
                 } finally {
@@ -132,8 +134,9 @@ private suspend fun settle(
     translationDp: Float,
     velocityDpPerSec: Float,
     reduceMotion: Boolean,
+    bottomInset: Float = 0f,
 ) {
-    val maxOff = layout.maxOffset(viewportH)
+    val maxOff = layout.maxOffset(viewportH) + bottomInset
     val target = MonthFlowPhysics.projectedTarget(origin, translationDp, velocityDpPerSec, maxOff)
     val initial = MonthFlowPhysics.initialVelocity(origin, target, velocityDpPerSec)
     if (DebugFlags.morphLog) {

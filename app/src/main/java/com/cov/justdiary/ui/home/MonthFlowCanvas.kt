@@ -584,6 +584,7 @@ internal fun BoxScope.FlowScrollIndicator(
     scroll: FlowScroll,
     layout: MonthFlowLayout,
     viewportH: Float,
+    bottomInset: Float = 0f,
 ) {
     val reduceMotion = rememberReduceMotion()
     var show by remember { mutableStateOf(false) }
@@ -607,7 +608,7 @@ internal fun BoxScope.FlowScrollIndicator(
             .padding(end = 2.dp)
             .graphicsLayer {
                 this.alpha = alpha
-                val maxOff = layout.maxOffset(viewportH)
+                val maxOff = layout.maxOffset(viewportH) + bottomInset
                 val h = max(36f, viewportH * viewportH / max(layout.contentH, 1f))
                 val t = if (maxOff > 0f) (scroll.offsetDp / maxOff).coerceIn(0f, 1f) else 0f
                 translationY = (viewportH - h) * t * density

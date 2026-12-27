@@ -46,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Image
 import com.cov.justdiary.R
@@ -117,6 +118,11 @@ internal fun DayPanel(
     onToday: (() -> Unit)?,
     showHeader: Boolean,
     showLunar: Boolean = true,
+    /**
+     * C6.6：QuickWriteFab 出现时，滚动内容末尾额外让出的底部距离（默认 0，旧调用点不变）。
+     * 让最后一条内容/底部 CTA 可以滚到 FAB 上方。
+     */
+    bottomContentPadding: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
     val dayKey = DateUtil.dayKeyOf(selectedDate)
@@ -179,6 +185,9 @@ internal fun DayPanel(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                // C6.6：FAB 出现时把滚动**视口**底边抬到 FAB 上方（不是只在最后一条后加空白），
+                // 这样滚动到任何位置内容都不会被 FAB 压住；最后一条/CTA 滚到底完整可见。
+                .padding(bottom = bottomContentPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Spacing.page, vertical = 8.dp),
             contentAlignment = Alignment.TopCenter,
