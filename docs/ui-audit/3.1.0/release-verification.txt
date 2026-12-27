@@ -1,0 +1,97 @@
+3.1.0 release verification — 2026-12-27
+APK: app/build/outputs/apk/release/JustGDiary-3.1.0.apk
+versionName: 3.1.0
+versionCode: 27
+size: 4766140 bytes
+sha256: 38cc98543abd5b252a399e75bc771113a299d30187c031b5180a9db1907846cc
+AAB: app/build/outputs/bundle/release/app-release.aab (7046995 bytes, sha256 1b9a0a224d13caeda8405f7fd4f49e10c64a3b5fd03af02a16e4fdad8a7a212e)
+signing: same certificate as 2.0.10 / 3.0.0 / 3.0.1 (Signer #1 SHA-256 885ef7ddaba8f4c17680ca92263a63bd8440b3de96667b75e91c9ab8d3b9dcb9)
+verify: python3 tools/verify_release_apk.py -> APK verified: com.cov.justdiary 3.1.0 (versionCode 27), signed, 4,766,140 bytes
+git: feature commit 3254bdd; release commit 1a3acec9a0992f1179f2e990042f3c73451f2c3b; tag v3.1.0 -> 1a3acec9a0992f1179f2e990042f3c73451f2c3b (lightweight tag, pushed and confirmed at origin; origin/main at the same commit)
+
+Unit/Robolectric: 115 suites, 850 tests, 0 failures / 0 errors / 0 skipped
+Screenshot: 67/67 (10 suites, validated after the final UI and version changes)
+Tools:
+  verify_sqlite_schema.py -> PASS (41 SQL constants, schema/FTS/delete checks)
+  verify_backup_contract.sh -> PASS (old backup rejection and 2.0 fixture)
+  verify_docs.py -> PASS
+Build: first ./gradlew publishRelease -PnotesFile=docs/release-notes/3.1.0.md run completed :app:testDebugUnitTest (up-to-date) / :app:assembleRelease / :app:bundleRelease -> PASS
+
+Changes in 3.1.0 (relative to 3.0.1):
+  - Settings: Material 3 Expressive redesign. Full-width Page Sun hero, seven
+    colored/quiet cards, card-tone CompositionLocal, dynamic-color tile, big
+    reminder time tile, data action pair, and a 720dp max content column.
+    All settings remain directly visible in one list; no folding or secondary
+    entry remains. Settings writes, backup/import order, passphrase rules,
+    mirror credentials, reminder scheduling and update installation stay on
+    the existing ViewModel / service paths.
+  - Sheets: language/theme/week selection, vibrant TimePicker, import mode,
+    passphrase and mirror-credential forms are ModalBottomSheet-based. Import
+    results, update-ready and failures are centered ResultDialogs; update
+    available is a scrollable content sheet; busy overlay is non-cancellable.
+  - Navigation: RootScreen now uses ExpressiveNavigationBar, a floating
+    surfaceContainerHigh capsule with four fixed tabs, a primaryContainer
+    selected pill and a sliding indicator. Reduce-motion snaps the indicator.
+    Tab semantics, routes, Scaffold padding, insets and content transitions
+    are preserved. Labels auto-size at 2.0x so “Footprint / Settings” are
+    complete.
+  - Theme: brand-blue primary is kept; fallback secondary/tertiary/error and
+    neutral surfaces are complete (no M3 baseline purple when dynamic color
+    is off). MotionScheme.expressive() is used globally; M3 1.5 shape roles
+    4/8/12/16/20/28/32/48 are wired; JustDiaryExpressiveType adds the chrome
+    text roles. Reading/editor content typography and calendar geometry are
+    unchanged.
+  - Brand: PageSunMark adds the fixed-color Page Sun illustration (diary
+    pages, sun, gold halo) as a vector-based mark.
+  - Accessibility: card supporting text reaches >= 4.5:1 for fallback light
+    and dark (tested); rows move values below titles at fontScale >= 1.5;
+    stats become full-width rows at 2.0x; sheets/results scroll; the busy
+    ring is static under reduce-motion; sheet close keeps a 40dp visual circle
+    inside the 48dp IconButton target.
+  - Design records committed: .refactor/expressive-design-system.md,
+    .refactor/expressive-settings-design.md and the approved design proposal
+    images/sources (fonts excluded by a local .gitignore). Maintained docs
+    updated: docs/screens/settings.md, docs/landscape-and-foldables.md,
+    docs/app-current-state.md, docs/README.md entry points unchanged.
+  - Screenshot baseline: 56 -> 67. Five settings previews were replaced
+    (light / dark / Chinese / high contrast / 2.0x content-height baselines),
+    four navigation previews were added (light / dark / high contrast / 2.0x)
+    and the AccessibilityDialogs previews gained result, mirror-auth, update
+    and busy-overlay cases. Existing baselines changed only for the new
+    fallback palette, Expressive motion/typography wiring and the reworked
+    settings/dialog components.
+  - Compatibility unchanged: database schema v6, backup formatVersion 2,
+    ContentDocument v3; no new migration, permission, dependency or bundled
+    font. 2.x and 1.x data remain incompatible.
+
+Mirror publish: PASS. The first ./gradlew publishRelease run built the release
+after tests but its publisher preflight stopped with "Working tree is not
+clean. Commit the release before publishing." No upload started. The working
+tree returned clean immediately (same transient build-session class as
+2.0.10 / 3.0.0 / 3.0.1). A first retry of
+python3 tools/publish_release.py --notes-file docs/release-notes/3.1.0.md
+--skip-tests --skip-build failed at verify_release_apk.py because that shell
+had no Java runtime on PATH; it also did not upload. The retry with
+JAVA_HOME=/Applications/Android Studio.app/Contents/jbr/Contents/Home and
+$JAVA_HOME/bin on PATH succeeded:
+  verified the APK (3.1.0 / versionCode 27, signed, 4,766,140 bytes);
+  uploaded the APK first and verified a V4-signed GET
+  (4766140 bytes, sha256 38cc98543abd5b252a399e75bc771113a299d30187c031b5180a9db1907846cc);
+  created GitHub Release v3.1.0 with asset JustGDiary-3.1.0.apk
+  (size 4766140, digest sha256:38cc98543abd5b252a399e75bc771113a299d30187c031b5180a9db1907846cc);
+  then uploaded update.json last.
+Public update.json:
+  version 3.1.0 / versionCode 27 / tag v3.1.0
+  manifest SHA-256 14753afc270048bc9a5b7f60ca4351387c52959ce76b0582b3fe91fc91a8fea6
+  Content-Length 5472, Cache-Control: no-cache
+  local app/build/outputs/update/update.json bytes == public GET bytes
+  apks[0] mirror: 4766140 bytes / 38cc98543abd5b252a399e75bc771113a299d30187c031b5180a9db1907846cc
+  apks[1] GitHub fallback: 4766140 bytes / 38cc98543abd5b252a399e75bc771113a299d30187c031b5180a9db1907846cc
+
+Mirror APK: https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/apk/JustGDiary-3.1.0.apk
+update.json: https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/update.json
+GitHub Release: https://github.com/SeanCSLegion/JustGDiary/releases/tag/v3.1.0
+
+Manual pass: pending. 3.1.0 in-app update, real-device TalkBack, high contrast,
+dynamic color, dark theme, 2.0x and reduce-motion checks are not claimed as
+passed; earlier 3.0.0 / 3.0.1 manual items remain pending as well.
