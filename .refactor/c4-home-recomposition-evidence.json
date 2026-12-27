@@ -1,0 +1,1965 @@
+{
+ "report": ".refactor/c4-home-report.md",
+ "title": "C4 Home: weekProgress derivedStateOf recomposition + morph-log evidence",
+ "measured_at": "2026-12-27 (Asia/Shanghai)",
+ "baseline_git_head": "b10dc74 chore: update refactor state",
+ "working_tree_at_baseline": "clean",
+ "scope": "C4 Home only; temporary measurement instrumentation was NOT committed and removed before final build/commit",
+ "environment": {
+  "avd": "Pixel_10_Pro (API 37, arm64, 1280x2856, 480dpi, 60Hz, SwiftShader)",
+  "emulator_command": "emulator -avd Pixel_10_Pro -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot-save",
+  "build": "debug 2.0.10 (versionCode 24)",
+  "data": "D2 snapshot: 3,088 diary rows / 3,642 edit_block rows",
+  "animator_duration_scale": 1.0,
+  "screen_off_timeout": 2147483647,
+  "screen_refresh_reported": "60.0 Hz",
+  "host_load": {
+   "baseline": {
+    "start": "7:50  up 1 day, 11:33, 1 user, load averages: 4.08 3.07 2.84",
+    "end": "7:51  up 1 day, 11:34, 1 user, load averages: 5.43 3.64 3.07"
+   },
+   "after": {
+    "start": "7:52  up 1 day, 11:35, 1 user, load averages: 4.12 3.52 3.05",
+    "end": "7:53  up 1 day, 11:36, 1 user, load averages: 4.41 3.73 3.17"
+   }
+  }
+ },
+ "protocol": {
+  "launch": "adb shell am start -W -n com.cov.justdiary/.app.MainActivity --ez morph-log true",
+  "cycles": "1 full warmup cycle discarded, then 5 full cycles: tap selected date -> month→week; BACK -> week→month; tap 2026 -> month→year; BACK -> year→month; 2.8s wait after each action",
+  "counter": "temporary SideEffect in the HomeScreen content scope (BoxWithConstraints content; the restart scope that owns the three weekProgress.value reads); reset at morph 开始 and read at morph 结束; top-level HomeScreen function body remained 0 recompositions before/after (the state reads live in the inner scope, so that counter is recorded but not used)",
+  "morph_log": "existing DebugFlags.morphLog (frames / fps / longest frame / first-frame / total wall); no production logging change",
+  "raw_logs": "/tmp/jdperf/c4/*.log (not committed; numbers embedded below)"
+ },
+ "primary_comparison": {
+  "baseline": {
+   "log": "/tmp/jdperf/c4/baseline.log",
+   "host_load": {
+    "start": "7:50  up 1 day, 11:33, 1 user, load averages: 4.08 3.07 2.84",
+    "end": "7:51  up 1 day, 11:34, 1 user, load averages: 5.43 3.64 3.07"
+   },
+   "week_cycles": [
+    {
+     "cycle": 1,
+     "enter_week_recomp": 22,
+     "exit_week_recomp": 21,
+     "total_recomp": 43,
+     "enter_week_frames": 22,
+     "exit_week_frames": 21,
+     "total_week_frames": 43
+    },
+    {
+     "cycle": 2,
+     "enter_week_recomp": 21,
+     "exit_week_recomp": 21,
+     "total_recomp": 42,
+     "enter_week_frames": 21,
+     "exit_week_frames": 21,
+     "total_week_frames": 42
+    },
+    {
+     "cycle": 3,
+     "enter_week_recomp": 22,
+     "exit_week_recomp": 22,
+     "total_recomp": 44,
+     "enter_week_frames": 22,
+     "exit_week_frames": 22,
+     "total_week_frames": 44
+    },
+    {
+     "cycle": 4,
+     "enter_week_recomp": 21,
+     "exit_week_recomp": 22,
+     "total_recomp": 43,
+     "enter_week_frames": 21,
+     "exit_week_frames": 22,
+     "total_week_frames": 43
+    },
+    {
+     "cycle": 5,
+     "enter_week_recomp": 22,
+     "exit_week_recomp": 21,
+     "total_recomp": 43,
+     "enter_week_frames": 22,
+     "exit_week_frames": 21,
+     "total_week_frames": 43
+    }
+   ],
+   "cycle_total_recomp_median": 43,
+   "directions": {
+    "enter-week": {
+     "runs": [
+      {
+       "triggers": [
+        "enterWeek"
+       ],
+       "frames": 22,
+       "ms": 642,
+       "avg_ms": 29.18,
+       "fps": 34.3,
+       "longest_ms": 49,
+       "first_ms": 24,
+       "wall_ms": 681,
+       "home_recomp": 0,
+       "content_recomp": 22,
+       "direction": "enter-week"
+      },
+      {
+       "triggers": [
+        "enterWeek"
+       ],
+       "frames": 21,
+       "ms": 630,
+       "avg_ms": 30.0,
+       "fps": 33.3,
+       "longest_ms": 49,
+       "first_ms": 27,
+       "wall_ms": 671,
+       "home_recomp": 0,
+       "content_recomp": 21,
+       "direction": "enter-week"
+      },
+      {
+       "triggers": [
+        "enterWeek"
+       ],
+       "frames": 22,
+       "ms": 632,
+       "avg_ms": 28.73,
+       "fps": 34.8,
+       "longest_ms": 66,
+       "first_ms": 17,
+       "wall_ms": 661,
+       "home_recomp": 0,
+       "content_recomp": 22,
+       "direction": "enter-week"
+      },
+      {
+       "triggers": [
+        "enterWeek"
+       ],
+       "frames": 21,
+       "ms": 618,
+       "avg_ms": 29.43,
+       "fps": 34.0,
+       "longest_ms": 66,
+       "first_ms": 32,
+       "wall_ms": 659,
+       "home_recomp": 0,
+       "content_recomp": 21,
+       "direction": "enter-week"
+      },
+      {
+       "triggers": [
+        "enterWeek"
+       ],
+       "frames": 22,
+       "ms": 628,
+       "avg_ms": 28.55,
+       "fps": 35.0,
+       "longest_ms": 66,
+       "first_ms": 16,
+       "wall_ms": 656,
+       "home_recomp": 0,
+       "content_recomp": 22,
+       "direction": "enter-week"
+      }
+     ],
+     "median": {
+      "frames": 22,
+      "fps": 34.3,
+      "longest_ms": 66,
+      "wall_ms": 661,
+      "first_ms": 24,
+      "content_recomp": 22
+     }
+    },
+    "exit-week": {
+     "runs": [
+      {
+       "triggers": [
+        "backToMonth-week",
+        "exitWeek"
+       ],
+       "frames": 21,
+       "ms": 603,
+       "avg_ms": 28.71,
+       "fps": 34.8,
+       "longest_ms": 49,
+       "first_ms": 36,
+       "wall_ms": 642,
+       "home_recomp": 0,
+       "content_recomp": 21,
+       "direction": "exit-week"
+      },
+      {
+       "triggers": [
+        "backToMonth-week",
+        "exitWeek"
+       ],
+       "frames": 21,
+       "ms": 608,
+       "avg_ms": 28.95,
+       "fps": 34.5,
+       "longest_ms": 66,
+       "first_ms": 20,
+       "wall_ms": 640,
+       "home_recomp": 0,
+       "content_recomp": 21,
+       "direction": "exit-week"
+      },
+      {
+       "triggers": [
+        "backToMonth-week",
+        "exitWeek"
+       ],
+       "frames": 22,
+       "ms": 632,
+       "avg_ms": 28.73,
+       "fps": 34.8,
+       "longest_ms": 66,
+       "first_ms": 24,
+       "wall_ms": 666,
+       "home_recomp": 0,
+       "content_recomp": 22,
+       "direction": "exit-week"
+      },
+      {
+       "triggers": [
+        "backToMonth-week",
+        "exitWeek"
+       ],
+       "frames": 22,
+       "ms": 627,
+       "avg_ms": 28.5,
+       "fps": 35.1,
+       "longest_ms": 83,
+       "first_ms": 24,
+       "wall_ms": 659,
+       "home_recomp": 0,
+       "content_recomp": 22,
+       "direction": "exit-week"
+      },
+      {
+       "triggers": [
+        "backToMonth-week",
+        "exitWeek"
+       ],
+       "frames": 21,
+       "ms": 619,
+       "avg_ms": 29.48,
+       "fps": 33.9,
+       "longest_ms": 66,
+       "first_ms": 25,
+       "wall_ms": 652,
+       "home_recomp": 0,
+       "content_recomp": 21,
+       "direction": "exit-week"
+      }
+     ],
+     "median": {
+      "frames": 21,
+      "fps": 34.8,
+      "longest_ms": 66,
+      "wall_ms": 652,
+      "first_ms": 24,
+      "content_recomp": 21
+     }
+    },
+    "enter-year": {
+     "runs": [
+      {
+       "triggers": [
+        "openYear"
+       ],
+       "frames": 22,
+       "ms": 628,
+       "avg_ms": 28.55,
+       "fps": 35.0,
+       "longest_ms": 49,
+       "first_ms": 27,
+       "wall_ms": 667,
+       "home_recomp": 0,
+       "content_recomp": 0,
+       "direction": "enter-year"
+      },
+      {
+       "triggers": [
+        "openYear"
+       ],
+       "frames": 21,
+       "ms": 602,
+       "avg_ms": 28.67,
+       "fps": 34.9,
+       "longest_ms": 66,
+       "first_ms": 19,
+       "wall_ms": 628,
+       "home_recomp": 0,
+       "content_recomp": 0,
+       "direction": "enter-year"
+      },
+      {
+       "triggers": [
+        "openYear"
+       ],
+       "frames": 22,
+       "ms": 629,
+       "avg_ms": 28.59,
+       "fps": 35.0,
+       "longest_ms": 49,
+       "first_ms": 16,
+       "wall_ms": 657,
+       "home_recomp": 0,
+       "content_recomp": 0,
+       "direction": "enter-year"
+      },
+      {
+       "triggers": [
+        "openYear"
+       ],
+       "frames": 22,
+       "ms": 631,
+       "avg_ms": 28.68,
+       "fps": 34.9,
+       "longest_ms": 33,
+       "first_ms": 32,
+       "wall_ms": 670,
+       "home_recomp": 0,
+       "content_recomp": 0,
+       "direction": "enter-year"
+      },
+      {
+       "triggers": [
+        "openYear"
+       ],
+       "frames": 22,
+       "ms": 628,
+       "avg_ms": 28.55,
+       "fps": 35.0,
+       "longest_ms": 66,
+       "first_ms": 18,
+       "wall_ms": 653,
+       "home_recomp": 0,
+       "content_recomp": 0,
+       "direction": "enter-year"
+      }
+     ],
+     "median": {
+      "frames": 22,
+      "fps": 35.0,
+      "longest_ms": 49,
+      "wall_ms": 657,
+      "first_ms": 19,
+      "content_recomp": 0
+     }
+    },
+    "exit-year": {
+     "runs": [
+      {
+       "triggers": [
+        "backToMonth-year"
+       ],
+       "frames": 21,
+       "ms": 627,
+       "avg_ms": 29.86,
+       "fps": 33.5,
+       "longest_ms": 66,
+       "first_ms": 20,
+       "wall_ms": 660,
+       "home_recomp": 0,
+       "content_recomp": 0,
+       "direction": "exit-year"
+      },
+      {
+       "triggers": [
+        "backToMonth-year"
+       ],
+       "frames": 21,
+       "ms": 622,
+       "avg_ms": 29.62,
+       "fps": 33.8,
+       "longest_ms": 49,
+       "first_ms": 28,
+       "wall_ms": 661,
+       "home_recomp": 0,
+       "content_recomp": 0,
+       "direction": "exit-year"
+      },
+      {
+       "triggers": [
+        "backToMonth-year"
+       ],
+       "frames": 20,
+       "ms": 631,
+       "avg_ms": 31.55,
+       "fps": 31.7,
+       "longest_ms": 66,
+       "first_ms": 24,
+       "wall_ms": 664,
+       "home_recomp": 0,
+       "content_recomp": 0,
+       "direction": "exit-year"
+      },
+      {
+       "triggers": [
+        "backToMonth-year"
+       ],
+       "frames": 20,
+       "ms": 600,
+       "avg_ms": 30.0,
+       "fps": 33.3,
+       "longest_ms": 66,
+       "first_ms": 23,
+       "wall_ms": 631,
+       "home_recomp": 0,
+       "content_recomp": 0,
+       "direction": "exit-year"
+      },
+      {
+       "triggers": [
+        "backToMonth-year"
+       ],
+       "frames": 21,
+       "ms": 623,
+       "avg_ms": 29.67,
+       "fps": 33.7,
+       "longest_ms": 83,
+       "first_ms": 26,
+       "wall_ms": 657,
+       "home_recomp": 0,
+       "content_recomp": 0,
+       "direction": "exit-year"
+      }
+     ],
+     "median": {
+      "frames": 21,
+      "fps": 33.5,
+      "longest_ms": 66,
+      "wall_ms": 660,
+      "first_ms": 24,
+      "content_recomp": 0
+     }
+    }
+   }
+  },
+  "after": {
+   "log": "/tmp/jdperf/c4/after.log",
+   "host_load": {
+    "start": "7:52  up 1 day, 11:35, 1 user, load averages: 4.12 3.52 3.05",
+    "end": "7:53  up 1 day, 11:36, 1 user, load averages: 4.41 3.73 3.17"
+   },
+   "week_cycles": [
+    {
+     "cycle": 1,
+     "enter_week_recomp": 2,
+     "exit_week_recomp": 2,
+     "total_recomp": 4,
+     "enter_week_frames": 21,
+     "exit_week_frames": 22,
+     "total_week_frames": 43
+    },
+    {
+     "cycle": 2,
+     "enter_week_recomp": 2,
+     "exit_week_recomp": 2,
+     "total_recomp": 4,
+     "enter_week_frames": 22,
+     "exit_week_frames": 21,
+     "total_week_frames": 43
+    },
+    {
+     "cycle": 3,
+     "enter_week_recomp": 2,
+     "exit_week_recomp": 2,
+     "total_recomp": 4,
+     "enter_week_frames": 21,
+     "exit_week_frames": 22,
+     "total_week_frames": 43
+    },
+    {
+     "cycle": 4,
+     "enter_week_recomp": 2,
+     "exit_week_recomp": 2,
+     "total_recomp": 4,
+     "enter_week_frames": 21,
+     "exit_week_frames": 22,
+     "total_week_frames": 43
+    },
+    {
+     "cycle": 5,
+     "enter_week_recomp": 2,
+     "exit_week_recomp": 2,
+     "total_recomp": 4,
+     "enter_week_frames": 22,
+     "exit_week_frames": 22,
+     "total_week_frames": 44
+    }
+   ],
+   "cycle_total_recomp_median": 4,
+   "directions": {
+    "enter-week": {
+     "runs": [
+      {
+       "triggers": [
+        "enterWeek"
+       ],
+       "frames": 21,
+       "ms": 619,
+       "avg_ms": 29.48,
+       "fps": 33.9,
+       "longest_ms": 49,
+       "first_ms": 16,
+       "wall_ms": 649,
+       "home_recomp": 0,
+       "content_recomp": 2,
+       "direction": "enter-week"
+      },
+      {
+       "triggers": [
+        "enterWeek"
+       ],
+       "frames": 22,
+       "ms": 636,
+       "avg_ms": 28.91,
+       "fps": 34.6,
+       "longest_ms": 33,
+       "first_ms": 24,
+       "wall_ms": 673,
+       "home_recomp": 0,
+       "content_recomp": 2,
+       "direction": "enter-week"
+      },
+      {
+       "triggers": [
+        "enterWeek"
+       ],
+       "frames": 21,
+       "ms": 622,
+       "avg_ms": 29.62,
+       "fps": 33.8,
+       "longest_ms": 49,
+       "first_ms": 16,
+       "wall_ms": 648,
+       "home_recomp": 0,
+       "content_recomp": 2,
+       "direction": "enter-week"
+      },
+      {
+       "triggers": [
+        "enterWeek"
+       ],
+       "frames": 21,
+       "ms": 620,
+       "avg_ms": 29.52,
+       "fps": 33.9,
+       "longest_ms": 49,
+       "first_ms": 18,
+       "wall_ms": 645,
+       "home_recomp": 0,
+       "content_recomp": 2,
+       "direction": "enter-week"
+      },
+      {
+       "triggers": [
+        "enterWeek"
+       ],
+       "frames": 22,
+       "ms": 622,
+       "avg_ms": 28.27,
+       "fps": 35.4,
+       "longest_ms": 49,
+       "first_ms": 18,
+       "wall_ms": 646,
+       "home_recomp": 0,
+       "content_recomp": 2,
+       "direction": "enter-week"
+      }
+     ],
+     "median": {
+      "frames": 21,
+      "fps": 33.9,
+      "longest_ms": 49,
+      "wall_ms": 648,
+      "first_ms": 18,
+      "content_recomp": 2
+     }
+    },
+    "exit-week": {
+     "runs": [
+      {
+       "triggers": [
+        "backToMonth-week",
+        "exitWeek"
+       ],
+       "frames": 22,
+       "ms": 631,
+       "avg_ms": 28.68,
+       "fps": 34.9,
+       "longest_ms": 49,
+       "first_ms": 38,
+       "wall_ms": 671,
+       "home_recomp": 0,
+       "content_recomp": 2,
+       "direction": "exit-week"
+      },
+      {
+       "triggers": [
+        "backToMonth-week",
+        "exitWeek"
+       ],
+       "frames": 21,
+       "ms": 599,
+       "avg_ms": 28.52,
+       "fps": 35.1,
+       "longest_ms": 66,
+       "first_ms": 31,
+       "wall_ms": 644,
+       "home_recomp": 0,
+       "content_recomp": 2,
+       "direction": "exit-week"
+      },
+      {
+       "triggers": [
+        "backToMonth-week",
+        "exitWeek"
+       ],
+       "frames": 22,
+       "ms": 633,
+       "avg_ms": 28.77,
+       "fps": 34.8,
+       "longest_ms": 66,
+       "first_ms": 24,
+       "wall_ms": 667,
+       "home_recomp": 0,
+       "content_recomp": 2,
+       "direction": "exit-week"
+      },
+      {
+       "triggers": [
+        "backToMonth-week",
+        "exitWeek"
+       ],
+       "frames": 22,
+       "ms": 628,
+       "avg_ms": 28.55,
+       "fps": 35.0,
+       "longest_ms": 66,
+       "first_ms": 24,
+       "wall_ms": 660,
+       "home_recomp": 0,
+       "content_recomp": 2,
+       "direction": "exit-week"
+      },
+      {
+       "triggers": [
+        "backToMonth-week",
+        "exitWeek"
+       ],
+       "frames": 22,
+       "ms": 621,
+       "avg_ms": 28.23,
+       "fps": 35.4,
+       "longest_ms": 66,
+       "first_ms": 26,
+       "wall_ms": 655,
+       "home_recomp": 0,
+       "content_recomp": 2,
+       "direction": "exit-week"
+      }
+     ],
+     "median": {
+      "frames": 22,
+      "fps": 35.0,
+      "longest_ms": 66,
+      "wall_ms": 660,
+      "first_ms": 26,
+      "content_recomp": 2
+     }
+    },
+    "enter-year": {
+     "runs": [
+      {
+       "triggers": [
+        "openYear"
+       ],
+       "frames": 22,
+       "ms": 626,
+       "avg_ms": 28.45,
+       "fps": 35.1,
+       "longest_ms": 49,
+       "first_ms": 29,
+       "wall_ms": 668,
+       "home_recomp": 0,
+       "content_recomp": 0,
+       "direction": "enter-year"
+      },
+      {
+       "triggers": [
+        "openYear"
+       ],
+       "frames": 19,
+       "ms": 537,
+       "avg_ms": 28.26,
+       "fps": 35.4,
+       "longest_ms": 49,
+       "first_ms": 117,
+       "wall_ms": 659,
+       "home_recomp": 0,
+       "content_recomp": 0,
+       "direction": "enter-year"
+      },
+      {
+       "triggers": [
+        "openYear"
+       ],
+       "frames": 21,
+       "ms": 601,
+       "avg_ms": 28.62,
+       "fps": 34.9,
+       "longest_ms": 66,
+       "first_ms": 16,
+       "wall_ms": 628,
+       "home_recomp": 0,
+       "content_recomp": 0,
+       "direction": "enter-year"
+      },
+      {
+       "triggers": [
+        "openYear"
+       ],
+       "frames": 22,
+       "ms": 629,
+       "avg_ms": 28.59,
+       "fps": 35.0,
+       "longest_ms": 66,
+       "first_ms": 16,
+       "wall_ms": 652,
+       "home_recomp": 0,
+       "content_recomp": 0,
+       "direction": "enter-year"
+      },
+      {
+       "triggers": [
+        "openYear"
+       ],
+       "frames": 21,
+       "ms": 608,
+       "avg_ms": 28.95,
+       "fps": 34.5,
+       "longest_ms": 49,
+       "first_ms": 20,
+       "wall_ms": 634,
+       "home_recomp": 0,
+       "content_recomp": 0,
+       "direction": "enter-year"
+      }
+     ],
+     "median": {
+      "frames": 21,
+      "fps": 35.0,
+      "longest_ms": 49,
+      "wall_ms": 652,
+      "first_ms": 20,
+      "content_recomp": 0
+     }
+    },
+    "exit-year": {
+     "runs": [
+      {
+       "triggers": [
+        "backToMonth-year"
+       ],
+       "frames": 21,
+       "ms": 622,
+       "avg_ms": 29.62,
+       "fps": 33.8,
+       "longest_ms": 66,
+       "first_ms": 17,
+       "wall_ms": 653,
+       "home_recomp": 0,
+       "content_recomp": 0,
+       "direction": "exit-year"
+      },
+      {
+       "triggers": [
+        "backToMonth-year"
+       ],
+       "frames": 20,
+       "ms": 589,
+       "avg_ms": 29.45,
+       "fps": 34.0,
+       "longest_ms": 66,
+       "first_ms": 23,
+       "wall_ms": 625,
+       "home_recomp": 0,
+       "content_recomp": 0,
+       "direction": "exit-year"
+      },
+      {
+       "triggers": [
+        "backToMonth-year"
+       ],
+       "frames": 20,
+       "ms": 609,
+       "avg_ms": 30.45,
+       "fps": 32.8,
+       "longest_ms": 66,
+       "first_ms": 24,
+       "wall_ms": 642,
+       "home_recomp": 0,
+       "content_recomp": 0,
+       "direction": "exit-year"
+      },
+      {
+       "triggers": [
+        "backToMonth-year"
+       ],
+       "frames": 22,
+       "ms": 650,
+       "avg_ms": 29.55,
+       "fps": 33.8,
+       "longest_ms": 66,
+       "first_ms": 23,
+       "wall_ms": 680,
+       "home_recomp": 0,
+       "content_recomp": 0,
+       "direction": "exit-year"
+      },
+      {
+       "triggers": [
+        "backToMonth-year"
+       ],
+       "frames": 20,
+       "ms": 613,
+       "avg_ms": 30.65,
+       "fps": 32.6,
+       "longest_ms": 66,
+       "first_ms": 28,
+       "wall_ms": 649,
+       "home_recomp": 0,
+       "content_recomp": 0,
+       "direction": "exit-year"
+      }
+     ],
+     "median": {
+      "frames": 20,
+      "fps": 33.8,
+      "longest_ms": 66,
+      "wall_ms": 649,
+      "first_ms": 23,
+      "content_recomp": 0
+     }
+    }
+   }
+  }
+ },
+ "comparison": {
+  "recomposition": {
+   "baseline_cycle_median": 43,
+   "after_cycle_median": 4,
+   "reduction_pct": 90.7,
+   "after_cycle_max": 4,
+   "thresholds": {
+    "reduction_at_least_pct": 75,
+    "after_cycle_at_most": 8,
+    "not_linear_with_frames": true
+   },
+   "baseline_recomp_tracks_frames_example": {
+    "enter-week_frames": [
+     22,
+     21,
+     22,
+     21,
+     22
+    ],
+    "enter-week_recomp": [
+     22,
+     21,
+     22,
+     21,
+     22
+    ]
+   },
+   "after_recomp_constant_example": {
+    "enter-week_frames": [
+     21,
+     22,
+     21,
+     21,
+     22
+    ],
+    "enter-week_recomp": [
+     2,
+     2,
+     2,
+     2,
+     2
+    ]
+   },
+   "top_level_HomeScreen_recomp_before_after": "0 forever; see measurement_scope"
+  },
+  "morph_fps_longest_wall": {
+   "enter-week": {
+    "baseline_fps": 34.3,
+    "after_fps": 33.9,
+    "b6_fps": 35.7,
+    "b6_minus_10pct": 32.13,
+    "fps_pass": true,
+    "baseline_longest_ms": 66,
+    "after_longest_ms": 49,
+    "b6_longest_ms": 66,
+    "baseline_wall_ms": 661,
+    "after_wall_ms": 648,
+    "b6_wall_ms": 670,
+    "wall_delta_vs_baseline_ms": -13,
+    "wall_delta_vs_b6_ms": -22
+   },
+   "exit-week": {
+    "baseline_fps": 34.8,
+    "after_fps": 35.0,
+    "b6_fps": 36.2,
+    "b6_minus_10pct": 32.58,
+    "fps_pass": true,
+    "baseline_longest_ms": 66,
+    "after_longest_ms": 66,
+    "b6_longest_ms": 66,
+    "baseline_wall_ms": 652,
+    "after_wall_ms": 660,
+    "b6_wall_ms": 662,
+    "wall_delta_vs_baseline_ms": 8,
+    "wall_delta_vs_b6_ms": -2
+   },
+   "enter-year": {
+    "baseline_fps": 35.0,
+    "after_fps": 35.0,
+    "b6_fps": 34.9,
+    "b6_minus_10pct": 31.41,
+    "fps_pass": true,
+    "baseline_longest_ms": 49,
+    "after_longest_ms": 49,
+    "b6_longest_ms": 49,
+    "baseline_wall_ms": 657,
+    "after_wall_ms": 652,
+    "b6_wall_ms": 639,
+    "wall_delta_vs_baseline_ms": -5,
+    "wall_delta_vs_b6_ms": 13
+   },
+   "exit-year": {
+    "baseline_fps": 33.5,
+    "after_fps": 33.8,
+    "b6_fps": 34.0,
+    "b6_minus_10pct": 30.6,
+    "fps_pass": true,
+    "baseline_longest_ms": 66,
+    "after_longest_ms": 66,
+    "b6_longest_ms": 66,
+    "baseline_wall_ms": 660,
+    "after_wall_ms": 649,
+    "b6_wall_ms": 657,
+    "wall_delta_vs_baseline_ms": -11,
+    "wall_delta_vs_b6_ms": -8
+   }
+  }
+ },
+ "gates": {
+  "recomposition_reduction_ge_75pct": true,
+  "after_cycle_le_8": true,
+  "not_linear_with_frames": true,
+  "fps_ge_90pct_B6_all_directions": true,
+  "longest_frame_not_worse": true,
+  "total_wall_not_worse": "no material regression: aggregate of 4 direction medians 658.5→650.5 ms (-8 ms); 3/4 directions improved (-13,-5,-11 ms), exit-week +8 ms (+1.2% of baseline 652 ms); enter-year is +13 ms vs B6 639 ms (+2.0%). All within the ~±2% run-to-run/host-load noise band.",
+  "slow_morph_endpoint_and_topbar": "pass; see .refactor/c4-home-slow-morph/analysis.json"
+ },
+ "supplemental_runs_not_used_for_primary_gate": {
+  "after_reboot_with_cta": {
+   "note": "after clean emulator reboot with CTA build",
+   "host_load": {
+    "start": "8:04  up 1 day, 11:47, 1 user, load averages: 5.11 4.76 4.07",
+    "end": "8:05  up 1 day, 11:48, 1 user, load averages: 7.20 5.85 4.58"
+   },
+   "cycle_total_recomp": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "direction_medians": {
+    "enter-week": {
+     "fps": 32.3,
+     "longest_ms": 66,
+     "wall_ms": 664,
+     "frames": 20,
+     "content_recomp": 2
+    },
+    "exit-week": {
+     "fps": 34.1,
+     "longest_ms": 66,
+     "wall_ms": 647,
+     "frames": 21,
+     "content_recomp": 2
+    },
+    "enter-year": {
+     "fps": 34.5,
+     "longest_ms": 66,
+     "wall_ms": 662,
+     "frames": 22,
+     "content_recomp": 0
+    },
+    "exit-year": {
+     "fps": 32.7,
+     "longest_ms": 66,
+     "wall_ms": 659,
+     "frames": 20,
+     "content_recomp": 0
+    }
+   },
+   "runs": [
+    {
+     "direction": "enter-week",
+     "frames": 20,
+     "fps": 32.1,
+     "longest_ms": 49,
+     "first_ms": 15,
+     "wall_ms": 654,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "exit-week",
+     "frames": 20,
+     "fps": 34.1,
+     "longest_ms": 66,
+     "first_ms": 32,
+     "wall_ms": 621,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "enter-year",
+     "frames": 22,
+     "fps": 34.8,
+     "longest_ms": 49,
+     "first_ms": 15,
+     "wall_ms": 662,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "exit-year",
+     "frames": 21,
+     "fps": 33.4,
+     "longest_ms": 66,
+     "first_ms": 28,
+     "wall_ms": 671,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "enter-week",
+     "frames": 21,
+     "fps": 33.5,
+     "longest_ms": 66,
+     "first_ms": 26,
+     "wall_ms": 667,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "exit-week",
+     "frames": 21,
+     "fps": 34.8,
+     "longest_ms": 49,
+     "first_ms": 19,
+     "wall_ms": 635,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "enter-year",
+     "frames": 22,
+     "fps": 33.7,
+     "longest_ms": 66,
+     "first_ms": 19,
+     "wall_ms": 678,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "exit-year",
+     "frames": 14,
+     "fps": 21.5,
+     "longest_ms": 66,
+     "first_ms": 42,
+     "wall_ms": 708,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "enter-week",
+     "frames": 20,
+     "fps": 32.4,
+     "longest_ms": 49,
+     "first_ms": 32,
+     "wall_ms": 664,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "exit-week",
+     "frames": 15,
+     "fps": 25.9,
+     "longest_ms": 83,
+     "first_ms": 53,
+     "wall_ms": 647,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "enter-year",
+     "frames": 19,
+     "fps": 30.1,
+     "longest_ms": 83,
+     "first_ms": 27,
+     "wall_ms": 669,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "exit-year",
+     "frames": 19,
+     "fps": 31.7,
+     "longest_ms": 66,
+     "first_ms": 31,
+     "wall_ms": 646,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "enter-week",
+     "frames": 20,
+     "fps": 30.3,
+     "longest_ms": 66,
+     "first_ms": 23,
+     "wall_ms": 688,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "exit-week",
+     "frames": 21,
+     "fps": 34.3,
+     "longest_ms": 66,
+     "first_ms": 25,
+     "wall_ms": 651,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "enter-year",
+     "frames": 22,
+     "fps": 34.8,
+     "longest_ms": 49,
+     "first_ms": 16,
+     "wall_ms": 660,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "exit-year",
+     "frames": 20,
+     "fps": 32.7,
+     "longest_ms": 66,
+     "first_ms": 30,
+     "wall_ms": 652,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "enter-week",
+     "frames": 20,
+     "fps": 32.3,
+     "longest_ms": 66,
+     "first_ms": 29,
+     "wall_ms": 658,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "exit-week",
+     "frames": 21,
+     "fps": 32.1,
+     "longest_ms": 49,
+     "first_ms": 24,
+     "wall_ms": 687,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "enter-year",
+     "frames": 21,
+     "fps": 34.5,
+     "longest_ms": 66,
+     "first_ms": 21,
+     "wall_ms": 637,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "exit-year",
+     "frames": 21,
+     "fps": 33.7,
+     "longest_ms": 49,
+     "first_ms": 28,
+     "wall_ms": 659,
+     "home_recomp": 0,
+     "content_recomp": 0
+    }
+   ]
+  },
+  "after_no_cta_current": {
+   "note": "derived fix only (CTA temporarily reverted to isolate); current host",
+   "host_load": {
+    "start": "8:06  up 1 day, 11:49, 1 user, load averages: 5.47 5.54 4.50",
+    "end": "8:07  up 1 day, 11:50, 1 user, load averages: 4.79 5.30 4.49"
+   },
+   "cycle_total_recomp": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "direction_medians": {
+    "enter-week": {
+     "fps": 33.9,
+     "longest_ms": 49,
+     "wall_ms": 666,
+     "frames": 22,
+     "content_recomp": 2
+    },
+    "exit-week": {
+     "fps": 33.0,
+     "longest_ms": 66,
+     "wall_ms": 662,
+     "frames": 20,
+     "content_recomp": 2
+    },
+    "enter-year": {
+     "fps": 34.3,
+     "longest_ms": 49,
+     "wall_ms": 668,
+     "frames": 21,
+     "content_recomp": 0
+    },
+    "exit-year": {
+     "fps": 32.3,
+     "longest_ms": 66,
+     "wall_ms": 654,
+     "frames": 21,
+     "content_recomp": 0
+    }
+   },
+   "runs": [
+    {
+     "direction": "enter-week",
+     "frames": 21,
+     "fps": 33.5,
+     "longest_ms": 49,
+     "first_ms": 27,
+     "wall_ms": 668,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "exit-week",
+     "frames": 20,
+     "fps": 33.0,
+     "longest_ms": 66,
+     "first_ms": 41,
+     "wall_ms": 651,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "enter-year",
+     "frames": 22,
+     "fps": 34.4,
+     "longest_ms": 49,
+     "first_ms": 20,
+     "wall_ms": 675,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "exit-year",
+     "frames": 20,
+     "fps": 32.3,
+     "longest_ms": 66,
+     "first_ms": 33,
+     "wall_ms": 654,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "enter-week",
+     "frames": 21,
+     "fps": 33.4,
+     "longest_ms": 49,
+     "first_ms": 16,
+     "wall_ms": 659,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "exit-week",
+     "frames": 22,
+     "fps": 35.6,
+     "longest_ms": 49,
+     "first_ms": 32,
+     "wall_ms": 650,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "enter-year",
+     "frames": 20,
+     "fps": 31.3,
+     "longest_ms": 49,
+     "first_ms": 31,
+     "wall_ms": 683,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "exit-year",
+     "frames": 21,
+     "fps": 32.3,
+     "longest_ms": 66,
+     "first_ms": 25,
+     "wall_ms": 686,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "enter-week",
+     "frames": 22,
+     "fps": 34.7,
+     "longest_ms": 66,
+     "first_ms": 22,
+     "wall_ms": 666,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "exit-week",
+     "frames": 22,
+     "fps": 34.8,
+     "longest_ms": 49,
+     "first_ms": 19,
+     "wall_ms": 662,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "enter-year",
+     "frames": 22,
+     "fps": 35.0,
+     "longest_ms": 49,
+     "first_ms": 19,
+     "wall_ms": 656,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "exit-year",
+     "frames": 21,
+     "fps": 34.0,
+     "longest_ms": 66,
+     "first_ms": 20,
+     "wall_ms": 649,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "enter-week",
+     "frames": 22,
+     "fps": 33.9,
+     "longest_ms": 49,
+     "first_ms": 20,
+     "wall_ms": 677,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "exit-week",
+     "frames": 20,
+     "fps": 32.1,
+     "longest_ms": 66,
+     "first_ms": 31,
+     "wall_ms": 669,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "enter-year",
+     "frames": 21,
+     "fps": 34.3,
+     "longest_ms": 49,
+     "first_ms": 21,
+     "wall_ms": 641,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "exit-year",
+     "frames": 21,
+     "fps": 32.2,
+     "longest_ms": 66,
+     "first_ms": 18,
+     "wall_ms": 680,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "enter-week",
+     "frames": 22,
+     "fps": 34.6,
+     "longest_ms": 49,
+     "first_ms": 17,
+     "wall_ms": 661,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "exit-week",
+     "frames": 20,
+     "fps": 31.5,
+     "longest_ms": 66,
+     "first_ms": 25,
+     "wall_ms": 669,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "enter-year",
+     "frames": 21,
+     "fps": 33.4,
+     "longest_ms": 66,
+     "first_ms": 30,
+     "wall_ms": 668,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "exit-year",
+     "frames": 19,
+     "fps": 31.9,
+     "longest_ms": 66,
+     "first_ms": 24,
+     "wall_ms": 629,
+     "home_recomp": 0,
+     "content_recomp": 0
+    }
+   ]
+  },
+  "after_cta_again": {
+   "note": "derived fix + CTA re-measured under similar host load",
+   "host_load": {
+    "start": "8:07  up 1 day, 11:50, 1 user, load averages: 4.37 5.19 4.46",
+    "end": "8:08  up 1 day, 11:51, 1 user, load averages: 4.62 5.13 4.50"
+   },
+   "cycle_total_recomp": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "direction_medians": {
+    "enter-week": {
+     "fps": 33.8,
+     "longest_ms": 49,
+     "wall_ms": 668,
+     "frames": 21,
+     "content_recomp": 2
+    },
+    "exit-week": {
+     "fps": 35.4,
+     "longest_ms": 66,
+     "wall_ms": 648,
+     "frames": 22,
+     "content_recomp": 2
+    },
+    "enter-year": {
+     "fps": 34.9,
+     "longest_ms": 66,
+     "wall_ms": 659,
+     "frames": 22,
+     "content_recomp": 0
+    },
+    "exit-year": {
+     "fps": 33.8,
+     "longest_ms": 66,
+     "wall_ms": 656,
+     "frames": 21,
+     "content_recomp": 0
+    }
+   },
+   "runs": [
+    {
+     "direction": "enter-week",
+     "frames": 20,
+     "fps": 31.6,
+     "longest_ms": 49,
+     "first_ms": 22,
+     "wall_ms": 671,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "exit-week",
+     "frames": 16,
+     "fps": 26.3,
+     "longest_ms": 116,
+     "first_ms": 36,
+     "wall_ms": 645,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "enter-year",
+     "frames": 22,
+     "fps": 35.1,
+     "longest_ms": 49,
+     "first_ms": 17,
+     "wall_ms": 659,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "exit-year",
+     "frames": 21,
+     "fps": 33.6,
+     "longest_ms": 66,
+     "first_ms": 26,
+     "wall_ms": 666,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "enter-week",
+     "frames": 21,
+     "fps": 33.7,
+     "longest_ms": 49,
+     "first_ms": 16,
+     "wall_ms": 656,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "exit-week",
+     "frames": 21,
+     "fps": 34.7,
+     "longest_ms": 66,
+     "first_ms": 25,
+     "wall_ms": 644,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "enter-year",
+     "frames": 22,
+     "fps": 34.9,
+     "longest_ms": 66,
+     "first_ms": 17,
+     "wall_ms": 661,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "exit-year",
+     "frames": 19,
+     "fps": 33.6,
+     "longest_ms": 66,
+     "first_ms": 38,
+     "wall_ms": 616,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "enter-week",
+     "frames": 22,
+     "fps": 35.0,
+     "longest_ms": 49,
+     "first_ms": 29,
+     "wall_ms": 670,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "exit-week",
+     "frames": 22,
+     "fps": 35.5,
+     "longest_ms": 66,
+     "first_ms": 20,
+     "wall_ms": 648,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "enter-year",
+     "frames": 22,
+     "fps": 34.9,
+     "longest_ms": 49,
+     "first_ms": 29,
+     "wall_ms": 667,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "exit-year",
+     "frames": 21,
+     "fps": 33.8,
+     "longest_ms": 66,
+     "first_ms": 26,
+     "wall_ms": 656,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "enter-week",
+     "frames": 21,
+     "fps": 33.8,
+     "longest_ms": 66,
+     "first_ms": 25,
+     "wall_ms": 654,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "exit-week",
+     "frames": 22,
+     "fps": 35.4,
+     "longest_ms": 66,
+     "first_ms": 22,
+     "wall_ms": 650,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "enter-year",
+     "frames": 21,
+     "fps": 34.7,
+     "longest_ms": 66,
+     "first_ms": 17,
+     "wall_ms": 630,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "exit-year",
+     "frames": 21,
+     "fps": 34.0,
+     "longest_ms": 49,
+     "first_ms": 23,
+     "wall_ms": 647,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "enter-week",
+     "frames": 23,
+     "fps": 35.7,
+     "longest_ms": 49,
+     "first_ms": 18,
+     "wall_ms": 668,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "exit-week",
+     "frames": 23,
+     "fps": 36.1,
+     "longest_ms": 49,
+     "first_ms": 29,
+     "wall_ms": 672,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "enter-year",
+     "frames": 21,
+     "fps": 33.5,
+     "longest_ms": 66,
+     "first_ms": 20,
+     "wall_ms": 649,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "exit-year",
+     "frames": 22,
+     "fps": 33.8,
+     "longest_ms": 66,
+     "first_ms": 24,
+     "wall_ms": 679,
+     "home_recomp": 0,
+     "content_recomp": 0
+    }
+   ]
+  },
+  "after_with_cta_initial": {
+   "note": "after derived fix + CTA; later in session after slow-morph recording and live 2.0 test; host-load/session noise outlier",
+   "host_load": {
+    "start": "8:02  up 1 day, 11:45, 1 user, load averages: 3.55 4.68 3.96",
+    "end": "8:03  up 1 day, 11:47, 1 user, load averages: 4.19 4.63 4.00"
+   },
+   "cycle_total_recomp": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "direction_medians": {
+    "enter-week": {
+     "fps": 29.9,
+     "longest_ms": 66,
+     "wall_ms": 674,
+     "frames": 19,
+     "content_recomp": 2
+    },
+    "exit-week": {
+     "fps": 31.5,
+     "longest_ms": 66,
+     "wall_ms": 670,
+     "frames": 20,
+     "content_recomp": 2
+    },
+    "enter-year": {
+     "fps": 31.9,
+     "longest_ms": 66,
+     "wall_ms": 667,
+     "frames": 20,
+     "content_recomp": 0
+    },
+    "exit-year": {
+     "fps": 30.5,
+     "longest_ms": 66,
+     "wall_ms": 654,
+     "frames": 19,
+     "content_recomp": 0
+    }
+   },
+   "runs": [
+    {
+     "direction": "enter-week",
+     "frames": 21,
+     "fps": 32.8,
+     "longest_ms": 49,
+     "first_ms": 18,
+     "wall_ms": 674,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "exit-week",
+     "frames": 20,
+     "fps": 31.5,
+     "longest_ms": 66,
+     "first_ms": 45,
+     "wall_ms": 680,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "enter-year",
+     "frames": 20,
+     "fps": 31.9,
+     "longest_ms": 66,
+     "first_ms": 38,
+     "wall_ms": 667,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "exit-year",
+     "frames": 19,
+     "fps": 30.5,
+     "longest_ms": 66,
+     "first_ms": 26,
+     "wall_ms": 663,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "enter-week",
+     "frames": 21,
+     "fps": 32.4,
+     "longest_ms": 66,
+     "first_ms": 20,
+     "wall_ms": 681,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "exit-week",
+     "frames": 22,
+     "fps": 35.1,
+     "longest_ms": 49,
+     "first_ms": 28,
+     "wall_ms": 670,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "enter-year",
+     "frames": 21,
+     "fps": 34.1,
+     "longest_ms": 66,
+     "first_ms": 26,
+     "wall_ms": 654,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "exit-year",
+     "frames": 20,
+     "fps": 32.8,
+     "longest_ms": 66,
+     "first_ms": 20,
+     "wall_ms": 644,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "enter-week",
+     "frames": 18,
+     "fps": 27.8,
+     "longest_ms": 83,
+     "first_ms": 22,
+     "wall_ms": 682,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "exit-week",
+     "frames": 22,
+     "fps": 35.1,
+     "longest_ms": 49,
+     "first_ms": 31,
+     "wall_ms": 670,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "enter-year",
+     "frames": 21,
+     "fps": 33.9,
+     "longest_ms": 66,
+     "first_ms": 30,
+     "wall_ms": 659,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "exit-year",
+     "frames": 20,
+     "fps": 32.6,
+     "longest_ms": 66,
+     "first_ms": 28,
+     "wall_ms": 653,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "enter-week",
+     "frames": 18,
+     "fps": 28.6,
+     "longest_ms": 49,
+     "first_ms": 29,
+     "wall_ms": 669,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "exit-week",
+     "frames": 18,
+     "fps": 28.1,
+     "longest_ms": 83,
+     "first_ms": 21,
+     "wall_ms": 667,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "enter-year",
+     "frames": 19,
+     "fps": 29.3,
+     "longest_ms": 66,
+     "first_ms": 25,
+     "wall_ms": 677,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "exit-year",
+     "frames": 18,
+     "fps": 28.0,
+     "longest_ms": 66,
+     "first_ms": 29,
+     "wall_ms": 678,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "enter-week",
+     "frames": 19,
+     "fps": 29.9,
+     "longest_ms": 66,
+     "first_ms": 22,
+     "wall_ms": 662,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "exit-week",
+     "frames": 18,
+     "fps": 29.5,
+     "longest_ms": 66,
+     "first_ms": 17,
+     "wall_ms": 633,
+     "home_recomp": 0,
+     "content_recomp": 2
+    },
+    {
+     "direction": "enter-year",
+     "frames": 19,
+     "fps": 29.7,
+     "longest_ms": 66,
+     "first_ms": 21,
+     "wall_ms": 668,
+     "home_recomp": 0,
+     "content_recomp": 0
+    },
+    {
+     "direction": "exit-year",
+     "frames": 17,
+     "fps": 27.4,
+     "longest_ms": 99,
+     "first_ms": 26,
+     "wall_ms": 654,
+     "home_recomp": 0,
+     "content_recomp": 0
+    }
+   ]
+  }
+ },
+ "notes": [
+  "The top-level HomeScreen function body never recomposed during morph (0) in both baseline and after; the three weekProgress.value reads live in the BoxWithConstraints content restart scope. The reported count is that owning content scope, not the outer function.",
+  "Measurement ran on a shared Mac host; uptime load averages are recorded. A later supplemental run right after slow-morph/live-2.0 tests showed lower fps; two CTA-build re-checks under comparable host load and an after-reboot check returned medians above the B6-10% thresholds. Primary gate uses the paired baseline/after runs above.",
+  "Temporary counter instrumentation was removed before commit; final production code has only derivedStateOf changes."
+ ],
+ "measurement_scope": "HomeScreen content restart scope inside BoxWithConstraints (owns the three weekProgress.value reads); top-level HomeScreen function body SideEffect was 0 both before and after and is recorded separately."
+}

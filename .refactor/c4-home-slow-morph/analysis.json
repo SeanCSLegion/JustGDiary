@@ -1,0 +1,63 @@
+{
+ "source": "/tmp/jdperf/c4/slow/slow_week.mp4",
+ "recording": {
+  "screenrecord": "--time-limit 14 --bit-rate 12000000",
+  "result": "native 1280x2856 codec config failed (-22); screenrecord retried at 720x1280",
+  "video": "720x1280, 170 frames, variable frame rate (screenrecord emits on changes), 9.365s, PTS 0..9.333s",
+  "coverage": "enter-week morph (frames 2-86, PTS 1.450889-4.507433) and exit-week morph (frames 87-170, PTS 6.300344-9.333344)"
+ },
+ "launch": "--ez morph-log true --ez slow-morph true",
+ "morph_log": {
+  "enter_week": "83 frames / 3037 ms = 27.3 fps, longest 83 ms; trigger→end wall 3088 ms",
+  "exit_week": "82 frames / 3003 ms = 27.3 fps, longest 100 ms; trigger→end wall 3045 ms",
+  "content_recomp_per_direction": 2
+ },
+ "topbar": {
+  "classification": "month label (2026) vs week label (December), mean-abs-diff against stable references; one switch each direction, no flicker",
+  "enter_week_sequence": [
+   {
+    "frame": 1,
+    "label": "month",
+    "at_relative_elapsed": null
+   },
+   {
+    "frame": 45,
+    "label": "week",
+    "at_relative_elapsed": 0.508
+   }
+  ],
+  "exit_week_sequence": [
+   {
+    "frame": 88,
+    "label": "week",
+    "at_relative_elapsed": null
+   },
+   {
+    "frame": 127,
+    "label": "month",
+    "at_relative_elapsed": 0.499
+   }
+  ]
+ },
+ "endpoint_and_frame_coverage": {
+  "ink_metric": "pixels < 215 luminance in 720x1280 region x=40..680,y=230..1000 (calendar + day content)",
+  "ink_min": 60588,
+  "ink_min_frame": 135,
+  "ink_max": 69004,
+  "ink_at_enter_end_f86": 62988,
+  "ink_at_exit_start_f87": 62985,
+  "ink_at_exit_end_f170": 62421,
+  "no_blank_frames": "min ink 60,588 pixels, no frame is blank",
+  "mae_enter_start_f1_f2": 0.0169,
+  "mae_enter_end_f85_f86": 0.0458,
+  "mae_enter_end_to_exit_first_f86_f87": 0.0006,
+  "mae_exit_end_f169_f170": 0.2874,
+  "interpretation": "endpoint stabilises (MAE 0.05); exit starts byte-identical to entering endpoint (MAE 0.0006); no blank/duplicate endpoint frames; contact sheets visually reviewed"
+ },
+ "files": [
+  "sheet_enter_overview.png",
+  "sheet_exit_overview.png",
+  "sheet_enter_topbar.png",
+  "sheet_exit_topbar.png"
+ ]
+}

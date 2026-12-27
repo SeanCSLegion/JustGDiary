@@ -1,0 +1,15 @@
+{
+ "existing_refs_checked": 34,
+ "existing_changed": [],
+ "new_baselines": 6,
+ "total_refs": 40,
+ "new_baseline_files": [
+  "HomeMonthDarkPreview_home_month_dark_633fb0fb_0.png",
+  "HomeMonthFontScale2Preview_home_month_font_scale_2_0e0246de_0.png",
+  "HomeMonthHighContrastPreview_home_month_high_contrast_5cf4bb68_0.png",
+  "HomeMonthLightPreview_home_month_light_7541dab1_0.png",
+  "HomeMonthReduceMotionPreview_home_month_reduce_motion_868c17db_0.png",
+  "HomeSplitWidePreview_home_split_wide_0481b315_0.png"
+ ],
+ "notes": "No shape/colour/size change in old 34; CTA press state is not in static. home_month_reduce_motion is byte-identical to home_month_light (as expected: static rest state with reduceMotion=true)."
+}

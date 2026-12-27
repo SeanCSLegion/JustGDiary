@@ -263,10 +263,10 @@ fun DiaryFormatBarDarkPreview() {
 
 // ---------------------------------------------------------------------- HomeDayPanel (DayPanel)
 
-private val previewDay: LocalDate = LocalDate.of(2026, 9, 28)
+internal val previewDay: LocalDate = LocalDate.of(2026, 9, 28)
 private const val previewBlockTime = 1_790_000_000_000L
 
-private fun previewDayBlocks(): List<EditBlock> {
+internal fun previewDayBlocks(): List<EditBlock> {
     val morning = listOf(
         ContentPart(style = ContentPartStyle.heading, text = "Morning pages"),
         ContentPart(
