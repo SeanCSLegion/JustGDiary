@@ -74,7 +74,7 @@
 - 64dp 高、28dp 圆角、2dp 现有 `floating` 阴影；外层 `primaryContainer` / `onPrimaryContainer`，左侧 48dp 实心 `primary` 圆章、`onPrimary` 编辑图标，右侧 15sp/700 标签。
 - 标签继续按当前可写内容使用现有 `index_write` / `index_continue_write`；动作仍是直接进入编辑。
 - 只存在于首页的月/周/分栏、选中日为当天且非 morph 的时机，沿用现有 QuickWrite 可见性函数；年态、非当天、morph 中继续隐藏。
-- 按下使用与主按钮一致的同形容器反馈；`reduce-motion` 下不做形状变化。FAB 的显示/隐藏时机不新增额外动画或延迟，避免和 600ms morph 抢画。
+- 按下时不改变形状，也不增加阴影（静息与按下都是同一个 28dp 形状、同一档静态 2dp `floating`）；避免阴影轮廓随按压变化。FAB 的显示/隐藏时机不新增额外动画或延迟，避免和 600ms morph 抢画。
 - 大字号或可用宽度不足时切换为 64dp 圆形图标按钮（内部仍是 48dp 圆章 + 编辑图标），`contentDescription` 使用同一个写日记/继续写日记标签，触控不小于 48dp；不把标签裁成省略号。
 - 内容末尾的让位继续使用现有 `QuickWriteFabDefaults` 的实测高度与 clearance；不把整个底部视口让成空白带。
 

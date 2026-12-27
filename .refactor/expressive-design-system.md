@@ -381,7 +381,7 @@ Surface、胶囊、圆形按钮和卡片上出现矩形按压层，是视觉缺�
 
 设计图：[settings-expressive-navbar.png](design-proposal/settings-expressive-navbar.png)
 
-- **结构与位置**：`Scaffold` 的 `bottomBar` 内悬浮胶囊；左右各 12dp、上 4dp、下 10dp，先消费 `WindowInsets.navigationBars`；容器 72dp 高、32dp 圆角（`extraLargeIncreased`）、`surfaceContainerHigh`、1dp tonal elevation + modal shadow；高对比下使用 1.5dp 强描边。横屏/折叠屏仍按窗口几何布局，不按设备分支。
+- **结构与位置**：`Scaffold` 的 `bottomBar` 内悬浮胶囊；外侧上下左右保留安全让位（左右至少 12dp、上 4dp、下 10dp，先消费 `WindowInsets.navigationBars`）。容器 72dp 高、32dp 圆角（`extraLargeIncreased`）、`surfaceContainerHigh`、1dp tonal elevation + modal shadow；正常字号宽度为 `min(可用宽 − 24dp, 300dp)` 并水平居中，大字号（`fontScale ≥ 1.3`）放宽到最多 336dp，避免四标签挤压；高对比下使用 1.5dp 强描边。横屏/折叠屏仍按窗口几何布局，不按设备分支。点击不再抬升阴影。
 - **入口**：4 个固定 `AppTab`（Journal / Footprint / Search / Settings），等宽；未选中图标与标签用 `onSurfaceVariant`，选中项落到 `primaryContainer` 胶囊并使用 `onPrimaryContainer`，标签加粗；整项仍保留 ≥48dp 触控尺寸。
 - **指示器**：宽度等于单个入口，位置随 `selected` 用 `spring(dampingRatio = 0.76, stiffness = 300)` 滑动；`rememberReduceMotion()` 为真时用 `snap()` 直接落位。
 - **标签与字号**：`labelSmall`；大字号下用 `BasicText` 的 `TextAutoSize.StepBased(min = 7sp)` 自动缩小，2.0× 时完整显示 “Footprint / Settings”，不裁字。选中项与未选中项使用同一文字语义，不靠图标单独表达选中。
@@ -405,8 +405,8 @@ Surface、胶囊、圆形按钮和卡片上出现矩形按压层，是视觉缺�
 设计详情见 [expressive-home-design.md](expressive-home-design.md) 与 [expressive-diary-design.md](expressive-diary-design.md)。这些共享外观约定已落地：
 
 - **条目卡 + 时间胶囊**：条目卡保持 16dp 圆角、12dp 内边距、1dp 轻描边、0dp 阴影；Home 使用 `surfaceContainerLow`，日记阅读使用 `quietCard`。首页与日记阅读的时间从纯文本改为 24dp 高的 `time chip`（`surfaceContainerHigh` 底、现有 `schedule` 图标、`onSurfaceVariant` 文字）；没有开始时间时不显示。正文、行高、图片、地点、引用和待办几何均由原组件负责，**不在本组件内重写**。
-- **首页写作胶囊（HomeWriteFab）**：仅首页月/周/分栏且选中今天、非 morph 时可见。64dp 高、28dp 圆角、2dp floating 阴影；`primaryContainer` 外底，左侧 48dp `primary` 圆章 + 现有编辑图标，标签沿用 `index_write` / `index_continue_write`。大字号或宽度不足时退为 64dp 图标按钮，动作与标签不变。日记阅读页不调用。
-- **顶栏圆形按钮**：48dp 触控，`surfaceContainerHigh` / `onSurface`；激活用 `primaryContainer`，日记编辑器的保存用 `primary` 实心 + `onPrimary`。不靠阴影单独传达层级，不新增图标。
+- **首页写作胶囊（HomeWriteFab）**：仅首页月/周/分栏且选中今天、非 morph 时可见。64dp 高、28dp 圆角、2dp floating 阴影；`primaryContainer` 外底，左侧 48dp `primary` 圆章 + 现有编辑图标，标签沿用 `index_write` / `index_continue_write`。大字号或宽度不足时退为 64dp 图标按钮，动作与标签不变。日记阅读页不调用。按下不改变形状与阴影。
+- **悬浮顶栏 + 圆形按钮**：日记阅读 / 编辑使用 64dp 槽位内、56dp 高的内容宽度居中悬浮胶囊（`surfaceContainerHigh`、`extraLarge` / pill 形状、静态 2dp floating、高对比强描边），不再铺满整行。内部 48dp 控件在胶囊内透明底；激活用 `primaryContainer`，保存用 `primary` 实心 + `onPrimary`，删除用 `errorContainer`。所有按钮及筛选 chip 的交互态不增加阴影；不新增图标。
 
 ## 11. 无障碍与状态
 

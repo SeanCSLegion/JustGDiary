@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -34,6 +35,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -46,11 +49,15 @@ import com.cov.justdiary.ui.theme.LocalIncreasedContrast
 import com.cov.justdiary.ui.theme.LocalJustDiaryColors
 import com.cov.justdiary.ui.theme.rememberReduceMotion
 
+/** 悬浮导航胶囊的定位标签；仅用于测试，不进入无障碍朗读。 */
+internal const val ExpressiveNavigationBarTestTag = "expressive_navigation_bar"
+
 /**
  * Expressive 主导航：悬浮胶囊容器 + 可滑动的选中项胶囊。
  *
  * 与 M3 `NavigationBar` 的区别：
- * - 不再贴底满宽，而是一个带 12dp 左右边距的悬浮 dock，容器用 `surfaceContainerHigh`；
+ * - 不再是接近铺满整行的长条，而是内容宽度的居中悬浮 dock（最宽 300dp），
+ *   两侧保留明显的页面可见空间；容器用 `surfaceContainerHigh`；
  * - 选中项用 `primaryContainer` 的 pill 背景，指示器在四个等宽入口之间滑动；
  * - 入口仍然保留图标 + 标签，整项可点、语义角色为 Tab，48dp 以上触控高度；
  * - reduce-motion 下指示器直接落位，不滑动。
@@ -66,6 +73,9 @@ internal fun ExpressiveNavigationBar(
 ) {
     val tabs = AppTab.entries
     val reduceMotion = rememberReduceMotion()
+    val fontScale = LocalDensity.current.fontScale
+    // 正常字号保持紧凑悬浮；放大字号时给四个标签更多横向空间，避免 2.0× 标签互相挤压。
+    val maxDockWidth = if (fontScale >= 1.3f) 336.dp else 300.dp
     val shape = MaterialTheme.shapes.extraLargeIncreased
     // 单个入口的按压/选中形状必须和选中胶囊一致；外层容器是 32dp，内部胶囊是 28dp。
     val itemShape = MaterialTheme.shapes.extraLarge
@@ -80,9 +90,12 @@ internal fun ExpressiveNavigationBar(
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 10.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Surface(
             modifier = Modifier
+                .testTag(ExpressiveNavigationBarTestTag)
+                .widthIn(max = maxDockWidth)
                 .fillMaxWidth()
                 .height(72.dp),
             shape = shape,

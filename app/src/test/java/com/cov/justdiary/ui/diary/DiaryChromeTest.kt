@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
@@ -19,12 +20,14 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.data.DiaryTopBarState
 import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.ui.theme.JustDiaryTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -87,6 +90,43 @@ class DiaryChromeTest {
         assertTrue("返回在搜索左侧", backBounds.right <= searchBounds.left)
         assertTrue("搜索在分享左侧", searchBounds.right <= shareBounds.left)
         assertTrue("分享在写作胶囊左侧", shareBounds.right <= writeBounds.left)
+    }
+
+    @Test
+    fun `diary top toolbar is a compact centered floating capsule`() {
+        rule.setContent {
+            JustDiaryTheme(themeMode = AppSettings.THEME_LIGHT, dynamicColor = false) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    DiaryTopBar(
+                        state = readState,
+                        onBack = {},
+                        onToggleSearch = {},
+                        onWrite = {},
+                        onShare = {},
+                        onExitSelect = {},
+                        onDeleteSelected = {},
+                    )
+                }
+            }
+        }
+
+        val root = rule.onRoot().getUnclippedBoundsInRoot()
+        val toolbar = rule.onNodeWithTag(DiaryTopBarTestTag).getUnclippedBoundsInRoot()
+        val rootWidth = root.right - root.left
+        val toolbarWidth = toolbar.right - toolbar.left
+        assertTrue(
+            "悬浮顶栏不能再次占满整行（实际 ${toolbarWidth.value} / 根宽 ${rootWidth.value}）",
+            rootWidth.value - toolbarWidth.value >= 24f,
+        )
+        assertEquals(
+            "悬浮顶栏应水平居中",
+            ((root.left + root.right) / 2).value,
+            ((toolbar.left + toolbar.right) / 2).value,
+            1f,
+        )
     }
 
     @Test

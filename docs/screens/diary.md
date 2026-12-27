@@ -2,12 +2,12 @@
 
 实现位于 `ui/diary/`，读写使用同一条日记路由。数据读写经 `DiaryRepository`；正文模型为 `ContentDocument` / `ContentPart`。
 
-- 阅读页使用 Expressive 的 `page` 页面底，顶栏与其同色。首屏是 28dp 圆角的 `DayCover`：左上现有年月、右上仅当天显示的“今天”、64sp 大日号（复用现有 `heroDisplay` 角色）、星期与农历、下方首条时间 + 片段数（复用现有时间与 `read_hero_segments`，无时间时只显示片段数）。封面随列表滚动，不是品牌 Hero，不使用 PageSun/品牌 pill，不新增文案、字号角色或图标；整卡合并为一个日期标题读屏节点，大日号不重复朗读。
+- 阅读页使用 Expressive 的 `page` 页面底；顶栏不再有全宽独立底条，而是一个内容宽度的居中悬浮胶囊。首屏是 28dp 圆角的 `DayCover`：左上现有年月、右上仅当天显示的“今天”、64sp 大日号（复用现有 `heroDisplay` 角色）、星期与农历、下方首条时间 + 片段数（复用现有时间与 `read_hero_segments`，无时间时只显示片段数）。封面随列表滚动，不是品牌 Hero，不使用 PageSun/品牌 pill，不新增文案、字号角色或图标；整卡合并为一个日期标题读屏节点，大日号不重复朗读。
 - 日期下方是 `quietCard` 白纸条目（16dp 圆角、12dp 内边距、1dp 轻描边、无阴影，高对比 1.5dp 强描边）；内容、行高、引用、列表、待办、图片、地点与点击/长按/删除、选择、搜索高亮、滚动到命中等动作继续由现有 `ReadLayout` / 阅读组件负责。开始时间为 24dp 中性时间胶囊（`surfaceContainerHigh`、`onSurfaceVariant`、既有 `schedule` 图标），关闭自动记录时间时不显示。
-- 阅读顶栏为 64dp：返回、搜索、分享、写日记（当天才显示）依次排列为 48dp 圆形 tonal 按钮；搜索激活用 `primaryContainer`。写作入口是 48dp `primaryContainer` 写作胶囊（现有 `index_write` 文案与编辑图标）；`fontScale ≥ 1.5` 或可用宽度不足时退为 48dp 图标按钮，保留“写日记”的 contentDescription。多选态仍为关闭 / 现有已选计数 / `errorContainer` 删除圆钮。
+- 阅读顶栏占 64dp 槽位，内部为 56dp 高的内容宽度悬浮胶囊：返回、搜索、分享、写日记（当天才显示）依次排列为 48dp 控件；未激活按钮在胶囊内透明，搜索激活用 `primaryContainer`。写作入口仍是 48dp `primaryContainer` 写作胶囊（现有 `index_write` 文案与编辑图标）；`fontScale ≥ 1.5` 或可用宽度不足时退为 48dp 图标按钮，保留“写日记”的 contentDescription。多选态仍为关闭 / 现有已选计数 / `errorContainer` 删除圆钮。胶囊外层使用静态 2dp 悬浮阴影，点击时不改变阴影或形状。
 - 空日仍有 `DayCover`（0 个片段），下方是 `quietCard` 白纸空态：既有 `edit` 图标、`index_day_empty` 文案与小容器色块；当天仍只通过顶栏写作胶囊与列表末尾 CTA 进入编辑，历史空日不新增入口。列表末尾 CTA 仅在当天非多选时显示，为主色 56dp 胶囊 + 装饰性编辑图标，沿用“写日记 / 继续写日记”与原有 `enterWrite` 动作。
 - 日记路由**不渲染任何 FAB**：阅读、多选、搜索与编辑态都没有 QuickWrite / HomeWriteFab，也没有为 FAB 保留的列表 clearance、高度测量或 Snackbar 抬高；首页的 `HomeWriteFab` 不在此调用。顶部写入口与底部 CTA 是仅有的两个写作入口。
-- 编辑顶栏保持返回 / 插入图片 / 插入地点 / 保存：前三个为 48dp 圆形 tonal 按钮，保存为 `primary` 实心圆 + `onPrimary` 对勾；定位中的 18dp 进度与禁用重复点击逻辑不变。顶栏下新增独立的现有 `dayTitle` 日期上下文行（`calendar_month` 图标，2.0× 允许自然变高换行）。
+- 编辑顶栏同样改为内容宽度悬浮胶囊，保持返回 / 插入图片 / 插入地点 / 保存：前三个为 48dp 透明底图标按钮，保存为 `primary` 实心圆 + `onPrimary` 对勾；定位中的 18dp 进度与禁用重复点击逻辑不变。顶栏下新增独立的现有 `dayTitle` 日期上下文行（`calendar_month` 图标，2.0× 允许自然变高换行）。
 - 编辑纸张使用 `quietCard`，保持 16dp 圆角、12dp 内边距、1dp 轻描边、无阴影、原输入宽度与 660dp 内容列上限；时间胶囊改为共享中性样式。格式栏保持 28dp 圆角、56dp 高、4dp 内边距、2dp 浮起、8dp 横向页边距、控件顺序、48dp 高触控与水平滚动，段落样式按钮默认中性 `Tt + chevron`，菜单展开时才用 `primaryContainer`；其他按钮激活仍用 `secondaryContainer`，禁用仍为 0.38 透明度，分隔线降低普通对比度。格式栏仍在输入区下方，不覆盖光标。
 
 阅读页仍支持页内查找、分享、多选与删除确认。页内搜索在输入法提交关键词或跳到上一处 / 下一处命中后收起键盘，搜索栏、关键词、命中位置与计数保留，重新点按搜索栏仍可聚焦。FAB 移除后列表只保留原有底部留白，不再追加悬浮按钮 clearance。

@@ -20,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,7 +48,7 @@ internal const val HomeWriteFabTestTag = "home_write_fab"
  *
  * 64dp 高、28dp 圆角、`primaryContainer` 外底 + 48dp `primary` 圆章（现有编辑图标）。
  * 标签沿用调用方传入的写日记/继续写日记文案；大字号或可用宽度不足时改为 64dp
- * 图标按钮，但标签仍通过 contentDescription 保留。按压形状复用主 CTA 的 helper。
+ * 图标按钮，但标签仍通过 contentDescription 保留。按压时不改变形状，也不增加阴影。
  *
  * 标签由调用方按「空日 / 有内容」传入现有的 `index_write` / `index_continue_write`；
  * 这里不读业务状态、不接导航。
@@ -59,7 +60,7 @@ internal fun HomeWriteFab(
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(28.dp)
-    val ctaShapes = rememberPrimaryCtaButtonShapes(shape)
+    val ctaShapes = remember(shape) { staticButtonShapesFor(shape) }
     val density = LocalDensity.current
     val fontScale = density.fontScale
     val textStyle = JustDiaryExpressiveType.heroSupporting().copy(fontWeight = FontWeight.Bold)

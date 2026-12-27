@@ -299,7 +299,15 @@ fun AssistPill(
         elevation = if (variant == PillVariant.Outlined) {
             null
         } else {
-            AssistChipDefaults.assistChipElevation(elevation = JustDiaryElevation.raised)
+            // 悬浮胶囊的层次是静态的：按下/悬停/拖拽都不再加阴影。
+            AssistChipDefaults.assistChipElevation(
+                elevation = JustDiaryElevation.raised,
+                pressedElevation = JustDiaryElevation.raised,
+                focusedElevation = JustDiaryElevation.raised,
+                hoveredElevation = JustDiaryElevation.raised,
+                draggedElevation = JustDiaryElevation.raised,
+                disabledElevation = JustDiaryElevation.raised,
+            )
         },
     )
 }
@@ -364,6 +372,15 @@ fun FilterChipOption(
         shapes = chipShapes,
         colors = FilterChipDefaults.filterChipColors(),
         horizontalArrangement = FilterChipDefaults.horizontalArrangement(),
+        // 筛选 chip 的点击只改变形状/选中状态；所有交互态都不额外抬升阴影。
+        elevation = FilterChipDefaults.filterChipElevation(
+            elevation = 0.dp,
+            pressedElevation = 0.dp,
+            focusedElevation = 0.dp,
+            hoveredElevation = 0.dp,
+            draggedElevation = 0.dp,
+            disabledElevation = 0.dp,
+        ),
         leadingIcon = if (showCheck && selected) {
             { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
         } else {

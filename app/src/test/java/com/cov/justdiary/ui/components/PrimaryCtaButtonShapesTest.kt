@@ -51,15 +51,12 @@ class PrimaryCtaButtonShapesTest {
     }
 
     @Test
-    fun `home write fab keeps its 28dp resting shape and shares the pressed small shape`() {
+    fun `shadowed floating buttons keep the same shape when pressed`() {
         val resting = RoundedCornerShape(28.dp)
-        val normal = primaryCtaButtonShapesFor(JustDiaryShapes, reduceMotion = false, restingShape = resting)
-        val reduced = primaryCtaButtonShapesFor(JustDiaryShapes, reduceMotion = true, restingShape = resting)
+        val shapes = staticButtonShapesFor(resting)
 
-        assertEquals(resting, normal.shape)
-        assertEquals(JustDiaryShapes.small, normal.pressedShape)
-        assertEquals(resting, reduced.shape)
-        assertEquals(resting, reduced.pressedShape)
+        assertEquals(resting, shapes.shape)
+        assertEquals(resting, shapes.pressedShape)
     }
 
     @Test
