@@ -1,6 +1,6 @@
 # 设置页 Expressive 完整设计（D1）
 
-- 状态：**设计完成，3.1.0 已落地**（2026-12-27）。方向已由用户确认；实现与测试索引见母本 §16。
+- 状态：**设计完成，3.1.0 已落地**（2026-12-27）。方向已由用户确认；实现与测试索引见母本 §16。**2026-12-27 后续设计确认：全页 Hero 品牌 pill 统一为「页面图标 + JUSTDIARY」、不带版本；本页设计源/图稿已按新规则更新，3.1.0 当前代码仍是旧版本后缀，待后续实现。**
 - 顶层母本：[expressive-design-system.md](expressive-design-system.md)。本文只定义设置页的结构、状态、弹层与验收；颜色/字号/形状/间距/动效不在这里重复造一套。
 - 3.1.0 后修补（未重新打包）见母本 §17：设置页按压反馈、状态栏沉浸与提醒卡展开/收起过渡。已上传的 3.1.0 APK 仍不包含这些修补。
 - 参考图：浅色 [首屏](design-proposal/settings-expressive-viewport.png) / [完整长图](design-proposal/settings-expressive-full.png)；深色 [首屏](design-proposal/settings-expressive-dark-viewport.png) / [完整长图](design-proposal/settings-expressive-dark-full.png)；全部图见 [design-proposal/README.md](design-proposal/README.md)。
@@ -23,7 +23,7 @@
 
 | 顺序 | 分区 | 卡片底色（浅色 → 深色） | 内容 |
 |---|---|---|---|
-| 0 | Hero | 三容器渐变 + 固定品牌插画 | overline `JUSTDIARY 3.1`（当前 major.minor）、`设置`、支持句、页光图形 |
+| 0 | Hero | 三容器渐变 + 固定品牌插画 | overline 设置页面图标 + `JUSTDIARY`（不带版本）、`设置`、支持句、页光图形 |
 | 1 | 通用 | `quietCard` | 语言、主题、动态取色 tile |
 | 2 | 时间 | `tertiaryContainer` | 一周从哪天开始、自动记录时间 |
 | 3 | 隐私 | `quietCard` | 位置权限、分享图显示时间 |
@@ -36,7 +36,7 @@
 
 ### 2.1 Hero
 
-- 左侧：品牌 pill `JUSTDIARY` + 当前 `major.minor`（3.1.0 显示 `JUSTDIARY 3.1`；`fontScale ≥ 1.5` 时只保留品牌名，避免窄列裁切）；64sp/900 `设置`；15sp/600 支持句。
+- 左侧：品牌 pill `settings` 页面图标 + `JUSTDIARY`，**不带版本**（完整版本只在关于卡显示；2026-12-27 全页统一决定）；64sp/900 `设置`；15sp/600 支持句。
 - 中文支持句：**“把每一天，调成你的样子。”**
 - 英文建议：**“Make every day your own.”**（标题 `Settings`；英文标题可能触及 64sp 的宽度，必须走自动缩字/图形让位，不压住文字）。
 - 右侧：页光图形（`brand-page-sun.svg`），216dp 左右，底部允许被 Hero 圆角自然裁切。
@@ -283,7 +283,7 @@
 
 以下文案在图中出现；3.1.0 已落到中英文资源（安全/既有文案保留原文）：
 
-- Hero：中文“把每一天，调成你的样子。”；英文“Make every day your own.”；品牌 pill 显示 `JUSTDIARY` + major.minor。
+- Hero：中文“把每一天，调成你的样子。”；英文“Make every day your own.”；品牌 pill 显示设置页面图标 + `JUSTDIARY`，不带版本。
 - 选择面板说明：“选择后立即生效”；主题底部“外观会立即更新，设置会自动保存”。
 - 导出镜像凭证/备份口令副标题：沿用既有安全文案，并补充“每次都需要重新输入口令”“口令错误时不会导入任何内容”等不弱化提示。
 - 导入方式副标题：“有冲突时如何处理”；warning 标题/正文见 §3.3。

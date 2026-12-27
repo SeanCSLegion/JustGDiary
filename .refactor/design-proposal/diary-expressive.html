@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=393, initial-scale=1">
+<title>JustDiary Diary — Expressive Reading &amp; Writing Concept</title>
+<link rel="stylesheet" href="diary-expressive.css">
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const scene = params.get('scene') || 'read';
+  const dark = params.get('dark') === '1';
+  const lang = params.get('lang') === 'en' ? 'en' : 'zh';
+  const wide = scene === 'wide' || scene === 'editor-wide';
+  const editor = scene === 'editor' || scene === 'editor-wide';
+  const empty = scene === 'empty';
+  const select = scene === 'select';
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+  document.documentElement.classList.toggle('dark', dark);
+  document.documentElement.classList.toggle('wide-mode', wide);
+  document.documentElement.classList.toggle('editor-wide', scene === 'editor-wide');
+
+  const T = {
+    zh: {
+      back: '返回', search: '搜索', share: '分享', write: '写日记',
+      close: '退出多选', delete: '删除', save: '保存', image: '插入图片', location: '插入地点',
+      today: '今天', monthLabel: '2026年9月', weekday: '周一', lunar: '丙午年八月十八',
+      dateTitle: '9月28日 周一',
+      moments: function (n) { return n + ' 个片段'; },
+      emptyText: '这一天没有留下日记。',
+      cta: '继续写日记', ctaEmpty: '写日记',
+      selected: function (n) { return '已选择 ' + n + ' 项'; },
+      entries: [
+        {
+          time: '07:42', title: '旧城清晨',
+          parts: [
+            { kind: 'p', text: '街上的风还凉着。我买了一个热面包，沿着河慢慢走，把醒来的城市记下来。' },
+            { kind: 'quote', text: '慢慢出发，也是一种抵达。' }
+          ]
+        },
+        {
+          time: '21:16', title: '傍晚的河',
+          parts: [
+            { kind: 'p', text: '光变了颜色，水面又亮起来。回到家时，窗台的影子刚好拉长。' },
+            { kind: 'list', items: ['河面闪了一下', '窗边多出一小块暖色'] }
+          ]
+        }
+      ],
+      editorEntry: {
+        time: '07:42', title: '旧城清晨',
+        blocks: [
+          { kind: 'p', text: '街上的风还凉着，我买了一个热面包，沿着河慢慢走。城市正在醒来，我也把这一天轻轻记下。' },
+          { kind: 'h', text: '停留片刻' },
+          { kind: 'p', text: '河岸的旧墙被晨光切出一条金线，早餐店的蒸汽慢慢散开。' },
+          { kind: 'quote', text: '慢慢出发，也是一种抵达。' },
+          { kind: 'list', items: ['热面包和河边散步', '记住今天的窗影'] },
+          { kind: 'todo', items: [{ text: '给妈妈打电话', done: true }, { text: '把照片整理好', done: false }] }
+        ]
+      }
+    },
+    en: {
+      back: 'Back', search: 'Search', share: 'Share', write: 'Write',
+      close: 'Exit selection', delete: 'Delete', save: 'Save', image: 'Insert image', location: 'Insert location',
+      today: 'Today', monthLabel: 'September 2026', weekday: 'Monday', lunar: '丙午年八月十八',
+      dateTitle: 'Mon, Sep 28',
+      moments: function (n) { return n + (n === 1 ? ' moment' : ' moments'); },
+      emptyText: 'No entry for this day.',
+      cta: 'Continue writing', ctaEmpty: 'Write',
+      selected: function (n) { return 'Selected ' + n; },
+      entries: [
+        {
+          time: '7:42 AM', title: 'Morning pages',
+          parts: [
+            { kind: 'p', text: 'The streets were still cool when I set out. I bought a warm bun and walked slowly toward the river as the city woke.' },
+            { kind: 'quote', text: 'A slow start made room for better thoughts.' }
+          ]
+        },
+        {
+          time: '9:16 PM', title: 'Notes after rain',
+          parts: [
+            { kind: 'p', text: 'By evening the light had changed, and the river was full of reflections again.' },
+            { kind: 'list', items: ['The water caught the last light', 'A small warm square on the windowsill'] }
+          ]
+        }
+      ],
+      editorEntry: {
+        time: '7:42 AM', title: 'A quiet morning in the old town',
+        blocks: [
+          { kind: 'p', text: 'The streets were still cool when I stepped out. I bought a warm bun from the corner shop and walked slowly toward the river, listening to the city wake up around me.' },
+          { kind: 'h', text: 'What stayed with me' },
+          { kind: 'p', text: 'A slow start made room for better thoughts. I want to remember the light on the water and the sound of the bakery shutters opening.' },
+          { kind: 'quote', text: 'Slow mornings make room for better thoughts.' },
+          { kind: 'list', items: ['Warm bun from the corner shop', 'Walk along the river'] },
+          { kind: 'todo', items: [{ text: 'Buy tea', done: true }, { text: 'Call mum', done: false }] }
+        ]
+      }
+    }
+  };
+  const t = T[lang];
+
+  function statusBar() {
+    return '<div class="statusbar"><span class="status-time">9:41</span><span class="status-icons">' +
+      '<span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>';
+  }
+  function iconButton(icon, label, extra) {
+    return '<span class="icon-button' + (extra ? ' ' + extra : '') + '" role="button" aria-label="' + label + '"><span class="ms" aria-hidden="true">' + icon + '</span></span>';
+  }
+  function readTopBar() {
+    return '<header class="topbar">' +
+      iconButton('arrow_back', t.back) + '<span class="spacer"></span>' +
+      iconButton('search', t.search) + iconButton('share', t.share) +
+      '<span class="write-pill" role="button"><span class="ms" aria-hidden="true">edit</span>' + t.write + '</span>' +
+      '</header>';
+  }
+  function selectTopBar() {
+    return '<header class="topbar">' + iconButton('close', t.close) +
+      '<span class="select-count">' + t.selected(1) + '</span>' +
+      iconButton('delete', t.delete, 'error') + '</header>';
+  }
+  function editorTopBar() {
+    return '<header class="topbar">' + iconButton('arrow_back', t.back) + '<span class="spacer"></span>' +
+      iconButton('image', t.image) + iconButton('add_location', t.location) +
+      iconButton('check', t.save, 'primary') + '</header>';
+  }
+
+  function entryCountText(n) {
+    if (n === 0) return t.moments(0);
+    return t.entries[0].time + ' · ' + t.moments(n);
+  }
+  function cover(entries) {
+    const count = entries.length;
+    const meta = entryCountText(count);
+    return '<section class="day-cover">' +
+      '<div class="cover-top"><span class="cover-month">' + t.monthLabel + '</span><span class="today-chip">' + t.today + '</span></div>' +
+      '<div class="cover-body"><div class="cover-day">28</div><div class="cover-side">' +
+      '<div class="cover-weekday">' + t.weekday + '</div><div class="cover-lunar">' + t.lunar + '</div>' +
+      '<div class="cover-meta"><span class="ms" aria-hidden="true">schedule</span>' + meta + '</div>' +
+      '</div></div></section>';
+  }
+
+  function renderParts(parts) {
+    return parts.map(function (part) {
+      if (part.kind === 'p') return '<p class="entry-body">' + part.text + '</p>';
+      if (part.kind === 'quote') return '<div class="entry-quote">' + part.text + '</div>';
+      if (part.kind === 'list') return '<ul class="entry-list">' + part.items.map(function (it) { return '<li>' + it + '</li>'; }).join('') + '</ul>';
+      return '';
+    }).join('');
+  }
+  function entryCard(entry, index) {
+    const inner = '<div class="time-chip"><span class="ms" aria-hidden="true">schedule</span>' + entry.time + '</div>' +
+      (entry.title ? '<h3 class="entry-title">' + entry.title + '</h3>' : '') +
+      renderParts(entry.parts);
+    if (select) {
+      const selected = index < 1;
+      return '<article class="entry-card selectable' + (selected ? ' selected' : '') + '">' +
+        '<div class="entry-select-row"><span class="select-circle' + (selected ? ' checked' : '') + '">' + (selected ? '<span class="ms" aria-hidden="true">check</span>' : '') + '</span>' +
+        '<div class="entry-content">' + inner + '</div></div></article>';
+    }
+    return '<article class="entry-card">' + inner + '</article>';
+  }
+  function readContent(entries, options) {
+    const o = options || {};
+    const cards = entries.map(entryCard).join('');
+    if (!entries.length) {
+      return '<div class="empty-card"><span class="empty-coin"><span class="ms" aria-hidden="true">edit</span></span>' +
+        '<div class="empty-text">' + t.emptyText + '</div></div>';
+    }
+    return cards;
+  }
+  function cta(entries, show) {
+    if (!show) return '';
+    const label = entries.length ? t.cta : t.ctaEmpty;
+    return '<div class="cta-button" role="button"><span class="ms" aria-hidden="true">edit</span>' + label + '</div>';
+  }
+  function readPage() {
+    if (empty) {
+      return statusBar() + readTopBar() + '<div class="dcontent"><div class="dcolumn">' + cover([]) + readContent([]) + cta([], true) + '</div></div>';
+    }
+    if (select) {
+      return statusBar() + selectTopBar() + '<div class="dcontent"><div class="dcolumn">' + cover(t.entries) + readContent(t.entries) + cta(t.entries, false) + '</div></div>';
+    }
+    return statusBar() + readTopBar() + '<div class="dcontent"><div class="dcolumn">' + cover(t.entries) + readContent(t.entries) + cta(t.entries, true) + '</div></div>';
+  }
+
+  function editorBlocks(blocks) {
+    return blocks.map(function (b) {
+      if (b.kind === 'p') return '<p class="editor-body">' + b.text + '</p>';
+      if (b.kind === 'h') return '<h2 class="editor-heading">' + b.text + '</h2>';
+      if (b.kind === 'quote') return '<div class="editor-quote">' + b.text + '</div>';
+      if (b.kind === 'list') return '<ul class="editor-list">' + b.items.map(function (it) { return '<li>' + it + '</li>'; }).join('') + '</ul>';
+      if (b.kind === 'todo') {
+        return b.items.map(function (it) {
+          return '<div class="editor-todo"><span class="checkbox' + (it.done ? ' checked' : '') + '">' + (it.done ? '<span class="ms" aria-hidden="true">check</span>' : '') + '</span>' +
+            '<span class="' + (it.done ? 'todo-done' : '') + '">' + it.text + '</span></div>';
+        }).join('');
+      }
+      return '';
+    }).join('');
+  }
+  function formatButton(icon, label) {
+    return '<span class="format-btn" role="button" aria-label="' + label + '"><span class="ms" aria-hidden="true">' + icon + '</span></span>';
+  }
+  function formatBar() {
+    const labels = lang === 'en'
+      ? { style: 'Paragraph Style', center: 'Centre align', list: 'List', quote: 'Quote', todo: 'To-do', bold: 'Bold', italic: 'Italic', strike: 'Strikethrough', underline: 'Underline' }
+      : { style: '段落样式', center: '居中', list: '列表', quote: '引用', todo: '待办', bold: '粗体', italic: '斜体', strike: '删除线', underline: '下划线' };
+    return '<div class="format-bar"><div class="format-row">' +
+      '<span class="format-btn style" role="button" aria-label="' + labels.style + '"><span class="tt">Tt</span><span class="ms" aria-hidden="true">expand_more</span></span>' +
+      formatButton('format_align_center', labels.center) +
+      '<span class="format-sep"></span>' +
+      formatButton('format_list_bulleted', labels.list) +
+      formatButton('format_quote', labels.quote) +
+      formatButton('checklist', labels.todo) +
+      '<span class="format-sep"></span>' +
+      formatButton('format_bold', labels.bold) +
+      formatButton('format_italic', labels.italic) +
+      formatButton('format_strikethrough', labels.strike) +
+      formatButton('format_underlined', labels.underline) +
+      '</div></div>';
+  }
+  function editorPage() {
+    const e = t.editorEntry;
+    return statusBar() + editorTopBar() +
+      '<div class="dcontent editor"><div class="editor-column">' +
+      '<div class="editor-context"><span class="ms" aria-hidden="true">calendar_month</span>' + t.dateTitle + '</div>' +
+      '<article class="editor-sheet"><div class="time-chip"><span class="ms" aria-hidden="true">schedule</span>' + e.time + '</div>' +
+      '<h1 class="editor-title">' + e.title + '</h1>' + editorBlocks(e.blocks) + '</article>' +
+      formatBar() + '</div></div>';
+  }
+
+  const markup = editor ? editorPage() : readPage();
+  document.getElementById('app').innerHTML = '<div class="screen' + (editor ? ' editor-screen' : '') + '">' + markup + '</div>';
+})();
+</script>
+</body>
+</html>

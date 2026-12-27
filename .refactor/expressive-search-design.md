@@ -1,6 +1,6 @@
 # 搜索页 Expressive 设计（Search）
 
-- 状态：**设计提案完成（2026-12-27）；未实现，未改应用代码。** 方向是“SearchHero 入口 → 紧凑搜索模式”。**紧凑顶栏已按 2026-12-27 用户复核收紧：搜索框完整收进渐变顶栏，只有展开态 Hero 保留叠压。** 其余细节按 §12 待确认；当前应用仍按 3.1.0 / main 的现有搜索实现运行。
+- 状态：**设计已确认（2026-12-27），未实现，未改应用代码。** 方向是“SearchHero 入口 → 紧凑搜索模式”。紧凑顶栏已按用户复核收紧：搜索框完整收进渐变顶栏，只有展开态 Hero 保留叠压；其余设计选择见 §12.1，用户已逐项确认。当前应用仍按 3.1.0 / main 的现有搜索实现运行。
 - 顶层母本：[expressive-design-system.md](expressive-design-system.md)。颜色、字号、形状、间距、动效和按压反馈不在这里另造一套；本文只定义搜索页的结构、状态与验收。
 - 方法参考：[expressive-settings-design.md](expressive-settings-design.md)。只沿用“页面外衣与共享组件”的方法，不把设置页的行/卡结构照搬到搜索页。
 - 设计图索引：[design-proposal/README.md](design-proposal/README.md)。本文图片均为设计图，**不是 app 截图或截图基线**。
@@ -44,7 +44,7 @@
 | 状态 | `indexing`、初始加载、加载更多、错误、无结果、无条件引导/历史是独立状态；不能用一个 spinner 或一张空态替代错误。 |
 | 竞态 | 新查询取消上一次查询任务、旧结果不覆盖新条件的逻辑不变；分页的 offset/append 语义不变。 |
 | 宽屏 | 继续由 `AdaptiveLayout.splitsMasterDetail` 决定，阈值条件是现有窗口几何（内容宽度足够且宽 > 高）；不新增设备型号分支、不另设断点。 |
-| 自定义时间面板 | 仍是搜索页与足迹页共享的 `DateRangeSheet`；快捷范围、起止校验、归一化、`onClear`/`onApply`/`onDismiss` 的回调语义不变。 |
+| 自定义时间面板 | `DateRangeSheet` 当前实际只有 `SearchScreen` 调用（足迹页不使用日期范围面板；组件注释里的“与足迹共用”是历史说法，代码改动前以实际调用点为准）；快捷范围、起止校验、归一化、`onClear`/`onApply`/`onDismiss` 的回调语义不变。 |
 | 自定义时间面板的视觉改动 | 如果后续实现采用本稿的 Expressive 外衣，**两个页面一起变**；不要为搜索页复制一份或分叉行为。 |
 
 ### 2.2 明确不加入
@@ -76,8 +76,8 @@
 
 | 状态 | 触发条件 | 可见内容 | 页标题 |
 |---|---|---|---|
-| **expanded** | 紧凑单列布局、**没有生效条件**、搜索框未聚焦、字体倍率 < 1.5 | 渐变 Hero 全高；品牌 pill（`JUSTDIARY` + 搜索图标，不带版本）；64sp 页面标题；支持句；PageSun；搜索框叠在 Hero 底边上 | 可见标题即 heading |
-| **compact** | 搜索框聚焦/IME 可见、存在任何生效条件、字体倍率 ≥ 1.5，或当前在宽屏布局 | 保留顶部渐变顶栏（含状态栏背景），把同一个搜索框完整收进栏内；隐藏品牌 pill、文字标题、支持句、PageSun | 标题不可见但保留 heading 语义；结果区另有自己的标题 |
+| **expanded** | 紧凑单列布局、**没有生效条件**、搜索框未聚焦、**搜索框为空**、字体倍率 < 1.5 | 渐变 Hero 全高；品牌 pill（`JUSTDIARY` + 搜索图标，不带版本）；64sp 页面标题；支持句；PageSun；搜索框叠在 Hero 底边上 | 可见标题即 heading |
+| **compact** | 搜索框聚焦/IME 可见、搜索框已有未提交文字、存在任何生效条件、字体倍率 ≥ 1.5，或当前在宽屏布局 | 保留顶部渐变顶栏（含状态栏背景），把同一个搜索框完整收进栏内；隐藏品牌 pill、文字标题、支持句、PageSun | 标题不可见但保留 heading 语义；结果区另有自己的标题 |
 | **wide top bar** | `splitsMasterDetail` 成立 | 全宽渐变顶部条：左侧 28sp/900 标题，右侧搜索框；其下左筛选栏、右结果区；不出现 Hero 插画、支持句、品牌 pill | 顶部标题即 heading |
 
 补充规则：
@@ -94,8 +94,8 @@
 
 - 搜索框在两个状态里都是**同一个字段节点**（不是“Hero 里一个搜索框、compact 里另一个搜索框”）。切换可以动画高度和透明度，但不可替换/重置 `TextField` 的焦点与输入。
 - expanded → compact 应在聚焦时尽快发生（约 220ms）；搜索框从“叠在 Hero 底边”过渡为“完整收进顶栏”，**不能让焦点再次被抢走或把软键盘收起**；IME 打开过程中的尺寸变化以输入框可见、光标/键盘不闪断为准。实现后需在真机和 2× 字号下专门验证。
-- compact → expanded 只在条件已清空、字段失焦且字号允许时发生。用户按现有“取消”动作时，先清空输入、清焦点，随后回到展开态；设计不改变“取消”的现有行为。
-- 一个已知边界：输入了半成品但未提交，随后失焦/收起键盘而条件仍为空时，按本轮规则 Hero 会重新展开，文字保留在框内；再次聚焦再收起。如果实现评审认为这会造成跳动，是否把“输入框非空”也纳入 compact 条件，列为待确认项（§11），不要擅自改变提交语义。
+- compact → expanded 只在条件已清空、字段失焦、**字段为空**且字号允许时发生。用户按现有“取消”动作时，先清空输入、清焦点，随后回到展开态；设计不改变“取消”的现有行为。
+- **半成品输入失焦（2026-12-27 已确认）**：输入框里有未提交文字时，即使失去焦点/收起键盘，也保持 compact；不会突然展开 Hero。未提交文字保留，重新聚焦仍可继续输入。只有清空输入并失焦、且没有生效条件时，才恢复 expanded；提交后则按条件进入结果态，不在此边界内。
 
 ## 4. 展开态 SearchHero
 
@@ -308,14 +308,14 @@ Hero 的收放动效与 reduce-motion 见 §8。
 
 ## 11. 文案资源提案
 
-### 11.1 新增（建议名，待确认）
+### 11.1 新增（已确认，未实现）
 
 | 资源名（建议） | 中文 | English | 用途 |
 |---|---|---|---|
 | `search_tagline` | 从写下的字里，找回那一天。 | Find that day in your own words. | 展开态 Hero 支持句 |
 | `search_results_title` | 搜索结果 | Results | 结果区标题行 |
 | `search_no_result_hint` | 试试更少的关键词，或放宽时间范围。 | Try fewer keywords or a wider time range. | 无结果卡说明（与已有的 `search_no_result` 分开） |
-| `search_time_hint` | 选择起止日期，或用快捷范围快速开始。 | Choose start and end dates, or start with a shortcut. | 日期范围面板的副标题（可选；若不采用则保持现有 sheet 头部，不加文案） |
+| `search_time_hint` | 选择起止日期，或用快捷范围快速开始。 | Choose start and end dates, or start with a shortcut. | 日期范围面板的副标题（已确认） |
 
 ### 11.2 复用现有，不改语义与文案
 
@@ -325,26 +325,27 @@ Hero 的收放动效与 reduce-motion 见 §8。
 - 结果：`search_result_days`；count pill 只复用，不新建“找到 N 天”的变体。
 - 日期面板：`search_time_title`、`search_time_from`、`search_time_to`、`search_time_apply`、`search_time_pick`、`a11y_date_field`。
 - 错误正文继续来自 `state.error`；设计图中的具体错误句子仅为示意。历史词的显示来自已保存数据，不新增占位词资源。
-- 不把设计稿的品牌 `JUSTDIARY` 或版本号变成搜索页 Hero 的动态内容；设置页 Hero 的品牌版本规则不变（搜索页不带版本）。
+- 不把设计稿的品牌 `JUSTDIARY` 或版本号变成搜索页 Hero 的动态内容。**2026-12-27 已确认：所有页面的 Hero 品牌 pill 统一为「页面图标 + JUSTDIARY」，不带版本；完整版本只留在关于卡。** 设置页的旧版本 pill 设计与后续代码也要跟随这一决定。
 
-## 12. 待确认项与后续实现边界
+## 12. 已确认的设计决策与后续实现边界
 
-2026-12-27 用户复核已确认：**紧凑态搜索框完整收进渐变顶栏，不再与 Hero/顶栏底边叠压；展开态 Hero 的叠压保留；紧凑单列与宽屏使用同构的顶部栏。** 本次已同步更新图稿与规范；以下其余设计决策仍需确认。
+2026-12-27 用户已逐项确认：紧凑态搜索框完整收进渐变顶栏，不再与 Hero/顶栏底边叠压；展开态 Hero 的叠压保留；紧凑单列与宽屏使用同构的顶部栏；搜索模式隐藏可视标题；宽屏改顶部标题+搜索框并保留 320dp 左栏；计数移到结果区；采用全部新文案与日期面板新外衣；未提交输入在失焦后保持 compact；品牌 pill 全球统一为页面图标 + JUSTDIARY、不带版本。**本稿与旧搜索图稿的差异以本节为准。**
 
-### 12.1 需要用户确认的设计决策
+### 12.1 已确认的设计决策
 
-1. **compact 时隐藏可视标题**：进入搜索模式后隐藏品牌 pill、64sp 标题、支持句与 PageSun，只保留渐变顶栏（搜索框完整收进栏内）；标题只保留语义。是否接受这种“进入搜索即收敛”。
-2. **宽屏重排**：把搜索框移到顶部渐变 bar，宽屏左栏仅保留筛选（本稿 320dp，现有约 340dp），结果计数从 PageHeader/顶部移到结果标题行。窗口阈值本身不改。
+1. **compact 隐藏可视标题**：进入搜索模式后隐藏品牌 pill、64sp 标题、支持句与 PageSun，只保留渐变顶栏（搜索框完整收进栏内）；标题只保留语义。
+2. **宽屏重排**：搜索框移到顶部渐变 bar；左栏仅保留筛选，采用 320dp；结果计数从 PageHeader/顶部移到结果标题行。窗口阈值本身不改。
 3. **计数位置与显隐**：所有布局下计数都移到结果标题行，`total > 0` 才显示；错误/无结果/准备/初始加载不显示计数。
-4. **新文案**：`search_tagline`、`search_results_title`、`search_no_result_hint`，以及可选的 `search_time_hint`；是否接受中文/英文内容与资源名。
-5. **日期面板外衣**：增加 tertiary 日历 medallion、30sp 标题、统一 close、可选 subtitle；保留开始/结束字段、快捷范围、清除/确定和全部现有回调。面板是搜索与足迹共享组件，外衣改动两页同时生效，不能分叉。
-6. **失焦边界**：输入半成品但尚未提交时失焦，是否仍要展开 Hero（本稿按“条件为空 + 未聚焦 + 字号正常 + 非宽屏”的规则展开，输入保留）；或把 `keyword` 非空也视作 compact 保持条件。
-7. **入口动效**：Hero 收放约 220ms；PageSun 是否只保留一次性入场、不在搜索中重复播放（本稿默认不重复）。
+4. **新文案**：`search_tagline`、`search_results_title`、`search_no_result_hint`、`search_time_hint` 四条全部采用，中英文与资源名按 §11.1。
+5. **日期面板外衣**：tertiary 日历 medallion、30sp 标题、统一 close、副标题 `search_time_hint`；保留开始/结束字段、快捷范围、清除/确定和全部现有回调。**该面板当前只由 `SearchScreen` 调用**，不把足迹页当作现有调用方；若未来足迹页复用，再共同遵守同一组件规则。
+6. **失焦边界**：输入框非空时，即使失焦/收起键盘也保持 compact；只有清空输入并失焦且没有生效条件时才恢复 expanded（§3.2）。
+7. **入口动效（设计默认，未单独提问）**：Hero 收放约 220ms；不新增 PageSun 一次性入场动画；reduce-motion 直接落位。
+8. **品牌 pill**：所有页面统一为页面图标 + `JUSTDIARY`、不带版本；设置页也跟随，完整版本只在关于卡显示。该决定会改到设置页的 Hero 设计源与后续代码；本轮只改设计记录与图稿。
 
 ### 12.2 未来实现边界
 
 - 只做 UI：新的/调整的 Composable（头部、搜索字段、筛选控制卡片、条件行、结果/状态卡、历史动作 chip、宽屏顶部 bar），必要的资源与主题角色取用；不重写页面状态。
-- **不改** `SearchViewModel`、`SearchFilters`、`SearchHistoryStore`、FTS/Repository 查询、结果分页与取消逻辑、历史保存规则、`DateRangeSheet` 回调签名与日期校验语义。`DateRangeSheet` 的视觉修改保持共享，不改调用方的 `onQuickPick`/`onApply`/`onClear`/`onDismiss` 语义。
+- **不改** `SearchViewModel`、`SearchFilters`、`SearchHistoryStore`、FTS/Repository 查询、结果分页与取消逻辑、历史保存规则、`DateRangeSheet` 回调签名与日期校验语义。`DateRangeSheet` 的视觉修改只影响当前实际调用方 `SearchScreen`，保留共享组件边界，不改 `onQuickPick`/`onApply`/`onClear`/`onDismiss` 语义。
 - 不把 Hero/结果计数/加载/错误放进新的数据层；不新增查询触发点；不改变输入法动作。
 - 顶部沉浸需要后续把 Search 纳入安全区 opt-in（或抽象 `AppTab` 现有 `drawsBehindStatusBar` 机制，仅限必要页面），并验证状态栏图标与主题。**设计阶段不改 `AppTab`、`RootScreen` 或任何代码。**
 - 大字号/高对比/reduce motion 需要的分支优先复用共享 helper 与现有组件；如果出现新的通用规则，先写回母本，不要在搜索页内生成一套私有 token。

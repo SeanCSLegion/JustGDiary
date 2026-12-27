@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=393, initial-scale=1">
+<title>JustDiary Home — Expressive Calm Concept</title>
+<link rel="stylesheet" href="home-expressive.css">
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const scene = params.get('scene') || 'month';
+  const dark = params.get('dark') === '1';
+  const lang = params.get('lang') === 'en' ? 'en' : 'zh';
+  const wide = scene === 'wide';
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+  document.documentElement.classList.toggle('dark', dark);
+  document.documentElement.classList.toggle('wide-mode', wide);
+
+  const T = {
+    zh: {
+      today: '今天', month: '九月',
+      weekdays: ['一', '二', '三', '四', '五', '六', '日'],
+      monthsFull: ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'],
+      monthInline: '10月',
+      selectedDate: '9月28日 周一',
+      lunarSelected: '丙午年八月十八',
+      yearTitle: '2026', zodiac: '丙午马年',
+      fab: '继续写日记',
+      dateHeader: '9月28日 周一',
+      dayHeaderLunar: '丙午年八月十八',
+      entries: [
+        { time: '07:42', title: '清晨的旧城', text: '街上的风还凉着。我买了一个热面包，沿着河慢慢走，把醒来的城市记下来。', quote: '慢慢出发，也是一种抵达。' },
+        { time: '21:16', title: '傍晚的河', text: '光变了颜色，水面又亮起来。', extra: '回到家时，窗台的影子刚好拉长。' }
+      ]
+    },
+    en: {
+      today: 'Today', month: 'September',
+      weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+      monthsFull: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+      monthInline: 'Oct',
+      selectedDate: 'Mon, Sep 28',
+      lunarSelected: '丙午年八月十八',
+      yearTitle: '2026', zodiac: '丙午马年',
+      fab: 'Continue writing',
+      dateHeader: 'Mon, Sep 28',
+      dayHeaderLunar: '丙午年八月十八',
+      entries: [
+        { time: '7:42 AM', title: 'Morning pages', text: 'The streets were still cool when I set out. I bought a warm bun and walked slowly toward the river as the city woke.' },
+        { time: '9:16 PM', title: 'Notes after rain', text: 'By evening the light had changed, and the river was full of reflections again.' }
+      ]
+    }
+  };
+  const t = T[lang];
+
+  const FLAGS = new Set(['2026-09-03', '2026-09-11', '2026-09-25', '2026-09-28']);
+  const LUNAR_SEP = {
+    1: '二十', 2: '廿一', 3: '廿二', 4: '廿三', 5: '廿四', 6: '廿五',
+    7: '廿六', 8: '廿七', 9: '廿八', 10: '廿九', 11: '八月', 12: '初二',
+    13: '初三', 14: '初四', 15: '初五', 16: '初六', 17: '初七', 18: '初八',
+    19: '初九', 20: '初十', 21: '十一', 22: '十二', 23: '十三', 24: '十四',
+    25: '十五', 26: '十六', 27: '十七', 28: '十八', 29: '十九', 30: '二十'
+  };
+  const LUNAR_OCT = { 1: '廿一', 2: '廿二', 3: '廿三', 4: '廿四', 5: '廿五', 6: '廿六', 7: '廿七', 8: '廿八', 9: '廿九', 10: '九月' };
+  const SELECTED = '2026-09-28';
+  const TODAY = '2026-09-28';
+
+  function keyOf(d) {
+    return d.y + '-' + String(d.m).padStart(2, '0') + '-' + String(d.d).padStart(2, '0');
+  }
+  function lunarOf(d) {
+    if (d.m === 9) return LUNAR_SEP[d.d] || '';
+    if (d.m === 10) return LUNAR_OCT[d.d] || '';
+    return '';
+  }
+  function monthRows(year, month) {
+    const first = new Date(year, month - 1, 1);
+    const offset = (first.getDay() + 6) % 7;
+    const days = new Date(year, month, 0).getDate();
+    const cells = [];
+    for (let i = 0; i < offset; i++) cells.push(null);
+    for (let d = 1; d <= days; d++) cells.push({ y: year, m: month, d: d });
+    while (cells.length % 7) cells.push(null);
+    const rows = [];
+    for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7));
+    return rows;
+  }
+  function dayCell(d, options) {
+    const o = options || {};
+    if (!d) return '<div class="day blank"></div>';
+    const key = keyOf(d);
+    const cls = ['day'];
+    if (key === SELECTED) cls.push('selected');
+    if (key === TODAY) cls.push('today');
+    if (FLAGS.has(key)) cls.push('has-entry');
+    const lunar = o.lunar ? '<span class="lunar">' + lunarOf(d) + '</span>' : '';
+    const ink = o.ink === false ? '' : '<span class="ink"></span>';
+    return '<div class="' + cls.join(' ') + '"><div class="day-frame">' +
+      '<span class="num">' + d.d + '</span>' + ink + lunar + '</div></div>';
+  }
+  function statusBar() {
+    return '<div class="statusbar"><span class="status-time">9:41</span><span class="status-icons">' +
+      '<span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>';
+  }
+  function homePill(label, options) {
+    const o = options || {};
+    const chevron = o.left ? '<span class="ms" aria-hidden="true">chevron_left</span>' : '';
+    return '<span class="home-pill' + (o.compact ? ' compact' : '') + (o.today ? ' today' : '') + '" role="button">' + chevron + label + '</span>';
+  }
+  function topBar(options) {
+    const o = options || {};
+    return '<header class="topbar">' +
+      (o.showLeft === false ? '' : homePill(o.leftLabel, { left: true })) +
+      homePill(t.today, { today: true }) +
+      '</header>';
+  }
+  function dock() {
+    const items = [
+      ['calendar_month', lang === 'en' ? 'Journal' : '日记', true],
+      ['directions_walk', lang === 'en' ? 'Footprint' : '足迹', false],
+      ['search', lang === 'en' ? 'Search' : '搜索', false],
+      ['settings', lang === 'en' ? 'Settings' : '设置', false]
+    ];
+    return '<nav class="dock" aria-label="' + (lang === 'en' ? 'Main navigation' : '主导航') + '">' + items.map(function (it) {
+      return '<div class="nav-item' + (it[2] ? ' selected' : '') + '"><span class="ms">' + it[0] + '</span><span class="label">' + it[1] + '</span></div>';
+    }).join('') + '</nav>';
+  }
+  function fab() {
+    return '<div class="fab" role="button" aria-label="' + t.fab + '"><span class="coin"><span class="ms">edit</span></span><span class="label">' + t.fab + '</span></div>';
+  }
+  function monthRowsHtml(rows, options) {
+    return rows.map(function (row) {
+      return '<div class="month-week">' + row.map(function (d) { return dayCell(d, options); }).join('') + '</div>';
+    }).join('');
+  }
+  function monthView() {
+    const sep = monthRows(2026, 9);
+    const oct = monthRows(2026, 10).slice(0, 2);
+    return '<main class="main"><div class="month-flow">' +
+      '<div class="month-title">' + t.monthsFull[8] + '</div>' +
+      '<div class="weekdays">' + t.weekdays.map(function (w) { return '<span>' + w + '</span>'; }).join('') + '</div>' +
+      monthRowsHtml(sep, { lunar: true }) +
+      '<div class="month-inline">' + t.monthInline + '</div>' +
+      monthRowsHtml(oct, { lunar: true }) +
+      '</div></main>';
+  }
+  function weekView() {
+    const days = [
+      { y: 2026, m: 9, d: 28 }, { y: 2026, m: 9, d: 29 }, { y: 2026, m: 9, d: 30 },
+      { y: 2026, m: 10, d: 1 }, { y: 2026, m: 10, d: 2 }, { y: 2026, m: 10, d: 3 }, { y: 2026, m: 10, d: 4 }
+    ];
+    return '<main class="main">' +
+      '<section class="week-strip"><div class="weekdays">' + t.weekdays.map(function (w) { return '<span>' + w + '</span>'; }).join('') + '</div>' +
+      '<div class="week-row">' + days.map(function (d) { return dayCell(d, { lunar: true }); }).join('') + '</div></section>' +
+      '<div class="day-header"><span class="date">' + t.dateHeader + '</span><span class="lunar">' + t.dayHeaderLunar + '</span></div>' +
+      '<section class="panel-scroll">' + t.entries.map(function (e) { return entryCard(e, true); }).join('') + '</section>' +
+      '</main>';
+  }
+  function entryCard(e, withExtras) {
+    return '<article class="entry-card">' +
+      '<div class="time-chip"><span class="ms">schedule</span>' + e.time + '</div>' +
+      (e.title ? '<h3 class="entry-title">' + e.title + '</h3>' : '') +
+      '<p class="entry-body">' + e.text + '</p>' +
+      (e.extra && withExtras ? '<p class="entry-body">' + e.extra + '</p>' : '') +
+      (e.quote && withExtras ? '<div class="entry-quote">' + e.quote + '</div>' : '') +
+      '</article>';
+  }
+  function miniMonth(year, month) {
+    const rows = monthRows(year, month);
+    const current = month === 9;
+    const title = lang === 'en' ? t.monthsFull[month - 1] : month + '月';
+    const cells = [];
+    rows.forEach(function (row) {
+      row.forEach(function (d) {
+        if (!d) { cells.push('<span class="mini-day"></span>'); return; }
+        const key = keyOf(d);
+        const cls = ['mini-day'];
+        if (FLAGS.has(key)) cls.push('has-entry');
+        if (key === SELECTED) cls.push('selected');
+        cells.push('<span class="' + cls.join(' ') + '"><span class="mini-num">' + d.d + '</span></span>');
+      });
+    });
+    return '<section class="mini-month"><div class="mini-title' + (current ? ' current' : '') + '">' + title + '</div><div class="mini-grid">' + cells.join('') + '</div></section>';
+  }
+  function yearView() {
+    const months = [];
+    for (let m = 1; m <= 12; m++) months.push(miniMonth(2026, m));
+    return '<main class="main"><section class="year-main">' +
+      '<div class="year-head"><div class="year-title">' + t.yearTitle + '</div><div class="zodiac">' + t.zodiac + '</div></div>' +
+      '<div class="year-grid">' + months.join('') + '</div></section></main>';
+  }
+  function wideView() {
+    const sep = monthRows(2026, 9);
+    const oct = monthRows(2026, 10).slice(0, 1);
+    const todayPill = homePill(t.today, { compact: true });
+    return '<main class="main"><div class="split">' +
+      '<section class="split-calendar"><div class="month-title">' + t.month + '</div>' +
+      '<div class="weekdays">' + t.weekdays.map(function (w) { return '<span>' + w + '</span>'; }).join('') + '</div>' +
+      monthRowsHtml(sep, { lunar: false }) +
+      '<div class="month-inline">' + t.monthInline + '</div>' + monthRowsHtml(oct, { lunar: false }) + '</section>' +
+      '<section class="split-day"><div class="day-header"><span class="date">' + t.dateHeader + '</span><span class="lunar">' + t.dayHeaderLunar + '</span>' + todayPill + '</div>' +
+      '<section class="panel-scroll">' + t.entries.map(function (e) { return entryCard(e, false); }).join('') + '</section></section>' +
+      '</div></main>';
+  }
+
+  let markup = '';
+  if (wide) {
+    markup = statusBar() + wideView() + fab();
+  } else if (scene === 'year') {
+    markup = statusBar() + topBar({ showLeft: false }) + yearView() + dock();
+  } else if (scene === 'week') {
+    markup = statusBar() + topBar({ leftLabel: t.month }) + weekView() + dock() + fab();
+  } else {
+    markup = statusBar() + topBar({ leftLabel: lang === 'en' ? '2026' : '2026年' }) + monthView() + dock() + fab();
+  }
+  document.getElementById('app').innerHTML = '<div class="screen">' + markup + '</div>';
+})();
+</script>
+</body>
+</html>

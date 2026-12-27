@@ -4,14 +4,16 @@
 
 - [expressive-design-system.md](../expressive-design-system.md)
 - [expressive-settings-design.md](../expressive-settings-design.md)
-- [expressive-search-design.md](../expressive-search-design.md)（搜索页设计提案）
-- [expressive-footprint-design.md](../expressive-footprint-design.md)（足迹页设计提案）
+- [expressive-search-design.md](../expressive-search-design.md)（搜索页设计）
+- [expressive-footprint-design.md](../expressive-footprint-design.md)（足迹页设计）
+- [expressive-home-design.md](../expressive-home-design.md)（首页设计）
+- [expressive-diary-design.md](../expressive-diary-design.md)（日记页设计）
 
-设置页/主导航图对应已落地的 3.1.0；**搜索页与足迹页图是待确认的设计提案，应用尚未实现**。设计图用来评审视觉和交互状态，不是 app 截图或资源。竖屏设计图均以 393dp 逻辑宽度、2.75× 渲染生成（1081px 宽）；宽屏图以 840dp 逻辑宽度渲染：搜索 840×420（2310×1155）、足迹 840×1360（2310×3740）。
+设置页/主导航图对应已落地的 3.1.0；**搜索页与足迹页的设计已逐项确认，首页与日记页为待评审设计，四者应用都尚未实现**。品牌 pill 的全页规则已统一为“页面图标 + JUSTDIARY、不带版本”，设置页设计源与相关图稿已按此更新，3.1.0 代码尚未同步。设计图用来评审视觉和交互状态，不是 app 截图或资源。竖屏设计图默认以 393dp 逻辑宽度、2.75× 渲染生成（1081px 宽）；宽屏图以 840dp 逻辑宽度渲染：搜索 840×420（2310×1155）、足迹 840×1360（2310×3740）、首页 840×420（2310×1155）、日记阅读 840×420（2310×1155）、日记编辑 840×600（2310×1650）。
 
-## 搜索页（设计提案，未实现）
+## 搜索页（设计已确认，未实现）
 
-方向是“SearchHero 入口 → 紧凑搜索模式”，规范见 [expressive-search-design.md](../expressive-search-design.md)。2026-12-27 复核确认：**只有展开态 Hero 保留搜索框叠压；紧凑态搜索框完整收进渐变顶栏**，与宽屏顶部 bar 同构。截至本提案，应用仍运行现有搜索界面；这些图不是现有实现的截图，也不是待替换的截图基线。
+方向是“SearchHero 入口 → 紧凑搜索模式”，规范见 [expressive-search-design.md](../expressive-search-design.md)。2026-12-27 复核与逐项确认：**只有展开态 Hero 保留搜索框叠压；紧凑态搜索框完整收进渐变顶栏**，与宽屏顶部 bar 同构；紧凑态隐藏可视标题，三条新文案全部采用，宽屏左栏 320dp 且只做筛选，计数移到结果标题行，日期面板使用新外衣。应用仍运行现有搜索界面；这些图不是现有实现的截图，也不是待替换的截图基线。
 
 说明：
 
@@ -34,11 +36,11 @@
 | [search-expressive-wide.png](search-expressive-wide.png) | 宽屏 split（840×420，英文示例）：顶部标题 + 搜索框，左侧筛选卡，右侧结果区；第二张结果卡在滚动视口底边截断，表示可滚动，不是裁切缺陷 |
 | [search-expressive-date-sheet.png](search-expressive-date-sheet.png) | 自定义时间范围面板：tertiary medallion、快捷范围、只读日期字段、清除/确定；背景为模糊的结果页设计稿 |
 
-宽屏图以 320dp 左栏展示筛选卡自动换行；这是设计提案的视觉重排，现有实现的左栏宽度与分栏阈值不变。日期面板仍是搜索/足迹共享组件，外衣若采用两页同时生效。
+宽屏图以 320dp 左栏展示筛选卡自动换行；现有实现的左栏宽度与分栏阈值不变。`DateRangeSheet` 当前实际只由 `SearchScreen` 调用（组件注释中的“与足迹共用”并非当前代码事实）；设计保留共享组件边界与全部回调语义。
 
-## 足迹页（设计提案，未实现）
+## 足迹页（设计已确认，未实现）
 
-方向是“固定编排的写作旅程数据页”：FootprintHero + 六张固定卡片，规范见 [expressive-footprint-design.md](../expressive-footprint-design.md)。用户已确认取消自定义排列、自定义大小，并连隐藏/显示也取消；当前应用仍保留这些能力，图稿是待实现的设计提案。
+方向是“固定编排的写作旅程数据页”：FootprintHero + 六张固定卡片，规范见 [expressive-footprint-design.md](../expressive-footprint-design.md)。用户已确认取消自定义排列、自定义大小，并连隐藏/显示也取消；当前应用仍保留这些能力，图稿是已确认但尚未实现的样张。
 
 说明：
 
@@ -57,6 +59,50 @@
 | [footprint-expressive-empty.png](footprint-expressive-empty.png) | 中文无数据态完整页面：六张卡保留，累计/连续为零，图表与月度之最显示现有“还没有足够数据”文案；不新增 CTA |
 
 设计图（尤其是 393×852 首屏）沿用设置/搜索设计图的展示方式：只渲染页面主体与状态栏，底部 dock 省略；当前 app 的真实界面仍带底部导航与旧的自定义入口，不能用这些设计图判断代码已经修改。
+
+## 首页（设计完成，待评审，未实现）
+
+方向是“安静日历，清晰落笔”，规范见 [expressive-home-design.md](../expressive-home-design.md)。月/周/年的逻辑、切换动画与日历几何全部保持；设计只改顶栏胶囊、日记标记、DayPanel 纸卡和写作 FAB。**悬浮写作按钮只在首页保留**；周态 DayPanel 与 FAB 重叠的底部“继续写日记”CTA 是否移除，是待用户确认的唯一产品级取舍。
+
+说明：
+
+- 手机图包含 3.1.0 的底部 dock，以展示 FAB 与导航的相对位置、整体比例；宽屏分栏图只画内容区，省略 dock。带 dock 的图不表示要改 3.1.0 导航。
+- 图中紫色是动态取色示例，FAB 标签、日期、农历、条目内容都是示意；真实使用现有本地化文案与数据。
+- 首页图是概念样张，日历格位与切换到动画没有重画为新的规范，实现时仍以现有 `CalendarLayout` / `HomeMotion` 为准。
+
+| 文件 | 用途 |
+|---|---|
+| [home-expressive-month.png](home-expressive-month.png) | 浅色月态：两枚同款 tonal 胶囊、日历墨条标记、FAB“继续写日记” |
+| [home-expressive-week.png](home-expressive-week.png) | 浅色周态：DayPanel 条目、无底部 CTA、悬浮写作入口 |
+| [home-expressive-year.png](home-expressive-year.png) | 浅色年态：无 FAB，12 张迷你月仍无卡片底 |
+| [home-expressive-dark-month.png](home-expressive-dark-month.png) | 深色月态 |
+| [home-expressive-wide.png](home-expressive-wide.png) | 英文宽屏分栏（840×420）：左月历 + 右 DayPanel + Today/FAB；省略 dock |
+
+设计源：[home-expressive.html](home-expressive.html)、[home-expressive.css](home-expressive.css)。场景参数：`scene=month|week|year|wide`，可加 `dark=1`、`lang=en`。
+
+## 日记页（设计完成，待评审，未实现）
+
+方向是“阅读像翻开一天，编辑像一张安静的纸”，规范见 [expressive-diary-design.md](../expressive-diary-design.md)。阅读增加唯一的 DayCover 日期封面、白纸条目和圆形顶栏按钮；编辑只改 chrome，不引入封面、渐变或新的写作步骤。**日记页移除 FAB**，顶部“写日记”与底部 CTA 保留。
+
+说明：
+
+- 图中 DayCover 使用动态色角色派生的渐变，不用 PageSun、品牌 pill 或新增品牌图形；大日号复用现有 `heroDisplay`，没有新增字号角色或文案资源。
+- 阅读条目仍保持 16dp 圆角、12dp 内边距、0dp 阴影和原 660dp 内容列宽；正文、行高、引用、列表、待办、图片、地点与搜索高亮均沿用现有实现。
+- 编辑态的纸张仍是 16dp 圆角、12dp 内边距，格式栏保持 28dp 圆角、56dp 高、8dp 横向边距、原有顺序与水平滚动；图中只去掉默认粉色样式块并换成白纸，正文与输入几何不变。
+- 宽屏 660dp 内容列居中；设计图中的状态栏颜色只是页面示意，不改变安全区或沉浸实现。
+
+| 文件 | 用途 |
+|---|---|
+| [diary-expressive-read-light.png](diary-expressive-read-light.png) | 浅色阅读：DayCover + 白纸条目 + 底部继续写 CTA；无 FAB |
+| [diary-expressive-read-dark.png](diary-expressive-read-dark.png) | 深色阅读 |
+| [diary-expressive-read-empty.png](diary-expressive-read-empty.png) | 空日：DayCover(0) + 白纸空态；无 FAB |
+| [diary-expressive-read-select.png](diary-expressive-read-select.png) | 多选：关闭/计数/删除、选择圆与 2dp 选中边框 |
+| [diary-expressive-editor-light.png](diary-expressive-editor-light.png) | 浅色编辑：日期上下文、白纸、中性格式栏、主色保存按钮 |
+| [diary-expressive-editor-dark.png](diary-expressive-editor-dark.png) | 深色编辑 |
+| [diary-expressive-read-wide.png](diary-expressive-read-wide.png) | 英文宽屏阅读（840×420） |
+| [diary-expressive-editor-wide.png](diary-expressive-editor-wide.png) | 英文宽屏编辑（840×600） |
+
+设计源：[diary-expressive.html](diary-expressive.html)、[diary-expressive.css](diary-expressive.css)。场景参数：`scene=read|empty|select|editor|wide|editor-wide`，可加 `dark=1`、`lang=en`。
 
 ## 设置页
 
@@ -115,6 +161,8 @@
 - 搜索页：[search-expressive.html](search-expressive.html)（`?scene=landing|focus|results|empty|loading|error|preparing|wide`，可加 `dark=1`、`lang=en`）、[search-expressive.css](search-expressive.css)
 - 搜索页日期面板：[search-expressive-date-sheet.html](search-expressive-date-sheet.html)（复用 `sheets.css`，内联覆盖只属于该面板；背景引用结果页设计图，改结果图后需重渲染）
 - 足迹页：[footprint-expressive.html](footprint-expressive.html)（`?scene=viewport|full|empty|wide`，可加 `dark=1`、`lang=en`；`width=360` 是本地窄屏检查参数）、[footprint-expressive.css](footprint-expressive.css)
+- 首页：[home-expressive.html](home-expressive.html)（`?scene=month|week|year|wide`，可加 `dark=1`、`lang=en`）、[home-expressive.css](home-expressive.css)
+- 日记页：[diary-expressive.html](diary-expressive.html)（`?scene=read|empty|select|editor|wide|editor-wide`，可加 `dark=1`、`lang=en`）、[diary-expressive.css](diary-expressive.css)
 - 品牌图形：[brand-page-sun.html](brand-page-sun.html)
 
 源文件使用 Noto Sans SC 和 Material Symbols Rounded 渲染。字体文件体积较大，**不作为设计规范或 app 资源**；重新渲染时需从 Google Fonts 获取并放到 `fonts/`。设计图本身已经固化最终效果。
