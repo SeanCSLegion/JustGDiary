@@ -10,6 +10,12 @@
 - 在用户明确报告通过之前，`release-verification.txt` 的 `Manual pass` 保持 **pending**，不得写成已通过。
 - 后续所有阶段（B2–B6、发布验证与后续 release）均按此规则处理。
 
+## 长期约定 — 设置页不折叠、不藏项（2026-12-27 用户确认）
+
+- **设置页的设置项不使用折叠、展开或二级菜单。** 所有设置项直接显示在一级列表里；用户不需要展开“高级”或进入下一层才能看到。
+- **不需要给用户看的内容应当实际删除，而不是藏起来。** 更新源诊断、存储分类明细等不进入界面、`contentDescription` 或语义树；与实际设置/诊断有关的内部逻辑可以保留，但不得作为隐藏 UI 挂回设置页。
+- C6.5 的 `Advanced` 折叠区与“更新镜像凭证”二级入口属于错误方向，已在 3.0.0 后设置页纠正中移除；之后设置页新增/调整不得重新引入折叠、二级入口或“先藏起来”的结构。
+
 ## 目标与禁止事项
 
 ### 目标
@@ -753,3 +759,15 @@
 - **证据/文档**：新增 [quick-write-fab-fix-report.md](quick-write-fab-fix-report.md) 与 [quick-write-fab-fix-diff/](quick-write-fab-fix-diff/)（before 52、after 52、diff 12、`diff-stats.json`、`preview-hashes.txt`、`before-sha256.txt`、`after-sha256.txt`、`diff-sha256.txt`、`reference-after-sha256.txt`、`SHA256SUMS.txt`；reference manifest SHA-256 `14f99cb613165b805107be4e06feecda2d890b1c6e80fced2d218fbd66f22189`，证据总 manifest `74d796dc8298fcbb0e8fd8db498f6ce8458b8b0ba7556948f481df57eb486f48`）；更新 [c6-6-quick-write-fab-report.md](c6-6-quick-write-fab-report.md) 修正说明、[ROADMAP-3.0.md](ROADMAP-3.0.md)、`docs/screens/home.md`、`docs/screens/diary.md`。
 - **提交**：`595ae1d73acd67d568cfe2153a698aaeb3185c8c` — `fix(quick-write): make quick write button compact and floating`（代码、测试、12 refs、证据/报告、c6-6 修正、home/diary 文档、ROADMAP）；随后本 `chore: update refactor state`（仅 STATE）。
 - **状态**：修复已完成并提交；**3.0.0 仍是已发布版本，3.0.0 之后为待发布修复；未改版本号、未打 tag、未打包或上传**；无进一步自动发布。`python3 tools/verify_docs.py` PASS；`git diff --check` exit 0；提交后工作区干净。
+
+## 3.0.0 后待发布修复：设置页移除 Advanced 折叠并精简存储（已完成）
+
+- 2026-12-27：按用户指示执行设置页纠正；开工确认 HEAD `a70660eb5bd80b5104a1b4a84c1117d3aa766c8e`、工作区干净（`main...origin/main [ahead 2]`），最新发布仍为 **3.0.0 / v3.0.0**。长期规则先写入本文件“长期约定 — 设置页不折叠、不藏项”、[c-design-direction.md](c-design-direction.md) §1.3 与 [docs/screens/settings.md](../docs/screens/settings.md)：设置项不使用折叠、展开或二级菜单，所有设置项直接显示在一级列表；不需要给用户看的内容实际删除，不藏起来。
+- **移除**：`Advanced` 行、`ExpandableRow`、`advancedExpanded` / `rememberSaveable` 展开状态、`SettingsIcons.advanced`、`settings_advanced` / `_sub` / `_expanded` / `_collapsed` 中英资源；Settings 的更新源参数/映射/诊断行与 7 个 `update_source_*` 中英资源；下载进度通知的 `source` 形参 / `sourceLabel` 与来源文案（Worker 内部仍保留 `activeSource`、`progressData` 与 `onSource` 回退切换）；存储分类明细 `settings_storage_sub` 与仅服务该明细的 `ValueRow.subMaxLines`。删除 `C65SettingsPreviews.kt`、`settings_advanced` / `settings_advanced_font_scale_2` 两张 reference 与空目录。
+- **保留 / 改法**：更新镜像凭证改为普通 `ValueRow`，直接放在“检查更新”下方，点击仍走原 `MirrorAuthDialog`；`update_mirror_auth_*`、`mirrorAuthConfigured`、保存/清除与备份口令加密/恢复流程不变。检查更新仍显示状态/版本但不显示来源；更新完成/确认对话框不显示来源。存储行只在 sub 显示一次 `settings_storage_total`（`Total X` / `共 X`），value 为空；`StorageUsage.databaseBytes/imagesBytes/backupBytes/totalBytes` 与测量、孤儿图清理、数据库统计、`StorageUsageTest` 全部保留。设置读写、备份/导入、权限、提醒、更新检查/镜像回退/下载校验行为未改；`UpdateSource` / `UpdaterUiState` 内部来源仍供回退与诊断使用。
+- **测试**：删除旧 `SettingsAdvancedCopyTest.kt`（3 tests），替换为 [SettingsSimplifiedCopyTest.kt](../app/src/test/java/com/cov/justdiary/ui/settings/SettingsSimplifiedCopyTest.kt)（5 tests）：中英文均无 `Advanced`/`高级`、无展开状态、无更新源标题/来源值进入可见文本、contentDescription 或 stateDescription；镜像凭证直接可见可点击；存储只出现一次总大小且无 Images/Backups（中文图片/备份）明细；下载通知正文无来源。`SettingsRowsA11yTest` 两项保持通过。
+- **验证**：`./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain` → **BUILD SUCCESSFUL**；**108 suites / 839 tests / 0 failures / 0 errors / 0 skipped**（837 − 3 + 5，suite 数不变）；`--rerun-tasks` 复验同样结果且 **29 条 warning（与既有基线一致，不新增）**；截图 validate `--rerun-tasks` → **8 suites / 50 tests / 0-0-0（50/50）**（C65 预览移除后 suite 9→8）；`python3 tools/verify_docs.py` PASS；`git diff --check` 0。
+- **截图**：before 52 → after **50**；**4 张更新** = `settings_light` / `settings_dark` / `settings_font_scale_2` / `settings_high_contrast`；**2 张删除** = `settings_advanced` / `settings_advanced_font_scale_2`；**46 张逐字节不变**；无新增、无范围外 diff。变化只在 Data/About 区域（存储只留一次总大小；镜像凭证直接显示；Advanced/更新源移除后的重排）；逐张审查 light/dark/HC/2.0 无裁切、无重叠。证据：[settings-simplify-fix-diff/](settings-simplify-fix-diff/)（before 52、after 50、diff 4、`diff-stats.json`、`preview-hashes.txt`、`before-sha256.txt`、`after-sha256.txt`、`diff-sha256.txt`、`reference-after-sha256.txt`、`SHA256SUMS.txt`；reference manifest SHA-256 `5261da50a40ea88f13aba552f39caa4fff30eb5d28a8f0ba88d58871e87a7155`，证据总 manifest `941b4b96b7eab30c18fbe0977a7cb12c383edfb33364660e5951306426cca512`）；报告 [settings-simplify-fix-report.md](settings-simplify-fix-report.md)。
+- **文档**：`docs/screens/settings.md`、`docs/update-source-mirror.md`、`docs/release.md` 更新当前结构、入口与验证说明；README 无 Advanced/更新源展示描述，未改；[c6-5-settings-copy-report.md](c6-5-settings-copy-report.md) 标注该报告 Advanced 方案已被撤销；[c-design-direction.md](c-design-direction.md) 增加 §1.3 长期规则、§14 注与 §18 实施记录；[ROADMAP-3.0.md](ROADMAP-3.0.md) 新增本修复条目。
+- **提交**：`72f1d26c9c88c6380af6948ddf953665087e1f3d` — `fix(settings): remove advanced fold and simplify storage`（代码、测试、4 refs 更新、2 refs + 旧预览删除、证据/报告、docs、c-design、ROADMAP、c6-5 注）；随后本 `chore: update refactor state`（仅 STATE）。
+- **状态**：设置页纠正完成并提交；**3.0.0 仍是已发布版本，QuickWriteFab 与设置页纠正均为待发布修复；未改版本号、未打 tag、未打包或上传**。`python3 tools/verify_docs.py` PASS；`git diff --check` exit 0；提交后工作区干净。
