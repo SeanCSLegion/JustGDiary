@@ -1,5 +1,7 @@
 # C6.5：Settings 文案精简与高级内容收起
 
+> 注：本报告的 Advanced 折叠区已在 3.0.0 后被用户明确撤销；当前规则是设置页不折叠、不藏项。修订见 [settings-simplify-fix-report.md](settings-simplify-fix-report.md)。本报告保留为历史记录。
+
 - 记录时间：2026-12-27（Asia/Shanghai）
 - 开工确认：HEAD `8f7bd19 chore: update refactor state`、`git status` 干净（`main...origin/main [ahead 42]`）；开工基线 **103 suites / 814 tests、49 张 reference**。
 - 范围：只做 C6.5——Settings 默认列表文案去重/精简；更新源诊断与更新镜像凭证收进默认收起的 **Advanced** 区域；中英资源同步；Settings 相关截图与必要测试。**不开始 C6.6/C7**；不改业务逻辑、设置写入/生效行为、存储、权限、提醒、备份/导入流程；不新增/删除设置项。
@@ -312,7 +314,7 @@
 ## 5. 测试与验证
 
 - `./gradlew :app:assembleDebug :app:testDebugUnitTest --rerun-tasks --console=plain` → **BUILD SUCCESSFUL**；**104 suites / 817 tests / 0 failures / 0 errors / 0 skipped**（C6 后 103/814 → +1 suite / +3 tests；warnings **29**，与 C6 后一致）。
-- 新增 [SettingsAdvancedCopyTest.kt](../app/src/test/java/com/cov/justdiary/ui/settings/SettingsAdvancedCopyTest.kt)：
+- 新增 `SettingsAdvancedCopyTest.kt`（已随 Advanced 在 3.0.0 后移除，当前测试为 [SettingsSimplifiedCopyTest.kt](../app/src/test/java/com/cov/justdiary/ui/settings/SettingsSimplifiedCopyTest.kt)）：
   1. 默认收起：`Update source`/`Update mirror credentials` 不存在，`Advanced` 的 stateDescription=Collapsed，`Check for updates` 仍可点击并触发回调（0→1）。
   2. 展开：stateDescription Collapsed→Expanded，`Update source` 显示 GitHub，`Update mirror credentials` 可点击并触发 `onEditMirrorAuth`（0→1）；收起后重新隐藏。
   3. 中文 locale：`高级`、`已收起/已展开`、`更新源`、`更新镜像凭证` 本地化状态可用。

@@ -59,7 +59,6 @@
     <string name="settings_notif_off">未开启</string>
 
     <string name="settings_storage">存储占用</string>
-    <string name="settings_storage_sub">日记 %1$s · 图片 %2$s · 备份 %3$s</string>
     <string name="settings_storage_total">共 %1$s</string>
     <string name="settings_section_data">数据</string>
     <string name="settings_export">导出备份</string>
@@ -97,10 +96,6 @@
     <string name="backup_import_passphrase_wrong">备份口令不正确，或备份里的镜像凭证已损坏；未导入任何内容，请重新选择备份。</string>
 
     <string name="settings_section_about">关于</string>
-    <string name="settings_advanced">高级</string>
-    <string name="settings_advanced_sub">更新源与镜像凭证</string>
-    <string name="settings_advanced_expanded">已展开</string>
-    <string name="settings_advanced_collapsed">已收起</string>
     <string name="update_check">检查更新</string>
     <string name="update_checking">正在检查更新…</string>
     <string name="update_downloading">正在下载并校验安装包…</string>
@@ -120,13 +115,6 @@
     <string name="update_error_check">检查更新失败，请重试。</string>
     <string name="update_error_installer">无法打开安装器。</string>
     <string name="update_failed_title">更新失败</string>
-    <string name="update_source_github">GitHub</string>
-    <string name="update_source_mirror">更新镜像</string>
-    <string name="update_source_title">更新源</string>
-    <string name="update_source_checking">检查中…</string>
-    <string name="update_source_unchecked">尚未检查</string>
-    <string name="update_source_unavailable">暂不可用</string>
-    <string name="update_source_line">更新源：%1$s</string>
     <string name="update_mirror_auth_title">更新镜像凭证</string>
     <string name="update_mirror_auth_sub">可选 · 仅保存在本机</string>
     <string name="update_mirror_auth_configured">已配置</string>

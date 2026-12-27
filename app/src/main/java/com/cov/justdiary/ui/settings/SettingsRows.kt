@@ -25,19 +25,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
-import com.cov.justdiary.ui.components.AppIcons
 import com.cov.justdiary.ui.components.DiaryHorizontalDivider
 import com.cov.justdiary.ui.components.DiaryCard
 import com.cov.justdiary.ui.components.IconBadge
@@ -196,8 +193,6 @@ internal fun ValueRow(
     enabled: Boolean = true,
     actionLabel: String? = null,
     status: String = "",
-    // 默认两行；存储明细在三列（diary / images / backups）下，2.0× 需要第三行才完整显示。
-    subMaxLines: Int = 2,
 ) {
     val stacked = LocalDensity.current.fontScale >= 1.5f
     val actionDescription = if (actionLabel != null) {
@@ -232,7 +227,7 @@ internal fun ValueRow(
                     text = sub,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = subMaxLines,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -304,59 +299,6 @@ internal fun SwitchRow(
         // 传了回调的话 Switch 自己也会挂一个 toggleable 语义节点，而 Compose 不会把一个
         // 独立可聚焦的子节点合并进父节点 → TalkBack 每行要停两次（实测反馈）。
         Switch(checked = checked, onCheckedChange = null)
-    }
-}
-
-/**
- * 可展开/收起的高级区域入口行。
- *
- * 整行是 button；展开状态通过 `stateDescription` 告诉 TalkBack（不是只改箭头方向）。
- * 箭头沿用 [AppIcons.ExpandMore]，展开时旋转 180°，不引入新图标/新动效。
- */
-@Composable
-internal fun ExpandableRow(
-    icon: ImageVector,
-    title: String,
-    sub: String?,
-    expanded: Boolean,
-    onClick: () -> Unit,
-) {
-    val stacked = LocalDensity.current.fontScale >= 1.5f
-    val stateText = stringResource(
-        if (expanded) R.string.settings_advanced_expanded else R.string.settings_advanced_collapsed,
-    )
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = rowMinHeight(sub))
-            .padding(horizontal = Spacing.md, vertical = if (stacked) 10.dp else 0.dp)
-            .semantics { stateDescription = stateText },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.rowIcon),
-    ) {
-        IconBadge(icon = icon)
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
-        ) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-            if (sub != null) {
-                Text(
-                    text = sub,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Icon(
-            imageVector = AppIcons.ExpandMore,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.graphicsLayer { rotationZ = if (expanded) 180f else 0f },
-        )
     }
 }
 

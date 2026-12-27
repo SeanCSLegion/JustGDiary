@@ -11,7 +11,7 @@ class ReleaseDownloadWorker(context: Context, params: WorkerParameters) : Corout
         val release = runCatching { ReleaseWorkData.releaseFrom(inputData) }
             .getOrElse { return Result.failure(ReleaseWorkData.workDataOfError(it)) }
         ReleaseDownloadNotification.ensureChannel(applicationContext)
-        setForeground(ReleaseDownloadNotification.notificationInfo(applicationContext, 0, 0, source = release.source))
+        setForeground(ReleaseDownloadNotification.notificationInfo(applicationContext, 0, 0))
         var activeSource: UpdateSource? = release.source
         return runCatching {
             val downloaded = GitHubReleaseUpdater(applicationContext).downloadAndVerify(
@@ -19,12 +19,12 @@ class ReleaseDownloadWorker(context: Context, params: WorkerParameters) : Corout
                 onProgress = { downloaded, total ->
                     val percent = if (total > 0) (downloaded * 100 / total).toInt().coerceIn(0, 100) else 0
                     setProgress(ReleaseWorkData.progressData(activeSource, downloaded, total))
-                    setForeground(ReleaseDownloadNotification.notificationInfo(applicationContext, percent, downloaded, total, activeSource))
+                    setForeground(ReleaseDownloadNotification.notificationInfo(applicationContext, percent, downloaded, total))
                 },
                 onSource = { source ->
                     activeSource = source
                     setProgress(ReleaseWorkData.progressData(source, 0, 0))
-                    setForeground(ReleaseDownloadNotification.notificationInfo(applicationContext, 0, 0, source = source))
+                    setForeground(ReleaseDownloadNotification.notificationInfo(applicationContext, 0, 0))
                 },
             )
             Result.success(

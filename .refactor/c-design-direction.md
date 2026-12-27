@@ -54,6 +54,12 @@
 5. **每个人都能读、都能点**。dynamic color、暗色、高对比、2.0× 字号、reduce motion、宽屏/折叠屏、48dp 触控、读屏语义和标题层级，都是「平静」的一部分；不能为了表达性牺牲。
 6. **视觉变更可回滚、不改变行为**。每一屏一个独立提交、截图 reference 与设计改动同提交；不改数据/依赖；任何性能或行为回退都先 revert 本屏，不带病前进。
 
+### 1.3 长期设计规则：设置页不折叠、不藏项（2026-12-27 用户确认）
+
+- **设置页的设置项不使用折叠、展开或二级菜单。** 所有设置项直接显示在一级列表里，用户不需要先展开“高级”或进入下一层才能看到。
+- **不需要给用户看的内容应当实际删除，而不是藏起来。** 不再使用的更新源诊断、分类明细、内部状态等不进入界面、`contentDescription` 或语义树；机制和内部逻辑只在确有必要时保留。
+- C6.5 在设置页加入的 `Advanced` 折叠区是方向错误，已在 3.0.0 后的设置页纠正中移除；之后设置页的新增或调整必须遵守本规则，不得重新引入折叠、二级入口或“先藏起来再说”的结构。
+
 ---
 
 ## 2. 3.0 设计方向：平静的表达型日记
@@ -661,6 +667,8 @@
 
 ## 14. C6.5 实施与验证记录：Settings 文案精简与高级内容收起（已完成 2026-12-27）
 
+> 注：本节加入的 Advanced 折叠区已在 3.0.0 后被撤销，见 §18；本节保留为历史记录。
+
 - 开工头 `8f7bd19`、工作区干净；只做 C6.5。未改业务逻辑、设置行为、存储、权限、备份/导入流程；不开始 C6.6/C7。
 - **默认信息层级**：Settings 默认列表去掉重复副标题（Language、Theme、Week start、Share time、Reminder time），保留有解释价值的短句（Dynamic color、Auto-record time、Location permission、History edit、Journal reminder、Notification permission、Storage、Import、Export 等）。About 的默认入口改为“检查更新 · 2.0.10”；更新状态不再在行尾拼“Update source: …”，更新对话框也不再显示来源。About 末尾为 **Advanced** 行（默认收起）。
 - **高级区域**：`SettingsBody` 新增 `ExpandableRow`（`AppIcons.Tune` + `AppIcons.ExpandMore` 旋转；`Role.Button` + `stateDescription` = Expanded/Collapsed，`rememberSaveable`），默认收起。展开后依次显示：`Update source`（诊断；来源未知时“Not checked yet/Checking…/Unavailable”，已知时“GitHub”/“Update mirror”）和 `Update mirror credentials`（副标题“Optional · stored locally”；右侧 Configured/Not configured；点击仍打开原 `MirrorAuthDialog`）。`SettingsScreen` 的 `updaterState -> 更新状态/来源` 映射只改展示，`onCheckUpdate` / `onEditMirrorAuth` 回调语义不变；旧入口仍可达。
@@ -711,3 +719,16 @@
 - 按用户指示执行 C8：`version.properties` → **3.0.0 / 25**；新增 [docs/release-notes/3.0.0.md](../docs/release-notes/3.0.0.md)；README 与 docs/release.md 当前版本改为 3.0.0 / 25。提交 `772895b chore(release): 3.0.0`，tag **v3.0.0 → `772895b`**，推送 main 与 tag。发布前版本 bump 后复跑门禁：108 suites / 832 tests、52/52 screenshot、29 warning、`verify_docs` PASS。未改业务代码/资源/依赖/reference（除版本号与文档）；无新设计改动。
 - 首次 `./gradlew publishRelease -PnotesFile=docs/release-notes/3.0.0.md` 完成 test / assembleRelease / bundleRelease 后在 preflight 报 “Working tree is not clean”（构建后临时脏文件，同 2.0.10 类；**未发生上传**：update.json 仍 2.0.10/24，GitHub v3.0.0 不存在）。`git status` 干净后按文档允许路径 `python3 tools/publish_release.py --notes-file docs/release-notes/3.0.0.md --skip-tests --skip-build` 重试成功。
 - 发布结果：APK **4,698,044 bytes** / SHA-256 `d77ab209c051845a8d1ff859372091cc158daf252e408f525b05fa71750d9c0c`；AAB 6,942,243 bytes；证书与 2.0.10 相同。OSS APK、GitHub Release v3.0.0（asset size/digest 匹配）、update.json（3.0.0/25，manifest SHA-256 `b91263d3a70b588a330f05cae3ef6eb1733000317bfa10fba5bdaa7045e66abb`，Cache-Control no-cache）均经发布器验证。URLs 与手动验证项见 [release-verification.txt](../docs/ui-audit/3.0.0/release-verification.txt)、[ROADMAP-3.0.md](ROADMAP-3.0.md)。**Manual pass 仍 pending，未写成通过。**
+
+---
+
+## 18. 3.0.0 后设置页纠正：移除 Advanced 折叠并精简存储（已完成 2026-12-27）
+
+- 开工 `a70660e`、工作区干净。本轮只改设置页展示/文案、必要测试与文档；不改设置业务、存储测量、备份、更新检查/镜像回退/下载或权限逻辑，不改版本号、不打 tag、不打包上传。
+- **长期规则**：设置页的设置项不使用折叠、展开或二级菜单；所有设置项直接显示在一级列表里；不需要给用户看的内容应当实际删除，而不是藏起来。规则已写入 §1.3、[docs/screens/settings.md](../docs/screens/settings.md) 与 [STATE.md](STATE.md) 长期约定，后续设置页改动必须遵守。
+- **移除**：C6.5 的 `Advanced` 行、`ExpandableRow`、展开状态、`SettingsIcons.advanced`、四个 `settings_advanced_*` 资源；Settings 的更新源参数/映射/诊断行与七个 `update_source_*` 资源；下载进度通知中的来源文案与 `sourceLabel`（Worker 内部仍保留候选回退和进度数据）；存储分类明细 `settings_storage_sub` 与仅服务该明细的 `subMaxLines`。删除 `C65SettingsPreviews.kt` 与 `settings_advanced` / `settings_advanced_font_scale_2` 两张 reference，旧 `SettingsAdvancedCopyTest.kt` 替换为 `SettingsSimplifiedCopyTest.kt`。
+- **保留**：更新镜像凭证改为普通直接可见行，放在“检查更新”下方，点击仍进入原 `MirrorAuthDialog`；`update_mirror_auth_*`、备份口令加密/恢复与配置状态不变。检查更新仍显示状态/版本，但状态与对话框不再显示来源；`UpdateSource` / `UpdaterUiState` 内部来源仍用于镜像/GitHub 回退与诊断。存储行只显示一次 `Total X` / `共 X`，`StorageUsage` 三类统计、孤儿图清理与数据库统计不变。
+- **验证**：`./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain` → **108 suites / 839 tests / 0-0-0**（移除旧 3 tests、新增 5 tests）；`--rerun-tasks` 复验 **29 条既有 warning**（不新增）；截图 validate **8 suites / 50 tests / 0-0-0（50/50）**；`verify_docs` PASS；`git diff --check` 0。新增测试覆盖中英文无折叠入口/无更新源可见文本与语义、镜像凭证直接可见可进入、存储仅总大小、下载通知无来源。
+- **截图**：before 52 → after **50**；4 张 Settings 基线更新（light/dark/2.0/HC，变化只在 Data/About 区域），2 张 advanced 删除，其余 46 张逐字节不变；详见 [settings-simplify-fix-report.md](settings-simplify-fix-report.md) 与 [settings-simplify-fix-diff/](settings-simplify-fix-diff/)。
+- 文档：`docs/screens/settings.md`、`docs/update-source-mirror.md`、`docs/release.md`、ROADMAP、本文件 §1.3/§14 注/§18、STATE；README 无旧描述，未改。提交：`fix(settings): remove advanced fold and simplify storage`，随后 `chore: update refactor state`（仅 STATE）。
+- 状态：**3.0.0 仍为已发布版本；QuickWriteFab、设置页纠正与后续待发布修复一起进入后续 3.0.1 补丁。** `Manual pass` 仍 pending。

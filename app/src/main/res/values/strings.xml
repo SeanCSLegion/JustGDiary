@@ -67,7 +67,6 @@
     <string name="settings_notif_off">Off</string>
 
     <string name="settings_storage">Storage</string>
-    <string name="settings_storage_sub">Journal %1$s · Images %2$s · Backups %3$s</string>
     <string name="settings_storage_total">Total %1$s</string>
     <string name="settings_section_data">Data</string>
     <string name="settings_export">Export backup</string>
@@ -105,10 +104,6 @@
     <string name="backup_import_passphrase_wrong">Wrong passphrase, or the encrypted credentials are damaged. Nothing was imported. Please choose the backup again.</string>
 
     <string name="settings_section_about">About</string>
-    <string name="settings_advanced">Advanced</string>
-    <string name="settings_advanced_sub">Update source &amp; credentials</string>
-    <string name="settings_advanced_expanded">Expanded</string>
-    <string name="settings_advanced_collapsed">Collapsed</string>
     <string name="update_check">Check for updates</string>
     <string name="update_checking">Checking for updates…</string>
     <string name="update_downloading">Downloading and checking APK…</string>
@@ -128,13 +123,6 @@
     <string name="update_error_check">Couldn’t check for updates. Try again.</string>
     <string name="update_error_installer">Couldn’t open the installer.</string>
     <string name="update_failed_title">Couldn’t update</string>
-    <string name="update_source_github">GitHub</string>
-    <string name="update_source_mirror">Update mirror</string>
-    <string name="update_source_title">Update source</string>
-    <string name="update_source_checking">Checking…</string>
-    <string name="update_source_unchecked">Not checked yet</string>
-    <string name="update_source_unavailable">Unavailable</string>
-    <string name="update_source_line">Update source: %1$s</string>
     <string name="update_mirror_auth_title">Update mirror credentials</string>
     <string name="update_mirror_auth_sub">Optional · stored locally</string>
     <string name="update_mirror_auth_configured">Configured</string>

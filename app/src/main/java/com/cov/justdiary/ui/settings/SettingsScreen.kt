@@ -27,7 +27,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -41,7 +40,6 @@ import com.cov.justdiary.data.ImportMode
 import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.service.OssCredentials
-import com.cov.justdiary.service.UpdateSource
 import com.cov.justdiary.ui.adaptive.LocalAdaptiveLayout
 import com.cov.justdiary.ui.components.PageHeader
 import com.cov.justdiary.ui.components.SectionTitle
@@ -79,16 +77,6 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val updateController = remember(context) { SettingsUpdateController(context, scope) }
     val updaterState = updateController.state
-    val updateSource = when (val update = updaterState) {
-        is UpdaterUiState.Checking -> stringResource(R.string.update_source_checking)
-        is UpdaterUiState.Downloading -> update.source?.let { updateSourceLabel(it) }
-            ?: stringResource(R.string.update_source_unavailable)
-        is UpdaterUiState.Current -> updateSourceLabel(update.source)
-        is UpdaterUiState.Available -> updateSourceLabel(update.release.source)
-        is UpdaterUiState.Ready -> updateSourceLabel(update.release.source)
-        is UpdaterUiState.Failed -> stringResource(R.string.update_source_unavailable)
-        UpdaterUiState.Idle -> stringResource(R.string.update_source_unchecked)
-    }
     val mirrorCredentialsController = remember(context) { MirrorCredentialsController(context) }
     val mirrorAuthConfigured = mirrorCredentialsController.mirrorAuthConfigured
     var mirrorAuthDialogVisible by remember { mutableStateOf(false) }
@@ -211,7 +199,6 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 is UpdaterUiState.Failed -> stringResource(R.string.update_failed)
                 UpdaterUiState.Idle -> ""
             },
-            updateSource = updateSource,
             onCheckUpdate = updateController::checkForUpdate,
             mirrorAuthConfigured = mirrorAuthConfigured,
             onEditMirrorAuth = { mirrorAuthDialogVisible = true },
@@ -322,14 +309,6 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun updateSourceLabel(source: UpdateSource): String = stringResource(
-    when (source) {
-        UpdateSource.MIRROR -> R.string.update_source_mirror
-        UpdateSource.GITHUB -> R.string.update_source_github
-    },
-)
-
-@Composable
 private fun MirrorAuthDialog(
     initial: OssCredentials?,
     onDismiss: () -> Unit,
@@ -413,12 +392,8 @@ internal fun SettingsBody(
     onEditMirrorAuth: () -> Unit,
     onExport: () -> Unit,
     onImport: () -> Unit,
-    updateSource: String = "",
-    initiallyAdvancedExpanded: Boolean = false,
 ) {
     var remindPickerVisible by remember { mutableStateOf(false) }
-    // C6.5：更新源诊断与镜像凭证收进可折叠的「高级」；默认收起，展开态可跨配置变更恢复。
-    var advancedExpanded by rememberSaveable { mutableStateOf(initiallyAdvancedExpanded) }
     val settings = state.settings
     // 手机设置维持单列顺序，横屏仍可滚动浏览。
     val columns = LocalAdaptiveLayout.current.settingsColumns
@@ -606,15 +581,9 @@ internal fun SettingsBody(
                 ValueRow(
                     icon = SettingsIcons.storage,
                     title = stringResource(R.string.settings_storage),
-                    sub = stringResource(
-                        R.string.settings_storage_sub,
-                        formatBytes(storage.databaseBytes),
-                        formatBytes(storage.imagesBytes),
-                        formatBytes(storage.backupBytes),
-                    ),
-                    value = stringResource(R.string.settings_storage_total, formatBytes(storage.totalBytes)),
+                    sub = stringResource(R.string.settings_storage_total, formatBytes(storage.totalBytes)),
+                    value = "",
                     enabled = false,
-                    subMaxLines = 3,
                 )
                 RowDivider()
                 ValueRow(
@@ -651,35 +620,17 @@ internal fun SettingsBody(
                     onClick = onCheckUpdate,
                 )
                 RowDivider()
-                ExpandableRow(
-                    icon = SettingsIcons.advanced,
-                    title = stringResource(R.string.settings_advanced),
-                    sub = stringResource(R.string.settings_advanced_sub),
-                    expanded = advancedExpanded,
-                    onClick = { advancedExpanded = !advancedExpanded },
+                ValueRow(
+                    icon = SettingsIcons.about,
+                    title = stringResource(R.string.update_mirror_auth_title),
+                    sub = stringResource(R.string.update_mirror_auth_sub),
+                    value = if (mirrorAuthConfigured) {
+                        stringResource(R.string.update_mirror_auth_configured)
+                    } else {
+                        stringResource(R.string.update_mirror_auth_not_configured)
+                    },
+                    onClick = onEditMirrorAuth,
                 )
-                if (advancedExpanded) {
-                    RowDivider()
-                    ValueRow(
-                        icon = SettingsIcons.about,
-                        title = stringResource(R.string.update_source_title),
-                        sub = null,
-                        value = updateSource.ifBlank { stringResource(R.string.update_source_unchecked) },
-                        enabled = false,
-                    )
-                    RowDivider()
-                    ValueRow(
-                        icon = SettingsIcons.about,
-                        title = stringResource(R.string.update_mirror_auth_title),
-                        sub = stringResource(R.string.update_mirror_auth_sub),
-                        value = if (mirrorAuthConfigured) {
-                            stringResource(R.string.update_mirror_auth_configured)
-                        } else {
-                            stringResource(R.string.update_mirror_auth_not_configured)
-                        },
-                        onClick = onEditMirrorAuth,
-                    )
-                }
             }
         }
     }

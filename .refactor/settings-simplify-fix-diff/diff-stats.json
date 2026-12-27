@@ -1,0 +1,76 @@
+{
+ "before_count": 52,
+ "after_count": 50,
+ "changed_count": 4,
+ "changed": [
+  "SettingsDarkPreview_settings_dark_e61bea44_0.png",
+  "SettingsFontScale2Preview_settings_font_scale_2_5bb5c444_0.png",
+  "SettingsHighContrastPreview_settings_high_contrast_b8ca897e_0.png",
+  "SettingsLightPreview_settings_light_593b6c5e_0.png"
+ ],
+ "removed_count": 2,
+ "removed": [
+  "SettingsAdvancedFontScale2Preview_settings_advanced_font_scale_2_99e19705_0.png",
+  "SettingsAdvancedPreview_settings_advanced_dc38bbf2_0.png"
+ ],
+ "new_count": 0,
+ "new": [],
+ "diff_stats": {
+  "SettingsDarkPreview_settings_dark_e61bea44_0.png": {
+   "changed": 244499,
+   "pct": 5.91,
+   "bbox": [
+    44,
+    2471,
+    946,
+    3444
+   ],
+   "size": [
+    990,
+    4180
+   ]
+  },
+  "SettingsFontScale2Preview_settings_font_scale_2_5bb5c444_0.png": {
+   "changed": 395527,
+   "pct": 4.84,
+   "bbox": [
+    44,
+    4592,
+    946,
+    6434
+   ],
+   "size": [
+    990,
+    8250
+   ]
+  },
+  "SettingsHighContrastPreview_settings_high_contrast_b8ca897e_0.png": {
+   "changed": 255317,
+   "pct": 6.17,
+   "bbox": [
+    44,
+    2476,
+    946,
+    3452
+   ],
+   "size": [
+    990,
+    4180
+   ]
+  },
+  "SettingsLightPreview_settings_light_593b6c5e_0.png": {
+   "changed": 244169,
+   "pct": 5.9,
+   "bbox": [
+    44,
+    2471,
+    946,
+    3444
+   ],
+   "size": [
+    990,
+    4180
+   ]
+  }
+ }
+}

@@ -27,15 +27,9 @@ internal object ReleaseDownloadNotification {
         percent: Int,
         downloaded: Long,
         total: Long = 0L,
-        source: UpdateSource? = null,
     ): ForegroundInfo {
         val appContext = context.applicationContext
         val progressText = if (total > 0) "$percent% · ${formatBytes(downloaded)} / ${formatBytes(total)}" else appContext.getString(R.string.update_downloading)
-        val text = if (source != null) {
-            "${appContext.getString(R.string.update_source_line, sourceLabel(appContext, source))} · $progressText"
-        } else {
-            progressText
-        }
         val open = PendingIntent.getActivity(appContext, NOTIFICATION_ID, Intent(appContext, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(LaunchIntent.EXTRA_OPEN_SETTINGS, true)
@@ -43,7 +37,7 @@ internal object ReleaseDownloadNotification {
         val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(appContext.getString(R.string.update_downloading))
-            .setContentText(text)
+            .setContentText(progressText)
             .setContentIntent(open)
             .setProgress(100, percent, total <= 0)
             .setOngoing(true)
@@ -59,13 +53,6 @@ internal object ReleaseDownloadNotification {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
         )
     }
-
-    private fun sourceLabel(context: Context, source: UpdateSource): String = context.getString(
-        when (source) {
-            UpdateSource.MIRROR -> R.string.update_source_mirror
-            UpdateSource.GITHUB -> R.string.update_source_github
-        },
-    )
 
     private fun formatBytes(value: Long): String = if (value < 1024) "$value B" else "%.1f MB".format(value / 1024.0 / 1024.0)
 }
