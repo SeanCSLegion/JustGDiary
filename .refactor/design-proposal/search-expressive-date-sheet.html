@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>JustDiary Custom Date Range — Expressive Concept</title>
+<link rel="stylesheet" href="sheets.css">
+<style>
+  /* 只覆盖搜索日期面板需要的部分，不改设置页使用的 sheets.css。 */
+  .page-bg {
+    background-image: url('search-expressive-results.png');
+    background-size: 393px 852px;
+  }
+  .quick-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .quick-chip {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    background: var(--surface-high);
+    color: var(--on-surface);
+    font-size: 13px;
+    line-height: 1.2;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .date-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 18px;
+  }
+  .date-row .field {
+    flex: 1;
+    min-width: 0;
+    margin-top: 0;
+  }
+  .date-row .field-label { color: var(--on-surface-variant); }
+  .date-row .field-box {
+    padding: 0 14px;
+    gap: 8px;
+    background: var(--surface-high);
+  }
+  .sheet-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 18px;
+  }
+  .sheet-actions .text-btn {
+    height: 56px;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sheet-actions .primary-btn {
+    flex: 1;
+    margin: 0;
+  }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="page-bg"></div>
+  <div class="scrim"></div>
+  <section class="sheet" aria-label="自定义时间范围">
+    <div class="handle"></div>
+    <header class="sheet-head">
+      <div class="head-medallion tertiary"><span class="ms">calendar_month</span></div>
+      <div class="head-copy">
+        <h2>自定义时间范围</h2>
+        <p>选择起止日期，或用快捷范围快速开始。</p>
+      </div>
+      <div class="close" role="button" aria-label="关闭"><span class="ms">close</span></div>
+    </header>
+    <div class="quick-row" aria-label="快捷范围">
+      <div class="quick-chip">本周</div>
+      <div class="quick-chip">本月</div>
+      <div class="quick-chip">今年</div>
+    </div>
+    <div class="date-row">
+      <div class="field">
+        <div class="field-label">开始</div>
+        <div class="field-box">
+          <span class="ms">calendar_month</span>
+          <span class="field-input">2026-09-01</span>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">结束</div>
+        <div class="field-box">
+          <span class="ms">calendar_month</span>
+          <span class="field-input">2026-09-30</span>
+        </div>
+      </div>
+    </div>
+    <div class="sheet-actions">
+      <div class="text-btn">清除</div>
+      <div class="primary-btn">确定</div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

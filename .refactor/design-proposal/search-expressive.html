@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>JustDiary Search — Expressive Concept</title>
+<link rel="stylesheet" href="search-expressive.css">
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const scene = params.get('scene') || 'landing';
+  const dark = params.get('dark') === '1';
+  const lang = params.get('lang') === 'en' ? 'en' : 'zh';
+  const wide = scene === 'wide';
+
+  document.documentElement.classList.toggle('dark', dark);
+  document.documentElement.classList.toggle('wide-mode', wide);
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+
+  const T = {
+    zh: {
+      title: '搜索',
+      tagline: '从写下的字里，找回那一天。',
+      brand: 'JUSTDIARY',
+      placeholder: '搜索日记内容…',
+      allTime: '全部时间',
+      week: '本周',
+      month: '本月',
+      year: '今年',
+      custom: '自定义',
+      results: '搜索结果',
+      foundDays: '找到 2 天',
+      all: '清除全部条件',
+      historyTitle: '最近搜索',
+      historyClear: '清除',
+      history: ['散步', '咖啡', '雨', '生日'],
+      startTitle: '搜索你的日记',
+      startHint: '输入关键词，或选择时间范围',
+      noResult: '没有找到匹配的日记',
+      noResultHint: '试试更少的关键词，或放宽时间范围。',
+      error: '搜索出错',
+      errorMessage: '数据库暂时不可用，请稍后重试。',
+      retry: '重试',
+      preparing: '正在准备搜索索引…',
+      loadMore: '加载更多',
+      query: '散步',
+      timeLabel: '九月',
+      noResultQuery: '海岛',
+      cancel: '取消',
+      typed: 'morning',
+      resultsData: [
+        {
+          date: '9月28日',
+          time: '21:10',
+          title: '旧城清晨的散步',
+          snippet: '街道还很凉，我一个人慢慢[[散步]]到河边，晨光刚刚铺开。',
+        },
+        {
+          date: '9月21日',
+          time: '21:10',
+          title: '晚风里的随手记',
+          snippet: '傍晚的光线完全变了，[[散步]]回来时雨已经停了。',
+        },
+      ],
+    },
+    en: {
+      title: 'Search',
+      tagline: 'Find that day in your own words.',
+      brand: 'JUSTDIARY',
+      placeholder: 'Search diary content…',
+      allTime: 'All time',
+      week: 'This week',
+      month: 'This month',
+      year: 'This year',
+      custom: 'Custom',
+      results: 'Results',
+      foundDays: '2 days found',
+      all: 'Clear all filters',
+      historyTitle: 'Recent searches',
+      historyClear: 'Clear',
+      history: ['walk', 'coffee', 'rain', 'birthday'],
+      startTitle: 'Search your diary',
+      startHint: 'Type a keyword, or filter by time',
+      noResult: 'No matching entries',
+      noResultHint: 'Try fewer keywords or a wider time range.',
+      error: 'Search failed',
+      errorMessage: 'The diary index is temporarily unavailable. Please try again.',
+      retry: 'Retry',
+      preparing: 'Preparing search index…',
+      loadMore: 'Load more',
+      query: 'walk',
+      timeLabel: 'September',
+      noResultQuery: 'island',
+      cancel: 'Cancel',
+      typed: 'morning',
+      resultsData: [
+        {
+          date: 'Sep 28',
+          time: '21:10',
+          title: 'A quiet walk through the old town',
+          snippet: 'The streets were still cool when I set out for a [[walk]], and the morning light was just reaching the river.',
+        },
+        {
+          date: 'Sep 21',
+          time: '21:10',
+          title: 'Notes after the rain',
+          snippet: 'By evening the light had changed, and my [[walk]] home left the streets shining.',
+        },
+      ],
+    },
+  }[lang];
+
+  function icon(name, className) {
+    return '<span class="ms ' + (className || '') + '">' + name + '</span>';
+  }
+
+  function rich(snippet) {
+    return snippet.replace(/\[\[(.+?)\]\]/g, '<span class="highlight">$1</span>');
+  }
+
+  function statusbar() {
+    return '<div class="statusbar">'
+      + '<span class="status-time">9:41</span>'
+      + '<span class="status-icons">'
+      + icon('signal_cellular_alt') + icon('wifi') + icon('battery_full')
+      + '</span></div>';
+  }
+
+  function pageSun() {
+    return '<svg class="page-motif" viewBox="0 0 400 400" aria-hidden="true">'
+      + '<circle cx="206" cy="184" r="158" fill="#FFC857" opacity=".28"/>'
+      + '<circle cx="206" cy="184" r="158" fill="none" stroke="#FFC857" stroke-width="10" opacity=".28"/>'
+      + '<g transform="translate(200 335)">'
+      + '<g transform="rotate(-40)"><rect x="-65" y="-218" width="130" height="206" rx="28" fill="#00A59D"/></g>'
+      + '<g transform="rotate(-20)"><rect x="-65" y="-218" width="130" height="206" rx="28" fill="#5446D8"/></g>'
+      + '<g transform="rotate(40)"><rect x="-65" y="-218" width="130" height="206" rx="28" fill="#E5DEFF"/></g>'
+      + '<g transform="rotate(20)"><rect x="-65" y="-218" width="130" height="206" rx="28" fill="#C34B87"/></g>'
+      + '<g transform="rotate(0)">'
+      + '<rect x="-65" y="-224" width="130" height="214" rx="28" fill="#FFF7EC"/>'
+      + '<path d="M 35 -224 L 65 -194 L 36 -194 Z" fill="#E6D9F8"/>'
+      + '<circle cx="-13" cy="-169" r="27" fill="#FFC857"/>'
+      + '<g stroke="#FFC857" stroke-width="7" stroke-linecap="round">'
+      + '<path d="M -13 -205 L -13 -211"/><path d="M -13 -127 L -13 -133"/>'
+      + '<path d="M -49 -169 L -55 -169"/><path d="M 29 -169 L 23 -169"/>'
+      + '<path d="M -39 -195 L -43 -199"/><path d="M 17 -195 L 13 -199"/>'
+      + '<path d="M -39 -143 L -43 -139"/><path d="M 17 -143 L 13 -139"/>'
+      + '</g>'
+      + '<rect x="-39" y="-112" width="78" height="10" rx="5" fill="#5446D8" opacity=".68"/>'
+      + '<rect x="-39" y="-88" width="60" height="10" rx="5" fill="#5446D8" opacity=".38"/>'
+      + '<rect x="-39" y="-64" width="48" height="10" rx="5" fill="#5446D8" opacity=".25"/>'
+      + '</g></g></svg>';
+  }
+
+  function expandedHero() {
+    return '<header class="hero">'
+      + statusbar()
+      + '<div class="hero-content">'
+      + '<span class="brand-pill">' + icon('search') + T.brand + '</span>'
+      + '<h1>' + T.title + '</h1>'
+      + '<p class="hero-copy">' + T.tagline + '</p>'
+      + '</div>' + pageSun()
+      + '</header>';
+  }
+
+  function compactHero() {
+    return '<h1 class="sr-only">' + T.title + '</h1>'
+      + '<header class="hero compact">' + statusbar() + '</header>';
+  }
+
+  function searchField(cancel) {
+    return '<div class="search-row">'
+      + '<div class="search-field">'
+      + '<span class="search-icon-tile">' + icon('search') + '</span>'
+      + '<span class="search-placeholder">' + T.placeholder + '</span>'
+      + '</div>'
+      + (cancel ? '<span class="cancel-pill">' + T.cancel + '</span>' : '')
+      + '</div>';
+  }
+
+  function focusedSearchField() {
+    return '<div class="search-row">'
+      + '<div class="search-field focused">'
+      + '<span class="search-icon-tile">' + icon('search') + '</span>'
+      + '<span class="search-input">' + T.typed + '<span class="search-caret"></span></span>'
+      + '<span class="search-clear">' + icon('close') + '</span>'
+      + '</div>'
+      + '<span class="cancel-pill">' + T.cancel + '</span>'
+      + '</div>';
+  }
+
+  function timeChip(label, selected) {
+    return '<span class="chip' + (selected ? ' selected' : '') + '">'
+      + (selected ? icon('check') : '') + label + '</span>';
+  }
+
+  function filters(selectedKind, active) {
+    const chips = [
+      ['all', T.allTime],
+      ['week', T.week],
+      ['month', T.month],
+      ['year', T.year],
+      ['custom', T.custom],
+    ];
+    let html = '<section class="filter-card">'
+      + '<div class="chip-row">';
+    chips.forEach(function (entry) {
+      html += timeChip(entry[1], entry[0] === selectedKind);
+    });
+    html += '</div>';
+    if (active) {
+      html += '<div class="active-row">'
+        + '<div class="active-pills">'
+        + '<span class="query-pill keyword">' + active.query + icon('close') + '</span>'
+        + '<span class="query-pill time">' + active.time + icon('close') + '</span>'
+        + '</div>'
+        + '<span class="clear-all">' + T.all + '</span>'
+        + '</div>';
+    }
+    html += '</section>';
+    return html;
+  }
+
+  function resultsHead(count) {
+    return '<div class="results-head">'
+      + '<span class="results-label">' + T.results + '</span>'
+      + (count ? '<span class="count-badge">' + count + '</span>' : '')
+      + '</div>';
+  }
+
+  function resultCard(result) {
+    return '<article class="result-card">'
+      + '<div class="result-main">'
+      + '<div class="result-meta">'
+      + '<span class="date-badge">' + icon('calendar_month') + result.date + '</span>'
+      + '<span class="result-time">' + result.time + '</span>'
+      + '</div>'
+      + '<h2 class="result-title">' + result.title + '</h2>'
+      + '<p class="result-snippet">' + rich(result.snippet) + '</p>'
+      + '</div>'
+      + icon('chevron_right', 'result-chevron')
+      + '</article>';
+  }
+
+  function historyCard() {
+    let html = '<section class="card history-card">'
+      + '<div class="card-head">'
+      + '<span class="section-pill"><span class="dot"></span>' + T.historyTitle + '</span>'
+      + '<span class="text-action">' + T.historyClear + '</span>'
+      + '</div><div class="history-chips">';
+    T.history.forEach(function (word) {
+      html += '<span class="history-chip">' + icon('history') + word + '</span>';
+    });
+    html += '</div></section>';
+    return html;
+  }
+
+  function startCard() {
+    return '<section class="card state-card">'
+      + '<div class="state-icon">' + icon('search') + '</div>'
+      + '<h2 class="state-title">' + T.startTitle + '</h2>'
+      + '<p class="state-hint">' + T.startHint + '</p>'
+      + '</section>';
+  }
+
+  function noResultCard() {
+    return '<section class="card state-card neutral">'
+      + '<div class="state-icon">' + icon('search_off') + '</div>'
+      + '<h2 class="state-title">' + T.noResult + '</h2>'
+      + '<p class="state-hint">' + T.noResultHint + '</p>'
+      + '<div class="primary-btn">' + T.all + '</div>'
+      + '</section>';
+  }
+
+  function errorCard() {
+    return '<section class="card state-card error">'
+      + '<div class="state-icon">' + icon('error') + '</div>'
+      + '<h2 class="state-title">' + T.error + '</h2>'
+      + '<p class="state-hint">' + T.errorMessage + '</p>'
+      + '<div class="primary-btn">' + T.retry + '</div>'
+      + '</section>';
+  }
+
+  function preparingCard() {
+    return '<section class="card state-card progress-card">'
+      + '<div class="state-icon">' + icon('manage_search') + '</div>'
+      + '<h2 class="state-title">' + T.preparing + '</h2>'
+      + '<div class="progress-track"><div class="progress-fill"></div></div>'
+      + '</section>';
+  }
+
+  function skeletonCard() {
+    return '<section class="card skeleton-card">'
+      + '<div class="skeleton-date"></div>'
+      + '<div class="sk-line title"></div>'
+      + '<div class="sk-line wide"></div>'
+      + '<div class="sk-line mid"></div>'
+      + '</section>';
+  }
+
+  function core(sceneName) {
+    if (sceneName === 'landing') {
+      return '<div class="screen">'
+        + expandedHero()
+        + searchField(false)
+        + filters('all')
+        + '<main class="content">'
+        + historyCard() + startCard()
+        + '</main></div>';
+    }
+    if (sceneName === 'results') {
+      return '<div class="screen">'
+        + compactHero()
+        + searchField(false)
+        + filters('month', { query: T.query, time: T.timeLabel })
+        + '<main class="content">'
+        + resultsHead(T.foundDays)
+        + T.resultsData.map(resultCard).join('')
+        + '</main></div>';
+    }
+    if (sceneName === 'focus') {
+      return '<div class="screen">'
+        + compactHero()
+        + focusedSearchField()
+        + filters('all')
+        + '<main class="content">'
+        + historyCard() + startCard()
+        + '</main></div>';
+    }
+    if (sceneName === 'empty') {
+      return '<div class="screen">'
+        + compactHero()
+        + searchField(false)
+        + filters('month', { query: T.noResultQuery, time: T.timeLabel })
+        + '<main class="content">'
+        + resultsHead('')
+        + noResultCard()
+        + '</main></div>';
+    }
+    if (sceneName === 'loading') {
+      return '<div class="screen">'
+        + compactHero()
+        + searchField(false)
+        + filters('month', { query: T.query, time: T.timeLabel })
+        + '<main class="content">'
+        + resultsHead('')
+        + '<div class="progress-track"><div class="progress-fill"></div></div>'
+        + skeletonCard() + skeletonCard()
+        + '</main></div>';
+    }
+    if (sceneName === 'error') {
+      return '<div class="screen">'
+        + compactHero()
+        + searchField(false)
+        + filters('month', { query: T.query, time: T.timeLabel })
+        + '<main class="content">'
+        + resultsHead('')
+        + errorCard()
+        + '</main></div>';
+    }
+    if (sceneName === 'preparing') {
+      return '<div class="screen">'
+        + compactHero()
+        + searchField(false)
+        + filters('month', { query: T.query, time: T.timeLabel })
+        + '<main class="content">'
+        + resultsHead('')
+        + preparingCard()
+        + '</main></div>';
+    }
+    if (sceneName === 'wide') {
+      return '<div class="screen wide">'
+        + '<header class="wide-top">'
+        + statusbar()
+        + '<div class="wide-top-row">'
+        + '<h1 class="wide-title">' + T.title + '</h1>'
+        + '<div class="search-field">'
+        + '<span class="search-icon-tile">' + icon('search') + '</span>'
+        + '<span class="search-placeholder">' + T.placeholder + '</span>'
+        + '</div>'
+        + '</div></header>'
+        + '<div class="wide-body">'
+        + '<aside class="wide-rail">'
+        + filters('month', { query: T.query, time: T.timeLabel })
+        + '</aside>'
+        + '<main class="wide-results">'
+        + resultsHead(T.foundDays)
+        + T.resultsData.map(resultCard).join('')
+        + '</main></div></div>';
+    }
+    return '';
+  }
+
+  document.getElementById('app').innerHTML = core(scene);
+  document.title = 'JustDiary Search — ' + scene;
+})();
+</script>
+</body>
+</html>

@@ -1,10 +1,10 @@
 # JustDiary Expressive 设计系统（顶层母本）
 
-- 状态：**设计方向已确认**（2026-12-27）；**设置页（D1）与主导航已在 3.1.0 落地**（2026-12-27）。3.1.0 后的按压反馈、状态栏与条件行修补已进入 `main`，但未重新打包（§17）。其余界面按 §12 的顺序逐步复用。
+- 状态：**设计方向已确认**（2026-12-27）；**设置页（D1）与主导航已在 3.1.0 落地**（2026-12-27）。3.1.0 后的按压反馈、状态栏与条件行修补已进入 `main`，但未重新打包（§17）。**搜索页 Expressive 设计提案已完成但未实现**（§18，2026-12-27）；其余界面按 §12 的顺序逐步复用。
 - 适用范围：Compose UI 的页面 Hero、卡片、按钮、选择器、底部面板、对话框、忙碌遮罩等“界面外衣”。
 - 不变范围：阅读正文、编辑器段落、分享长图、日历几何、首页 morph、数据库 / 备份 / 权限 / 更新 / 设置行为。它们继续以当前代码与 `docs/screens/` 为准。
 - 与 3.0 的关系：本文件是下一轮 Expressive 改版的**视觉母本**。它有意放宽 3.0“纸面 90%，表达 10%”对页面 chrome 的限制，把更鲜明的颜色、形状与动效放到导航、标题和设置类控件上；**3.0 对阅读/编辑内容的保护、DynamicTypeMetrics、动态色、深色、reduce-motion、无障碍和数据契约继续有效**。
-- 完整设置页设计见 [expressive-settings-design.md](expressive-settings-design.md)；主导航设计图见 [settings-expressive-navbar.png](design-proposal/settings-expressive-navbar.png)；全部设计图见 [design-proposal/README.md](design-proposal/README.md)。
+- 完整设置页设计见 [expressive-settings-design.md](expressive-settings-design.md)；搜索页设计提案见 [expressive-search-design.md](expressive-search-design.md)；主导航设计图见 [settings-expressive-navbar.png](design-proposal/settings-expressive-navbar.png)；全部设计图见 [design-proposal/README.md](design-proposal/README.md)。
 
 ![设置页首屏](design-proposal/settings-expressive-viewport.png)
 
@@ -32,7 +32,7 @@
 | **设置** | 高（首个试点，3.1.0 已落地） | Hero、分区色卡、动态色 tile、提醒时间块、备份大按钮、整套 Expressive 弹层 | 不折叠设置项；不改权限、备份、更新语义 |
 | **主导航** | 高（3.1.0 已落地） | 悬浮胶囊、4 个固定入口、primaryContainer 选中胶囊、指示器弹簧滑动 | 不改路由/入口数量；不遮挡内容；不隐藏入口或新增手势 |
 | **首页** | 中高（下一批） | 月历之外的 chrome 采用新色节奏；QuickWriteFab 使用新形状/按压反馈；顶部可用紧凑的页光图形 | 不改日历几何、三态 morph 的 600ms 曲线与阈值 |
-| **搜索** | 中 | 大标题/搜索框、分区色彩、筛选 chip 的选中形变 | 不改“提交才查询”、AND、范围语义 |
+| **搜索** | 中（设计提案，未实现） | SearchHero 入口→紧凑搜索模式；搜索框、筛选卡与条件胶囊、结果卡、结果区计数与独立状态卡；宽屏顶部 bar；日期面板外衣（见 §18） | 不改“提交才查询”、AND、范围、历史与分页语义；不加联想、排序、位置筛选或逐条历史删除 |
 | **足迹** | 高（数据可以更外放） | 连续记录主数字、彩色统计卡、图表角色配色、卡片形状 | 不改布局持久化、拖拽/改尺寸、统计口径 |
 | **日记阅读** | 低 | 顶栏、底端 CTA、菜单、弹层使用新 chrome；正文保持既有字号/行高/阅读宽度 | 不在正文区加 hero、彩色卡片、装饰图形或弹簧 |
 | **编辑器** | 低 | 仅顶栏/格式栏/弹层跟随新语言 | 不动输入、选区、段落、行距、编辑器内部状态 |
@@ -397,7 +397,7 @@ Surface、胶囊、圆形按钮和卡片上出现矩形按压层，是视觉缺�
 |---|---|---|
 | 设置 | 本文件全部组件与 D1 规范 | 不改设置行为、不折叠 |
 | 首页 | 新颜色节奏、QuickWriteFab/主按钮形状、页光图形的紧凑变体 | 日历几何、600ms morph、状态机 |
-| 搜索 | 大标题、输入/筛选 chip、空态与结果卡的新角色 | 查询语义、旧结果丢弃、分页 |
+| 搜索 | SearchHero + 紧凑搜索条、筛选/条件卡、结果卡与状态卡、计数移到结果区、宽屏顶部 bar（提案，未实现；见 §18） | 查询语义、旧结果丢弃、分页；共享日期面板不能为搜索页分叉 |
 | 足迹 | 统计卡、主数字、图表 color roles、空态 | 拖拽/尺寸持久化、统计口径 |
 | 日记（读） | 顶栏、CTA、弹层、菜单 | 正文字号/行高/阅读宽度/卡片几何 |
 | 编辑器 | 顶栏/格式栏外框、菜单、sheet | 输入、选区、段落、IME、草稿与格式状态 |
@@ -429,6 +429,7 @@ Surface、胶囊、圆形按钮和卡片上出现矩形按压层，是视觉缺�
 ## 15. 资料索引
 
 - 设置页完整设计：[expressive-settings-design.md](expressive-settings-design.md)
+- 搜索页设计提案：[expressive-search-design.md](expressive-search-design.md)
 - 设计图与源文件：[design-proposal/README.md](design-proposal/README.md)
 - 页光矢量：[brand-page-sun.svg](design-proposal/brand-page-sun.svg)
 - 主导航设计图：[settings-expressive-navbar.png](design-proposal/settings-expressive-navbar.png)
@@ -474,3 +475,35 @@ APK 仍是修补前的构建，下面的规则和代码以当前 `main` 为准�
   `verify_docs.py` PASS；`git diff --check` 0。设置页和 DiaryRead/主导航的既有静态基线
   未被这次“只改交互/inset”的修补改变（主导航/阅读卡的 double-clip 试改曾产生圆角抗锯齿
   diff，已改成非裁剪的共享 interaction 方案并复验）。
+
+## 18. 搜索页设计提案（设计完成，未实现）
+
+2026-12-27 用户要求“接下来进行搜索页的设计，但不要改代码。还是设置页类似的思路”。已完成
+[搜索页设计规范](expressive-search-design.md)与 [design-proposal 图稿](design-proposal/README.md)
+中的 11 张搜索设计图、HTML/CSS 场景源。**只提交设计记录与图稿；未修改应用代码、资源、
+测试、截图基线、版本号、release notes，未打包或上传。** 当前应用仍运行 3.1.0 后 main 的
+现有搜索实现；§18 全部是待确认提案，不是已落地结论。
+
+- **命题**：“SearchHero 入口 → 紧凑搜索模式”。展开态 Hero 只在紧凑单列、没有生效条件、
+  搜索框未聚焦且字体倍率 < 1.5 时出现；它只承载品牌 pill（`JUSTDIARY` + 搜索图标，不带版本）、
+  64sp 标题、支持句与 PageSun。用户聚焦输入或出现生效条件后，头部收起为渐变条 + 同一个
+  搜索框；品牌 pill、标题、支持句、PageSun 隐藏，标题仅保留 heading 语义；搜索框节点
+  不重建，焦点、输入与 IME 不丢。宽屏始终使用顶部紧凑 bar（标题 + 搜索框），不显示 Hero。
+- **Hero 不承载动态数据**：结果计数、加载、错误、索引准备、当前条件都不进 Hero。计数移到
+  结果区标题行，`total > 0` 才显示；无结果/错误/准备/初始加载不显示计数。
+- **角色分工**：关键词胶囊 = primaryContainer；选中的时间 chip 与时间胶囊 = tertiaryContainer；
+  结果命中 = secondaryContainer 背景 + 加粗（高对比下再加下划线/更强区别，不能只靠颜色）；
+  卡片 = quietCard。搜索页没有第二个整块 `focusContainer`。设计图紫色是动态取色示例，实现
+  只走主题角色与 fallback 品牌色，不抄十六进制；PageSun 继续使用固定品牌插画色。
+- **搜索结构**：28dp 筛选卡（时间 chips + 条件行；无条件不渲染条件行）；开始态为最近
+  搜索（动作型历史 chip，只能清除全部）+ 开始引导卡；初始加载为细进度条 + 搜索骨架卡；
+  加载更多保留结果；无结果/错误/索引准备为三张独立状态卡，各有图标角色、标题、正文与
+  动作（准备中无新动作）。同时按现有行为保留提交才查询、AND、时间即时、历史与结果语义。
+- **按压/动效/状态栏**：沿用 §6.1 的同形容器反馈、§7.4 的顶部沉积分工和 §9.2 的
+  expand/shrink + fade 规则；Hero 收放约 220ms，reduce-motion 直接落位，不重建输入框。
+  实现时 Search 需要显式接入顶部沉浸（本提案不改 `AppTab`/`RootScreen`），内容消费
+  safeDrawing；共享日期范围面板的外衣若采用，搜索与足迹两页同时生效，不得分叉。
+- **待确认**：compact 隐藏可视标题、宽屏顶部 bar/左栏 320dp 与左栏筛选重排、计数移动、
+  新文案（Hero 支持句、`Results`、无结果提示、可选日期面板副标题）、日期面板 medallion/
+  关闭/副标题、半成品输入失焦后的 Hero 边界、PageSun 是否只保留一次性入场。确认前不实现；
+  完整清单与新资源名见搜索页设计 §11/§12。

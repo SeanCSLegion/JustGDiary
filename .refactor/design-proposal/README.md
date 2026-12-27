@@ -1,11 +1,39 @@
 # JustDiary Expressive 设计图索引
 
-本目录是 2026-12-27 确认的 Material 3 Expressive 改版设计稿，服务设置页试点（D1）以及后续页面复用。规范母本：
+本目录是 2026-12-27 的 Material 3 Expressive 改版设计稿，服务设置页试点（D1）以及后续页面复用。规范母本：
 
 - [expressive-design-system.md](../expressive-design-system.md)
 - [expressive-settings-design.md](../expressive-settings-design.md)
+- [expressive-search-design.md](../expressive-search-design.md)（搜索页设计提案）
 
-设计图均以 393dp 逻辑宽度、2.75× 渲染生成（1081px 宽）；用来评审视觉和交互状态，不是 app 资源。
+设置页/主导航图对应已落地的 3.1.0；**搜索页图是待确认的设计提案，应用尚未实现**。设计图用来评审视觉和交互状态，不是 app 截图或资源。除宽屏图外，设计图均以 393dp 逻辑宽度、2.75× 渲染生成（1081px 宽）；宽屏图为 840×420@2.75×（2310×1155）。
+
+## 搜索页（设计提案，未实现）
+
+方向是“SearchHero 入口 → 紧凑搜索模式”，规范见 [expressive-search-design.md](../expressive-search-design.md)。截至本提案，应用仍运行现有搜索界面；这些图不是现有实现的截图，也不是待替换的截图基线。
+
+说明：
+
+- 图里的紫色是**动态取色示例**；实现只使用主题角色和品牌 fallback 色板，不抄 CSS/设计图里的十六进制值。PageSun 保持固定品牌插画色。
+- 图里的版本、日期、关键词、结果数、错误句和“九月”等均为示例；真实日期与错误正文来自现有数据/本地化。
+- 按设置页设计图的做法，图只画页面主体和状态栏，**不画底部 dock**；实际底部导航仍是 3.1.0 已落地的悬浮胶囊导航，不表示要删除或改高度。
+- 设计图使用白色/深色 quiet 卡片叠在页面底色上；背后没有模糊截图，模糊只出现在日期面板图的遮罩背景中，是展示手法。
+
+| 文件 | 用途 |
+|---|---|
+| [search-expressive-viewport.png](search-expressive-viewport.png) | 浅色展开态 SearchHero 首屏；无生效条件，最近搜索 + 开始引导；搜索框显示 placeholder |
+| [search-expressive-dark-viewport.png](search-expressive-dark-viewport.png) | 深色展开态首屏 |
+| [search-expressive-focus.png](search-expressive-focus.png) | 聚焦态：输入了 `morning` 但未提交，Hero 收起为紧凑头部；仍显示历史/开始引导，**尚未查询** |
+| [search-expressive-results.png](search-expressive-results.png) | 结果态：输入框已清空，关键词/时间在条件胶囊里；结果标题行计数、高亮片段 |
+| [search-expressive-dark-results.png](search-expressive-dark-results.png) | 深色结果态 |
+| [search-expressive-empty.png](search-expressive-empty.png) | 无结果：中性 medallion、新提示、清除全部条件（不显示计数） |
+| [search-expressive-loading.png](search-expressive-loading.png) | 初始加载：细进度条 + 搜索骨架卡 |
+| [search-expressive-error.png](search-expressive-error.png) | 错误：errorContainer medallion、现有错误信息、重试（与无结果分开） |
+| [search-expressive-preparing.png](search-expressive-preparing.png) | 索引准备：primaryContainer medallion、进度条、不显示计数 |
+| [search-expressive-wide.png](search-expressive-wide.png) | 宽屏 split（840×420，英文示例）：顶部标题 + 搜索框，左侧筛选卡，右侧结果区；第二张结果卡在滚动视口底边截断，表示可滚动，不是裁切缺陷 |
+| [search-expressive-date-sheet.png](search-expressive-date-sheet.png) | 自定义时间范围面板：tertiary medallion、快捷范围、只读日期字段、清除/确定；背景为模糊的结果页设计稿 |
+
+宽屏图以 320dp 左栏展示筛选卡自动换行；这是设计提案的视觉重排，现有实现的左栏宽度与分栏阈值不变。日期面板仍是搜索/足迹共享组件，外衣若采用两页同时生效。
 
 ## 设置页
 
@@ -61,6 +89,8 @@
 - 主页面：[settings-full.html](settings-full.html)
 - 弹层基础样式：[sheets.css](sheets.css)
 - 各场景：[settings-theme-sheet.html](settings-theme-sheet.html)、[settings-language-sheet.html](settings-language-sheet.html)、[settings-week-sheet.html](settings-week-sheet.html)、[settings-time-sheet.html](settings-time-sheet.html)、[settings-import-mode-sheet.html](settings-import-mode-sheet.html)、[settings-passphrase-sheet.html](settings-passphrase-sheet.html)、[settings-import-passphrase-sheet.html](settings-import-passphrase-sheet.html)、[settings-mirror-auth-sheet.html](settings-mirror-auth-sheet.html)、[settings-result-dialog.html](settings-result-dialog.html)、[settings-result-error-dialog.html](settings-result-error-dialog.html)、[settings-update-ready-dialog.html](settings-update-ready-dialog.html)、[settings-update-sheet.html](settings-update-sheet.html)、[settings-busy-overlay.html](settings-busy-overlay.html)
+- 搜索页：[search-expressive.html](search-expressive.html)（`?scene=landing|focus|results|empty|loading|error|preparing|wide`，可加 `dark=1`、`lang=en`）、[search-expressive.css](search-expressive.css)
+- 搜索页日期面板：[search-expressive-date-sheet.html](search-expressive-date-sheet.html)（复用 `sheets.css`，内联覆盖只属于该面板；背景引用结果页设计图，改结果图后需重渲染）
 - 品牌图形：[brand-page-sun.html](brand-page-sun.html)
 
 源文件使用 Noto Sans SC 和 Material Symbols Rounded 渲染。字体文件体积较大，**不作为设计规范或 app 资源**；重新渲染时需从 Google Fonts 获取并放到 `fonts/`。设计图本身已经固化最终效果。
