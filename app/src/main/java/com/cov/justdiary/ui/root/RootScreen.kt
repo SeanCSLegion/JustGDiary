@@ -3,11 +3,7 @@ package com.cov.justdiary.ui.root
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
@@ -31,11 +27,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.cov.justdiary.ui.adaptive.AdaptiveLayout
 import com.cov.justdiary.ui.adaptive.AdaptiveLayoutHost
 import com.cov.justdiary.ui.adaptive.rememberAdaptiveLayout
 import com.cov.justdiary.ui.adaptive.LocalAdaptiveLayout
@@ -59,7 +53,7 @@ import com.cov.justdiary.ui.theme.rememberReduceMotion
 
 /**
  * 根界面：主导航宿主。几何只在此读取一次并经 LocalAdaptiveLayout 下发；
- * 主导航固定使用 Material 3 NavigationBar，横屏页面按窗口几何自适应。
+ * 主导航使用 Expressive 悬浮胶囊（见 [ExpressiveNavigationBar]），横屏页面按窗口几何自适应。
  */
 @Composable
 fun RootScreen(modifier: Modifier = Modifier) {
@@ -152,16 +146,10 @@ fun RootScreen(modifier: Modifier = Modifier) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
         Scaffold(
             bottomBar = {
-                NavigationBar {
-                    AppTab.entries.forEach { tab ->
-                        NavigationBarItem(
-                            selected = tab == selected,
-                            onClick = { selectedName = tab.name },
-                            icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(stringResource(tab.labelRes)) },
-                        )
-                    }
-                }
+                ExpressiveNavigationBar(
+                    selected = selected,
+                    onSelect = { selectedName = it.name },
+                )
             },
         ) { innerPadding ->
             CompositionLocalProvider(LocalAdaptiveLayout provides adaptive) {

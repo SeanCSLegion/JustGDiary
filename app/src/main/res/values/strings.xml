@@ -23,27 +23,41 @@
          iOS 的 %d 占位在 Android 里写成位置化的 %1$d。
          ============================================================ -->
     <string name="settings_title">Settings</string>
+    <string name="settings_brand" translatable="false">JUSTDIARY</string>
+    <string name="settings_hero_tagline">Make every day your own.</string>
+    <string name="settings_option_sheet_subtitle">Changes apply immediately</string>
+    <string name="settings_theme_footer_note">Appearance updates immediately. Settings save automatically.</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
 
     <string name="settings_section_general">General</string>
     <string name="settings_language">Language</string>
     <string name="settings_lang_system">Follow system</string>
+    <string name="settings_lang_system_sub">Follow device language</string>
     <string name="settings_lang_zh">中文</string>
+    <string name="settings_lang_zh_sub">简体中文</string>
     <string name="settings_lang_en">English</string>
+    <string name="settings_lang_en_sub">English</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">Follow system</string>
+    <string name="settings_theme_system_sub">Match the device theme</string>
     <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_light_sub">Bright, airy paper</string>
     <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_dark_sub">Gentle ink for low light</string>
     <!-- Android 专有（Material You 动态取色；不进 settingsJson） -->
     <string name="settings_dynamic_color">Dynamic color</string>
     <string name="settings_dynamic_color_sub">Match your wallpaper</string>
+    <string name="settings_dynamic_color_on_note">From wallpaper</string>
+    <string name="settings_dynamic_color_off_note">Brand colors</string>
 
     <string name="settings_section_time">Time</string>
     <string name="settings_section_diary">Diary</string>
     <string name="settings_week_start">Week starts on</string>
     <string name="settings_week_monday">Monday</string>
+    <string name="settings_week_monday_sub">Monday is the first day</string>
     <string name="settings_week_sunday">Sunday</string>
+    <string name="settings_week_sunday_sub">Sunday is the first day</string>
     <string name="settings_auto_time">Auto-record time</string>
     <string name="settings_auto_time_sub">Show time for each entry</string>
     <string name="settings_loc_permission">Location permission</string>
@@ -62,6 +76,7 @@
     <string name="settings_remind_enabled">Journal reminder</string>
     <string name="settings_remind_enabled_sub">Remind me on blank days</string>
     <string name="settings_remind_time">Reminder time</string>
+    <string name="settings_reminder_time_subtitle">Journal reminder</string>
     <string name="settings_notif_permission">Notification permission</string>
     <string name="settings_notif_permission_sub">Needed for reminders</string>
     <string name="settings_notif_off">Off</string>
@@ -78,6 +93,9 @@
     <string name="settings_import_sub">Restore from another device</string>
     <string name="settings_import_mode_title">Import mode</string>
     <string name="settings_import_mode_msg">Backup entries are merged into this device. If a day exists in both:</string>
+    <string name="settings_import_mode_subtitle">Choose how conflicts are handled</string>
+    <string name="settings_import_warning_title">Overwrite replaces that day</string>
+    <string name="settings_import_warning_msg">This cannot be undone. To keep this device’s day, choose Skip.</string>
     <string name="settings_import_skip_hint">Skip — keep this device’s day</string>
     <string name="settings_import_overwrite_hint">Overwrite — replace this device’s day with the backup</string>
     <string name="settings_import_skip">Skip existing</string>
@@ -85,12 +103,33 @@
     <string name="settings_import_busy">Importing backup…</string>
     <string name="settings_import_success_title">Import complete</string>
     <string name="settings_import_success_msg">Added %1$d days, skipped %2$d, overwritten %3$d (%4$d blocks, %5$d images).</string>
+    <string name="settings_import_success_summary">Backup merged into this device.</string>
+    <string name="settings_result_added">Added</string>
+    <string name="settings_result_skipped">Skipped</string>
+    <string name="settings_result_overwritten">Overwritten</string>
+    <plurals name="settings_days_unit">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <string name="settings_result_blocks_images">%1$s · %2$s</string>
+    <plurals name="settings_result_blocks">
+        <item quantity="one">%1$d block</item>
+        <item quantity="other">%1$d blocks</item>
+    </plurals>
+    <plurals name="settings_result_images">
+        <item quantity="one">%1$d image</item>
+        <item quantity="other">%1$d images</item>
+    </plurals>
+    <string name="settings_restored_badge">Settings restored</string>
+    <string name="settings_mirror_credentials_restored_badge">Mirror credentials restored</string>
+    <string name="settings_busy_hint">Keep the app open. The result will appear here.</string>
     <string name="settings_import_failed_title">Import failed</string>
     <string name="settings_import_failed_msg">The backup file is invalid or the import failed. Please try again.</string>
     <string name="settings_settings_restored">Settings were restored too.</string>
     <string name="settings_mirror_credentials_restored">Update mirror credentials were also restored.</string>
     <string name="backup_export_passphrase_title">Export update mirror credentials</string>
     <string name="backup_export_passphrase_msg">Set a passphrase to include update mirror credentials in this backup. They are encrypted with the passphrase; it isn’t saved and can’t be recovered. Leave blank to export entries and settings only.</string>
+    <string name="backup_export_passphrase_subtitle">Re-enter each time</string>
     <string name="backup_export_passphrase_label">Backup passphrase (optional, 8+ characters)</string>
     <string name="backup_export_passphrase_too_short">At least 8 characters</string>
     <string name="backup_export_passphrase_confirm_label">Confirm passphrase</string>
@@ -98,6 +137,7 @@
     <string name="backup_export_passphrase_action">Choose save location</string>
     <string name="backup_import_passphrase_title">Import update mirror credentials</string>
     <string name="backup_import_passphrase_msg">This backup includes update mirror credentials. Enter the backup passphrase to restore them; a wrong passphrase can’t recover them and nothing will be imported. Leave blank to import entries and settings only.</string>
+    <string name="backup_import_passphrase_subtitle">A wrong passphrase imports nothing</string>
     <string name="backup_import_passphrase_label">Backup passphrase</string>
     <string name="backup_import_passphrase_restore">Restore credentials</string>
     <string name="backup_import_passphrase_skip">Skip credentials</string>
@@ -113,6 +153,8 @@
     <string name="update_available">Update available</string>
     <string name="update_failed">Update failed</string>
     <string name="update_available_title">Version %1$s is available</string>
+    <string name="update_current_version">Current version %1$s</string>
+    <string name="update_whats_new">What’s new</string>
     <string name="update_release_notes_empty">No release notes.</string>
     <string name="update_download_install">Download</string>
     <string name="update_ready_title">Update ready</string>

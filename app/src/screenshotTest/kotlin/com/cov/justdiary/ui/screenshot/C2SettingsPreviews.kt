@@ -25,9 +25,12 @@ import com.cov.justdiary.ui.settings.SettingsUiState
  * PageHeader); the C2 theme / Emphasized changes are then diffed against that baseline.
  */
 
-private fun previewSettingsState(dark: Boolean): SettingsUiState = SettingsUiState(
+private fun previewSettingsState(
+    dark: Boolean,
+    language: String = AppSettings.LANGUAGE_EN,
+): SettingsUiState = SettingsUiState(
     settings = AppSettings(
-        appLanguage = AppSettings.LANGUAGE_EN,
+        appLanguage = language,
         themeMode = if (dark) AppSettings.THEME_DARK else AppSettings.THEME_LIGHT,
         dynamicColor = false,
         weekStart = AppSettings.WEEK_START_MONDAY,
@@ -40,7 +43,7 @@ private fun previewSettingsState(dark: Boolean): SettingsUiState = SettingsUiSta
     ),
     locationPermission = LocationPermissionState.EXACT,
     notificationsGranted = true,
-    appVersion = "2.0.10",
+    appVersion = "3.1.0",
     storage = StorageUsage(
         databaseBytes = 2_621_440L,
         imagesBytes = 18_874_368L,
@@ -49,7 +52,12 @@ private fun previewSettingsState(dark: Boolean): SettingsUiState = SettingsUiSta
 )
 
 @Composable
-private fun SettingsPreviewContent(dark: Boolean, heightDp: Int, highContrast: Boolean = false) {
+private fun SettingsPreviewContent(
+    dark: Boolean,
+    heightDp: Int,
+    highContrast: Boolean = false,
+    language: String = AppSettings.LANGUAGE_EN,
+) {
     PreviewFrame(
         dark = dark,
         widthDp = 360,
@@ -58,10 +66,10 @@ private fun SettingsPreviewContent(dark: Boolean, heightDp: Int, highContrast: B
     ) {
         val context = LocalContext.current
         val formats = remember(context) {
-            DateFormats.forContext(context, AppSettings.LANGUAGE_EN)
+            DateFormats.forContext(context, language)
         }
         SettingsBody(
-            state = previewSettingsState(dark = dark),
+            state = previewSettingsState(dark = dark, language = language),
             formats = formats,
             actions = remember { SettingsBodyActions() },
             updateEnabled = true,
@@ -80,7 +88,7 @@ private fun SettingsPreviewContent(dark: Boolean, heightDp: Int, highContrast: B
     name = "settings_light",
     group = "c2_settings_pilot",
     widthDp = 360,
-    heightDp = 1520,
+    heightDp = 1960,
     locale = "en-rUS",
     fontScale = 1f,
     uiMode = Configuration.UI_MODE_NIGHT_NO,
@@ -88,7 +96,7 @@ private fun SettingsPreviewContent(dark: Boolean, heightDp: Int, highContrast: B
 )
 @Composable
 fun SettingsLightPreview() {
-    SettingsPreviewContent(dark = false, heightDp = 1520)
+    SettingsPreviewContent(dark = false, heightDp = 1960)
 }
 
 @PreviewTest
@@ -96,7 +104,7 @@ fun SettingsLightPreview() {
     name = "settings_dark",
     group = "c2_settings_pilot",
     widthDp = 360,
-    heightDp = 1520,
+    heightDp = 1960,
     locale = "en-rUS",
     fontScale = 1f,
     uiMode = Configuration.UI_MODE_NIGHT_YES,
@@ -104,7 +112,7 @@ fun SettingsLightPreview() {
 )
 @Composable
 fun SettingsDarkPreview() {
-    SettingsPreviewContent(dark = true, heightDp = 1520)
+    SettingsPreviewContent(dark = true, heightDp = 1960)
 }
 
 @PreviewTest
@@ -112,7 +120,7 @@ fun SettingsDarkPreview() {
     name = "settings_font_scale_2",
     group = "c2_settings_pilot",
     widthDp = 360,
-    heightDp = 3000,
+    heightDp = 2560,
     locale = "en-rUS",
     fontScale = 2f,
     uiMode = Configuration.UI_MODE_NIGHT_NO,
@@ -120,7 +128,7 @@ fun SettingsDarkPreview() {
 )
 @Composable
 fun SettingsFontScale2Preview() {
-    SettingsPreviewContent(dark = false, heightDp = 3000)
+    SettingsPreviewContent(dark = false, heightDp = 2560)
 }
 
 @PreviewTest
@@ -128,7 +136,7 @@ fun SettingsFontScale2Preview() {
     name = "settings_high_contrast",
     group = "c2_settings_pilot",
     widthDp = 360,
-    heightDp = 1520,
+    heightDp = 1960,
     locale = "en-rUS",
     fontScale = 1f,
     uiMode = Configuration.UI_MODE_NIGHT_NO,
@@ -136,5 +144,25 @@ fun SettingsFontScale2Preview() {
 )
 @Composable
 fun SettingsHighContrastPreview() {
-    SettingsPreviewContent(dark = false, heightDp = 1520, highContrast = true)
+    SettingsPreviewContent(dark = false, heightDp = 1960, highContrast = true)
+}
+
+@PreviewTest
+@Preview(
+    name = "settings_zh_light",
+    group = "c2_settings_pilot",
+    widthDp = 360,
+    heightDp = 1960,
+    locale = "zh-rCN",
+    fontScale = 1f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun SettingsChinesePreview() {
+    SettingsPreviewContent(
+        dark = false,
+        heightDp = 1960,
+        language = AppSettings.LANGUAGE_ZH,
+    )
 }

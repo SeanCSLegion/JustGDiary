@@ -50,11 +50,12 @@ internal fun locationPermissionLabel(permission: LocationPermissionState): Strin
  */
 internal object SettingsIcons {
     val language: ImageVector = AppIcons.Language
-    val theme: ImageVector = AppIcons.DarkMode
-    val dynamicColor: ImageVector = AppIcons.Palette
+    val theme: ImageVector = AppIcons.Palette
+    val dynamicColor: ImageVector = AppIcons.Wallpaper
     val weekStart: ImageVector = AppIcons.CalendarMonth
     val autoTime: ImageVector = AppIcons.Schedule
     val locationPermission: ImageVector = AppIcons.MyLocation
+    val shareTime: ImageVector = AppIcons.Image
     val historyEdit: ImageVector = AppIcons.Edit
     val reminder: ImageVector = AppIcons.Notifications
     val remindTime: ImageVector = AppIcons.Schedule
@@ -62,6 +63,8 @@ internal object SettingsIcons {
     val storage: ImageVector = AppIcons.FormatSize
     val export: ImageVector = AppIcons.Upload
     val import: ImageVector = AppIcons.Download
+    val update: ImageVector = AppIcons.SystemUpdate
+    val mirror: ImageVector = AppIcons.Key
     val about: ImageVector = AppIcons.Info
 }
 

@@ -39,6 +39,15 @@ object Radius {
     /** 小圆角。M3 `small`；供自绘内容与 `JustDiaryShapes.small` 对齐。 */
     val small: Dp = 8.dp
 
+    /** M3 1.5 新增：比 `large` 略大的容器。 */
+    val largeIncreased: Dp = 20.dp
+
+    /** M3 1.5 新增：比 `extraLarge` 略大的容器。 */
+    val extraLargeIncreased: Dp = 32.dp
+
+    /** M3 1.5 新增：最大的非 full 容器。 */
+    val extraExtraLarge: Dp = 48.dp
+
     /** 图标徽章与小色块。M3 `medium`。 */
     val badge: Dp = 12.dp
 
@@ -73,6 +82,9 @@ val JustDiaryShapes: Shapes = Shapes(
     medium = RoundedCornerShape(Radius.field),
     large = RoundedCornerShape(Radius.card),
     extraLarge = RoundedCornerShape(Radius.panel),
+    largeIncreased = RoundedCornerShape(Radius.largeIncreased),
+    extraLargeIncreased = RoundedCornerShape(Radius.extraLargeIncreased),
+    extraExtraLarge = RoundedCornerShape(Radius.extraExtraLarge),
 )
 
 /** 间距令牌（只收敛已被重复使用的值，不重新排版）。 */

@@ -1,120 +1,143 @@
 package com.cov.justdiary.ui.settings
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.ripple
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
+import androidx.compose.material3.ripple
 import androidx.compose.material3.Text
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
-import com.cov.justdiary.ui.components.DiaryHorizontalDivider
-import com.cov.justdiary.ui.components.DiaryCard
-import com.cov.justdiary.ui.components.IconBadge
-import com.cov.justdiary.ui.theme.Spacing
+import com.cov.justdiary.ui.theme.JustDiaryExpressiveType
 
 /**
- * 设置页的行与卡片：菜单行、值行、开关行与统一样式的卡片容器。
+ * 设置页的行组件：菜单行、值行、开关行。
  *
- * 从 [SettingsScreen] 拆出；只放可复用的行组件，业务状态留在主文件。
+ * 颜色由所在卡片（[ExpressiveSettingsCard]）经 [currentSettingsCardStyle] 提供；
+ * 单独渲染的测试/预览回退到 Quiet 风格。每行整行可点，Switch 不重复获得焦点。
  */
 
-// ---------------------------------------------------------------------- 行组件
+internal enum class OptionVisual {
+    None,
+    LanguageSystem,
+    LanguageZh,
+    LanguageEn,
+    WeekMonday,
+    WeekSunday,
+    ThemeSystem,
+    ThemeLight,
+    ThemeDark,
+}
 
-/**
- * 卡片容器：内部行自己控制上下呼吸，因此卡片只留一点点内边距。
- *
- * 原来是 12dp —— 与行自身的 9dp 叠加后，末行文字下方会有 20dp 以上的空白，
- * 单行副标题时尤其明显（用户反馈"底部留白太多"）。现在 4dp，视觉上仍然有分隔感。
- */
+internal data class MenuOption(
+    val label: String,
+    val selected: Boolean,
+    val onSelect: () -> Unit,
+    val supportingText: String? = null,
+    val visual: OptionVisual = OptionVisual.None,
+)
+
+/** 行之间的细分隔线（卡片内全宽）。 */
 @Composable
-internal fun SettingsCard(content: @Composable () -> Unit) {
-    DiaryCard(
+internal fun SettingsRowDivider() {
+    val style = currentSettingsCardStyle()
+    HorizontalDivider(
         modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(vertical = 0.dp),
+        thickness = 1.dp,
+        color = style.divider,
+    )
+}
+
+/** 右侧的值胶囊 + chevron。值胶囊支持长文本换行，不用省略号截断安全/状态文案。 */
+@Composable
+internal fun SettingsValueTrailing(
+    value: String,
+    showChevron: Boolean,
+    containerColor: Color,
+    contentColor: Color,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) { content() }
+        if (value.isNotEmpty()) {
+            SettingsValuePill(value, containerColor, contentColor)
+        }
+        if (showChevron) {
+            SettingsChevron()
+        }
     }
 }
 
-/**
- * 行之间的分隔线（规范 §3.1）：左缩进 **72dp**，与行的**文字**左对齐（不是与图标对齐）。
- *
- * 72 = 16(行内边距) + 40(图标徽标) + 16(间距)。
- */
 @Composable
-internal fun RowDivider() {
-    DiaryHorizontalDivider(modifier = Modifier.padding(start = 72.dp))
-}
-
-/** 行高的两条档位（规范 §3.1）：带副标题 64dp、不带 56dp。 */
-internal fun rowMinHeight(sub: String?): androidx.compose.ui.unit.Dp =
-    // 这是**最小**高度，不是固定高度：副标题折成两行时行会自己长高，不会裁切。
-    // 原来的 64/56 是按"副标题两行"定的，于是单行副标题的行上下各留 9dp，
-    // 加上卡片自身的 12dp 内边距，末行下方会有 20dp 以上的空白（用户反馈"底部留白太多"）。
-    // 现在收到 56/48：单行副标题正好是 24+2+20，2×5dp 呼吸；双行自然长到 ~76。
-    if (sub != null) 56.dp else 48.dp
-
-/**
- * 右侧的取值 [+ 尖角]。
- *
- * 取值**限宽但不写死**：原来是固定 96dp + 省略号，放大系统字号后长取值（「凌晨 4:00」）
- * 会被截成「凌晨 4…」。现在给到 150dp，配合 `maxLines = 1`；文案列本身 `weight(1f)`，
- * 因此再长也只会挤压自己、不会把尖角挤出屏幕（iOS 侧为这条专门加过 `minimumScaleFactor`）。
- *
- * `showChevron = false` 用于**不可点**的行（「版本」）—— iOS 那一行画了箭头却点了没反应，
- * 视觉上像能点，这里直接不画。
- */
-@Composable
-internal fun ValueTrailing(value: String, showChevron: Boolean = true) {
-    if (value.isNotEmpty()) {
+internal fun SettingsValuePill(
+    value: String,
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    if (value.isEmpty()) return
+    Box(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(containerColor)
+            .padding(horizontal = 10.dp, vertical = 5.dp)
+            .widthIn(max = 180.dp),
+    ) {
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            style = JustDiaryExpressiveType.valueLabel(),
+            color = contentColor,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.End,
-            modifier = Modifier.widthIn(max = 150.dp),
-        )
-    }
-    if (showChevron) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
-/** 点一下打开菜单的行。 */
+@Composable
+internal fun SettingsChevron(modifier: Modifier = Modifier) {
+    val style = currentSettingsCardStyle()
+    Icon(
+        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        contentDescription = null,
+        tint = style.supporting,
+        modifier = modifier.size(22.dp),
+    )
+}
+
+/** 点一下打开选择面板的行。 */
 @Composable
 internal fun MenuRow(
     icon: ImageVector,
@@ -122,50 +145,54 @@ internal fun MenuRow(
     sub: String?,
     value: String,
     options: List<MenuOption>,
+    iconContainer: Color? = null,
+    iconContent: Color? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    // 大字号下同一行放不下"标题 + 取值"：把取值收到标题下方，避免省略号把值截断。
+    val style = currentSettingsCardStyle()
     val stacked = LocalDensity.current.fontScale >= 1.5f
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { expanded = true }
-            .heightIn(min = rowMinHeight(sub))
-            .padding(horizontal = Spacing.md, vertical = if (stacked) 10.dp else 0.dp),
+            .clickable(role = Role.Button) { expanded = true }
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.rowIcon),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        IconBadge(icon = icon)
+        SettingsIconBadge(
+            icon = icon,
+            containerColor = iconContainer ?: style.iconContainer,
+            contentColor = iconContent ?: style.iconContent,
+        )
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                text = title,
+                style = JustDiaryExpressiveType.listTitle(),
+                color = style.content,
+            )
             if (sub != null) {
                 Text(
                     text = sub,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    style = JustDiaryExpressiveType.listSupporting(),
+                    color = style.supporting,
                 )
             }
             if (stacked && value.isNotEmpty()) {
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                SettingsValuePill(value, style.valueContainer, style.valueContent)
             }
         }
         if (stacked) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            SettingsChevron()
         } else {
-            ValueTrailing(value)
+            SettingsValueTrailing(
+                value = value,
+                showChevron = true,
+                containerColor = style.valueContainer,
+                contentColor = style.valueContent,
+            )
         }
     }
     if (expanded) {
@@ -181,7 +208,7 @@ internal fun MenuRow(
     }
 }
 
-/** 点一下执行动作的行。 */
+/** 点一下执行动作的行；value 为空时只显示标题/说明和 chevron。 */
 @Composable
 internal fun ValueRow(
     icon: ImageVector,
@@ -189,12 +216,18 @@ internal fun ValueRow(
     sub: String?,
     value: String,
     onClick: () -> Unit = {},
-    /** 「版本」这类行不可点，也不画箭头（规范 §3.5）。 */
     enabled: Boolean = true,
     actionLabel: String? = null,
     status: String = "",
+    iconContainer: Color? = null,
+    iconContent: Color? = null,
+    valueContainer: Color? = null,
+    valueContent: Color? = null,
 ) {
+    val style = currentSettingsCardStyle()
     val stacked = LocalDensity.current.fontScale >= 1.5f
+    val resolvedValueContainer = valueContainer ?: style.valueContainer
+    val resolvedValueContent = valueContent ?: style.valueContent
     val actionDescription = if (actionLabel != null) {
         stringResource(R.string.settings_value_action_description, title, value, actionLabel)
     } else {
@@ -203,21 +236,24 @@ internal fun ValueRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
-            .heightIn(min = rowMinHeight(sub))
-            .padding(horizontal = Spacing.md, vertical = if (stacked) 10.dp else 0.dp),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.rowIcon),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        IconBadge(icon = icon)
+        SettingsIconBadge(
+            icon = icon,
+            containerColor = iconContainer ?: style.iconContainer,
+            contentColor = iconContent ?: style.iconContent,
+        )
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                if (actionLabel != null && status.isNotBlank()) "$title · $status" else title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                text = if (actionLabel != null && status.isNotBlank()) "$title · $status" else title,
+                style = JustDiaryExpressiveType.listTitle(),
+                color = style.content,
                 modifier = actionDescription?.let { description ->
                     Modifier.semantics { contentDescription = description }
                 } ?: Modifier,
@@ -225,35 +261,30 @@ internal fun ValueRow(
             if (sub != null) {
                 Text(
                     text = sub,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    style = JustDiaryExpressiveType.listSupporting(),
+                    color = style.supporting,
                 )
             }
             if (stacked && value.isNotEmpty()) {
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                SettingsValuePill(value, resolvedValueContainer, resolvedValueContent)
             }
         }
         if (stacked) {
             if (enabled) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                SettingsChevron()
             }
         } else {
-            ValueTrailing(value, showChevron = enabled)
+            SettingsValueTrailing(
+                value = value,
+                showChevron = enabled,
+                containerColor = resolvedValueContainer,
+                contentColor = resolvedValueContent,
+            )
         }
     }
 }
 
-/** 开关行。 */
+/** 开关行：整行 toggleable，Switch 本身不重复可聚焦。 */
 @Composable
 internal fun SwitchRow(
     icon: ImageVector,
@@ -261,12 +292,13 @@ internal fun SwitchRow(
     sub: String?,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    iconContainer: Color? = null,
+    iconContent: Color? = null,
 ) {
-    val stacked = LocalDensity.current.fontScale >= 1.5f
+    val style = currentSettingsCardStyle()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            // 整行可点（规范 §3.2）：只让开关本体可点是硬性体验问题，v2 已列为缺陷
             .toggleable(
                 value = checked,
                 interactionSource = remember { MutableInteractionSource() },
@@ -274,38 +306,41 @@ internal fun SwitchRow(
                 role = Role.Switch,
                 onValueChange = onCheckedChange,
             )
-            .heightIn(min = rowMinHeight(sub))
-            .padding(horizontal = Spacing.md, vertical = if (stacked) 10.dp else 0.dp),
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.rowIcon),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        IconBadge(icon = icon)
+        SettingsIconBadge(
+            icon = icon,
+            containerColor = iconContainer ?: style.iconContainer,
+            contentColor = iconContent ?: style.iconContent,
+        )
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                text = title,
+                style = JustDiaryExpressiveType.listTitle(),
+                color = style.content,
+            )
             if (sub != null) {
                 Text(
                     text = sub,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    style = JustDiaryExpressiveType.listSupporting(),
+                    color = style.supporting,
                 )
             }
         }
-        // ⚠️ `onCheckedChange = null`：整行的 `toggleable` 已经负责切换。
-        // 传了回调的话 Switch 自己也会挂一个 toggleable 语义节点，而 Compose 不会把一个
-        // 独立可聚焦的子节点合并进父节点 → TalkBack 每行要停两次（实测反馈）。
-        Switch(checked = checked, onCheckedChange = null)
+        Spacer(Modifier.size(4.dp))
+        SettingsSwitch(
+            checked = checked,
+            checkedTrackColor = style.switchTrack,
+            checkedThumbColor = style.switchThumb,
+            checkedIconColor = style.switchIcon,
+            uncheckedTrackColor = style.switchOffTrack,
+            uncheckedThumbColor = style.switchOffThumb,
+            uncheckedIconColor = style.switchOffIcon,
+        )
     }
 }
-
-// ---------------------------------------------------------------------- 对话框
-
-internal data class MenuOption(
-    val label: String,
-    val selected: Boolean,
-    val onSelect: () -> Unit,
-)

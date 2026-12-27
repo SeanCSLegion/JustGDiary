@@ -32,6 +32,9 @@ class DesignTokensTest {
         assertEquals(4f, Radius.bar.value, 1e-6f)
         assertEquals(1f, Radius.hairline.value, 1e-6f)
         assertEquals(8f, Radius.small.value, 1e-6f)
+        assertEquals(20f, Radius.largeIncreased.value, 1e-6f)
+        assertEquals(32f, Radius.extraLargeIncreased.value, 1e-6f)
+        assertEquals(48f, Radius.extraExtraLarge.value, 1e-6f)
     }
 
     @Test
@@ -41,6 +44,9 @@ class DesignTokensTest {
         assertEquals(RoundedCornerShape(12.dp), JustDiaryShapes.medium)
         assertEquals(RoundedCornerShape(16.dp), JustDiaryShapes.large)
         assertEquals(RoundedCornerShape(28.dp), JustDiaryShapes.extraLarge)
+        assertEquals(RoundedCornerShape(20.dp), JustDiaryShapes.largeIncreased)
+        assertEquals(RoundedCornerShape(32.dp), JustDiaryShapes.extraLargeIncreased)
+        assertEquals(RoundedCornerShape(48.dp), JustDiaryShapes.extraExtraLarge)
 
         // 自绘内容与 M3 theme 形状共用同一组数值/令牌，不允许各写一套。
         assertEquals(RoundedCornerShape(Radius.bar), JustDiaryShapes.extraSmall)
@@ -48,6 +54,9 @@ class DesignTokensTest {
         assertEquals(RoundedCornerShape(Radius.field), JustDiaryShapes.medium)
         assertEquals(RoundedCornerShape(Radius.card), JustDiaryShapes.large)
         assertEquals(RoundedCornerShape(Radius.panel), JustDiaryShapes.extraLarge)
+        assertEquals(RoundedCornerShape(Radius.largeIncreased), JustDiaryShapes.largeIncreased)
+        assertEquals(RoundedCornerShape(Radius.extraLargeIncreased), JustDiaryShapes.extraLargeIncreased)
+        assertEquals(RoundedCornerShape(Radius.extraExtraLarge), JustDiaryShapes.extraExtraLarge)
     }
 
     @Test

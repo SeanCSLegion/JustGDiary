@@ -12,6 +12,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
+ * 用现有的 [DynamicTypeMetrics] 逐档封顶对一条自定义 [TextStyle] 做字体缩放。
+ *
+ * M3 的 15+15 个角色已经由 [justDiaryTypography] 缩放；Expressive chrome 的自定义
+ * 字号（Hero、sheet 标题、结果数字等）也必须走同一套上限，不能直接写裸 sp 绘制。
+ */
+internal fun TextStyle.scaledForDynamicType(fontScale: Float): TextStyle {
+    val multiplier = DynamicTypeMetrics.effectiveMultiplier(fontSize.value, fontScale)
+    val scale = if (fontScale.isFinite() && fontScale > 0f) fontScale else 1f
+    return copy(
+        fontSize = (fontSize.value * multiplier / scale).sp,
+        lineHeight = if (lineHeight == TextUnit.Unspecified) {
+            TextUnit.Unspecified
+        } else {
+            (lineHeight.value * multiplier / scale).sp
+        },
+    )
+}
+
+/**
  * Material 3 排版。
  *
  * ## 为什么是"官方基线 + 本项目缩放"而不是"把自定梯级挂上去"
@@ -45,18 +64,7 @@ fun justDiaryTypography(fontScale: Float): Typography {
      * fontScale = 2 时实际变成 1.403 而不是 1.500，M3 的行高比例就丢了。
      * 两个值共用同一个倍数，角色的比例在任何字号下都成立。
      */
-    fun TextStyle.scaledRole(): TextStyle {
-        val multiplier = DynamicTypeMetrics.effectiveMultiplier(fontSize.value, fontScale)
-        val scale = if (fontScale.isFinite() && fontScale > 0f) fontScale else 1f
-        return copy(
-            fontSize = (fontSize.value * multiplier / scale).sp,
-            lineHeight = if (lineHeight == TextUnit.Unspecified) {
-                TextUnit.Unspecified
-            } else {
-                (lineHeight.value * multiplier / scale).sp
-            },
-        )
-    }
+    fun TextStyle.scaledRole(): TextStyle = scaledForDynamicType(fontScale)
 
     return Typography(
         displayLarge = base.displayLarge.scaledRole(),

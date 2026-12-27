@@ -15,10 +15,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
+import com.cov.justdiary.data.BackupStats
 import com.cov.justdiary.ui.components.AppSnackbar
+import com.cov.justdiary.ui.settings.BusyKind
+import com.cov.justdiary.ui.settings.BusyOverlay
 import com.cov.justdiary.ui.settings.ExportBackupDialog
 import com.cov.justdiary.ui.settings.ImportCredentialPassphraseDialog
 import com.cov.justdiary.ui.settings.ImportModeDialog
+import com.cov.justdiary.ui.settings.MirrorAuthDialog
+import com.cov.justdiary.ui.settings.SettingsAlert
+import com.cov.justdiary.ui.settings.SettingsAlertDialog
+import com.cov.justdiary.ui.settings.UpdateAvailableSheet
 
 /**
  * Material 对话框 / Snackbar 的大字号与高对比防线。
@@ -160,4 +167,139 @@ fun SnackbarFontScale2Preview() {
 @Composable
 fun SnackbarHighContrastPreview() {
     AccessibilitySnackbarPreviewContent(highContrast = true)
+}
+
+@Composable
+private fun ImportResultPreviewContent(heightDp: Int) {
+    PreviewFrame(dark = false, widthDp = 360, heightDp = heightDp) {
+        SettingsAlertDialog(
+            alert = SettingsAlert.ImportSucceeded(
+                BackupStats(
+                    importedDays = 3,
+                    skippedDays = 1,
+                    overwrittenDays = 2,
+                    importedBlocks = 8,
+                    importedImages = 1,
+                    settingsRestored = true,
+                    mirrorCredentialsRestored = true,
+                ),
+            ),
+            onDismiss = {},
+        )
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "dialog_import_result_light",
+    group = "b6_accessibility",
+    widthDp = 360,
+    heightDp = 640,
+    locale = "en-rUS",
+    fontScale = 1f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun DialogImportResultLightPreview() {
+    ImportResultPreviewContent(heightDp = 640)
+}
+
+@PreviewTest
+@Preview(
+    name = "dialog_import_result_font_scale_2",
+    group = "b6_accessibility",
+    widthDp = 360,
+    heightDp = 900,
+    locale = "en-rUS",
+    fontScale = 2f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun DialogImportResultFontScale2Preview() {
+    ImportResultPreviewContent(heightDp = 900)
+}
+
+@PreviewTest
+@Preview(
+    name = "dialog_mirror_auth_font_scale_2",
+    group = "b6_accessibility",
+    widthDp = 360,
+    heightDp = 900,
+    locale = "en-rUS",
+    fontScale = 2f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun DialogMirrorAuthFontScale2Preview() {
+    PreviewFrame(dark = false, widthDp = 360, heightDp = 900) {
+        MirrorAuthDialog(
+            initial = null,
+            onDismiss = {},
+            onSave = { _, _ -> },
+            onClear = {},
+        )
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "sheet_update_available_font_scale_2",
+    group = "b6_accessibility",
+    widthDp = 360,
+    heightDp = 900,
+    locale = "en-rUS",
+    fontScale = 2f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun SheetUpdateAvailableFontScale2Preview() {
+    PreviewFrame(dark = false, widthDp = 360, heightDp = 900) {
+        UpdateAvailableSheet(
+            versionName = "3.1.0",
+            currentVersion = "3.0.1",
+            releaseNotes = "Expressive settings, a new floating navigation bar, and quieter cards.\n\nRefreshed brand palette and improved large-text layouts.",
+            onDismiss = {},
+            onDownload = {},
+        )
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "overlay_busy_light",
+    group = "b6_accessibility",
+    widthDp = 360,
+    heightDp = 360,
+    locale = "en-rUS",
+    fontScale = 1f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun OverlayBusyLightPreview() {
+    PreviewFrame(dark = false, widthDp = 360, heightDp = 360) {
+        BusyOverlay(kind = BusyKind.IMPORT)
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "overlay_busy_font_scale_2",
+    group = "b6_accessibility",
+    widthDp = 360,
+    heightDp = 520,
+    locale = "en-rUS",
+    fontScale = 2f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun OverlayBusyFontScale2Preview() {
+    PreviewFrame(dark = false, widthDp = 360, heightDp = 520) {
+        BusyOverlay(kind = BusyKind.IMPORT)
+    }
 }

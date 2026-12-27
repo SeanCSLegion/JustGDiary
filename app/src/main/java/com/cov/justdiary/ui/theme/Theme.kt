@@ -14,6 +14,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import com.cov.justdiary.model.AppSettings
@@ -38,17 +39,46 @@ val LocalReduceMotion = staticCompositionLocalOf { false }
 /**
  * 动态取色不可用（或用户关闭）时的回落色板。
  *
- * 除原本的品牌 primary 四角色外，`secondaryContainer` / `onSecondaryContainer` 也复用同一套
- * 品牌蓝 tonal（`PrimaryContainer` / `OnPrimaryContainer` 及 dark 对应），避免关闭动态色时
- * 选中 chip、IconBadge、格式栏 active 等落到 M3 基线紫。其余角色仍为 M3 基线。
+ * 保留品牌蓝作为 primary，补全 secondary（莓 / rose）与 tertiary（teal）容器族以及
+ * 中性表面，避免关闭动态色时整页退回到 M3 基线紫。完整映射与对比度见
+ * `.refactor/expressive-design-system.md` §4.2。
  */
 internal val FallbackLightScheme = lightColorScheme(
     primary = BrandLightPrimary,
     onPrimary = BrandLightOnPrimary,
     primaryContainer = BrandLightPrimaryContainer,
     onPrimaryContainer = BrandLightOnPrimaryContainer,
-    secondaryContainer = BrandLightPrimaryContainer,
-    onSecondaryContainer = BrandLightOnPrimaryContainer,
+    secondary = Color(0xFF9A3D66),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFFFD8E6),
+    onSecondaryContainer = Color(0xFF3C0024),
+    tertiary = Color(0xFF006A67),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFF9AF2EA),
+    onTertiaryContainer = Color(0xFF00201F),
+    error = Color(0xFFBA1A1A),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
+    background = Color(0xFFFBFAFF),
+    onBackground = Color(0xFF1A1B21),
+    surface = Color(0xFFFBFAFF),
+    onSurface = Color(0xFF1A1B21),
+    surfaceVariant = Color(0xFFE2E2EC),
+    onSurfaceVariant = Color(0xFF46464F),
+    outline = Color(0xFF777680),
+    outlineVariant = Color(0xFFC7C6D0),
+    scrim = Color(0xFF000000),
+    inverseSurface = Color(0xFF2F3036),
+    inverseOnSurface = Color(0xFFF1F0F7),
+    inversePrimary = BrandDarkPrimary,
+    surfaceDim = Color(0xFFDBDAE3),
+    surfaceBright = Color(0xFFFBFAFF),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF5F4FC),
+    surfaceContainer = Color(0xFFEFEEF7),
+    surfaceContainerHigh = Color(0xFFE9E8F1),
+    surfaceContainerHighest = Color(0xFFE3E2EB),
 )
 
 internal val FallbackDarkScheme = darkColorScheme(
@@ -56,8 +86,37 @@ internal val FallbackDarkScheme = darkColorScheme(
     onPrimary = BrandDarkOnPrimary,
     primaryContainer = BrandDarkPrimaryContainer,
     onPrimaryContainer = BrandDarkOnPrimaryContainer,
-    secondaryContainer = BrandDarkPrimaryContainer,
-    onSecondaryContainer = BrandDarkOnPrimaryContainer,
+    secondary = Color(0xFFFFB1C8),
+    onSecondary = Color(0xFF5E1137),
+    secondaryContainer = Color(0xFF7A2949),
+    onSecondaryContainer = Color(0xFFFFD9E2),
+    tertiary = Color(0xFF6FD7D0),
+    onTertiary = Color(0xFF003735),
+    tertiaryContainer = Color(0xFF00504D),
+    onTertiaryContainer = Color(0xFF9AF2EA),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    background = Color(0xFF111318),
+    onBackground = Color(0xFFE3E2E6),
+    surface = Color(0xFF111318),
+    onSurface = Color(0xFFE3E2E6),
+    surfaceVariant = Color(0xFF46464F),
+    onSurfaceVariant = Color(0xFFC7C5D0),
+    outline = Color(0xFF918F9A),
+    outlineVariant = Color(0xFF46464F),
+    scrim = Color(0xFF000000),
+    inverseSurface = Color(0xFFE3E2E6),
+    inverseOnSurface = Color(0xFF2F3036),
+    inversePrimary = BrandLightPrimary,
+    surfaceDim = Color(0xFF111318),
+    surfaceBright = Color(0xFF3B3E43),
+    surfaceContainerLowest = Color(0xFF0C0E12),
+    surfaceContainerLow = Color(0xFF171A1F),
+    surfaceContainer = Color(0xFF1B1E23),
+    surfaceContainerHigh = Color(0xFF26292E),
+    surfaceContainerHighest = Color(0xFF31343A),
 )
 
 /**
@@ -68,7 +127,7 @@ internal val FallbackDarkScheme = darkColorScheme(
  *   取壁纸色；关闭或系统不支持时回落到固定品牌色板（`FallbackLightScheme` / `FallbackDarkScheme`）。
  *
  * 入口使用 **显式四参** 的 [MaterialExpressiveTheme]：`colorScheme`（dynamic / fallback + dark）、
- * `shapes`、`typography`、`motionScheme = MotionScheme.standard()` 全部显式传入。**不得省略
+ * `shapes`、`typography`、`motionScheme = MotionScheme.expressive()` 全部显式传入。**不得省略
  * `colorScheme`**——它的缺省是 `expressiveLightColorScheme()` + `MotionScheme.expressive()`，
  * 会丢掉 dynamic color、深色、[JustDiaryShapes] 与 [justDiaryTypography]。
  *
@@ -95,15 +154,17 @@ fun JustDiaryTheme(
 
     val increasedContrast = isHighContrastEnabled(context)
     val justDiaryColors = JustDiaryColors.from(colorScheme, increasedContrast)
+    val expressiveColors = JustDiaryExpressiveColors.from(colorScheme, darkTheme)
 
     CompositionLocalProvider(
         LocalIncreasedContrast provides increasedContrast,
         LocalReduceMotion provides isReduceMotionEnabled(context),
         LocalJustDiaryColors provides justDiaryColors,
+        LocalJustDiaryExpressiveColors provides expressiveColors,
     ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
-            motionScheme = MotionScheme.standard(),
+            motionScheme = MotionScheme.expressive(),
             shapes = JustDiaryShapes,
             typography = justDiaryTypography(fontScale),
             content = content,

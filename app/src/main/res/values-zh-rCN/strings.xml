@@ -16,26 +16,39 @@
          设置页文案。
          ============================================================ -->
     <string name="settings_title">设置</string>
+    <string name="settings_hero_tagline">把每一天，调成你的样子。</string>
+    <string name="settings_option_sheet_subtitle">选择后立即生效</string>
+    <string name="settings_theme_footer_note">外观会立即更新，设置会自动保存</string>
     <string name="save">保存</string>
     <string name="cancel">取消</string>
 
     <string name="settings_section_general">通用</string>
     <string name="settings_language">语言</string>
     <string name="settings_lang_system">跟随系统</string>
+    <string name="settings_lang_system_sub">跟随设备语言</string>
     <string name="settings_lang_zh">中文</string>
+    <string name="settings_lang_zh_sub">简体中文</string>
     <string name="settings_lang_en">English</string>
+    <string name="settings_lang_en_sub">English</string>
     <string name="settings_theme">主题</string>
     <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_theme_system_sub">自动跟随设备深浅色</string>
     <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_light_sub">明亮、轻盈的纸面</string>
     <string name="settings_theme_dark">深色</string>
+    <string name="settings_theme_dark_sub">低光下也舒服的墨色</string>
     <string name="settings_dynamic_color">动态取色</string>
     <string name="settings_dynamic_color_sub">跟随壁纸取色</string>
+    <string name="settings_dynamic_color_on_note">取自壁纸</string>
+    <string name="settings_dynamic_color_off_note">使用品牌色</string>
 
     <string name="settings_section_time">时间</string>
     <string name="settings_section_diary">日记</string>
     <string name="settings_week_start">一周从哪天开始</string>
     <string name="settings_week_monday">周一</string>
+    <string name="settings_week_monday_sub">周一为第一天</string>
     <string name="settings_week_sunday">周日</string>
+    <string name="settings_week_sunday_sub">周日为第一天</string>
     <string name="settings_auto_time">自动记录时间</string>
     <string name="settings_auto_time_sub">显示每条日记的时间</string>
     <string name="settings_loc_permission">位置权限</string>
@@ -54,6 +67,7 @@
     <string name="settings_remind_enabled">写日记提醒</string>
     <string name="settings_remind_enabled_sub">当天没写时提醒</string>
     <string name="settings_remind_time">提醒时间</string>
+    <string name="settings_reminder_time_subtitle">写日记提醒</string>
     <string name="settings_notif_permission">通知权限</string>
     <string name="settings_notif_permission_sub">提醒需要此权限</string>
     <string name="settings_notif_off">未开启</string>
@@ -70,6 +84,9 @@
     <string name="settings_import_sub">从其他设备恢复</string>
     <string name="settings_import_mode_title">导入方式</string>
     <string name="settings_import_mode_msg">备份日记会合并到本机。同一天两边都有时：</string>
+    <string name="settings_import_mode_subtitle">有冲突时如何处理</string>
+    <string name="settings_import_warning_title">覆盖会替换本机当天的内容</string>
+    <string name="settings_import_warning_msg">覆盖后无法撤销；想保留本机内容，请选择「跳过」。</string>
     <string name="settings_import_skip_hint">跳过 —— 保留本机这一天</string>
     <string name="settings_import_overwrite_hint">覆盖 —— 用备份替换本机这一天</string>
     <string name="settings_import_skip">跳过已有日记</string>
@@ -77,12 +94,30 @@
     <string name="settings_import_busy">正在导入备份…</string>
     <string name="settings_import_success_title">导入完成</string>
     <string name="settings_import_success_msg">新增 %1$d 天，跳过 %2$d 天，覆盖 %3$d 天（共 %4$d 个编辑块、%5$d 张图片）。</string>
+    <string name="settings_import_success_summary">备份已经合并到本机。</string>
+    <string name="settings_result_added">新增</string>
+    <string name="settings_result_skipped">跳过</string>
+    <string name="settings_result_overwritten">覆盖</string>
+    <plurals name="settings_days_unit">
+        <item quantity="other">天</item>
+    </plurals>
+    <string name="settings_result_blocks_images">%1$s · %2$s</string>
+    <plurals name="settings_result_blocks">
+        <item quantity="other">共 %1$d 个编辑块</item>
+    </plurals>
+    <plurals name="settings_result_images">
+        <item quantity="other">%1$d 张图片</item>
+    </plurals>
+    <string name="settings_restored_badge">已恢复设置</string>
+    <string name="settings_mirror_credentials_restored_badge">已恢复镜像凭证</string>
+    <string name="settings_busy_hint">请保持应用在前台，完成后会显示结果。</string>
     <string name="settings_import_failed_title">导入失败</string>
     <string name="settings_import_failed_msg">备份文件无效或导入出错，请重试。</string>
     <string name="settings_settings_restored">已同时恢复设置。</string>
     <string name="settings_mirror_credentials_restored">已同时恢复更新镜像凭证。</string>
     <string name="backup_export_passphrase_title">导出更新镜像凭证</string>
     <string name="backup_export_passphrase_msg">设置口令后，这份备份会包含更新镜像凭证。凭证用口令加密；口令不会保存，忘记后无法恢复凭证。留空则只导出日记与设置。</string>
+    <string name="backup_export_passphrase_subtitle">每次都需要重新输入口令</string>
     <string name="backup_export_passphrase_label">备份口令（可留空，至少 8 位）</string>
     <string name="backup_export_passphrase_too_short">至少 8 位</string>
     <string name="backup_export_passphrase_confirm_label">再次输入口令</string>
@@ -90,6 +125,7 @@
     <string name="backup_export_passphrase_action">选择保存位置</string>
     <string name="backup_import_passphrase_title">导入更新镜像凭证</string>
     <string name="backup_import_passphrase_msg">这份备份包含更新镜像凭证。输入备份口令可恢复；口令错误将无法恢复，也不会导入任何内容。留空则只导入日记与设置。</string>
+    <string name="backup_import_passphrase_subtitle">口令错误时不会导入任何内容</string>
     <string name="backup_import_passphrase_label">备份口令</string>
     <string name="backup_import_passphrase_restore">恢复凭证</string>
     <string name="backup_import_passphrase_skip">不恢复凭证</string>
@@ -105,6 +141,8 @@
     <string name="update_available">发现新版本</string>
     <string name="update_failed">更新失败</string>
     <string name="update_available_title">发现版本 %1$s</string>
+    <string name="update_current_version">当前版本 %1$s</string>
+    <string name="update_whats_new">更新内容</string>
     <string name="update_release_notes_empty">暂无更新说明。</string>
     <string name="update_download_install">下载</string>
     <string name="update_ready_title">更新已就绪</string>

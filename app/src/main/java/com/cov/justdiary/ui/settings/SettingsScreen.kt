@@ -6,44 +6,36 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cov.justdiary.JustDiaryApplication
 import com.cov.justdiary.R
-import com.cov.justdiary.ui.components.diaryOutlinedTextFieldColors
-import com.cov.justdiary.ui.components.JustDiaryAlertDialog
 import com.cov.justdiary.data.ImportMode
 import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.service.DateFormats
-import com.cov.justdiary.service.OssCredentials
-import com.cov.justdiary.ui.adaptive.LocalAdaptiveLayout
-import com.cov.justdiary.ui.components.PageHeader
-import com.cov.justdiary.ui.components.SectionTitle
-import com.cov.justdiary.ui.theme.Spacing
+import com.cov.justdiary.ui.theme.LocalJustDiaryExpressiveColors
 import java.io.File
 
 /**
@@ -56,9 +48,8 @@ import java.io.File
  *
  * | iOS | Android |
  * | --- | --- |
- * | `Menu` 弹菜单选值 | 带单选标记的圆角对话框 |
- * | 滚轮 `Picker` 选小时 | 24 小时列表对话框（显示设备时间格式） |
- * | 滚轮 `DatePicker` 选提醒时刻 | Material 3 [TimePicker]（跟随设备 12/24 小时制） |
+ * | `Menu` 弹菜单选值 | 带预览 tile 的圆角底部单选面板，选择后立即生效 |
+ * | 滚轮 `Picker` / `DatePicker` 选提醒时刻 | Material 3 Vibrant TimePicker 底部面板（跟随设备 12/24 小时制） |
  * | `UIDocumentPicker` + `ShareLink` | SAF：`CreateDocument` 导出 / `OpenDocument` 导入 |
  * | 权限随时可申请 | 权限申请必须回到 Activity，故经 [SettingsViewModel.events] 转一手 |
  * | 主题切换重建整树 | 主题/动态取色由 `MainActivity` 观察同一个 ViewModel 直接生效 |
@@ -188,8 +179,10 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 onNotificationPermissionRowClick = viewModel::onNotificationPermissionRowClick,
                 applyRemindTime = viewModel::applyRemindTime,
             ),
-            updateEnabled = updaterState !is UpdaterUiState.Checking && updaterState !is UpdaterUiState.Downloading &&
-                updaterState !is UpdaterUiState.Available && updaterState !is UpdaterUiState.Ready,
+            updateEnabled = updaterState !is UpdaterUiState.Checking &&
+                updaterState !is UpdaterUiState.Downloading &&
+                updaterState !is UpdaterUiState.Available &&
+                updaterState !is UpdaterUiState.Ready,
             updateStatus = when (val update = updaterState) {
                 UpdaterUiState.Checking -> stringResource(R.string.update_checking)
                 is UpdaterUiState.Downloading -> stringResource(R.string.update_progress, update.percent)
@@ -246,29 +239,17 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     }
 
     when (val update = updaterState) {
-        is UpdaterUiState.Available -> JustDiaryAlertDialog(
-            onDismissRequest = { updateController.dismissAvailableUpdate() },
-            title = { Text(stringResource(R.string.update_available_title, update.release.versionName)) },
-            text = {
-                Text(
-                    if (update.release.notes.isBlank()) stringResource(R.string.update_release_notes_empty)
-                    else update.release.notes,
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    updateController.download(update.release)
-                }) { Text(stringResource(R.string.update_download_install)) }
-            },
-            dismissButton = { TextButton(onClick = { updateController.dismissAvailableUpdate() }) { Text(stringResource(R.string.cancel)) } },
+        is UpdaterUiState.Available -> UpdateAvailableSheet(
+            versionName = update.release.versionName,
+            currentVersion = state.appVersion,
+            releaseNotes = update.release.notes,
+            onDismiss = { updateController.dismissAvailableUpdate() },
+            onDownload = { updateController.download(update.release) },
         )
-        is UpdaterUiState.Ready -> JustDiaryAlertDialog(
-            onDismissRequest = updateController::dismissDownloadResult,
-            title = { Text(stringResource(R.string.update_ready_title)) },
-            text = {
-                Text(stringResource(R.string.update_ready_message, update.release.versionName))
-            },
-            confirmButton = { TextButton(onClick = {
+        is UpdaterUiState.Ready -> UpdateReadyDialog(
+            versionName = update.release.versionName,
+            onDismiss = updateController::dismissDownloadResult,
+            onInstall = {
                 updateController.dismissDownloadResult()
                 if (context.packageManager.canRequestPackageInstalls()) {
                     runCatching { launchInstaller(update.file) }
@@ -279,14 +260,11 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.fromParts("package", context.packageName, null)),
                     )
                 }
-            }) { Text(stringResource(R.string.update_open_installer)) } },
-            dismissButton = { TextButton(onClick = updateController::dismissDownloadResult) { Text(stringResource(R.string.cancel)) } },
+            },
         )
-        is UpdaterUiState.Failed -> JustDiaryAlertDialog(
-            onDismissRequest = updateController::dismissDownloadResult,
-            title = { Text(stringResource(R.string.update_failed_title)) },
-            text = { Text(update.message) },
-            confirmButton = { TextButton(onClick = updateController::dismissDownloadResult) { Text(stringResource(R.string.ok)) } },
+        is UpdaterUiState.Failed -> UpdateFailedDialog(
+            message = update.message,
+            onDismiss = updateController::dismissDownloadResult,
         )
         else -> Unit
     }
@@ -306,55 +284,6 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             onConfirm = viewModel::submitImportCredentialPassphrase,
         )
     }
-}
-
-@Composable
-private fun MirrorAuthDialog(
-    initial: OssCredentials?,
-    onDismiss: () -> Unit,
-    onSave: (String, String) -> Unit,
-    onClear: () -> Unit,
-) {
-    var accessKeyId by remember(initial) { mutableStateOf(initial?.accessKeyId.orEmpty()) }
-    var accessKeySecret by remember(initial) { mutableStateOf(initial?.accessKeySecret.orEmpty()) }
-    JustDiaryAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.update_mirror_auth_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                Text(stringResource(R.string.update_mirror_auth_hint))
-                OutlinedTextField(
-                    colors = diaryOutlinedTextFieldColors(),
-                    value = accessKeyId,
-                    onValueChange = { accessKeyId = it },
-                    label = { Text(stringResource(R.string.update_mirror_auth_key_id)) },
-                    singleLine = true,
-                )
-                OutlinedTextField(
-                    colors = diaryOutlinedTextFieldColors(),
-                    value = accessKeySecret,
-                    onValueChange = { accessKeySecret = it },
-                    label = { Text(stringResource(R.string.update_mirror_auth_key_secret)) },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                )
-                if (initial != null) {
-                    TextButton(onClick = onClear) {
-                        Text(stringResource(R.string.update_mirror_auth_clear))
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onSave(accessKeyId, accessKeySecret) },
-                enabled = accessKeyId.isNotBlank() && accessKeySecret.isNotBlank(),
-            ) { Text(stringResource(R.string.update_mirror_auth_save)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        },
-    )
 }
 
 // ---------------------------------------------------------------------- 页面主体
@@ -395,245 +324,281 @@ internal fun SettingsBody(
 ) {
     var remindPickerVisible by remember { mutableStateOf(false) }
     val settings = state.settings
-    // 手机设置维持单列顺序，横屏仍可滚动浏览。
-    val columns = LocalAdaptiveLayout.current.settingsColumns
+    val scheme = MaterialTheme.colorScheme
+    val expressive = LocalJustDiaryExpressiveColors.current
+    val locationValueColors = when (state.locationPermission) {
+        LocationPermissionState.NONE -> scheme.surfaceContainerHigh to scheme.onSurface
+        LocationPermissionState.EXACT -> scheme.primaryContainer to scheme.onPrimaryContainer
+        LocationPermissionState.FUZZY -> scheme.tertiaryContainer to scheme.onTertiaryContainer
+        LocationPermissionState.DENIED, LocationPermissionState.SERVICES_OFF ->
+            scheme.errorContainer to scheme.onErrorContainer
+    }
+    val languageOptions = listOf(
+        MenuOption(
+            label = stringResource(R.string.settings_lang_system),
+            selected = settings.appLanguage == AppSettings.LANGUAGE_SYSTEM,
+            onSelect = { actions.setLanguage(AppSettings.LANGUAGE_SYSTEM) },
+            supportingText = stringResource(R.string.settings_lang_system_sub),
+            visual = OptionVisual.LanguageSystem,
+        ),
+        MenuOption(
+            label = stringResource(R.string.settings_lang_zh),
+            selected = settings.appLanguage == AppSettings.LANGUAGE_ZH,
+            onSelect = { actions.setLanguage(AppSettings.LANGUAGE_ZH) },
+            supportingText = stringResource(R.string.settings_lang_zh_sub),
+            visual = OptionVisual.LanguageZh,
+        ),
+        MenuOption(
+            label = stringResource(R.string.settings_lang_en),
+            selected = settings.appLanguage == AppSettings.LANGUAGE_EN,
+            onSelect = { actions.setLanguage(AppSettings.LANGUAGE_EN) },
+            supportingText = stringResource(R.string.settings_lang_en_sub),
+            visual = OptionVisual.LanguageEn,
+        ),
+    )
+    val themeOptions = listOf(
+        MenuOption(
+            label = stringResource(R.string.settings_theme_system),
+            selected = settings.themeMode == AppSettings.THEME_SYSTEM,
+            onSelect = { actions.setTheme(AppSettings.THEME_SYSTEM) },
+            supportingText = stringResource(R.string.settings_theme_system_sub),
+            visual = OptionVisual.ThemeSystem,
+        ),
+        MenuOption(
+            label = stringResource(R.string.settings_theme_light),
+            selected = settings.themeMode == AppSettings.THEME_LIGHT,
+            onSelect = { actions.setTheme(AppSettings.THEME_LIGHT) },
+            supportingText = stringResource(R.string.settings_theme_light_sub),
+            visual = OptionVisual.ThemeLight,
+        ),
+        MenuOption(
+            label = stringResource(R.string.settings_theme_dark),
+            selected = settings.themeMode == AppSettings.THEME_DARK,
+            onSelect = { actions.setTheme(AppSettings.THEME_DARK) },
+            supportingText = stringResource(R.string.settings_theme_dark_sub),
+            visual = OptionVisual.ThemeDark,
+        ),
+    )
+    val weekOptions = listOf(
+        MenuOption(
+            label = stringResource(R.string.settings_week_monday),
+            selected = settings.weekStart != AppSettings.WEEK_START_SUNDAY,
+            onSelect = { actions.setWeekStart(AppSettings.WEEK_START_MONDAY) },
+            supportingText = stringResource(R.string.settings_week_monday_sub),
+            visual = OptionVisual.WeekMonday,
+        ),
+        MenuOption(
+            label = stringResource(R.string.settings_week_sunday),
+            selected = settings.weekStart == AppSettings.WEEK_START_SUNDAY,
+            onSelect = { actions.setWeekStart(AppSettings.WEEK_START_SUNDAY) },
+            supportingText = stringResource(R.string.settings_week_sunday_sub),
+            visual = OptionVisual.WeekSunday,
+        ),
+    )
 
-    // ⚠️ 页头放在网格**外面**：原来它是网格里一个跨列 item，网格的 16dp contentPadding
-    // 与 PageHeader 自己的 16dp 内边距叠成了 32dp，再加上网格的 12dp 顶边距 ——
-    // 实测「设置」标题在 32dp/72dp，而「搜索」「足迹」在 16dp/60dp（用户反馈：顶部不一致）。
-    Column(modifier = Modifier.fillMaxSize()) {
-        PageHeader(title = stringResource(R.string.settings_title))
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(columns),
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = Spacing.page,
-                end = Spacing.page,
-                top = 0.dp,
-                // 底栏在 RootScreen 的 Scaffold 里、**参与布局**（不是 iOS 那种浮条），
-                // 内容已经被 innerPadding 抬到它之上，这里只需要一点呼吸空间（规范 §4）。
-                bottom = Spacing.xl,
-            ),
-            verticalArrangement = Arrangement.spacedBy(Spacing.card),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.card),
-        ) {
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(expressive.page),
+        contentPadding = PaddingValues(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item {
+            SettingsHero(appVersion = state.appVersion)
+        }
+
         // ---------------------------------------------------------- 通用
         item {
-            SettingsCard {
-                SectionTitle(
-                    text = stringResource(R.string.settings_section_general),
-                    modifier = Modifier.padding(horizontal = Spacing.lg),
-                )
-                MenuRow(
-                    icon = SettingsIcons.language,
-                    title = stringResource(R.string.settings_language),
-                    sub = null,
-                    value = languageLabel(settings.appLanguage),
-                    options = listOf(
-                        MenuOption(stringResource(R.string.settings_lang_system), settings.appLanguage == AppSettings.LANGUAGE_SYSTEM) { actions.setLanguage(AppSettings.LANGUAGE_SYSTEM) },
-                        MenuOption(stringResource(R.string.settings_lang_zh), settings.appLanguage == AppSettings.LANGUAGE_ZH) { actions.setLanguage(AppSettings.LANGUAGE_ZH) },
-                        MenuOption(stringResource(R.string.settings_lang_en), settings.appLanguage == AppSettings.LANGUAGE_EN) { actions.setLanguage(AppSettings.LANGUAGE_EN) },
-                    ),
-                )
-                RowDivider()
-                MenuRow(
-                    icon = SettingsIcons.theme,
-                    title = stringResource(R.string.settings_theme),
-                    sub = null,
-                    value = themeLabel(settings.themeMode),
-                    options = listOf(
-                        MenuOption(stringResource(R.string.settings_theme_system), settings.themeMode == AppSettings.THEME_SYSTEM) { actions.setTheme(AppSettings.THEME_SYSTEM) },
-                        MenuOption(stringResource(R.string.settings_theme_light), settings.themeMode == AppSettings.THEME_LIGHT) { actions.setTheme(AppSettings.THEME_LIGHT) },
-                        MenuOption(stringResource(R.string.settings_theme_dark), settings.themeMode == AppSettings.THEME_DARK) { actions.setTheme(AppSettings.THEME_DARK) },
-                    ),
-                )
-                RowDivider()
-                SwitchRow(
-                    icon = SettingsIcons.dynamicColor,
-                    title = stringResource(R.string.settings_dynamic_color),
-                    sub = stringResource(R.string.settings_dynamic_color_sub),
-                    checked = settings.dynamicColor,
-                    onCheckedChange = actions.setDynamicColor,
-                )
+            SettingsCardSlot {
+                ExpressiveSettingsCard(SettingsCardTone.Quiet) {
+                    SettingsSectionPill(stringResource(R.string.settings_section_general))
+                    MenuRow(
+                        icon = SettingsIcons.language,
+                        title = stringResource(R.string.settings_language),
+                        sub = null,
+                        value = languageLabel(settings.appLanguage),
+                        options = languageOptions,
+                    )
+                    SettingsRowDivider()
+                    MenuRow(
+                        icon = SettingsIcons.theme,
+                        title = stringResource(R.string.settings_theme),
+                        sub = null,
+                        value = themeLabel(settings.themeMode),
+                        options = themeOptions,
+                        iconContainer = scheme.secondaryContainer,
+                        iconContent = scheme.onSecondaryContainer,
+                    )
+                    DynamicColorTile(
+                        checked = settings.dynamicColor,
+                        onCheckedChange = actions.setDynamicColor,
+                    )
+                }
             }
         }
 
         // ---------------------------------------------------------- 时间
         item {
-            SettingsCard {
-                SectionTitle(
-                    text = stringResource(R.string.settings_section_time),
-                    modifier = Modifier.padding(horizontal = Spacing.lg),
-                )
-                MenuRow(
-                    icon = SettingsIcons.weekStart,
-                    title = stringResource(R.string.settings_week_start),
-                    sub = null,
-                    value = if (settings.weekStart == AppSettings.WEEK_START_SUNDAY) {
-                        stringResource(R.string.settings_week_sunday)
-                    } else {
-                        stringResource(R.string.settings_week_monday)
-                    },
-                    options = listOf(
-                        MenuOption(stringResource(R.string.settings_week_monday), settings.weekStart != AppSettings.WEEK_START_SUNDAY) { actions.setWeekStart(AppSettings.WEEK_START_MONDAY) },
-                        MenuOption(stringResource(R.string.settings_week_sunday), settings.weekStart == AppSettings.WEEK_START_SUNDAY) { actions.setWeekStart(AppSettings.WEEK_START_SUNDAY) },
-                    ),
-                )
-                RowDivider()
-                SwitchRow(
-                    icon = SettingsIcons.autoTime,
-                    title = stringResource(R.string.settings_auto_time),
-                    sub = stringResource(R.string.settings_auto_time_sub),
-                    checked = settings.autoTime,
-                    onCheckedChange = actions.setAutoTime,
-                )
+            SettingsCardSlot {
+                ExpressiveSettingsCard(SettingsCardTone.Time) {
+                    SettingsSectionPill(stringResource(R.string.settings_section_time))
+                    MenuRow(
+                        icon = SettingsIcons.weekStart,
+                        title = stringResource(R.string.settings_week_start),
+                        sub = null,
+                        value = if (settings.weekStart == AppSettings.WEEK_START_SUNDAY) {
+                            stringResource(R.string.settings_week_sunday)
+                        } else {
+                            stringResource(R.string.settings_week_monday)
+                        },
+                        options = weekOptions,
+                    )
+                    SettingsRowDivider()
+                    SwitchRow(
+                        icon = SettingsIcons.autoTime,
+                        title = stringResource(R.string.settings_auto_time),
+                        sub = stringResource(R.string.settings_auto_time_sub),
+                        checked = settings.autoTime,
+                        onCheckedChange = actions.setAutoTime,
+                    )
+                }
             }
         }
 
         // ---------------------------------------------------------- 隐私
         item {
-            SettingsCard {
-                SectionTitle(
-                    text = stringResource(R.string.settings_section_privacy),
-                    modifier = Modifier.padding(horizontal = Spacing.lg),
-                )
-                ValueRow(
-                    icon = SettingsIcons.locationPermission,
-                    title = stringResource(R.string.settings_loc_permission),
-                    sub = stringResource(R.string.settings_loc_permission_sub),
-                    value = locationPermissionLabel(state.locationPermission),
-                    onClick = actions.onLocationPermissionRowClick,
-                )
-                RowDivider()
-                SwitchRow(
-                    icon = SettingsIcons.autoTime,
-                    title = stringResource(R.string.settings_share_time),
-                    sub = null,
-                    checked = settings.shareShowTime,
-                    onCheckedChange = actions.setShareShowTime,
-                )
+            SettingsCardSlot {
+                ExpressiveSettingsCard(SettingsCardTone.Quiet) {
+                    SettingsSectionPill(stringResource(R.string.settings_section_privacy))
+                    ValueRow(
+                        icon = SettingsIcons.locationPermission,
+                        title = stringResource(R.string.settings_loc_permission),
+                        sub = stringResource(R.string.settings_loc_permission_sub),
+                        value = locationPermissionLabel(state.locationPermission),
+                        valueContainer = locationValueColors.first,
+                        valueContent = locationValueColors.second,
+                        onClick = actions.onLocationPermissionRowClick,
+                    )
+                    SettingsRowDivider()
+                    SwitchRow(
+                        icon = SettingsIcons.shareTime,
+                        title = stringResource(R.string.settings_share_time),
+                        sub = null,
+                        checked = settings.shareShowTime,
+                        onCheckedChange = actions.setShareShowTime,
+                        iconContainer = scheme.tertiaryContainer,
+                        iconContent = scheme.onTertiaryContainer,
+                    )
+                }
             }
         }
 
         // ---------------------------------------------------------- 日记
         item {
-            SettingsCard {
-                SectionTitle(
-                    text = stringResource(R.string.settings_section_diary),
-                    modifier = Modifier.padding(horizontal = Spacing.lg),
-                )
-                SwitchRow(
-                    icon = SettingsIcons.historyEdit,
-                    title = stringResource(R.string.settings_history_edit),
-                    sub = stringResource(R.string.settings_history_edit_sub),
-                    checked = settings.allowHistoryEdit,
-                    onCheckedChange = actions.setAllowHistoryEdit,
-                )
+            SettingsCardSlot {
+                ExpressiveSettingsCard(SettingsCardTone.Diary) {
+                    SettingsSectionPill(stringResource(R.string.settings_section_diary))
+                    SwitchRow(
+                        icon = SettingsIcons.historyEdit,
+                        title = stringResource(R.string.settings_history_edit),
+                        sub = stringResource(R.string.settings_history_edit_sub),
+                        checked = settings.allowHistoryEdit,
+                        onCheckedChange = actions.setAllowHistoryEdit,
+                    )
+                }
             }
         }
 
         // ---------------------------------------------------------- 提醒
         item {
-            SettingsCard {
-                SectionTitle(
-                    text = stringResource(R.string.settings_section_remind),
-                    modifier = Modifier.padding(horizontal = Spacing.lg),
-                )
-                SwitchRow(
-                    icon = SettingsIcons.reminder,
-                    title = stringResource(R.string.settings_remind_enabled),
-                    sub = stringResource(R.string.settings_remind_enabled_sub),
-                    checked = settings.remindEnabled,
-                    onCheckedChange = actions.setRemindEnabled,
-                )
-                if (settings.remindEnabled) {
-                    RowDivider()
-                    ValueRow(
-                        icon = SettingsIcons.remindTime,
-                        title = stringResource(R.string.settings_remind_time),
-                        sub = null,
-                        value = formats.timeOf(settings.remindHour, settings.remindMinute),
-                        onClick = { remindPickerVisible = true },
+            val tone = if (settings.remindEnabled) SettingsCardTone.Reminder else SettingsCardTone.Quiet
+            SettingsCardSlot {
+                ExpressiveSettingsCard(tone) {
+                    SettingsSectionPill(stringResource(R.string.settings_section_remind))
+                    SwitchRow(
+                        icon = SettingsIcons.reminder,
+                        title = stringResource(R.string.settings_remind_enabled),
+                        sub = stringResource(R.string.settings_remind_enabled_sub),
+                        checked = settings.remindEnabled,
+                        onCheckedChange = actions.setRemindEnabled,
                     )
-                }
-                if (settings.remindEnabled && !state.notificationsGranted) {
-                    RowDivider()
-                    ValueRow(
-                        icon = SettingsIcons.notificationPermission,
-                        title = stringResource(R.string.settings_notif_permission),
-                        sub = stringResource(R.string.settings_notif_permission_sub),
-                        value = stringResource(R.string.settings_notif_off),
-                        onClick = actions.onNotificationPermissionRowClick,
-                    )
+                    if (settings.remindEnabled) {
+                        ReminderTimeTile(
+                            value = formats.timeOf(settings.remindHour, settings.remindMinute),
+                            onClick = { remindPickerVisible = true },
+                        )
+                    }
+                    if (settings.remindEnabled && !state.notificationsGranted) {
+                        ValueRow(
+                            icon = SettingsIcons.notificationPermission,
+                            title = stringResource(R.string.settings_notif_permission),
+                            sub = stringResource(R.string.settings_notif_permission_sub),
+                            value = stringResource(R.string.settings_notif_off),
+                            valueContainer = scheme.secondaryContainer,
+                            valueContent = scheme.onSecondaryContainer,
+                            onClick = actions.onNotificationPermissionRowClick,
+                        )
+                    }
                 }
             }
         }
 
         // ---------------------------------------------------------- 数据
         item {
-            SettingsCard {
-                SectionTitle(
-                    text = stringResource(R.string.settings_section_data),
-                    modifier = Modifier.padding(horizontal = Spacing.lg),
-                )
-                // 存储占用；孤儿图片由启动时后台清理。
-                val storage = state.storage
-                ValueRow(
-                    icon = SettingsIcons.storage,
-                    title = stringResource(R.string.settings_storage),
-                    sub = stringResource(R.string.settings_storage_total, formatBytes(storage.totalBytes)),
-                    value = "",
-                    enabled = false,
-                )
-                RowDivider()
-                ValueRow(
-                    icon = SettingsIcons.export,
-                    title = stringResource(R.string.settings_export),
-                    sub = stringResource(R.string.settings_export_sub),
-                    value = "",
-                    onClick = onExport,
-                )
-                RowDivider()
-                ValueRow(
-                    icon = SettingsIcons.import,
-                    title = stringResource(R.string.settings_import),
-                    sub = stringResource(R.string.settings_import_sub),
-                    value = "",
-                    onClick = onImport,
-                )
+            SettingsCardSlot {
+                ExpressiveSettingsCard(SettingsCardTone.Data) {
+                    SettingsSectionPill(stringResource(R.string.settings_section_data))
+                    ValueRow(
+                        icon = SettingsIcons.storage,
+                        title = stringResource(R.string.settings_storage),
+                        sub = stringResource(
+                            R.string.settings_storage_total,
+                            formatBytes(state.storage.totalBytes),
+                        ),
+                        value = "",
+                        enabled = false,
+                    )
+                    SettingsDataActions(onExport = onExport, onImport = onImport)
+                }
             }
         }
 
         // ---------------------------------------------------------- 关于
         item {
-            SettingsCard {
-                SectionTitle(
-                    text = stringResource(R.string.settings_section_about),
-                    modifier = Modifier.padding(horizontal = Spacing.lg),
-                )
-                ValueRow(
-                    icon = SettingsIcons.about,
-                    title = stringResource(R.string.update_check),
-                    sub = updateStatus.takeIf { it.isNotBlank() },
-                    value = state.appVersion,
-                    enabled = updateEnabled,
-                    onClick = onCheckUpdate,
-                )
-                RowDivider()
-                ValueRow(
-                    icon = SettingsIcons.about,
-                    title = stringResource(R.string.update_mirror_auth_title),
-                    sub = stringResource(R.string.update_mirror_auth_sub),
-                    value = if (mirrorAuthConfigured) {
-                        stringResource(R.string.update_mirror_auth_configured)
-                    } else {
-                        stringResource(R.string.update_mirror_auth_not_configured)
-                    },
-                    onClick = onEditMirrorAuth,
-                )
+            SettingsCardSlot {
+                ExpressiveSettingsCard(SettingsCardTone.Quiet) {
+                    SettingsSectionPill(stringResource(R.string.settings_section_about))
+                    ValueRow(
+                        icon = SettingsIcons.update,
+                        title = stringResource(R.string.update_check),
+                        sub = updateStatus.takeIf { it.isNotBlank() },
+                        value = state.appVersion,
+                        enabled = updateEnabled,
+                        onClick = onCheckUpdate,
+                        iconContainer = scheme.tertiaryContainer,
+                        iconContent = scheme.onTertiaryContainer,
+                    )
+                    SettingsRowDivider()
+                    ValueRow(
+                        icon = SettingsIcons.mirror,
+                        title = stringResource(R.string.update_mirror_auth_title),
+                        sub = stringResource(R.string.update_mirror_auth_sub),
+                        value = if (mirrorAuthConfigured) {
+                            stringResource(R.string.update_mirror_auth_configured)
+                        } else {
+                            stringResource(R.string.update_mirror_auth_not_configured)
+                        },
+                        onClick = onEditMirrorAuth,
+                        iconContainer = scheme.secondaryContainer,
+                        iconContent = scheme.onSecondaryContainer,
+                    )
+                }
             }
         }
-    }
+
+        item {
+            SettingsFooter(Modifier.padding(horizontal = 16.dp))
+        }
     }
 
     if (remindPickerVisible) {
@@ -646,5 +611,23 @@ internal fun SettingsBody(
                 actions.applyRemindTime(hour, minute)
             },
         )
+    }
+}
+
+@Composable
+private fun SettingsCardSlot(content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Box(
+            modifier = Modifier
+                .widthIn(max = 720.dp)
+                .fillMaxWidth(),
+        ) {
+            content()
+        }
     }
 }

@@ -1,10 +1,10 @@
 # 横屏与可变窗口
 
-主导航始终使用 Material 3 `NavigationBar`。布局根据当前窗口宽、高和安全区计算，不以“平板”或设备型号分支。
+主导航始终使用 Expressive 悬浮底部导航（`ExpressiveNavigationBar`：四个固定入口的悬浮胶囊，选中项为 `primaryContainer` 胶囊，指示器按选中项滑动）。布局根据当前窗口宽、高和安全区计算，不以“平板”或设备型号分支；导航自身消费 `navigationBars` 安全区，左右各留 12dp 悬浮边距。
 
 - 首页仅在横向且主栏、详情栏都满足最小宽度时左右分栏；宽竖屏继续使用日历主流程。
 - 搜索在满足同一窗口几何条件时将筛选栏放左侧、结果放右侧。
-- 足迹使用居中的四列网格；阅读与设置保持单列内容。
+- 足迹使用居中的四列网格；阅读与设置保持单列内容。设置页卡片内容列上限 720dp 居中，Hero 背景可全宽；底部导航仍在 `Scaffold` 的 `bottomBar` 中，不遮挡内容。
 - 窗口变化时保留选中日期、搜索条件、编辑内容和滚动状态。
 
-布局判断见 `ui/adaptive/AdaptiveLayout.kt`，页面实现见 `ui/home/`、`ui/search/`、`ui/footprint/`。新增窗口行为时应在对应页面指南描述状态保持与窄窗口回退。
+布局判断见 `ui/adaptive/AdaptiveLayout.kt`，页面实现见 `ui/home/`、`ui/search/`、`ui/footprint/`，主导航见 `ui/root/ExpressiveNavigationBar.kt`。新增窗口行为时应在对应页面指南描述状态保持与窄窗口回退。

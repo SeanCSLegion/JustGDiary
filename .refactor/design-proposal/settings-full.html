@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=393, initial-scale=1">
+<title>JustDiary Settings — Material 3 Expressive Concept</title>
+<style>
+@font-face { font-family: 'Noto Sans SC'; src: url('fonts/NotoSansSC-400.ttf'); font-weight: 400; font-style: normal; font-display: block; }
+@font-face { font-family: 'Noto Sans SC'; src: url('fonts/NotoSansSC-500.ttf'); font-weight: 500; font-style: normal; font-display: block; }
+@font-face { font-family: 'Noto Sans SC'; src: url('fonts/NotoSansSC-600.ttf'); font-weight: 600; font-style: normal; font-display: block; }
+@font-face { font-family: 'Noto Sans SC'; src: url('fonts/NotoSansSC-700.ttf'); font-weight: 700; font-style: normal; font-display: block; }
+@font-face { font-family: 'Noto Sans SC'; src: url('fonts/NotoSansSC-800.ttf'); font-weight: 800; font-style: normal; font-display: block; }
+@font-face { font-family: 'Noto Sans SC'; src: url('fonts/NotoSansSC-900.ttf'); font-weight: 900; font-style: normal; font-display: block; }
+@font-face { font-family: 'Material Symbols Rounded'; src: url('fonts/MaterialSymbolsRounded.ttf'); font-weight: 400; font-style: normal; font-display: block; }
+
+:root {
+  --bg: #F8F3FD;
+  --surface: #FFFBFF;
+  --surface-low: #F7F1FD;
+  --on-surface: #1B1B1F;
+  --on-surface-variant: #49454E;
+  --primary: #5446D8;
+  --on-primary: #FFFFFF;
+  --primary-container: #E5DEFF;
+  --on-primary-container: #18005F;
+  --secondary: #A93F78;
+  --on-secondary: #FFFFFF;
+  --secondary-container: #FFD8E8;
+  --on-secondary-container: #3B0024;
+  --tertiary: #006A67;
+  --on-tertiary: #FFFFFF;
+  --tertiary-container: #9AF2EA;
+  --on-tertiary-container: #00201F;
+  --outline-variant: #CAC4D0;
+
+  /* JustDiary Expressive shape scale (aligned to M3 1.5 roles). */
+  --radius-bar: 4px;
+  --radius-icon: 16px;
+  --radius-tile: 20px;
+  --radius-card: 28px;
+  --radius-hero: 32px;
+  --radius-sheet: 32px;
+
+  /* 4dp-based spacing scale. */
+  --space-page: 16px;
+  --space-card: 16px;
+  --space-gap: 16px;
+  --space-row: 10px;
+  --space-icon: 12px;
+
+  /* Expressive UI type scale; content/editor roles stay on M3. */
+  --type-hero: 64px;
+  --type-hero-copy: 15px;
+  --type-over: 10px;
+  --type-section: 12px;
+  --type-row-title: 16px;
+  --type-row-sub: 12px;
+  --type-value: 12px;
+  --type-time: 36px;
+  --type-action-title: 14px;
+  --type-action-sub: 11px;
+
+  /* Brand illustration only; not UI roles. */
+  --illustration-paper: #FFF7EC;
+  --illustration-sun: #FFC857;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  width: 393px;
+  background: var(--bg);
+  color: var(--on-surface);
+  font-family: 'Noto Sans SC', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+.ms {
+  font-family: 'Material Symbols Rounded';
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  direction: ltr;
+  font-feature-settings: 'liga' 1;
+  -webkit-font-feature-settings: 'liga' 1;
+  font-variation-settings: 'FILL' 1, 'wght' 500;
+  user-select: none;
+  flex: none;
+}
+
+.page { position: relative; padding-bottom: 28px; }
+
+/* ---------- hero ---------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 238px;
+  padding-bottom: 28px;
+  border-radius: 0 0 var(--radius-hero) var(--radius-hero);
+  background:
+    radial-gradient(circle at 86% 48%, rgba(255,255,255,.38) 0, rgba(255,255,255,0) 36%),
+    linear-gradient(132deg, #E5DCFF 0%, #EADFFF 34%, #F8D9FF 64%, #D3F4F1 100%);
+}
+.statusbar {
+  height: 30px;
+  padding: 10px 20px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--on-primary-container);
+}
+.status-time { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; }
+.status-icons { display: flex; align-items: center; gap: 5px; }
+.status-icons .ms { font-size: 16px; font-variation-settings: 'FILL' 1, 'wght' 600; }
+
+.hero-content { position: relative; z-index: 2; padding: 17px 24px 0; }
+.brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px 6px 9px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: var(--type-over);
+  font-weight: 700;
+  letter-spacing: 0.075em;
+}
+.brand-pill .ms { font-size: 12px; font-variation-settings: 'FILL' 1, 'wght' 600; }
+.hero h1 {
+  margin: 15px 0 3px;
+  font-size: 64px;
+  line-height: 0.92;
+  font-weight: 900;
+  letter-spacing: -0.06em;
+  color: var(--on-primary-container);
+}
+.hero-copy {
+  margin: 0;
+  font-size: var(--type-hero-copy);
+  line-height: 1.45;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: color-mix(in srgb, var(--on-primary-container) 74%, transparent);
+}
+.page-motif {
+  position: absolute;
+  z-index: 1;
+  width: 216px;
+  height: 216px;
+  right: -26px;
+  top: 56px;
+  transform: rotate(-4deg);
+  filter: drop-shadow(0 15px 18px rgba(72, 38, 150, .18));
+}
+
+/* ---------- cards ---------- */
+main { padding-top: 16px; }
+.card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 0 var(--space-page) var(--space-gap);
+  padding: var(--space-card) var(--space-card) 15px;
+  border-radius: var(--radius-card);
+  --divider: rgba(27,27,31,.075);
+  --pill-bg: #F0EAF9;
+  --pill-fg: #2F2A38;
+  --label-bg: #EEE7F8;
+  --label-fg: #342A52;
+}
+.card > * { position: relative; z-index: 1; }
+.card::after { content: ''; position: absolute; z-index: 0; pointer-events: none; }
+.card-white {
+  background: var(--surface);
+  color: var(--on-surface);
+  box-shadow: 0 10px 30px rgba(65, 39, 108, .055);
+}
+.card-time {
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+  --divider: rgba(0, 48, 46, .13);
+  --pill-bg: rgba(255,255,255,.56);
+  --pill-fg: #003330;
+  --label-bg: rgba(255,255,255,.54);
+  --label-fg: #003330;
+}
+.card-time::after {
+  width: 148px; height: 148px; border-radius: 50%;
+  background: rgba(255,255,255,.28);
+  right: -48px; top: -52px;
+}
+.card-diary {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  --divider: rgba(59, 0, 36, .11);
+  --pill-bg: rgba(255,255,255,.55);
+  --pill-fg: #3B0024;
+  --label-bg: rgba(255,255,255,.52);
+  --label-fg: #3B0024;
+}
+.card-diary::after {
+  width: 172px; height: 74px; border-radius: 50%;
+  background: rgba(255,255,255,.30);
+  right: -34px; bottom: -28px;
+  transform: rotate(-18deg);
+}
+.card-reminder {
+  background: var(--primary);
+  color: #FFFFFF;
+  --divider: rgba(255,255,255,.15);
+  --pill-bg: rgba(255,255,255,.17);
+  --pill-fg: #FFFFFF;
+  --label-bg: rgba(255,255,255,.17);
+  --label-fg: #FFFFFF;
+  box-shadow: 0 16px 34px rgba(49, 32, 145, .22);
+}
+.card-reminder::after {
+  width: 190px; height: 190px; border-radius: 50%;
+  border: 24px solid rgba(255,255,255,.065);
+  right: -72px; top: -80px;
+}
+.card-data {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  --divider: rgba(24, 0, 95, .11);
+  --pill-bg: rgba(255,255,255,.58);
+  --pill-fg: var(--on-primary-container);
+  --label-bg: rgba(255,255,255,.57);
+  --label-fg: var(--on-primary-container);
+}
+.card-data::after {
+  width: 180px; height: 180px; border-radius: 50%;
+  background: rgba(255,255,255,.29);
+  right: -65px; top: -85px;
+}
+
+.section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 5px;
+  padding: 5px 11px 6px;
+  border-radius: 999px;
+  background: var(--label-bg);
+  color: var(--label-fg);
+  font-size: var(--type-section);
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+.section-label::before {
+  content: '';
+  width: 5px; height: 5px; border-radius: 50%;
+  background: currentColor;
+  opacity: .52;
+}
+
+.rows { display: flex; flex-direction: column; }
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-icon);
+  min-height: 42px;
+  padding: var(--space-row) 0;
+}
+.row + .row { border-top: 1px solid var(--divider); }
+.icon-badge {
+  width: 44px; height: 44px;
+  border-radius: var(--radius-icon);
+  display: flex; align-items: center; justify-content: center;
+  flex: none;
+}
+.icon-badge .ms { font-size: 24px; }
+.card-white .icon-badge { background: var(--primary-container); color: var(--on-primary-container); }
+.card-time .icon-badge,
+.card-diary .icon-badge,
+.card-data .icon-badge {
+  background: rgba(255,255,255,.55);
+  color: currentColor;
+}
+.card-reminder .icon-badge { background: rgba(255,255,255,.16); color: #fff; }
+.icon-badge.secondary { background: var(--secondary-container) !important; color: var(--on-secondary-container) !important; }
+.icon-badge.tertiary { background: var(--tertiary-container) !important; color: var(--on-tertiary-container) !important; }
+
+.row-text { min-width: 0; flex: 1; }
+.row-title { font-size: var(--type-row-title); line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; }
+.row-sub {
+  margin-top: 2px;
+  font-size: var(--type-row-sub);
+  line-height: 1.35;
+  font-weight: 500;
+  color: color-mix(in srgb, currentColor 64%, transparent);
+}
+.card-white .row-sub { color: var(--on-surface-variant); }
+.row-trailing { display: flex; align-items: center; gap: 4px; flex: none; }
+.value-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px 6px;
+  border-radius: 999px;
+  background: var(--pill-bg);
+  color: var(--pill-fg);
+  font-size: var(--type-value);
+  line-height: 1;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.chevron { font-size: 21px; color: currentColor; opacity: .57; font-variation-settings: 'FILL' 1, 'wght' 500; }
+
+/* ---------- expressive switches ---------- */
+.switch {
+  position: relative;
+  flex: none;
+  width: 54px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--primary);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.035);
+}
+.switch .thumb {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--on-primary);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 5px rgba(18, 8, 52, .20);
+}
+.switch .thumb .ms { font-size: 15px; font-variation-settings: 'FILL' 1, 'wght' 700; }
+.card-time .switch { background: var(--tertiary); }
+.card-time .switch .thumb { background: var(--on-tertiary); color: var(--tertiary); }
+.card-diary .switch { background: var(--secondary); }
+.card-diary .switch .thumb { background: var(--on-secondary); color: var(--secondary); }
+.card-reminder .switch { background: #FFFFFF; box-shadow: none; }
+.card-reminder .switch .thumb { background: var(--primary); color: #FFFFFF; box-shadow: 0 2px 5px rgba(0,0,0,.18); }
+
+/* ---------- dynamic colour tile ---------- */
+.dynamic-tile {
+  position: relative;
+  overflow: hidden;
+  margin-top: 6px;
+  padding: 12px 12px 11px;
+  border-radius: var(--radius-tile);
+  background: linear-gradient(128deg, var(--primary-container) 0%, var(--secondary-container) 57%, var(--tertiary-container) 100%);
+  color: var(--on-surface);
+}
+.dynamic-tile::before {
+  content: '';
+  position: absolute;
+  width: 118px; height: 118px; border-radius: 50%;
+  background: rgba(255,255,255,.29);
+  right: -36px; top: -46px;
+}
+.dynamic-tile > * { position: relative; z-index: 1; }
+.dynamic-main { display: flex; align-items: center; gap: 11px; }
+.dynamic-tile .icon-badge { background: rgba(255,255,255,.62); color: var(--primary); }
+.dynamic-tile .row-title { font-size: 15px; }
+.dynamic-tile .row-sub { color: color-mix(in srgb, var(--on-surface) 62%, transparent); }
+.dynamic-tile .switch { background: var(--primary); }
+.swatches { display: flex; align-items: center; margin-top: 10px; padding-left: 1px; }
+.swatch {
+  width: 23px; height: 23px;
+  margin-left: -6px;
+  border: 2px solid rgba(255,255,255,.92);
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(34, 12, 90, .12);
+}
+.swatch:first-child { margin-left: 0; }
+.swatch-note {
+  margin-left: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  color: color-mix(in srgb, var(--on-surface) 55%, transparent);
+}
+
+/* ---------- reminder time tile ---------- */
+.time-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-icon);
+  margin: 7px 0 3px;
+  padding: 11px 12px;
+  border-radius: var(--radius-tile);
+  background: rgba(255,255,255,.13);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+}
+.time-tile .icon-badge { background: rgba(255,255,255,.15); color: currentColor; }
+.time-copy { flex: 1; min-width: 0; }
+.time-label { font-size: var(--type-row-sub); line-height: 1.2; font-weight: 600; color: color-mix(in srgb, currentColor 72%, transparent); }
+.time-value {
+  margin-top: 1px;
+  font-size: var(--type-time);
+  line-height: 1.06;
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  color: #FFFFFF;
+}
+.time-tile .chevron { font-size: 24px; color: currentColor; opacity: .70; }
+.warning-pill { background: var(--secondary-container) !important; color: var(--on-secondary-container) !important; }
+
+/* ---------- data actions ---------- */
+.data-actions { display: flex; gap: 10px; margin-top: 4px; }
+.action-btn {
+  flex: 1;
+  min-height: 72px;
+  padding: 12px 12px;
+  border-radius: var(--radius-tile);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.action-btn .ms { font-size: 24px; }
+.action-btn .action-copy { min-width: 0; }
+.action-btn .action-title { font-size: var(--type-action-title); line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
+.action-btn .action-sub { margin-top: 3px; font-size: var(--type-action-sub); line-height: 1.25; font-weight: 500; }
+.action-export { background: var(--primary); color: var(--on-primary); box-shadow: 0 7px 16px rgba(49, 29, 156, .18); }
+.action-export .action-sub { color: color-mix(in srgb, currentColor 73%, transparent); }
+.action-import { background: rgba(255,255,255,.69); color: var(--on-primary-container); box-shadow: inset 0 0 0 1px rgba(24,0,95,.07); }
+.action-import .action-sub { color: color-mix(in srgb, currentColor 63%, transparent); }
+
+/* ---------- footer ---------- */
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 0 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  color: color-mix(in srgb, var(--on-surface) 42%, transparent);
+}
+.footer .ms { font-size: 13px; opacity: .7; }
+
+/* ---------- dark scheme overrides ---------- */
+html.dark {
+  --bg: #16121D;
+  --surface: #201A29;
+  --surface-low: #1B1623;
+  --on-surface: #EDE5F6;
+  --on-surface-variant: #CFC3DB;
+  --primary: #C4BFFF;
+  --on-primary: #2A1A9A;
+  --primary-container: #3B2BB5;
+  --on-primary-container: #E7E0FF;
+  --secondary: #FFB1D0;
+  --on-secondary: #5F1137;
+  --secondary-container: #7B294F;
+  --on-secondary-container: #FFD8E8;
+  --tertiary: #7BDCD5;
+  --on-tertiary: #003735;
+  --tertiary-container: #00504D;
+  --on-tertiary-container: #9AF2EA;
+  --outline-variant: #4A4556;
+}
+html.dark .hero {
+  background:
+    radial-gradient(circle at 86% 48%, rgba(255,255,255,.11) 0, rgba(255,255,255,0) 38%),
+    linear-gradient(132deg, #3B2BB5 0%, #562B78 34%, #7B294F 66%, #00504D 100%);
+}
+html.dark .page-motif { filter: drop-shadow(0 18px 24px rgba(0,0,0,.35)); }
+html.dark .card-white { box-shadow: 0 12px 34px rgba(0,0,0,.22); }
+html.dark .card {
+  --divider: rgba(255,255,255,.10);
+  --pill-bg: #2D2638;
+  --pill-fg: var(--on-surface);
+  --label-bg: #2C2536;
+  --label-fg: #D8CFE4;
+}
+html.dark .card-time,
+html.dark .card-diary,
+html.dark .card-data,
+html.dark .card-reminder {
+  --divider: rgba(255,255,255,.13);
+  --pill-bg: rgba(255,255,255,.12);
+  --label-bg: rgba(255,255,255,.12);
+}
+html.dark .card-time { --pill-fg: var(--on-tertiary-container); --label-fg: var(--on-tertiary-container); }
+html.dark .card-diary { --pill-fg: var(--on-secondary-container); --label-fg: var(--on-secondary-container); }
+html.dark .card-data { --pill-fg: var(--on-primary-container); --label-fg: var(--on-primary-container); }
+html.dark .card-reminder {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  --pill-fg: var(--on-primary-container);
+  --label-fg: var(--on-primary-container);
+}
+html.dark .card-time .icon-badge,
+html.dark .card-diary .icon-badge,
+html.dark .card-data .icon-badge,
+html.dark .card-reminder .icon-badge {
+  background: rgba(255,255,255,.12);
+  color: currentColor;
+}
+html.dark .card-time::after,
+html.dark .card-diary::after,
+html.dark .card-data::after { background: rgba(255,255,255,.075); }
+html.dark .card-reminder::after { border-color: rgba(255,255,255,.06); }
+html.dark .dynamic-tile .icon-badge { background: rgba(255,255,255,.12); color: var(--primary); }
+html.dark .card-reminder .switch { background: var(--primary); box-shadow: none; }
+html.dark .card-reminder .switch .thumb { background: var(--on-primary); color: var(--primary); }
+html.dark .action-import {
+  background: rgba(255,255,255,.14);
+  color: var(--on-primary-container);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.10);
+}
+</style>
+<script>
+if (new URLSearchParams(location.search).has('dark')) {
+  document.documentElement.classList.add('dark');
+}
+window.addEventListener('load', () => {
+  document.title = 'H=' + document.documentElement.scrollHeight;
+});
+</script>
+</head>
+<body>
+<div class="page">
+
+<header class="hero">
+  <div class="statusbar">
+    <span class="status-time">9:41</span>
+    <span class="status-icons">
+      <span class="ms">signal_cellular_alt</span>
+      <span class="ms">wifi</span>
+      <span class="ms">battery_full</span>
+    </span>
+  </div>
+  <div class="hero-content">
+    <span class="brand-pill"><span class="ms">auto_awesome</span>JUSTDIARY 3.0</span>
+    <h1>设置</h1>
+    <p class="hero-copy">把每一天，调成你的样子。</p>
+  </div>
+  <svg class="page-motif" viewBox="0 0 400 400" aria-hidden="true">
+    <circle cx="206" cy="184" r="158" fill="#FFC857" opacity=".28"/>
+    <circle cx="206" cy="184" r="158" fill="none" stroke="#FFC857" stroke-width="10" opacity=".28"/>
+    <g transform="translate(200 335)">
+      <g transform="rotate(-40)"><rect x="-65" y="-218" width="130" height="206" rx="28" fill="#00A59D"/></g>
+      <g transform="rotate(-20)"><rect x="-65" y="-218" width="130" height="206" rx="28" fill="#5446D8"/></g>
+      <g transform="rotate(40)"><rect x="-65" y="-218" width="130" height="206" rx="28" fill="#E5DEFF"/></g>
+      <g transform="rotate(20)"><rect x="-65" y="-218" width="130" height="206" rx="28" fill="#C34B87"/></g>
+      <g transform="rotate(0)">
+        <rect x="-65" y="-224" width="130" height="214" rx="28" fill="#FFF7EC"/>
+        <path d="M 35 -224 L 65 -194 L 36 -194 Z" fill="#E6D9F8"/>
+        <circle cx="-13" cy="-169" r="27" fill="#FFC857"/>
+        <g stroke="#FFC857" stroke-width="7" stroke-linecap="round">
+          <path d="M -13 -205 L -13 -211"/><path d="M -13 -127 L -13 -133"/>
+          <path d="M -49 -169 L -55 -169"/><path d="M 29 -169 L 23 -169"/>
+          <path d="M -39 -195 L -43 -199"/><path d="M 17 -195 L 13 -199"/>
+          <path d="M -39 -143 L -43 -139"/><path d="M 17 -143 L 13 -139"/>
+        </g>
+        <rect x="-39" y="-112" width="78" height="10" rx="5" fill="#5446D8" opacity=".68"/>
+        <rect x="-39" y="-88" width="60" height="10" rx="5" fill="#5446D8" opacity=".38"/>
+        <rect x="-39" y="-64" width="48" height="10" rx="5" fill="#5446D8" opacity=".25"/>
+      </g>
+    </g>
+  </svg>
+</header>
+
+<main>
+
+  <!-- 通用 -->
+  <section class="card card-white">
+    <div class="section-label">通用</div>
+    <div class="rows">
+      <div class="row">
+        <div class="icon-badge"><span class="ms">translate</span></div>
+        <div class="row-text"><div class="row-title">语言</div></div>
+        <div class="row-trailing"><span class="value-pill">跟随系统</span><span class="ms chevron">chevron_right</span></div>
+      </div>
+      <div class="row">
+        <div class="icon-badge secondary"><span class="ms">palette</span></div>
+        <div class="row-text"><div class="row-title">主题</div></div>
+        <div class="row-trailing"><span class="value-pill">跟随系统</span><span class="ms chevron">chevron_right</span></div>
+      </div>
+    </div>
+    <div class="dynamic-tile">
+      <div class="dynamic-main">
+        <div class="icon-badge"><span class="ms">wallpaper</span></div>
+        <div class="row-text">
+          <div class="row-title">动态取色</div>
+          <div class="row-sub">跟随壁纸取色</div>
+        </div>
+        <div class="switch"><div class="thumb"><span class="ms">check</span></div></div>
+      </div>
+      <div class="swatches">
+        <span class="swatch" style="background:var(--primary)"></span>
+        <span class="swatch" style="background:var(--primary-container)"></span>
+        <span class="swatch" style="background:var(--secondary)"></span>
+        <span class="swatch" style="background:var(--secondary-container)"></span>
+        <span class="swatch" style="background:var(--tertiary)"></span>
+        <span class="swatch" style="background:var(--tertiary-container)"></span>
+        <span class="swatch-note">取自壁纸</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 时间 -->
+  <section class="card card-time">
+    <div class="section-label">时间</div>
+    <div class="rows">
+      <div class="row">
+        <div class="icon-badge"><span class="ms">calendar_month</span></div>
+        <div class="row-text"><div class="row-title">一周从哪天开始</div></div>
+        <div class="row-trailing"><span class="value-pill">周一</span><span class="ms chevron">chevron_right</span></div>
+      </div>
+      <div class="row">
+        <div class="icon-badge"><span class="ms">schedule</span></div>
+        <div class="row-text">
+          <div class="row-title">自动记录时间</div>
+          <div class="row-sub">显示每条日记的时间</div>
+        </div>
+        <div class="switch"><div class="thumb"><span class="ms">check</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 隐私 -->
+  <section class="card card-white">
+    <div class="section-label">隐私</div>
+    <div class="rows">
+      <div class="row">
+        <div class="icon-badge"><span class="ms">location_on</span></div>
+        <div class="row-text">
+          <div class="row-title">位置权限</div>
+          <div class="row-sub">仅用于添加地点</div>
+        </div>
+        <div class="row-trailing"><span class="value-pill">精确</span><span class="ms chevron">chevron_right</span></div>
+      </div>
+      <div class="row">
+        <div class="icon-badge tertiary"><span class="ms">photo</span></div>
+        <div class="row-text"><div class="row-title">分享图显示时间</div></div>
+        <div class="switch"><div class="thumb"><span class="ms">check</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 日记 -->
+  <section class="card card-diary">
+    <div class="section-label">日记</div>
+    <div class="rows">
+      <div class="row">
+        <div class="icon-badge"><span class="ms">edit_note</span></div>
+        <div class="row-text">
+          <div class="row-title">允许编辑或删除历史片段</div>
+          <div class="row-sub">不能新增日记</div>
+        </div>
+        <div class="switch"><div class="thumb"><span class="ms">check</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 提醒 -->
+  <section class="card card-reminder">
+    <div class="section-label">提醒</div>
+    <div class="rows">
+      <div class="row">
+        <div class="icon-badge"><span class="ms">notifications_active</span></div>
+        <div class="row-text">
+          <div class="row-title">写日记提醒</div>
+          <div class="row-sub">当天没写时提醒</div>
+        </div>
+        <div class="switch"><div class="thumb"><span class="ms">check</span></div></div>
+      </div>
+    </div>
+    <div class="time-tile">
+      <div class="icon-badge"><span class="ms">alarm</span></div>
+      <div class="time-copy">
+        <div class="time-label">提醒时间</div>
+        <div class="time-value">21:00</div>
+      </div>
+      <span class="ms chevron">chevron_right</span>
+    </div>
+    <div class="rows">
+      <div class="row">
+        <div class="icon-badge"><span class="ms">notifications_off</span></div>
+        <div class="row-text">
+          <div class="row-title">通知权限</div>
+          <div class="row-sub">提醒需要此权限</div>
+        </div>
+        <div class="row-trailing"><span class="value-pill warning-pill">未开启</span><span class="ms chevron">chevron_right</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 数据 -->
+  <section class="card card-data">
+    <div class="section-label">数据</div>
+    <div class="rows">
+      <div class="row">
+        <div class="icon-badge"><span class="ms">database</span></div>
+        <div class="row-text">
+          <div class="row-title">存储占用</div>
+          <div class="row-sub">共 2.6 MB</div>
+        </div>
+      </div>
+    </div>
+    <div class="data-actions">
+      <div class="action-btn action-export">
+        <span class="ms">upload</span>
+        <div class="action-copy">
+          <div class="action-title">导出备份</div>
+          <div class="action-sub">日记与设置</div>
+        </div>
+      </div>
+      <div class="action-btn action-import">
+        <span class="ms">download</span>
+        <div class="action-copy">
+          <div class="action-title">导入备份</div>
+          <div class="action-sub">从其他设备恢复</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 关于 -->
+  <section class="card card-white">
+    <div class="section-label">关于</div>
+    <div class="rows">
+      <div class="row">
+        <div class="icon-badge tertiary"><span class="ms">system_update</span></div>
+        <div class="row-text"><div class="row-title">检查更新</div></div>
+        <div class="row-trailing"><span class="value-pill">3.0.0</span><span class="ms chevron">chevron_right</span></div>
+      </div>
+      <div class="row">
+        <div class="icon-badge secondary"><span class="ms">key</span></div>
+        <div class="row-text">
+          <div class="row-title">更新镜像凭证</div>
+          <div class="row-sub">可选 · 仅保存在本机</div>
+        </div>
+        <div class="row-trailing"><span class="value-pill">未配置</span><span class="ms chevron">chevron_right</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer"><span class="ms">auto_awesome</span>JUSTDIARY · 一页时光</div>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,5 +1,7 @@
 # JustDiary 3.0 设计方向与页面迁移计划（C1–C7）
 
+> **后续方向提示（2026-12-27）**：本文件记录 3.0 的克制 Expressive 方案，保留为历史。用户已确认新的 Material 3 Expressive 顶层方向，并从设置页开始试点；见 [expressive-design-system.md](expressive-design-system.md) 与 [expressive-settings-design.md](expressive-settings-design.md)。新方向扩大了顶层 chrome 的表达，但本文件对内容/编辑、数据、备份、权限与行为的边界仍然有效。
+
 - **状态：C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成；C6.5 已完成；C6.6 已完成；C7 已完成（2026-12-27）；C 阶段（C1–C7）完成；C8 3.0.0 已发布（2026-12-27，待真机验证）**。本文件同时记录 C1 的确认结果、C2–C7 的实施/验证（§9–§16）与 C8 发布（§17）。
 - 记录时间：2026-12-27（Asia/Shanghai）；C1 开工基线 `0f1adfb`，C2 开工基线 `c60af9f`，C3 开工基线 `7cd91a0`（每轮均先核对 `git log` / `git status`，工作区干净）。
 - C1 范围（历史）：只新增/更新设计文档（本文件、[ROADMAP-3.0.md](ROADMAP-3.0.md)、[STATE.md](STATE.md)）；**未修改业务代码、资源、依赖、测试或 screenshot reference**，未运行 screenshot update，未开始 C2。

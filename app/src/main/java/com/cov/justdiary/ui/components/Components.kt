@@ -56,8 +56,11 @@ import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.model.LocPrecision
 import com.cov.justdiary.ui.theme.JustDiaryElevation
+import com.cov.justdiary.ui.theme.JustDiaryExpressiveType
 import com.cov.justdiary.ui.theme.LocalIncreasedContrast
 import com.cov.justdiary.ui.theme.LocalJustDiaryColors
+import com.cov.justdiary.ui.theme.LocalJustDiaryExpressiveColors
+import com.cov.justdiary.ui.theme.rememberReduceMotion
 import com.cov.justdiary.ui.theme.Spacing
 import com.cov.justdiary.ui.theme.TypeSize
 
@@ -387,9 +390,15 @@ fun SkeletonRows(
  * 只有 scrim + 居中的圆角卡片 + 不确定进度圈。
  */
 @Composable
-fun BusyOverlay(text: String, visible: Boolean, modifier: Modifier = Modifier) {
+fun BusyOverlay(
+    text: String,
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+    hint: String? = null,
+) {
     if (!visible) return
     val justDiaryColors = LocalJustDiaryColors.current
+    val expressive = LocalJustDiaryExpressiveColors.current
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -398,22 +407,51 @@ fun BusyOverlay(text: String, visible: Boolean, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier
+                .padding(horizontal = 24.dp)
+                .widthIn(max = 292.dp)
+                .fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLargeIncreased,
+            color = expressive.dialog,
             shadowElevation = JustDiaryElevation.modal,
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 36.dp, vertical = 28.dp),
+                modifier = Modifier.padding(start = 24.dp, top = 26.dp, end = 24.dp, bottom = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                CircularProgressIndicator(modifier = Modifier.size(44.dp))
+                if (rememberReduceMotion()) {
+                    // 减弱动态效果：用静态进度弧代替无限旋转；进度语义不变。
+                    CircularProgressIndicator(
+                        progress = { 0.72f },
+                        modifier = Modifier.size(64.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.primaryContainer,
+                        strokeWidth = 8.dp,
+                    )
+                } else {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(64.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.primaryContainer,
+                        strokeWidth = 8.dp,
+                    )
+                }
                 Text(
                     text = text,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = JustDiaryExpressiveType.optionTitle(),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    textAlign = TextAlign.Center,
                 )
+                if (hint != null) {
+                    Text(
+                        text = hint,
+                        style = JustDiaryExpressiveType.listSupporting(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
     }

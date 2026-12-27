@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>JustDiary Expressive Bottom Navigation — Concept</title>
+<style>
+@font-face { font-family: 'Noto Sans SC'; src: url('fonts/NotoSansSC-500.ttf'); font-weight: 500; font-style: normal; font-display: block; }
+@font-face { font-family: 'Noto Sans SC'; src: url('fonts/NotoSansSC-700.ttf'); font-weight: 700; font-style: normal; font-display: block; }
+@font-face { font-family: 'Noto Sans SC'; src: url('fonts/NotoSansSC-800.ttf'); font-weight: 800; font-style: normal; font-display: block; }
+@font-face { font-family: 'Material Symbols Rounded'; src: url('fonts/MaterialSymbolsRounded.ttf'); font-weight: 400; font-style: normal; font-display: block; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; width: 393px; height: 852px; overflow: hidden; }
+body { font-family: 'Noto Sans SC', sans-serif; background: #F8F3FD; }
+.screen {
+  position: relative;
+  width: 393px;
+  height: 852px;
+  overflow: hidden;
+  background: #F8F3FD url('settings-expressive-viewport.png') top / 393px 852px no-repeat;
+}
+.fade {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 150px;
+  background: linear-gradient(transparent, #F8F3FD 72%);
+}
+.dock {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  height: 72px;
+  padding: 6px;
+  border-radius: 32px;
+  background: #EEE8F8;
+  box-shadow: 0 14px 34px rgba(51, 26, 100, .18), inset 0 0 0 1px rgba(56, 38, 88, .08);
+  display: flex;
+  gap: 2px;
+}
+.nav-item {
+  flex: 1;
+  border-radius: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #665A78;
+}
+.nav-item.selected { background: #E5DEFF; color: #18005F; box-shadow: 0 5px 12px rgba(65, 45, 190, .13); }
+.nav-item .ms {
+  font-family: 'Material Symbols Rounded';
+  font-size: 24px;
+  line-height: 1;
+  font-feature-settings: 'liga' 1;
+  font-variation-settings: 'FILL' 1, 'wght' 500;
+}
+.nav-item .label { font-size: 11px; line-height: 1.1; font-weight: 700; letter-spacing: .01em; }
+.nav-item.selected .label { font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="fade"></div>
+  <nav class="dock" aria-label="主导航">
+    <div class="nav-item"><span class="ms">calendar_month</span><span class="label">日记</span></div>
+    <div class="nav-item"><span class="ms">directions_walk</span><span class="label">足迹</span></div>
+    <div class="nav-item"><span class="ms">search</span><span class="label">搜索</span></div>
+    <div class="nav-item selected"><span class="ms">settings</span><span class="label">设置</span></div>
+  </nav>
+</div>
+</body>
+</html>

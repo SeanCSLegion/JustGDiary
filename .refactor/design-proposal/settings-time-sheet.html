@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>JustDiary Time Picker — Expressive Concept</title>
+<link rel="stylesheet" href="sheets.css">
+</head>
+<body>
+<div class="screen">
+  <div class="page-bg"></div>
+  <div class="scrim"></div>
+  <section class="sheet" aria-label="提醒时间">
+    <div class="handle"></div>
+    <header class="sheet-head">
+      <div class="head-medallion tertiary"><span class="ms">alarm</span></div>
+      <div class="head-copy">
+        <h2>提醒时间</h2>
+        <p>写日记提醒</p>
+      </div>
+      <div class="close"><span class="ms">close</span></div>
+    </header>
+    <div class="time-row">
+      <div class="time-box selected">09</div>
+      <div class="time-colon">:</div>
+      <div class="time-box">00</div>
+      <div class="ampm">
+        <div class="ampm-pill">AM</div>
+        <div class="ampm-pill selected">PM</div>
+      </div>
+    </div>
+    <div class="dial" id="dial" data-hour="9"></div>
+    <div class="actions">
+      <div class="primary-btn">保存</div>
+      <div class="text-actions">
+        <div class="text-btn muted">取消</div>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+(function () {
+  const dial = document.getElementById('dial');
+  const hour = Number(dial.dataset.hour);
+  const center = 122;
+  const radius = 88;
+  const size = 244;
+  const selectedAngle = hour * 30 - 90;
+  const hand = document.createElement('div');
+  hand.className = 'dial-hand';
+  hand.style.width = (radius - 19) + 'px';
+  hand.style.transform = 'rotate(' + selectedAngle + 'deg)';
+  dial.appendChild(hand);
+  for (let h = 1; h <= 12; h++) {
+    const angle = h * 30 - 90;
+    const rad = angle * Math.PI / 180;
+    const number = document.createElement('div');
+    number.className = 'dial-number' + (h === hour ? ' selected' : '');
+    number.textContent = h;
+    number.style.left = (center + radius * Math.cos(rad)) + 'px';
+    number.style.top = (center + radius * Math.sin(rad)) + 'px';
+    dial.appendChild(number);
+  }
+  const dot = document.createElement('div');
+  dot.className = 'dial-center';
+  dial.appendChild(dot);
+})();
+</script>
+</body>
+</html>

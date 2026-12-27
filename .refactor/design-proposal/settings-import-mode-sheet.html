@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>JustDiary Import Mode — Expressive Concept</title>
+<link rel="stylesheet" href="sheets.css">
+</head>
+<body>
+<div class="screen dim-more">
+  <div class="page-bg"></div>
+  <div class="scrim"></div>
+  <section class="sheet" aria-label="导入方式">
+    <div class="handle"></div>
+    <header class="sheet-head main">
+      <div class="head-medallion error"><span class="ms">swap_horiz</span></div>
+      <div class="head-copy">
+        <h2>导入方式</h2>
+        <p>有冲突时如何处理</p>
+      </div>
+      <div class="close"><span class="ms">close</span></div>
+    </header>
+    <p class="sheet-copy">备份日记会合并到本机。同一天两边都有时：</p>
+    <div class="warning-box">
+      <span class="ms">warning</span>
+      <div>
+        <div class="warning-title">覆盖会替换本机当天的内容</div>
+        <div class="warning-copy">覆盖后无法撤销；想保留本机内容，请选择「跳过」。</div>
+      </div>
+    </div>
+    <div class="choice">
+      <div class="choice-card safe">
+        <div class="icon-badge"><span class="ms">skip_next</span></div>
+        <div class="choice-copy">
+          <div class="choice-title">跳过已有日记</div>
+          <div class="choice-sub">保留本机这一天</div>
+        </div>
+        <span class="ms choice-chevron">chevron_right</span>
+      </div>
+      <div class="choice-card danger">
+        <div class="icon-badge"><span class="ms">restore</span></div>
+        <div class="choice-copy">
+          <div class="choice-title">覆盖已有日记</div>
+          <div class="choice-sub">用备份替换本机这一天</div>
+        </div>
+        <span class="ms choice-chevron">chevron_right</span>
+      </div>
+    </div>
+    <div class="text-actions">
+      <div class="text-btn muted">取消</div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

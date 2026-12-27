@@ -11,6 +11,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -39,6 +40,7 @@ class ThemeTokenWiringTest {
         var providedColors: JustDiaryColors? = null
         var providedTypography: Typography? = null
         var providedMotionScheme: MotionScheme? = null
+        var providedExpressiveColors: JustDiaryExpressiveColors? = null
         var increasedContrast = false
         var fontScale = 1f
 
@@ -52,6 +54,7 @@ class ThemeTokenWiringTest {
                 providedColors = LocalJustDiaryColors.current
                 providedTypography = MaterialTheme.typography
                 providedMotionScheme = MaterialTheme.motionScheme
+                providedExpressiveColors = LocalJustDiaryExpressiveColors.current
                 increasedContrast = LocalIncreasedContrast.current
                 fontScale = LocalDensity.current.fontScale
             }
@@ -63,13 +66,17 @@ class ThemeTokenWiringTest {
         assertEquals(JustDiaryShapes, providedShapes)
         assertEquals(JustDiaryColors.from(scheme, increasedContrast), providedColors)
         assertEquals(justDiaryTypography(fontScale), typography)
-        assertSame(MotionScheme.standard(), providedMotionScheme)
+        assertSame(MotionScheme.expressive(), providedMotionScheme)
+        assertEquals(
+            JustDiaryExpressiveColors.from(scheme, dark = false),
+            providedExpressiveColors,
+        )
         assertEquals(22f, typography.titleLargeEmphasized.fontSize.value, 1e-3f)
         assertEquals(16f, typography.bodyLargeEmphasized.fontSize.value, 1e-3f)
     }
 
     @Test
-    fun `just diary theme uses the standard motion scheme by default`() {
+    fun `just diary theme uses the expressive motion scheme by default`() {
         var providedMotionScheme: MotionScheme? = null
 
         rule.setContent {
@@ -79,8 +86,8 @@ class ThemeTokenWiringTest {
         }
         rule.waitForIdle()
 
-        assertSame(MotionScheme.standard(), providedMotionScheme)
-        assertNotEquals(MotionScheme.expressive(), providedMotionScheme)
+        assertSame(MotionScheme.expressive(), providedMotionScheme)
+        assertNotEquals(MotionScheme.standard(), providedMotionScheme)
     }
 
     @Test
@@ -102,10 +109,10 @@ class ThemeTokenWiringTest {
         val capturedDark = checkNotNull(dark)
         assertEquals(FallbackLightScheme, capturedLight)
         assertEquals(FallbackDarkScheme, capturedDark)
-        assertEquals(BrandLightPrimaryContainer, capturedLight.secondaryContainer)
-        assertEquals(BrandLightOnPrimaryContainer, capturedLight.onSecondaryContainer)
-        assertEquals(BrandDarkPrimaryContainer, capturedDark.secondaryContainer)
-        assertEquals(BrandDarkOnPrimaryContainer, capturedDark.onSecondaryContainer)
+        assertEquals(Color(0xFFFFD8E6), capturedLight.secondaryContainer)
+        assertEquals(Color(0xFF3C0024), capturedLight.onSecondaryContainer)
+        assertEquals(Color(0xFF7A2949), capturedDark.secondaryContainer)
+        assertEquals(Color(0xFFFFD9E2), capturedDark.onSecondaryContainer)
         assertNotEquals(capturedLight, capturedDark)
     }
 
