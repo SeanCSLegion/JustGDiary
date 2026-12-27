@@ -1,6 +1,6 @@
 # JustDiary 3.0 设计方向与页面迁移计划（C1–C7）
 
-- **状态：C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成；C6.5 已完成；C6.6 已完成；C7 已完成（2026-12-27）；C 阶段（C1–C7）完成；C8 发布未开始**。本文件同时记录 C1 的确认结果、C2–C7 的实施/验证（§9–§16）。
+- **状态：C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成；C6.5 已完成；C6.6 已完成；C7 已完成（2026-12-27）；C 阶段（C1–C7）完成；C8 3.0.0 已发布（2026-12-27，待真机验证）**。本文件同时记录 C1 的确认结果、C2–C7 的实施/验证（§9–§16）与 C8 发布（§17）。
 - 记录时间：2026-12-27（Asia/Shanghai）；C1 开工基线 `0f1adfb`，C2 开工基线 `c60af9f`，C3 开工基线 `7cd91a0`（每轮均先核对 `git log` / `git status`，工作区干净）。
 - C1 范围（历史）：只新增/更新设计文档（本文件、[ROADMAP-3.0.md](ROADMAP-3.0.md)、[STATE.md](STATE.md)）；**未修改业务代码、资源、依赖、测试或 screenshot reference**，未运行 screenshot update，未开始 C2。
 - C2 范围（**已完成 2026-12-27**）：按用户确认执行主题入口、fallback secondary 角色、PageHeader Emphasized、Settings 四张静态预览与验证。结果见 §9、[c2-theme-settings-diff-report.md](c2-theme-settings-diff-report.md) 与 [c2-theme-settings-diff/](c2-theme-settings-diff/)。
@@ -279,7 +279,7 @@
 
 **共享改动规则**：`PageHeader` 的 Emphasized 是共享的，随 C2 一起改，并一起审 Search / Footprint / Smoke 中受影响的 preview（不让同一个字重变化跨多个 C 项重复出现）。Chip/Button 的 shape helper 随首个使用页面落地（C3/C4），C6 只复用，不另造样式。**不借迁移做 D1 / D3–D8 的大规模组件合并**（§5.5）。
 
-### 5.2 C 阶段子项（C1–C7，与 ROADMAP 同步；C8 发布另行决定）
+### 5.2 C 阶段子项（C1–C7，与 ROADMAP 同步；C8 3.0.0 已发布）
 
 | 子项 | 名称 | 内容 / 出口 | 状态 |
 |---|---|---|---|
@@ -293,7 +293,7 @@
 | **C6.6** | 首页 / 阅读态 QuickWriteFab + one-shot 直接写 | 共享 `QuickWriteFab`（ExtendedFAB 风格、编辑图标+现有短标签、主题色/形状/2dp 阴影、≥48dp、装饰图标无语义重复）；首页仅月/周/分栏+今天+非 morph 显示；阅读态仅可写+非多选/搜索/键盘显示；点击首页走新 one-shot `startInWrite` 直接编辑，阅读 FAB 走既有 `enterWrite`；旧 onOpenDay 仍进阅读。**结果：旧 51 → 52（11 旧图 + 1 新 week 图）；108 suites / 832 tests；29 warning。** | **已完成（2026-12-27）** |
 | **C7** | 全量验证与 3.0 收尾 | **52 张**截图全量 validate；**108 suites / 832 tests** 全绿；B6 性能协议复测（E1/B1/D2/morph/滚动）与 C4 重组结论；a11y 语义/触控回归；`verify_docs`；最终报告与 ROADMAP/STATE 收口。**结果：108/832、52/52、29 warning；E1 中位 394.1ms（1/键）；B1 全 SKIP 中位 46ms；D2 冷启动 1228ms；morph 四方向中位 32.6/34.3/33.6/32.8；reboot 后滚动 56 帧 / 41.07% / p95 65ms；C4 重组保持 4 次/循环；滚动 pre-reboot 边缘值与旧版对照已记录。** | **已完成（2026-12-27）** |
 
-> **C8（3.0 发布）未开始**：是否发版、版本号、打包、上传与发布另行决定，本轮未改版本号（2.0.10 / 24）、未打包/上传。
+> **C8（3.0 发布）已完成（2026-12-27）**：3.0.0 / 25 已发布到 OSS 镜像与 GitHub，tag `v3.0.0` → `772895b`；Manual pass 仍 pending。见 §17 与 [release-verification.txt](../docs/ui-audit/3.0.0/release-verification.txt)。
 
 ### 5.3 逐屏：要改什么、不改什么、验收标准
 
@@ -703,3 +703,11 @@
 - **52 张截图摘要**：9 个 reference 目录 / 9 个 preview 源文件；分布 B2Expanded 21、C2 4、C3 3、C4 6、C65 2、C66 1、C6Diary 7、Smoke 2、M3Upgrade 6；manifest SHA `7066161a08ed12c113e65122ea4f593f4c828e1d9915baff2a3bd3e2d5232f80`。C7 未改 reference。
 - **剩余延期/非阻塞**：C8 发布未开始；Baseline Profile / Macrobenchmark 未做；真机验证长期 pending（TalkBack/真实高对比/动态色/GPU 等不写成已通过）；B2 screenshot CI 仍暂缓；D1/D3–D8、D9/D10 不合并；CalendarDayGrid 大字号等 B6 延后项继续延后；E1 为 1ms sampling 上界，无 Perfetto；D0 冷启动未复测；debug + SwiftShader 数字不外推 release/真机。
 - 提交：`docs: record C7 final validation and close 3.0 design stage`（报告/证据 JSON/c-design/ROADMAP）→ 单独 `chore: update refactor state`（STATE）。**状态：C1 已确认；C2–C7 全部完成；C 阶段（C1–C7）完成；C8 发布未开始。到此停下。**
+
+---
+
+## 17. C8 发布（已完成 2026-12-27）
+
+- 按用户指示执行 C8：`version.properties` → **3.0.0 / 25**；新增 [docs/release-notes/3.0.0.md](../docs/release-notes/3.0.0.md)；README 与 docs/release.md 当前版本改为 3.0.0 / 25。提交 `772895b chore(release): 3.0.0`，tag **v3.0.0 → `772895b`**，推送 main 与 tag。发布前版本 bump 后复跑门禁：108 suites / 832 tests、52/52 screenshot、29 warning、`verify_docs` PASS。未改业务代码/资源/依赖/reference（除版本号与文档）；无新设计改动。
+- 首次 `./gradlew publishRelease -PnotesFile=docs/release-notes/3.0.0.md` 完成 test / assembleRelease / bundleRelease 后在 preflight 报 “Working tree is not clean”（构建后临时脏文件，同 2.0.10 类；**未发生上传**：update.json 仍 2.0.10/24，GitHub v3.0.0 不存在）。`git status` 干净后按文档允许路径 `python3 tools/publish_release.py --notes-file docs/release-notes/3.0.0.md --skip-tests --skip-build` 重试成功。
+- 发布结果：APK **4,698,044 bytes** / SHA-256 `d77ab209c051845a8d1ff859372091cc158daf252e408f525b05fa71750d9c0c`；AAB 6,942,243 bytes；证书与 2.0.10 相同。OSS APK、GitHub Release v3.0.0（asset size/digest 匹配）、update.json（3.0.0/25，manifest SHA-256 `b91263d3a70b588a330f05cae3ef6eb1733000317bfa10fba5bdaa7045e66abb`，Cache-Control no-cache）均经发布器验证。URLs 与手动验证项见 [release-verification.txt](../docs/ui-audit/3.0.0/release-verification.txt)、[ROADMAP-3.0.md](ROADMAP-3.0.md)。**Manual pass 仍 pending，未写成通过。**

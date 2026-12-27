@@ -1,0 +1,81 @@
+3.0.0 release verification — 2026-12-27
+APK: app/build/outputs/apk/release/app-release.apk
+versionName: 3.0.0
+versionCode: 25
+size: 4698044 bytes
+sha256: d77ab209c051845a8d1ff859372091cc158daf252e408f525b05fa71750d9c0c
+AAB: app/build/outputs/bundle/release/app-release.aab (6942243 bytes, sha256 d6a17ad7b7af71f489428c9e9077f47109e5f6b38ac390eed7d288edebc48448)
+signing: same certificate as 2.0.10 (Signer #1 SHA-256 885ef7ddaba8f4c17680ca92263a63bd8440b3de96667b75e91c9ab8d3b9dcb9)
+verify: python3 tools/verify_release_apk.py -> APK verified: com.cov.justdiary 3.0.0 (versionCode 25), signed, 4,698,044 bytes
+git: release commit 772895bcd54c987d44e203a3ea072d3df8776a4a; tag v3.0.0 -> 772895bcd54c987d44e203a3ea072d3df8776a4a
+
+Unit/Robolectric: 108 suites, 832 tests, 0 failures / 0 errors / 0 skipped (--rerun-tasks)
+Screenshot: 52/52 (9 suites, --rerun-tasks); warnings: 29 (same set as C7); references unchanged
+Tools:
+  verify_sqlite_schema.py -> PASS
+  verify_backup_contract.sh -> PASS
+  verify_docs.py -> PASS
+  python3 -m unittest discover -s tools -p 'test_*.py' -> 4 tests PASS
+Build: first ./gradlew publishRelease run completed :app:testDebugUnitTest / :app:assembleRelease / :app:bundleRelease -> PASS
+
+Changes:
+  - 3.0.0 is the first release on the "calm expressive diary" design direction:
+    explicit Material 3 Expressive theme entry (dynamic color and dark preserved),
+    brand-blue tonal fallback for secondaryContainer/onSecondaryContainer,
+    Emphasized PageHeader / Footprint number, shared CTA and Search chip shape
+    morphs with reduce-motion fallback, and the C6.6 QuickWriteFab on Home
+    month/week/split + DiaryRead with one-shot direct edit.
+  - Settings copy trimmed (duplicate subtitles removed; update-source diagnostics
+    and mirror credentials moved into the default-collapsed Advanced section).
+    Overwrite-import, passphrase-cannot-be-recovered and wrong-passphrase safety
+    notices remain.
+  - Home morph content recomposition reduced from 43 to 4 per cycle (-90.70%);
+    morph geometry/thresholds unchanged. 1.0x Footprint five-column long numbers
+    such as 86,420 now fit without clipping; main number stays Emphasized.
+  - 2.0.10 draft flush / large-text input / all-SKIP import improvements remain.
+  - Compatibility unchanged: database schema v6, backup formatVersion 2,
+    ContentDocument v3; no new migration; 2.x and 1.x data remain incompatible.
+  - Verification: 108 suites / 832 tests; 52/52 screenshots; 29 warnings.
+    C7 performance acceptance on Pixel 10 Pro AVD (API 37, 60Hz, SwiftShader,
+    debug 2.0.10-schema build before the version bump): E1 W1 median 394.1ms
+    with fromSpannable 1/key; all-SKIP import median 46ms; D2 cold start
+    median 1228ms post-reboot; morph medians 32.6 / 34.3 / 33.6 / 32.8 fps;
+    scroll gate set 56 frames / 41.07% janky / p95 65ms. Full C7 evidence:
+    .refactor/c7-final-validation.md and c7-final-validation-evidence.json.
+    These are debug SwiftShader measurements, not real-device or release
+    performance claims.
+
+Mirror publish: PASS. The first ./gradlew publishRelease -PnotesFile=docs/release-notes/3.0.0.md
+run completed the test / assembleRelease / bundleRelease tasks, but its publisher
+preflight stopped with "Working tree is not clean. Commit the release before
+publishing." after the just-finished Kotlin compile (same transient build-session
+class as 2.0.10). No upload started: the public manifest was still 2.0.10 / 24
+(sha256 60f35f9bf565fdb28fa6356f8caf9b5bd3fcacfe9306cd93f59784063628c333) and
+GitHub release v3.0.0 did not exist. After git status returned clean, the same
+already-built artifact was retried through the documented retry path:
+  JAVA_HOME=/Applications/Android Studio.app/Contents/jbr/Contents/Home \
+    python3 tools/publish_release.py --notes-file docs/release-notes/3.0.0.md \
+    --skip-tests --skip-build
+The retry verified the APK, uploaded the APK first (V4-signed GET verified
+4698044 bytes and sha256 d77ab209c051845a8d1ff859372091cc158daf252e408f525b05fa71750d9c0c),
+created GitHub Release v3.0.0 (asset size 4698044 and digest
+sha256:d77ab209c051845a8d1ff859372091cc158daf252e408f525b05fa71750d9c0c match),
+then uploaded update.json last with Cache-Control: no-cache and verified its
+public hash and version (public bytes == local manifest).
+GitHub release: https://github.com/SeanCSLegion/JustGDiary/releases/tag/v3.0.0
+Asset: JustGDiary-3.0.0.apk (4698044 bytes, sha256 digest matches local build)
+Mirror APK: https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/apk/JustGDiary-3.0.0.apk
+update.json: https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/update.json
+  (version 3.0.0 / 25; manifest sha256 b91263d3a70b588a330f05cae3ef6eb1733000317bfa10fba5bdaa7045e66abb;
+   Cache-Control: no-cache; both apk entries report size 4698044 and sha256 above)
+
+Manual pass: pending: on a real device, install 2.0.10 → Check for updates → confirm
+source 更新镜像 → download / verify / install 3.0.0 (versionCode 25); confirm the
+3.0 UI (calm expressive typography/shapes, fallback brand blue, CTA/Search chip
+shape morph, QuickWriteFab on Home month/week/split and DiaryRead with direct
+edit and safe bottom clearance, Settings Advanced copy, Footprint long numbers,
+dark / dynamic color / high contrast / 2.0x font / reduce motion / TalkBack).
+Still pending from 2.0.10 on a physical device: draft survives background/return,
+large-text input experience, encrypted mirror-credential backup/restore, and
+the mirror fallback / signature / version checks listed in update-source-mirror.md.
+These are not marked passed. Automated publish and simulator validation only.
