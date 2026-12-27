@@ -1,6 +1,6 @@
-# JustDiary 3.0 设计方向与页面迁移计划（C1–C6.6）
+# JustDiary 3.0 设计方向与页面迁移计划（C1–C7）
 
-- **状态：C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成；C6.5 已完成；C6.6 已完成（2026-12-27）；C7 未开始**。C 阶段未完成；本文件同时记录 C1 的确认结果、C2–C6.6 的实施/验证（§9–§15）。
+- **状态：C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成；C6.5 已完成；C6.6 已完成；C7 已完成（2026-12-27）；C 阶段（C1–C7）完成；C8 发布未开始**。本文件同时记录 C1 的确认结果、C2–C7 的实施/验证（§9–§16）。
 - 记录时间：2026-12-27（Asia/Shanghai）；C1 开工基线 `0f1adfb`，C2 开工基线 `c60af9f`，C3 开工基线 `7cd91a0`（每轮均先核对 `git log` / `git status`，工作区干净）。
 - C1 范围（历史）：只新增/更新设计文档（本文件、[ROADMAP-3.0.md](ROADMAP-3.0.md)、[STATE.md](STATE.md)）；**未修改业务代码、资源、依赖、测试或 screenshot reference**，未运行 screenshot update，未开始 C2。
 - C2 范围（**已完成 2026-12-27**）：按用户确认执行主题入口、fallback secondary 角色、PageHeader Emphasized、Settings 四张静态预览与验证。结果见 §9、[c2-theme-settings-diff-report.md](c2-theme-settings-diff-report.md) 与 [c2-theme-settings-diff/](c2-theme-settings-diff/)。
@@ -10,6 +10,7 @@
 - C6 范围（**已完成 2026-12-27**）：DiaryRead 底端 CTA 复用 `PrimaryCtaButtonShapes`；新增 7 张 Editor/DiaryRead 基线；E1 单键 trace 回归；**未开始** C7。结果见 §13、[c6-diary-report.md](c6-diary-report.md) 与 [c6-diary-diff/](c6-diary-diff/)。
 - C6.5 范围（**已完成 2026-12-27**）：Settings 文案审计与精简（去重副标题、缩短更新/导出/导入措辞）；更新源诊断与“更新镜像凭证”收进默认收起的 **高级** 区域，检查更新仍在默认 About，旧入口可达；4 张 Settings 基线 + 口令对话框更新，新增 2 张高级展开基线。结果见 §14、[c6-5-settings-copy-report.md](c6-5-settings-copy-report.md) 与 [c6-5-settings-copy-diff/](c6-5-settings-copy-diff/)。
 - C6.6 范围（**已完成 2026-12-27**）：共享 `QuickWriteFab`（ExtendedFAB 风格、主题 primaryContainer/onPrimaryContainer + JustDiaryShapes + 2dp 浮层阴影）；首页月/周/分栏与日记阅读态显示；首页新增 one-shot `startInWrite` 直接编辑入口；新增 week 视图基线。结果见 §15、[c6-6-quick-write-fab-report.md](c6-6-quick-write-fab-report.md) 与 [c6-6-quick-write-fab-diff/](c6-6-quick-write-fab-diff/)。
+- C7 范围（**已完成 2026-12-27**）：只做全量验收与收尾（不改代码/资源/依赖/reference、不改版本号、不打包发布）；最终门禁、B6 协议性能复测、C4 重组回归、C6.6 状态矩阵/路由/a11y 回归、52 张截图摘要与延期项汇总。结果见 §16、[c7-final-validation.md](c7-final-validation.md) 与 [c7-final-validation-evidence.json](c7-final-validation-evidence.json)。**C8 发布未开始。**
 - 输入与依据：[README.md](../README.md)、[docs/app-current-state.md](../docs/app-current-state.md)、[docs/screens/](../docs/screens/)、[design-system-audit.md](design-system-audit.md) §1–§11（及 §13–§22 的 B 阶段结果）、[b-stage-final-report.md](b-stage-final-report.md)、[performance-baseline.md](performance-baseline.md)、[ROADMAP-3.0.md](ROADMAP-3.0.md)。
 - API 事实：2026-12-27 重新读取 `androidx.compose.material3:material3-android:1.5.0` 的 sources jar（与 B3 的 pin 一致；`gradle/libs.versions.toml:9`）。本文的稳定性判断以 1.5.0 源码上的 `@Experimental*` 注解为准，而不是以 KDoc 的 `@material3expressive` 标签为准。
 - 记号：`ui/...` 是 `app/src/main/java/com/cov/justdiary/ui/...` 的缩写；`§` 默认指本文，资料文档会写明文件名。
@@ -278,7 +279,7 @@
 
 **共享改动规则**：`PageHeader` 的 Emphasized 是共享的，随 C2 一起改，并一起审 Search / Footprint / Smoke 中受影响的 preview（不让同一个字重变化跨多个 C 项重复出现）。Chip/Button 的 shape helper 随首个使用页面落地（C3/C4），C6 只复用，不另造样式。**不借迁移做 D1 / D3–D8 的大规模组件合并**（§5.5）。
 
-### 5.2 C 阶段子项（C1–C7，与 ROADMAP 同步）
+### 5.2 C 阶段子项（C1–C7，与 ROADMAP 同步；C8 发布另行决定）
 
 | 子项 | 名称 | 内容 / 出口 | 状态 |
 |---|---|---|---|
@@ -290,7 +291,9 @@
 | **C6** | Diary / Editor 迁移（最后） | 阅读页「写日记」按压 morph（复用 C4 helper）；补 Editor（light/dark/2.0/HC/宽屏）与 DiaryRead 宽屏/HC 预览；编辑器、正文排版、格式栏、IME、草稿、图片预览、分享、地点**不改**；E1 与全量 diary 测试回归。**结果：旧 42 张不变，新增 7 张 → 49/49；103 suites / 814 tests；E1 fromSpannable 1/键（9/9），W1 中位 388.3ms（B6 468.2 / 门槛 515.0）；29 warning。** | **已完成（2026-12-27；`c67ae92`）** |
 | **C6.5** | Settings 文案精简与高级内容收起 | 默认列表去重副标题/缩短更新与导出导入文案；更新源诊断与“更新镜像凭证”收进默认收起的 Advanced；保留覆盖导入、口令不保存/错误无法恢复等安全提示；中英同步。**结果：旧 42→42（4 张 Settings + 口令对话框更新）；新增 2 张展开基线 → 51；104 suites / 817 tests；29 warning。** | **已完成（2026-12-27；`d402760`）** |
 | **C6.6** | 首页 / 阅读态 QuickWriteFab + one-shot 直接写 | 共享 `QuickWriteFab`（ExtendedFAB 风格、编辑图标+现有短标签、主题色/形状/2dp 阴影、≥48dp、装饰图标无语义重复）；首页仅月/周/分栏+今天+非 morph 显示；阅读态仅可写+非多选/搜索/键盘显示；点击首页走新 one-shot `startInWrite` 直接编辑，阅读 FAB 走既有 `enterWrite`；旧 onOpenDay 仍进阅读。**结果：旧 51 → 52（11 旧图 + 1 新 week 图）；108 suites / 832 tests；29 warning。** | **已完成（2026-12-27）** |
-| **C7** | 全量验证与 3.0 收尾 | **52 张**截图全量 validate；**108 suites / 832 tests** 全绿；B6 性能协议复测（E1/B1/D2/morph/滚动）与 C4 重组结论；a11y 语义/触控回归；`verify_docs`；最终报告与 ROADMAP/STATE 收口。是否发版另行决定，不自动发布。 | 未开始 |
+| **C7** | 全量验证与 3.0 收尾 | **52 张**截图全量 validate；**108 suites / 832 tests** 全绿；B6 性能协议复测（E1/B1/D2/morph/滚动）与 C4 重组结论；a11y 语义/触控回归；`verify_docs`；最终报告与 ROADMAP/STATE 收口。**结果：108/832、52/52、29 warning；E1 中位 394.1ms（1/键）；B1 全 SKIP 中位 46ms；D2 冷启动 1228ms；morph 四方向中位 32.6/34.3/33.6/32.8；reboot 后滚动 56 帧 / 41.07% / p95 65ms；C4 重组保持 4 次/循环；滚动 pre-reboot 边缘值与旧版对照已记录。** | **已完成（2026-12-27）** |
+
+> **C8（3.0 发布）未开始**：是否发版、版本号、打包、上传与发布另行决定，本轮未改版本号（2.0.10 / 24）、未打包/上传。
 
 ### 5.3 逐屏：要改什么、不改什么、验收标准
 
@@ -476,7 +479,7 @@
 
 ### 6.2 截图基线：C6.6 后 52 张（C1 建议的 22 张新增之外再补 C6.6 week）
 
-**C6.6 后现状**：**52 张 reference**（旧 27 + C2 Settings 4 + C3 Search 3 + C4 Home 6 + C5 Footprint 2 + C6 Diary 7 + C6.5 Settings 2 + C6.6 Week 1）在 `app/src/screenshotTestDefaultDebug/reference/`；9 个 preview 源文件、52 个 `@PreviewTest`（B2 12 + smoke 2 + B3 6 + B6 9 + C2 Settings 4 + C3 Search 3 + C4 Home 6 + C6 Diary 7 + C6.5 Settings 2 + C6.6 Week 1）。C6 补上 Editor light/dark/2.0/HC/wide 与 DiaryRead HC/wide；C6.5 补 Settings 高级展开；C6.6 补 Home 周视图。仍缺（非本阶段新增项）：Home 年整屏、Editor 更多交互态等。
+**C7 后现状（C6.6 后未变）**：**52 张 reference**（旧 27 + C2 Settings 4 + C3 Search 3 + C4 Home 6 + C5 Footprint 2 + C6 Diary 7 + C6.5 Settings 2 + C6.6 Week 1）在 `app/src/screenshotTestDefaultDebug/reference/`；9 个 preview 源文件、52 个 `@PreviewTest`。C6 补上 Editor light/dark/2.0/HC/wide 与 DiaryRead HC/wide；C6.5 补 Settings 高级展开；C6.6 补 Home 周视图。**C7 只 validate 52/52，未 update、无 diff、reference 未变**；C7 摘要分布（B2Expanded 21 / C2 4 / C3 3 / C4 6 / C65 2 / C66 1 / C6Diary 7 / Smoke 2 / M3Upgrade 6）与 manifest SHA 见 [c7-final-validation.md](c7-final-validation.md)。仍缺（非本阶段新增项）：Home 年整屏、Editor 更多交互态等。
 
 **C1 建议的 22 张新增已全部补齐：C2 4 + C3 3 + C4 6 + C5 2 + C6 7 = 22**：
 
@@ -514,12 +517,12 @@
 - **C6 实际 diff（已完成）**：**旧 42 张全部逐字节不变**（CTA 静息未变；按下态不进 static）；新增 7 张 → **49 张**。无未解释 diff、无新裁切/重叠；360dp 格式栏的既有横向滚动（最右 U）记录在 C6 报告。详见 [c6-diary-report.md](c6-diary-report.md) 与 [c6-diary-diff/](c6-diary-diff/)。
 - **C6.5 实际 diff**：旧 49 → 51（4 张 Settings + 口令对话框 5 张更新；新增 settings_advanced 2 张；44 张不变）。详见 [c6-5-settings-copy-report.md](c6-5-settings-copy-report.md)。
 - **C6.6 实际 diff**：旧 51 → 52（**11 张更新** = home_month light/dark/2.0/HC/reduce 5 + home_split_wide 1 + diary_read light/dark/2.0/HC/wide 5；**1 张新增** = home_week_light；**40 张旧图逐字节不变**）。均因 QuickWriteFab + 底部视口让位；无无关旧图变化。详见 [c6-6-quick-write-fab-report.md](c6-6-quick-write-fab-report.md)。
-- **后续 diff 预期**：C7 只做全量验证/收尾文档，不再引入运行时视觉改动（参考维持 52）。
+- **C7 实际**：未改运行时视觉，未运行 update；validate **52/52**（9 suites）；reference 与 `bb89c5e` 完全一致。
 - **diff 流程**（沿用 B6）：保存 before/after/diff 与 SHA → 人工审查（裁切/重叠/对比/层级/图注）→ 记录报告与接受的 diff → 才运行 `:app:updateDebugScreenshotTestDefaultTestSuite` 并提交 reference；随后 validate（含 `--rerun-tasks`）确认稳定。C2 已按此执行（16 张逐类审查后 update；validate 31/31）；C3 先以旧外观生成 3 张新基线再叠加 feature（6 张 diff 审查，validate 34/34）；C4 在 derived+CTA 后先 validate 旧 34/34 逐字节不变，再加入 6 张 Home 新基线并 validate 40/40；C5 先以旧外观生成 2 张新 Footprint 基线（42），再审查 4 张预期 diff 并 validate 42/42；C6 验证旧 42 逐字节不变后加入 7 张新基线并 validate 49/49。**C1 未执行任何 update，也未改 reference。**
 
 ### 6.3 非截图的验证
 
-- **单测基线**：C1 起点 99 suites / 794 tests；C2 后 100/803；C3 后 101/807；C4 后 102/811；C5 后 103/813；C6 后 103/814；C6.5 后 104 suites / 817 tests；**C6.6 后 108 suites / 832 tests（+4 suites / +15 tests：HomeQuickWriteFabTest 7、DiaryReadScreenTest +5、DiaryQuickWriteFabTest 1、RootQuickWriteNavigationTest 1、QuickWriteFabTest 1）**。C7 全量回归；预期总 suite/test 数不减少。
+- **单测基线**：C1 起点 99 suites / 794 tests；C2 后 100/803；C3 后 101/807；C4 后 102/811；C5 后 103/813；C6 后 103/814；C6.5 后 104 suites / 817 tests；C6.6 后 108 suites / 832 tests（+4 suites / +15 tests）；**C7 全量回归 108 suites / 832 tests / 0-0-0，warning 29 条与 C6.6 逐条相同**。C8 发布前如需改动，应重新跑全量门禁；本轮未改代码。
 - **既有行为测试**：`SettingsImportRobolectricTest` / `SettingsRowsA11yTest` / `SettingsEffectsTest`、`SearchScreenTest`、`HomeCalendarNavigationTest` / `HomeMotionTest` / `MonthA11yTest` / `HomeDayPanelTest` / `MonthFlowLayoutTest`、`FootprintScreenTest`、`DiaryReadScreenTest` / `DiaryFormatBarTest` / `DiarySearchBarKeyboardTest` / `DiaryDraftLifecycleTest` / `ShareSheetTest` / `EditReadPixelParityTest` 全部保持通过。
 - **无障碍**：现有 48dp/heading/paneTitle/onClickLabel/liveRegion/`clearAndSetSemantics` 等语义不回退；新控件（chip、CTA）保留 `selected`/`Role.Button`/可点击文本与点击标签；无新 icon 无描述。真机 TalkBack 仍 pending；高对比/大字号用预览与既有单测验证；不新增未验证的「已通过」断言。
 - **文档**：`python3 tools/verify_docs.py` PASS（所有链接仓库相对、目标存在）；本节与 ROADMAP/STATE 同步；C2–C6 各写结果与证据（diff 报告/哈希/测量 JSON）。维护文档（README / app-current-state / docs/screens）除非行为或架构真的变化，否则不改；纯视觉变化可在 `docs/screens` 相关句子必要时补一句，但不在 C1。
@@ -681,4 +684,22 @@
 - **截图**：before 51 → after **52**：**11 张更新** = `home_month_light/dark/font_scale_2/high_contrast/reduce_motion` + `home_split_wide` + `diary_read_light/dark/font_scale_2/high_contrast/wide`（FAB + 底部 band）；**1 张新增** = `home_week_light`（真实 HomeScreen，`initialMode=WEEK`、今天、内容 → Continue writing）；其余 40 张逐字节不变、无无关变化；`home_month_reduce_motion` 与 `home_month_light` 逐字节相同。逐张看过 HC/dark/2.0/wide 无 FAB 裁切；2.0× label 单行完整，无重叠。证据 [c6-6-quick-write-fab-diff/](c6-6-quick-write-fab-diff/)、[c6-6-quick-write-fab-report.md](c6-6-quick-write-fab-report.md)。
 - **测试**：`./gradlew :app:assembleDebug :app:testDebugUnitTest --rerun-tasks --console=plain` → **108 suites / 832 tests / 0-0-0**（+4 suites / +15 tests）；**29 条既有 warning**；截图 validate **52/52**（9 suites）；`verify_docs` PASS；`git diff --check` 0。新增：`HomeQuickWriteFabTest` 7、`DiaryReadScreenTest` +5、`DiaryQuickWriteFabTest` 1、`RootQuickWriteNavigationTest` 1、`QuickWriteFabTest` 1。
 - 文档：`docs/screens/home.md`、`docs/screens/diary.md`、本文件 §15、ROADMAP 新增并勾选 C6.6、STATE 单独提交。
-- 状态：**C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成；C6.5 已完成；C6.6 已完成；C7 未开始；C 阶段未完成。** 到此停下，不开始 C7。
+- 状态（C6.6 记录时）：C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6 已完成；C6.5 已完成；C6.6 已完成；当时 C7 未开始。**C7 已于 2026-12-27 完成，见 §16。**
+
+---
+
+## 16. C7 全量验收与 3.0 设计阶段收尾（已完成 2026-12-27）
+
+- 开工/收尾均 HEAD `bb89c5e`、工作区干净。**只做验收与收尾**：不改业务代码/资源/依赖/reference，不改版本号（2.0.10 / 24），不打包、不上传、不发布；**C8 发布未开始**。新增 [c7-final-validation.md](c7-final-validation.md) 与 [c7-final-validation-evidence.json](c7-final-validation-evidence.json)。
+- **最终门禁**：`assembleDebug + testDebugUnitTest --rerun-tasks` → **108 suites / 832 tests / 0-0-0**（31s）；screenshot validate `--rerun-tasks` → **9 suites / 52 tests / 0-0-0**（22s）；**29 warning 与 C6.6 逐条相同**；`verify_docs` PASS；`git diff --check` exit 0。未运行 screenshot update。C7 无新增/修改代码或 reference。
+- **性能复测（B6 同协议；Pixel 10 Pro AVD API37 / 60Hz / SwiftShader / debug 2.0.10 / D2 3,088 diaries / 3,642 blocks / animator 1.0）**：
+  - **E1**：9 轮 W1 **中位 394.1ms**（366.3–482.2；B6 468.2，门槛 515.0），`fromSpannable=1/键`（9/9）。通过。
+  - **B1**：3/3 全 SKIP（`+0 天 / ~88 跳过 / 0 覆盖 / 0 片段 / 0 图`），中位 **46ms**（49/40/46；B6 41，旧 rebuild 377），无 rebuild 日志。通过。
+  - **D2 冷启动**：5 次中位 pre-reboot 1222 / 1214，post-reboot **1228ms**（B6 1150，历史 1192）；无硬门槛，轻微上漂，记录为非阻塞。全部 LaunchState COLD，TotalTime=Displayed。
+  - **morph**：primary 四方向中位 **32.6 / 34.3 / 33.6 / 32.8 fps**（门槛 32.13 / 32.58 / 31.41 / 30.60），同 build 复核 33.9 / 34.0 / 34.4 / 32.3；20/20 + 20/20 捕获。通过（primary 月→周距门槛较近，复核恢复）。
+  - **月历滚动**：pre-reboot 两组中位 55 帧 / 45.45% / p95 69ms，janky 超历史 44.44% 约 1pp；同 session C6.5 旧版对照更差（54 帧 / 48.15% / p95 69，单轮 p95 89）；host load 3.51–5.35。`adb reboot` 后（同 AVD/D2）当前 build 组 B **56 帧 / 41.07% / p95 65ms**，5/5 全过（帧 54–57、janky 40.35–44.44、p95 65）。门禁以 clean post-reboot 组判定通过；pre-reboot 边缘值、组 A 单轮 49 帧、旧版对照全部保留，判断为长时间运行 AVD 的环境漂移、非 C6.6 回归。
+- **C4 重组回归**：C4 后为 4 次/循环；C7 临时 `SideEffect` 计数（不提交，测后删除并重建干净 APK）5 循环均为 **4**（月→周 2、周→月 2、年方向 0）；三处 `derivedStateOf` 仍在，C6.6 未引入组合期 `weekProgress.value` 读取；**无退化**。`git grep C7REC/C7-TEMP` 为空。
+- **C6.6 静态矩阵/路由/a11y**：`HomeQuickWriteFabTest` 7、`DiaryReadScreenTest` 18（+5）、`DiaryQuickWriteFabTest` 1、`RootQuickWriteNavigationTest` 1、`QuickWriteFabTest` 1 全过；首页/阅读显示隐藏矩阵与“普通入口仍阅读、QuickWrite 进编辑、one-shot 不残留”均保持；warning 集合无新增，FAB 单 label/无重复 ContentDescription 断言通过。
+- **52 张截图摘要**：9 个 reference 目录 / 9 个 preview 源文件；分布 B2Expanded 21、C2 4、C3 3、C4 6、C65 2、C66 1、C6Diary 7、Smoke 2、M3Upgrade 6；manifest SHA `7066161a08ed12c113e65122ea4f593f4c828e1d9915baff2a3bd3e2d5232f80`。C7 未改 reference。
+- **剩余延期/非阻塞**：C8 发布未开始；Baseline Profile / Macrobenchmark 未做；真机验证长期 pending（TalkBack/真实高对比/动态色/GPU 等不写成已通过）；B2 screenshot CI 仍暂缓；D1/D3–D8、D9/D10 不合并；CalendarDayGrid 大字号等 B6 延后项继续延后；E1 为 1ms sampling 上界，无 Perfetto；D0 冷启动未复测；debug + SwiftShader 数字不外推 release/真机。
+- 提交：`docs: record C7 final validation and close 3.0 design stage`（报告/证据 JSON/c-design/ROADMAP）→ 单独 `chore: update refactor state`（STATE）。**状态：C1 已确认；C2–C7 全部完成；C 阶段（C1–C7）完成；C8 发布未开始。到此停下。**
