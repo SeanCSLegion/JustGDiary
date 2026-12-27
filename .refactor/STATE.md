@@ -828,7 +828,7 @@
 - **设计源/图稿**：新增 `home-expressive.html/.css` 与 `diary-expressive.html/.css`；新增 13 张 PNG —— `home-expressive-{month,week,year,dark-month,wide}.png`（手机 1081×2343，宽屏 2310×1155）、`diary-expressive-{read-light,read-dark,read-empty,read-select,editor-light,editor-dark,read-wide,editor-wide}.png`（手机全部 1081×2343，宽屏阅读 2310×1155、宽屏编辑 2310×1650）。手机首页图包含 3.1.0 dock 作为定位上下文；宽屏首页图省略 dock；日记图无 dock。紫色/日期/内容均为样张示意；字体目录不提交。
 - **验证**：`python3 tools/verify_docs.py` PASS；`git diff --check` 退出码 0；逐张目视检查浅/深色、空日、多选、宽屏、编辑场景。视口边缘的长内容按滚动截断；悬浮 FAB 与底部条目重叠是既有浮动控件行为，并已按 clearance 允许滚动避开，没有重复的文字按钮。设计-only，未改应用代码、资源、版本号、release notes、测试或截图基线；未构建、未打包、未上传。**待评审**：首页 DayPanel CTA 去留、DayCover 64sp 日期封面强度（备选 40sp `pageDisplay`）；其余按记录中的设计默认。
 
-## 首页与日记页 Expressive 实现（已完成，待提交 / 推送）
+## 首页与日记页 Expressive 实现（已完成，已提交）
 
 - 2026-12-27：按用户要求在已确认设计基线上实现首页与日记页；开工确认 `git status --short --branch` 为干净的 `## main...origin/main`，HEAD **`962a04f`**（`docs: add Expressive home and diary page designs`）。先读完 `AGENTS.md`、两份页面设计、设计母本 §10.14/§20/§21、`docs/screens/home.md`、`docs/screens/diary.md` 及相关源码 / 测试。用户明确选择：**首页 DayPanel 底部写作 CTA 移除（A，仅保留 FAB）；DayCover 保持 64sp 日号（复用 `heroDisplay`）与完整封面（A）**。设计文档状态按这两项确认更新。
 - **范围**：仅首页、日记页，以及两页共用的纸卡、时间胶囊、写作 FAB 外观；搜索、足迹、设置页品牌 pill 均未实现。未改数据模型、持久化、备份、通知、权限、设置语义、搜索 / 日期范围逻辑；未改 `HomeViewMode`、三态状态机、切换触发 / 取消、预测性返回、`HomeMotion` / 600ms morph 时长 / 曲线、`CalendarLayout` 几何、月流滚动物理、分栏阈值、`CalendarCanvas` / 月流 Canvas 几何；首页未加整页 Hero、PageSun 或日历背景渐变；年历迷你月仍无卡片底。未新增可见文案、字符串资源、字号角色或图标；版本号、发布说明、tag 与已发布 APK 均未改。
@@ -840,4 +840,4 @@
 - **截图**：完整 `:app:updateDebugScreenshotTestDefaultTestSuite` 后 `:app:testDebugScreenshotTestDefaultTestSuite` → **10 suites / 71 tests / 0-0-0（71/71）**。before 68 → after **71**：**26 张更新**（B2 12、C4 6、C66 1、C6Diary 7）、**3 张新增**（`home_year_light`、`diary_read_empty`、`diary_read_select`）、**42 张逐字节不变**。逐张目视审查首页月 / 周 / 年 / 分栏 / 2.0× / 高对比 / reduce、日记阅读浅 / 深 / 空日 / 多选 / 高对比 / 宽屏 / 2.0×、编辑浅 / 深 / 2.0× / 高对比 / 宽屏、DayPanel 与格式栏：未见无法解释的裁切或重叠；滚动长内容在视口边缘自然截断属于预期，FAB 仍为悬浮覆盖、靠列表 clearance 滚到底。DayCover 装饰环透明度已回调到设计样张的柔和程度；首页年态背景的极淡月流残留来自既有 `HIDDEN_ALPHA = 0.004`，本轮按硬约束未改。
 - **文档**：`docs/screens/home.md`、`docs/screens/diary.md` 已更新为当前实现；`expressive-home-design.md` / `expressive-diary-design.md` 标为已实现并补实现记录；母本 §2 / §10.14 / §12 / §14 / §15 / §17 / §20 / §21 与顶部状态更新；本 STATE 记录实现与验证。
 - **仍待真机 / 人工**：320dp 窄屏、键盘弹出、滚动末端 clearance、TalkBack 实际朗读与焦点、系统动态色 / 高对比 / reduce-motion / 2.0× 真机抽检；release 发布相关步骤均未执行。
-- **状态**：代码、测试、受影响截图与必要文档已于本轮实现完成，等待按项目习惯提交并推送 `main`（功能提交 + 仅 STATE 的后续提交）；**不升版本、不打 tag、不打包、不上传、不发布**。`python3 tools/verify_docs.py`、`git diff --check` 与提交后工作区状态在提交前复核。
+- **提交与状态**：代码、测试、受影响截图与必要文档提交 **`344116e`** — `feat(ui): implement expressive home and diary pages`；随后本提交（仅 STATE）记录哈希并推送 `main`。**不升版本、不打 tag、不打包、不上传、不发布**。`python3 tools/verify_docs.py` PASS；`git diff --check` exit 0；提交前工作区状态已复核。
