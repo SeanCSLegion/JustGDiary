@@ -1,7 +1,6 @@
 package com.cov.justdiary.ui.home
 
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -279,10 +278,9 @@ internal fun DayBlockCard(
         }
     }
     DiaryCardShell(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpenDay),
+        modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
+        onClick = onOpenDay,
         // 普通对比度不加边界（保持原外观）；高对比时补上与 DiaryCard 同值的强描边。
         showBorder = false,
         contentPadding = PaddingValues(0.dp),

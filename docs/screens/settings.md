@@ -30,8 +30,16 @@
 
 导入导出通过系统文件选择器完成；输入备份口令的弹窗在导入之后不持久化口令。旧版本备份格式会被拒绝并说明原因。变更时核对权限拒绝后的入口、跨进程设置恢复、提醒重排和导入失败回滚。设置写入仍走异步提交与设置副作用，不绕过原有 ViewModel/协调器。
 
+## 状态栏、按压反馈与条件行动画（3.1.0 后修补）
+
+以下改动已进入 `main`，但**没有升版本号、没有打新 tag、没有重新打包**；已发布的 3.1.0 APK 不包含它们。
+
+- **沉浸式顶栏**：设置页通过 `AppTab.Settings.drawsBehindStatusBar = true` 显式 opt-in。`RootScreen.tabContentPadding` 只去掉设置页的顶部 Scaffold inset，左右与底部 inset 保留；`SettingsHero` 的三容器渐变背景继续铺到状态栏下，品牌 pill、标题、支持句与页光通过 `WindowInsets.safeDrawing` 的顶部 inset 避让。其他标签页仍由 Scaffold 统一避让状态栏。见 [横屏与可变窗口](../landscape-and-foldables.md) 和设计系统 §7.4。
+- **按压反馈同形**：设置行（菜单行、值行、开关行）使用 `ShapedPressFeedback` 共享 `MutableInteractionSource`，按下时 ripple 只画在 16dp 圆角覆盖层上，不裁剪 44dp 图标等内容；选项卡用 Material `Surface(selected, onClick)`，圆角从 20dp 形变到 28dp 时 ripple 也跟随形状。主导航入口、日记阅读长按卡、首页日片段卡、编辑器格式栏按钮、待办行、Editor 菜单行已按同一规则修正。规则与反例见设计系统 §6.1。
+- **条件行过渡**：写日记提醒开关打开/关闭时，提醒卡的全部语义色（容器、文字、图标、switch、装饰）用 220ms 同曲线过渡；提醒时间行和通知权限行使用 `AnimatedVisibility` 从开关下方展开、向顶部收起并淡入淡出；通知权限单独变化时也过渡。reduce-motion 下颜色与显隐直接落终态。没有把条件内容做成会残留焦点的 `if` 切换。
+
 ## 验证索引
 
-- 截图基线：`app/src/screenshotTest/kotlin/com/cov/justdiary/ui/screenshot/C2SettingsPreviews.kt`（设置页 light / dark / 中文 / 高对比 / 2.0×）与 `AccessibilityDialogsPreviews.kt`（选项、口令、导入方式、镜像凭证、更新说明、结果、忙碌遮罩）。
-- 测试：`SettingsBodyInteractionTest`（选项即时回调、整行开关）、`SettingsSimplifiedCopyTest`（无折叠/无更新源、镜像凭证与存储汇总）、`SettingsCardContrastTest`（彩色卡片说明文字对比度）、`SettingsRowsA11yTest`（动作描述本地化）及既有的导入行为测试。
+- 截图基线：`app/src/screenshotTest/kotlin/com/cov/justdiary/ui/screenshot/C2SettingsPreviews.kt`（设置页 light / dark / 中文 / 高对比 / 2.0×，以及模拟 24dp 状态栏安全区的 Hero 预览）与 `AccessibilityDialogsPreviews.kt`（选项、口令、导入方式、镜像凭证、更新说明、结果、忙碌遮罩）。
+- 测试：`SettingsBodyInteractionTest`（选项即时回调、整行开关、选项卡 RadioButton 角色、提醒开关与通知权限行的显隐）、`SettingsSimplifiedCopyTest`（无折叠/无更新源、镜像凭证与存储汇总）、`SettingsCardContrastTest`（彩色卡片说明文字对比度）、`SettingsRowsA11yTest`（动作描述本地化）、`RootTabInsetsTest`（根 padding 只对设置页去掉顶部 inset）及既有的导入行为测试。
 - 主导航（`ExpressiveNavigationBar`）在 `ui/root/`，规范见设计系统 §10.12；设置页不随导航改动改变内容路由。

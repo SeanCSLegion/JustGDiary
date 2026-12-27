@@ -3,6 +3,8 @@ package com.cov.justdiary.ui.diary
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -277,12 +280,20 @@ private fun FormatButton(
 ) {
     val activeTint = MaterialTheme.colorScheme.onSecondaryContainer
     val idleTint = MaterialTheme.colorScheme.onSurfaceVariant
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
             .width(FormatBarMetrics.ButtonWidth)
             .height(FormatBarMetrics.TouchHeight)
             .alpha(if (enabled) 1f else FormatBarMetrics.DisabledAlpha)
-            .clickable(enabled = enabled, onClickLabel = label) { onClick() }
+            .clickable(
+                interactionSource = interactionSource,
+                // 视觉圆只有 40dp，触控区是 48dp 方块。外层不能画 ripple，
+                // 否则按压层会超出视觉圆；由内层 40dp 圆形消费同一个 interactionSource。
+                indication = null,
+                enabled = enabled,
+                onClickLabel = label,
+            ) { onClick() }
             .iconActionSemantics(label = label, selected = active),
         contentAlignment = Alignment.Center,
     ) {
@@ -290,7 +301,11 @@ private fun FormatButton(
             modifier = Modifier
                 .size(FormatBarMetrics.VisualDiameter)
                 .clip(CircleShape)
-                .background(if (active) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent),
+                .background(if (active) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                .indication(
+                    interactionSource = interactionSource,
+                    indication = ripple(focusRingShape = CircleShape),
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

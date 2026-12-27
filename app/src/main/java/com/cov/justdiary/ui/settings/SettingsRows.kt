@@ -18,7 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ripple
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
+import com.cov.justdiary.ui.components.ShapedPressFeedback
 import com.cov.justdiary.ui.theme.JustDiaryExpressiveType
 
 /**
@@ -151,48 +152,59 @@ internal fun MenuRow(
     var expanded by remember { mutableStateOf(false) }
     val style = currentSettingsCardStyle()
     val stacked = LocalDensity.current.fontScale >= 1.5f
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button) { expanded = true }
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    val interactionSource = remember { MutableInteractionSource() }
+    ShapedPressFeedback(
+        interactionSource = interactionSource,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        SettingsIconBadge(
-            icon = icon,
-            containerColor = iconContainer ?: style.iconContainer,
-            contentColor = iconContent ?: style.iconContent,
-        )
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                ) { expanded = true }
+                .padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = title,
-                style = JustDiaryExpressiveType.listTitle(),
-                color = style.content,
+            SettingsIconBadge(
+                icon = icon,
+                containerColor = iconContainer ?: style.iconContainer,
+                contentColor = iconContent ?: style.iconContent,
             )
-            if (sub != null) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Text(
-                    text = sub,
-                    style = JustDiaryExpressiveType.listSupporting(),
-                    color = style.supporting,
+                    text = title,
+                    style = JustDiaryExpressiveType.listTitle(),
+                    color = style.content,
+                )
+                if (sub != null) {
+                    Text(
+                        text = sub,
+                        style = JustDiaryExpressiveType.listSupporting(),
+                        color = style.supporting,
+                    )
+                }
+                if (stacked && value.isNotEmpty()) {
+                    SettingsValuePill(value, style.valueContainer, style.valueContent)
+                }
+            }
+            if (stacked) {
+                SettingsChevron()
+            } else {
+                SettingsValueTrailing(
+                    value = value,
+                    showChevron = true,
+                    containerColor = style.valueContainer,
+                    contentColor = style.valueContent,
                 )
             }
-            if (stacked && value.isNotEmpty()) {
-                SettingsValuePill(value, style.valueContainer, style.valueContent)
-            }
-        }
-        if (stacked) {
-            SettingsChevron()
-        } else {
-            SettingsValueTrailing(
-                value = value,
-                showChevron = true,
-                containerColor = style.valueContainer,
-                contentColor = style.valueContent,
-            )
         }
     }
     if (expanded) {
@@ -233,53 +245,66 @@ internal fun ValueRow(
     } else {
         null
     }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    val interactionSource = remember { MutableInteractionSource() }
+    ShapedPressFeedback(
+        interactionSource = interactionSource,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        SettingsIconBadge(
-            icon = icon,
-            containerColor = iconContainer ?: style.iconContainer,
-            contentColor = iconContent ?: style.iconContent,
-        )
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+                .padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = if (actionLabel != null && status.isNotBlank()) "$title · $status" else title,
-                style = JustDiaryExpressiveType.listTitle(),
-                color = style.content,
-                modifier = actionDescription?.let { description ->
-                    Modifier.semantics { contentDescription = description }
-                } ?: Modifier,
+            SettingsIconBadge(
+                icon = icon,
+                containerColor = iconContainer ?: style.iconContainer,
+                contentColor = iconContent ?: style.iconContent,
             )
-            if (sub != null) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Text(
-                    text = sub,
-                    style = JustDiaryExpressiveType.listSupporting(),
-                    color = style.supporting,
+                    text = if (actionLabel != null && status.isNotBlank()) "$title · $status" else title,
+                    style = JustDiaryExpressiveType.listTitle(),
+                    color = style.content,
+                    modifier = actionDescription?.let { description ->
+                        Modifier.semantics { contentDescription = description }
+                    } ?: Modifier,
+                )
+                if (sub != null) {
+                    Text(
+                        text = sub,
+                        style = JustDiaryExpressiveType.listSupporting(),
+                        color = style.supporting,
+                    )
+                }
+                if (stacked && value.isNotEmpty()) {
+                    SettingsValuePill(value, resolvedValueContainer, resolvedValueContent)
+                }
+            }
+            if (stacked) {
+                if (enabled) {
+                    SettingsChevron()
+                }
+            } else {
+                SettingsValueTrailing(
+                    value = value,
+                    showChevron = enabled,
+                    containerColor = resolvedValueContainer,
+                    contentColor = resolvedValueContent,
                 )
             }
-            if (stacked && value.isNotEmpty()) {
-                SettingsValuePill(value, resolvedValueContainer, resolvedValueContent)
-            }
-        }
-        if (stacked) {
-            if (enabled) {
-                SettingsChevron()
-            }
-        } else {
-            SettingsValueTrailing(
-                value = value,
-                showChevron = enabled,
-                containerColor = resolvedValueContainer,
-                contentColor = resolvedValueContent,
-            )
         }
     }
 }
@@ -296,51 +321,58 @@ internal fun SwitchRow(
     iconContent: Color? = null,
 ) {
     val style = currentSettingsCardStyle()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .toggleable(
-                value = checked,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(),
-                role = Role.Switch,
-                onValueChange = onCheckedChange,
-            )
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    val interactionSource = remember { MutableInteractionSource() }
+    ShapedPressFeedback(
+        interactionSource = interactionSource,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        SettingsIconBadge(
-            icon = icon,
-            containerColor = iconContainer ?: style.iconContainer,
-            contentColor = iconContent ?: style.iconContent,
-        )
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = title,
-                style = JustDiaryExpressiveType.listTitle(),
-                color = style.content,
-            )
-            if (sub != null) {
-                Text(
-                    text = sub,
-                    style = JustDiaryExpressiveType.listSupporting(),
-                    color = style.supporting,
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = checked,
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Switch,
+                    onValueChange = onCheckedChange,
                 )
+                .padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SettingsIconBadge(
+                icon = icon,
+                containerColor = iconContainer ?: style.iconContainer,
+                contentColor = iconContent ?: style.iconContent,
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = JustDiaryExpressiveType.listTitle(),
+                    color = style.content,
+                )
+                if (sub != null) {
+                    Text(
+                        text = sub,
+                        style = JustDiaryExpressiveType.listSupporting(),
+                        color = style.supporting,
+                    )
+                }
             }
+            Spacer(Modifier.size(4.dp))
+            SettingsSwitch(
+                checked = checked,
+                checkedTrackColor = style.switchTrack,
+                checkedThumbColor = style.switchThumb,
+                checkedIconColor = style.switchIcon,
+                uncheckedTrackColor = style.switchOffTrack,
+                uncheckedThumbColor = style.switchOffThumb,
+                uncheckedIconColor = style.switchOffIcon,
+            )
         }
-        Spacer(Modifier.size(4.dp))
-        SettingsSwitch(
-            checked = checked,
-            checkedTrackColor = style.switchTrack,
-            checkedThumbColor = style.switchThumb,
-            checkedIconColor = style.switchIcon,
-            uncheckedTrackColor = style.switchOffTrack,
-            uncheckedThumbColor = style.switchOffThumb,
-            uncheckedIconColor = style.switchOffIcon,
-        )
     }
 }

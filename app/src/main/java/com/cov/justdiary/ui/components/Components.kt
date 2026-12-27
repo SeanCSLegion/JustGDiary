@@ -2,6 +2,7 @@ package com.cov.justdiary.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -154,8 +156,18 @@ internal fun DiaryCardShell(
     }
 
     if (onLongClick != null) {
+        // Surface(onClick) 只支持单击；长按要把 combinedClickable 留在卡片语义节点上。
+        // 按压反馈因此改成共享 interactionSource：外层只负责手势/语义（indication=null），
+        // 内层覆盖层在 Surface 的 clip 内绘制 ripple。这样既保留自定义语义/长按动作，
+        // 又不会把卡片多裁一遍（会改变圆角抗锯齿）或让 ripple 变成矩形。
+        val interactionSource = remember { MutableInteractionSource() }
         Surface(
-            modifier = modifier.combinedClickable(onClick = onClick ?: {}, onLongClick = onLongClick),
+            modifier = modifier.combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick ?: {},
+                onLongClick = onLongClick,
+            ),
             shape = shape,
             color = color,
             contentColor = contentColor,
@@ -163,7 +175,12 @@ internal fun DiaryCardShell(
             tonalElevation = tonalElevation,
             shadowElevation = shadowElevation,
         ) {
-            body()
+            ShapedPressFeedback(
+                interactionSource = interactionSource,
+                shape = shape,
+            ) {
+                body()
+            }
         }
     } else if (onClick != null) {
         Surface(

@@ -129,35 +129,48 @@ fun AnchoredMenuItem(
     /** 破坏性动作（删除）用 `error` 色。 */
     destructive: Boolean = false,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = MenuDefaults.ItemHeight)
-            .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
-            .semantics { this.selected = selected }
-            .padding(horizontal = MenuDefaults.ItemHorizontalPadding),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MenuDefaults.ItemGap),
+    val interactionSource = remember { MutableInteractionSource() }
+    ShapedPressFeedback(
+        interactionSource = interactionSource,
+        shape = MaterialTheme.shapes.extraSmall,
+        modifier = modifier.fillMaxWidth(),
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = when {
-                destructive -> MaterialTheme.colorScheme.error
-                selected -> MaterialTheme.colorScheme.primary
-                else -> MaterialTheme.colorScheme.onSurface
-            },
-            modifier = Modifier.weight(1f),
-        )
-        if (selected && trailingIcon != null) {
-            Icon(
-                imageVector = trailingIcon,
-                contentDescription = null,
-                modifier = Modifier.size(MenuDefaults.IconSize),
-                tint = MaterialTheme.colorScheme.primary,
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = MenuDefaults.ItemHeight)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClickLabel = label,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+                .semantics { this.selected = selected }
+                .padding(horizontal = MenuDefaults.ItemHorizontalPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MenuDefaults.ItemGap),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = when {
+                    destructive -> MaterialTheme.colorScheme.error
+                    selected -> MaterialTheme.colorScheme.primary
+                    else -> MaterialTheme.colorScheme.onSurface
+                },
+                modifier = Modifier.weight(1f),
             )
-        } else {
-            Spacer(modifier = Modifier.size(MenuDefaults.IconSize))
+            if (selected && trailingIcon != null) {
+                Icon(
+                    imageVector = trailingIcon,
+                    contentDescription = null,
+                    modifier = Modifier.size(MenuDefaults.IconSize),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            } else {
+                Spacer(modifier = Modifier.size(MenuDefaults.IconSize))
+            }
         }
     }
 }

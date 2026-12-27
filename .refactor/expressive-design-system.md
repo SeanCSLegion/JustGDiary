@@ -1,6 +1,6 @@
 # JustDiary Expressive 设计系统（顶层母本）
 
-- 状态：**设计方向已确认**（2026-12-27）；**设置页（D1）与主导航已在 3.1.0 落地**（2026-12-27）。其余界面按 §12 的顺序逐步复用。
+- 状态：**设计方向已确认**（2026-12-27）；**设置页（D1）与主导航已在 3.1.0 落地**（2026-12-27）。3.1.0 后的按压反馈、状态栏与条件行修补已进入 `main`，但未重新打包（§17）。其余界面按 §12 的顺序逐步复用。
 - 适用范围：Compose UI 的页面 Hero、卡片、按钮、选择器、底部面板、对话框、忙碌遮罩等“界面外衣”。
 - 不变范围：阅读正文、编辑器段落、分享长图、日历几何、首页 morph、数据库 / 备份 / 权限 / 更新 / 设置行为。它们继续以当前代码与 `docs/screens/` 为准。
 - 与 3.0 的关系：本文件是下一轮 Expressive 改版的**视觉母本**。它有意放宽 3.0“纸面 90%，表达 10%”对页面 chrome 的限制，把更鲜明的颜色、形状与动效放到导航、标题和设置类控件上；**3.0 对阅读/编辑内容的保护、DynamicTypeMetrics、动态色、深色、reduce-motion、无障碍和数据契约继续有效**。
@@ -185,6 +185,32 @@ Hero、sheet title 使用较紧的负字距（约 -4%～-6%）；行标题约 -1
 - 筛选 chip：未选中 8dp、选中 pill、按下 8dp；reduce-motion 三态同形。
 - 允许的 2dp 级视觉微调由组件内部完成；不要在业务页面散落新的 `RoundedCornerShape(数字)`。
 
+### 6.1 按压反馈必须与容器同形
+
+**规则**：ripple / hover / focus 状态层必须落在与容器相同的 `Shape` 内；有圆角的
+Surface、胶囊、圆形按钮和卡片上出现矩形按压层，是视觉缺陷，不是“点击阴影”的正常表现。
+
+实现优先级（3.1.0 后按用户反馈补齐）：
+
+1. 能用 Material 组件就用：带 `onClick` / `selected` / `checked` 的 `Surface`、`Button`、
+   `IconButton`、`FilterChip` 等内部已经把 `clip(shape)` 放在 `clickable/selectable` 之前。
+2. 自定义容器把 `clip(shape)` 写在交互节点之前，例如
+   `Modifier.clip(shape).clickable(...)`；不要把 `clickable/selectable` 写在
+   **非可点击 Surface** 的调用方 modifier 上，Surface 自己的 clip 在其后，会把 ripple 漏成矩形。
+3. 视觉形状小于触控区，或内容不能被圆角裁剪时，共享同一个 `MutableInteractionSource`：
+   交互节点只负责手势/语义（`indication = null`），在带形状的覆盖层上
+   `.indication(interactionSource, ripple())`。统一复用
+   [PressFeedback.kt](../app/src/main/java/com/cov/justdiary/ui/components/PressFeedback.kt)
+   的 `ShapedPressFeedback`（设置行、主导航；`FormatButton` 是 48dp 触控 / 40dp 视觉圆的同构
+   手写实现）。不要为了形状反馈把内容一起裁掉。
+4. 不要用外层再包一层 `clip(shape)` 来“修”已经正确的 Surface：这会改变卡片圆角的抗锯齿
+   （3.1.0 后修补已验证会出现 diff），还可能裁掉阴影；M3 Surface 自带 clip 时不需要第二层。
+5. 48dp 触控目标不因视觉形状缩小；语义/点击节点留在 48dp 的父层，视觉圆和 ripple 可以更小。
+6. 代码检查只看 modifier 顺序不够，还要实际按下（Compose 交互测试 / 真机）确认效果。
+
+已按此规则检查：主导航入口、设置行与选项卡、日记阅读卡（含长按选中）、首页日片段卡、
+编辑器格式栏按钮、待办行、Editor 菜单行。新增可点组件沿用同一条规则，不要每个页面重新发明。
+
 ## 7. 间距、布局与响应式
 
 ### 7.1 间距
@@ -212,6 +238,25 @@ Hero、sheet title 使用较紧的负字距（约 -4%～-6%）；行标题约 -1
 - 所有行标题/说明/值不写死宽度或 `maxLines=1`；英文长标签允许换行或把值下移。
 - 每个新文案都需要中英文资源；品牌名、版本、系统 UI 名称除外。
 - 页光图形、标题与副标题都不得裁切文字。长标题优先，图形让位。
+
+### 7.4 顶部状态栏沉浸（edge-to-edge）
+
+- 根 `Scaffold` 默认把状态栏/刘海 inset 放进 `innerPadding`；没有全宽顶部背景的页面继续
+  沿用这套统一避让，不要各自再读一次状态栏。
+- 顶部有全宽 Hero / 渐变的页面，在 `AppTab` 显式声明 `drawsBehindStatusBar = true`
+  （当前为设置页）。`RootScreen.tabContentPadding` 只去掉该页的**顶部** inset，左右和底部
+  仍由 Scaffold 下发；`AppTab.drawsBehindStatusBar = false` 的页面保持原 padding。
+- 选择沉浸的页面必须自己消费顶部安全区：背景层铺满到状态栏下，文字/按钮/装饰图形放在
+  背景内部的容器里，用 `WindowInsets.safeDrawing.only(WindowInsetsSides.Top)` 下移。
+  不要把 `statusBarsPadding()` 加在页面最外层——那会把背景一起推下去；也不要用负 padding
+  抵消 Scaffold。
+- 设置页实现：`SettingsHero(topInset = ...)` 只给内容加 padding，外层渐变 Box 不缩；
+  `SettingsScreen` 从 `safeDrawing` 取 top 并传入。截图预览 `settings_hero_safe_top_inset`
+  用固定 24dp 模拟这个安全区；根 padding 分配由 `RootTabInsetsTest` 锁住。
+- 状态栏图标明暗仍由 `MainActivity.applyWindowAppearance` 跟随主题。若未来页面顶部是反相
+  的深色/浅色背景，需要单独处理系统图标外观，不能默认继承。
+- 向下滚动时卡片/内容会从透明状态栏下经过；需要顶栏 scrim 的页面另行设计，必须保持
+  可读、可点并避免挡住读屏焦点。
 
 ## 8. 高度与阴影
 
@@ -247,9 +292,18 @@ Hero、sheet title 使用较紧的负字距（约 -4%～-6%）；行标题约 -1
 | 导入/导出忙碌 | 固定/旋转进度（按 reduce 门控）；过场不超过 200ms 的淡入；无取消按钮 |
 | 结果对话框 | 0.92→1 + alpha 的 spring 进入；图标一次 pop；不堆叠多个环形动画 |
 | 主导航切换 | 选中胶囊指示器在入口之间用弹簧滑动；reduce-motion 直接落位；内容淡入淡出保留 180ms |
+| 设置卡内条件行 | 开关改变卡片色调时，背景/文字/图标/switch 用同一 duration 插值；提醒时间与通知权限行从开关下方展开、向顶部收起（expand/shrink + fade），reduce-motion 直接落终态 |
 | 页面切换 | 保留现有 120/220/350ms 的已测得节奏；不把每个转场改成弹窗式弹簧 |
 
-> 3.1.0 已落地：全局 expressive motion、页切换淡入淡出、主导航指示器弹簧、按钮按压 shape、Busy/Result 基础版式。设计稿中的一次性页光展开、色点交错等属于后续微动效打磨，不改变组件结构、状态和上面的无障碍要求。
+> 3.1.0 已落地：全局 expressive motion、页切换淡入淡出、主导航指示器弹簧、按钮按压 shape、Busy/Result 基础版式。3.1.0 后修补又补上了设置提醒卡的条件行展开/收起与色调过渡；设计稿中的一次性页光展开、色点交错等仍属于后续微动效打磨，不改变组件结构、状态和上面的无障碍要求。
+
+**条件行规则（3.1.0 后）**：不要用 `if (visible)` 直接增删整行。开关在同一卡片内决定
+内容显隐时，用 `AnimatedVisibility(expandVertically/shrinkVertically + fadeIn/fadeOut)`，
+起始方向与内容所在位置一致（开关下方 → 从顶部展开、向顶部收起）；如果同时改变整张卡片的
+色调，需要让所有子行都使用动画中的 `SettingsCardStyle`，避免「背景先跳、文字后跳」。两个
+独立开关的分支（卡片色调 + 通知权限行）分别过渡；`reduce-motion` 使用
+`EnterTransition.None` / `ExitTransition.None` 和 `snap()`。以后任何页面出现「展开更多」
+或条件行时都沿用这个模式。
 
 ### 9.3 性能
 
@@ -390,3 +444,33 @@ Hero、sheet title 使用较紧的负字距（约 -4%～-6%）；行标题约 -1
 - 预览基线：`app/src/screenshotTest/kotlin/com/cov/justdiary/ui/screenshot/C2SettingsPreviews.kt`（设置页 light / dark / zh / 高对比 / 2.0×）、`C31ExpressivePreviews.kt`（主导航）、`AccessibilityDialogsPreviews.kt`（弹层、结果、忙碌遮罩）。
 - 测试：`DesignTokensTest`、`FallbackColorSchemeTest`、`ThemeTokenWiringTest`、`SettingsCardContrastTest`、`SettingsHeroTest`、`SettingsBodyInteractionTest`、`ExpressiveNavigationBarTest`，以及既有的设置文案/无障碍/导入行为测试。
 - 发布记录：[3.1.0 发布说明](../docs/release-notes/3.1.0.md)。
+
+## 17. 3.1.0 后交互修补（已提交 main，未重新打包）
+
+2026-12-27 用户复核 3.1.0 后指出三个问题：圆角容器的按压反馈是矩形、设置页顶部没有
+状态栏沉浸、提醒开关直接切换而没有展开/收起过渡。代码已在 main 修复；**没有改
+versionCode/versionName、没有打新 tag、没有重新打包或上传**。因此 3.1.0 的已上传
+APK 仍是修补前的构建，下面的规则和代码以当前 `main` 为准。3.1.0 发布记录保持
+850 tests / 67 screenshots；当前 main 的验证为 **855 tests / 68 screenshots**。
+
+- **按压反馈形状（通病）**：新增共享 `ui/components/PressFeedback.kt` 的
+  `ShapedPressFeedback`，用同一 `MutableInteractionSource` 把 ripple 画在带形状的覆盖层上，
+  不裁内容。设置行（MenuRow/ValueRow/SwitchRow）、主导航、待办行、Editor 菜单行接入；
+  设置选项卡（OptionCard）改用 Material `Surface(selected, onClick)`；日记阅读长按卡
+  保留 combinedClickable 在语义节点上、改用共享 interactionSource 的覆盖层；首页日片段卡
+  移入 `Surface(onClick)`。原有 `FormatButton` 拆成 48dp 手势/语义节点 + 40dp 圆形 indication。
+  详见 §6.1。
+- **状态栏沉浸**：新增 `AppTab.drawsBehindStatusBar`（仅 Settings 为 true）与
+  `RootScreen.tabContentPadding`；Settings 页不再收到 Scaffold 的顶部 inset，但左右/底部
+  inset 保留。`SettingsHero(topInset = ...)` 让渐变背景继续铺到状态栏下，品牌 pill/标题/
+  页光内容使用 `WindowInsets.safeDrawing` 的顶部 inset。新增
+  `SettingsHeroSafeTopInsetPreview`（模拟 24dp 安全区）与 `RootTabInsetsTest`。详见 §7.4。
+- **条件内容过渡**：`ExpressiveSettingsCard(animateTone = true)` 对提醒卡的所有语义色做
+  220ms 插值；提醒时间、通知权限行用 `AnimatedVisibility` 展开/收起并淡入淡出；
+  reduce-motion 直接落终态。`SettingsBodyInteractionTest` 覆盖提醒开关与通知权限行的
+  最终显隐和选项角色语义。详见 §9.2 与设置页设计 §2.6/§5。
+- **验证**：`./gradlew :app:testDebugUnitTest` → **116 suites / 855 tests / 0-0-0**；
+  `:app:testDebugScreenshotTestDefaultTestSuite` → **10 suites / 68 tests（68/68）**；
+  `verify_docs.py` PASS；`git diff --check` 0。设置页和 DiaryRead/主导航的既有静态基线
+  未被这次“只改交互/inset”的修补改变（主导航/阅读卡的 double-clip 试改曾产生圆角抗锯齿
+  diff，已改成非裁剪的共享 interaction 方案并复验）。

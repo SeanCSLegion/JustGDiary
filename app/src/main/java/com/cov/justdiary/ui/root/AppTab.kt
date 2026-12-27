@@ -21,9 +21,15 @@ import com.cov.justdiary.ui.components.AppIcons
 enum class AppTab(
     @StringRes val labelRes: Int,
     val icon: ImageVector,
+    /**
+     * true 的页面自己把背景铺到状态栏下，并在页面顶部内容里消费安全区 inset；
+     * 根导航只对它去掉顶部 Scaffold padding。没有全宽渐变/Hero 的页面保持 false，
+     * 继续由 Scaffold 统一避让状态栏。
+     */
+    val drawsBehindStatusBar: Boolean = false,
 ) {
     Home(R.string.tab_home, AppIcons.CalendarMonth),
     Footprint(R.string.tab_footprint, AppIcons.DirectionsWalk),
     Search(R.string.tab_search, Icons.Filled.Search),
-    Settings(R.string.tab_settings, Icons.Filled.Settings),
+    Settings(R.string.tab_settings, Icons.Filled.Settings, drawsBehindStatusBar = true),
 }

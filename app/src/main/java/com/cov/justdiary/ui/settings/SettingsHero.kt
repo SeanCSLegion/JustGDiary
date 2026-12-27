@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cov.justdiary.R
@@ -50,6 +51,11 @@ import com.cov.justdiary.ui.theme.Radius
 @Composable
 internal fun SettingsHero(
     appVersion: String,
+    /**
+     * 状态栏 / 刘海等顶部安全区。背景保持全宽不缩，只有内容从这里往下让。
+     * 由设置页在根 Scaffold 去掉顶部 inset 后传入（见 `AppTab.drawsBehindStatusBar`）。
+     */
+    topInset: Dp,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -88,7 +94,10 @@ internal fun SettingsHero(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 238.dp),
+                .heightIn(min = 238.dp)
+                // 背景（外层 Box）已经铺到状态栏下；这里让品牌 pill/标题/页光
+                // 往下让出 safeDrawing 顶部，避免与时钟、电量等系统图标重叠。
+                .padding(top = topInset),
         ) {
             val motifSize = (maxWidth * 0.55f).coerceIn(176.dp, 216.dp)
             Canvas(modifier = Modifier.matchParentSize()) {

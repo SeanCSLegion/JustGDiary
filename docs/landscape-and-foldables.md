@@ -7,4 +7,6 @@
 - 足迹使用居中的四列网格；阅读与设置保持单列内容。设置页卡片内容列上限 720dp 居中，Hero 背景可全宽；底部导航仍在 `Scaffold` 的 `bottomBar` 中，不遮挡内容。
 - 窗口变化时保留选中日期、搜索条件、编辑内容和滚动状态。
 
+顶部安全区的分配也属于窗口几何：默认页面继续由根 `Scaffold` 统一避让状态栏；设置页因为顶部是全宽 Hero，已通过 `AppTab.drawsBehindStatusBar` opt-in，只去掉根顶部 inset，Hero 背景绘制到状态栏下，内容自行消费 `WindowInsets.safeDrawing` 的顶部 inset。左右/底部 inset 仍由根导航下发。未来页面若要顶部出血，必须显式 opt-in 并自己处理安全区，不能直接给整页加状态栏 padding 或负 padding。
+
 布局判断见 `ui/adaptive/AdaptiveLayout.kt`，页面实现见 `ui/home/`、`ui/search/`、`ui/footprint/`，主导航见 `ui/root/ExpressiveNavigationBar.kt`。新增窗口行为时应在对应页面指南描述状态保持与窄窗口回退。

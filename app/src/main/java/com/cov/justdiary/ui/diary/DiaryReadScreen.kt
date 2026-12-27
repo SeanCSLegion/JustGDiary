@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
@@ -111,6 +112,7 @@ import com.cov.justdiary.ui.components.ImagePreviewOrigin
 import com.cov.justdiary.ui.components.LocationCard
 import com.cov.justdiary.ui.components.MarkerRow
 import com.cov.justdiary.ui.components.ReadLayout
+import com.cov.justdiary.ui.components.ShapedPressFeedback
 import com.cov.justdiary.ui.components.rememberPrimaryCtaButtonShapes
 import com.cov.justdiary.ui.theme.DynamicTypeMetrics
 import com.cov.justdiary.ui.theme.EditorTypography
@@ -712,23 +714,34 @@ private fun TodoRow(
     highlights: List<DiarySearch.Highlight>,
     onToggle: () -> Unit,
 ) {
-    MarkerRow(
-        isTodo = true,
-        done = done,
-        modifier = Modifier
-            .heightIn(min = Spacing.hitTarget)
-            .toggleable(value = done, role = Role.Checkbox) { onToggle() },
+    val interactionSource = remember { MutableInteractionSource() }
+    ShapedPressFeedback(
+        interactionSource = interactionSource,
+        shape = MaterialTheme.shapes.large,
     ) {
-        Text(
-            text = AnnotatedString(text).withHighlights(highlights),
-            style = EditorTypography.textStyleFor(ContentPartStyle.body),
-            color = if (done) {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            },
-            textDecoration = if (done) TextDecoration.LineThrough else null,
-        )
+        MarkerRow(
+            isTodo = true,
+            done = done,
+            modifier = Modifier
+                .heightIn(min = Spacing.hitTarget)
+                .toggleable(
+                    value = done,
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Checkbox,
+                ) { onToggle() },
+        ) {
+            Text(
+                text = AnnotatedString(text).withHighlights(highlights),
+                style = EditorTypography.textStyleFor(ContentPartStyle.body),
+                color = if (done) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                textDecoration = if (done) TextDecoration.LineThrough else null,
+            )
+        }
     }
 }
 

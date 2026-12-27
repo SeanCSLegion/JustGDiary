@@ -6,13 +6,27 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +49,10 @@ import com.cov.justdiary.R
 import com.cov.justdiary.data.ImportMode
 import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.service.DateFormats
+import com.cov.justdiary.ui.theme.JustDiaryEasing
+import com.cov.justdiary.ui.theme.JustDiaryMotion
 import com.cov.justdiary.ui.theme.LocalJustDiaryExpressiveColors
+import com.cov.justdiary.ui.theme.rememberReduceMotion
 import java.io.File
 
 /**
@@ -326,6 +343,13 @@ internal fun SettingsBody(
     val settings = state.settings
     val scheme = MaterialTheme.colorScheme
     val expressive = LocalJustDiaryExpressiveColors.current
+    // Settings 是根导航里主动铺到状态栏下的页面（AppTab.drawsBehindStatusBar）：
+    // Hero 背景全宽出血，只有内容消费 safeDrawing 顶部 inset；其余卡片随滚动从状态栏下方经过。
+    val heroTopInset = WindowInsets.safeDrawing
+        .only(WindowInsetsSides.Top)
+        .asPaddingValues()
+        .calculateTopPadding()
+    val reduceMotion = rememberReduceMotion()
     val locationValueColors = when (state.locationPermission) {
         LocationPermissionState.NONE -> scheme.surfaceContainerHigh to scheme.onSurface
         LocationPermissionState.EXACT -> scheme.primaryContainer to scheme.onPrimaryContainer
@@ -404,7 +428,7 @@ internal fun SettingsBody(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            SettingsHero(appVersion = state.appVersion)
+            SettingsHero(appVersion = state.appVersion, topInset = heroTopInset)
         }
 
         // ---------------------------------------------------------- 通用
@@ -513,7 +537,7 @@ internal fun SettingsBody(
         item {
             val tone = if (settings.remindEnabled) SettingsCardTone.Reminder else SettingsCardTone.Quiet
             SettingsCardSlot {
-                ExpressiveSettingsCard(tone) {
+                ExpressiveSettingsCard(tone = tone, animateTone = true) {
                     SettingsSectionPill(stringResource(R.string.settings_section_remind))
                     SwitchRow(
                         icon = SettingsIcons.reminder,
@@ -522,22 +546,32 @@ internal fun SettingsBody(
                         checked = settings.remindEnabled,
                         onCheckedChange = actions.setRemindEnabled,
                     )
-                    if (settings.remindEnabled) {
-                        ReminderTimeTile(
-                            value = formats.timeOf(settings.remindHour, settings.remindMinute),
-                            onClick = { remindPickerVisible = true },
-                        )
-                    }
-                    if (settings.remindEnabled && !state.notificationsGranted) {
-                        ValueRow(
-                            icon = SettingsIcons.notificationPermission,
-                            title = stringResource(R.string.settings_notif_permission),
-                            sub = stringResource(R.string.settings_notif_permission_sub),
-                            value = stringResource(R.string.settings_notif_off),
-                            valueContainer = scheme.secondaryContainer,
-                            valueContent = scheme.onSecondaryContainer,
-                            onClick = actions.onNotificationPermissionRowClick,
-                        )
+                    AnimatedVisibility(
+                        visible = settings.remindEnabled,
+                        enter = settingsRevealEnter(reduceMotion),
+                        exit = settingsRevealExit(reduceMotion),
+                    ) {
+                        Column {
+                            ReminderTimeTile(
+                                value = formats.timeOf(settings.remindHour, settings.remindMinute),
+                                onClick = { remindPickerVisible = true },
+                            )
+                            AnimatedVisibility(
+                                visible = !state.notificationsGranted,
+                                enter = settingsRevealEnter(reduceMotion),
+                                exit = settingsRevealExit(reduceMotion),
+                            ) {
+                                ValueRow(
+                                    icon = SettingsIcons.notificationPermission,
+                                    title = stringResource(R.string.settings_notif_permission),
+                                    sub = stringResource(R.string.settings_notif_permission_sub),
+                                    value = stringResource(R.string.settings_notif_off),
+                                    valueContainer = scheme.secondaryContainer,
+                                    valueContent = scheme.onSecondaryContainer,
+                                    onClick = actions.onNotificationPermissionRowClick,
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -613,6 +647,36 @@ internal fun SettingsBody(
         )
     }
 }
+
+/**
+ * 设置卡内条件行的统一展开/收起节奏。
+ *
+ * 行出现在开关下方，所以从顶部展开、向顶部收起；颜色由
+ * `ExpressiveSettingsCard(animateTone = true)` 同步过渡。reduce-motion 直接落终态。
+ */
+private fun settingsRevealEnter(reduceMotion: Boolean): EnterTransition =
+    if (reduceMotion) {
+        EnterTransition.None
+    } else {
+        expandVertically(
+            animationSpec = tween(JustDiaryMotion.DefaultMs, easing = JustDiaryEasing.Standard),
+            expandFrom = Alignment.Top,
+        ) + fadeIn(
+            animationSpec = tween(JustDiaryMotion.DefaultMs, easing = JustDiaryEasing.Standard),
+        )
+    }
+
+private fun settingsRevealExit(reduceMotion: Boolean): ExitTransition =
+    if (reduceMotion) {
+        ExitTransition.None
+    } else {
+        shrinkVertically(
+            animationSpec = tween(JustDiaryMotion.DefaultMs, easing = JustDiaryEasing.Standard),
+            shrinkTowards = Alignment.Top,
+        ) + fadeOut(
+            animationSpec = tween(JustDiaryMotion.FastMs, easing = JustDiaryEasing.Standard),
+        )
+    }
 
 @Composable
 private fun SettingsCardSlot(content: @Composable () -> Unit) {

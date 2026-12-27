@@ -1,5 +1,10 @@
 package com.cov.justdiary.ui.settings
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -25,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,11 +43,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.ui.theme.JustDiaryElevation
+import com.cov.justdiary.ui.theme.JustDiaryEasing
 import com.cov.justdiary.ui.theme.JustDiaryExpressiveColors
 import com.cov.justdiary.ui.theme.JustDiaryExpressiveType
+import com.cov.justdiary.ui.theme.JustDiaryMotion
 import com.cov.justdiary.ui.theme.LocalIncreasedContrast
 import com.cov.justdiary.ui.theme.LocalJustDiaryColors
 import com.cov.justdiary.ui.theme.LocalJustDiaryExpressiveColors
+import com.cov.justdiary.ui.theme.rememberReduceMotion
 
 /**
  * 设置页 Expressive 卡片的视觉上下文。
@@ -227,14 +236,83 @@ internal fun currentSettingsCardStyle(): SettingsCardStyle {
     return provided ?: fallback
 }
 
+/**
+ * 卡片色调切换动画：只在调用方明确 opt-in（例如提醒开关决定 Quiet/焦点卡）时使用。
+ * 颜色全部用动画后的 style 供给行组件，避免「背景先跳、文字后跳」的中间态。
+ */
+@Composable
+private fun animateSettingsCardStyle(target: SettingsCardStyle): SettingsCardStyle {
+    val reduceMotion = rememberReduceMotion()
+    val colorSpec: AnimationSpec<Color> =
+        if (reduceMotion) {
+            snap()
+        } else {
+            tween(durationMillis = JustDiaryMotion.DefaultMs, easing = JustDiaryEasing.Standard)
+        }
+    val dpSpec: AnimationSpec<Dp> =
+        if (reduceMotion) {
+            snap()
+        } else {
+            tween(durationMillis = JustDiaryMotion.DefaultMs, easing = JustDiaryEasing.Standard)
+        }
+    val container by animateColorAsState(target.container, colorSpec, label = "settings-card-container")
+    val content by animateColorAsState(target.content, colorSpec, label = "settings-card-content")
+    val supporting by animateColorAsState(target.supporting, colorSpec, label = "settings-card-supporting")
+    val labelContainer by animateColorAsState(target.labelContainer, colorSpec, label = "settings-card-label-container")
+    val labelContent by animateColorAsState(target.labelContent, colorSpec, label = "settings-card-label-content")
+    val valueContainer by animateColorAsState(target.valueContainer, colorSpec, label = "settings-card-value-container")
+    val valueContent by animateColorAsState(target.valueContent, colorSpec, label = "settings-card-value-content")
+    val iconContainer by animateColorAsState(target.iconContainer, colorSpec, label = "settings-card-icon-container")
+    val iconContent by animateColorAsState(target.iconContent, colorSpec, label = "settings-card-icon-content")
+    val divider by animateColorAsState(target.divider, colorSpec, label = "settings-card-divider")
+    val switchTrack by animateColorAsState(target.switchTrack, colorSpec, label = "settings-card-switch-track")
+    val switchThumb by animateColorAsState(target.switchThumb, colorSpec, label = "settings-card-switch-thumb")
+    val switchIcon by animateColorAsState(target.switchIcon, colorSpec, label = "settings-card-switch-icon")
+    val switchOffTrack by animateColorAsState(target.switchOffTrack, colorSpec, label = "settings-card-switch-off-track")
+    val switchOffThumb by animateColorAsState(target.switchOffThumb, colorSpec, label = "settings-card-switch-off-thumb")
+    val switchOffIcon by animateColorAsState(target.switchOffIcon, colorSpec, label = "settings-card-switch-off-icon")
+    val decoration by animateColorAsState(
+        target.decoration ?: Color.Transparent,
+        colorSpec,
+        label = "settings-card-decoration",
+    )
+    val shadowElevation by animateDpAsState(target.shadowElevation, dpSpec, label = "settings-card-shadow")
+    return target.copy(
+        container = container,
+        content = content,
+        supporting = supporting,
+        labelContainer = labelContainer,
+        labelContent = labelContent,
+        valueContainer = valueContainer,
+        valueContent = valueContent,
+        iconContainer = iconContainer,
+        iconContent = iconContent,
+        divider = divider,
+        switchTrack = switchTrack,
+        switchThumb = switchThumb,
+        switchIcon = switchIcon,
+        switchOffTrack = switchOffTrack,
+        switchOffThumb = switchOffThumb,
+        switchOffIcon = switchOffIcon,
+        decoration = if (target.decoration == null && decoration.alpha == 0f) null else decoration,
+        shadowElevation = shadowElevation,
+    )
+}
+
 /** 统一的 28dp 圆角设置卡，带 section pill、角色色、可选装饰圆与高对比描边。 */
 @Composable
 internal fun ExpressiveSettingsCard(
     tone: SettingsCardTone,
     modifier: Modifier = Modifier,
+    /**
+     * 一个开关会改变整张卡片的色调（当前是提醒）时传 true：背景、文字、图标、
+     * switch 和装饰一起过渡。静态卡片保持 false，不引入无意义的颜色动画。
+     */
+    animateTone: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val style = rememberSettingsCardStyle(tone)
+    val targetStyle = rememberSettingsCardStyle(tone)
+    val style = if (animateTone) animateSettingsCardStyle(targetStyle) else targetStyle
     val shape = MaterialTheme.shapes.extraLarge
     val increasedContrast = LocalIncreasedContrast.current
     val border = if (increasedContrast) {

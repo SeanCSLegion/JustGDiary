@@ -1,8 +1,14 @@
 package com.cov.justdiary.ui.root
 
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Scaffold
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -143,6 +149,7 @@ fun RootScreen(modifier: Modifier = Modifier) {
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val adaptive = rememberAdaptiveLayout(maxWidth.value, maxHeight.value)
+        val layoutDirection = LocalLayoutDirection.current
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
         Scaffold(
             bottomBar = {
@@ -165,6 +172,8 @@ fun RootScreen(modifier: Modifier = Modifier) {
                     },
                     label = "tab-content-transition",
                 ) { tab ->
+                    // 默认页面的内容由 Scaffold 统一避开状态栏；Hero/渐变背景页可以
+                    // opt-in，只保留左右与底部的根 padding，把安全区处理下放给页面自己。
                     TabContent(
                         tab = tab,
                         container = container,
@@ -175,7 +184,13 @@ fun RootScreen(modifier: Modifier = Modifier) {
                         quickWriteFabEnabled = openDayKey == null,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(innerPadding),
+                            .padding(
+                                tabContentPadding(
+                                    tab = tab,
+                                    innerPadding = innerPadding,
+                                    layoutDirection = layoutDirection,
+                                ),
+                            ),
                     )
                 }
             }
@@ -216,6 +231,28 @@ fun RootScreen(modifier: Modifier = Modifier) {
         }
         }
     }
+}
+
+/**
+ * 根 Scaffold 下发给标签页的 padding。
+ *
+ * [AppTab.drawsBehindStatusBar] 为 true 的页面去掉顶部 inset（不改变左右/底部），
+ * 由该页面在自己的全宽背景内消费安全区。把这段逻辑集中在这里，避免各页面用
+ * 负 padding 或再次 `statusBarsPadding` 互相抵消。
+ */
+internal fun tabContentPadding(
+    tab: AppTab,
+    innerPadding: PaddingValues,
+    layoutDirection: LayoutDirection,
+): PaddingValues = if (!tab.drawsBehindStatusBar) {
+    innerPadding
+} else {
+    PaddingValues(
+        start = innerPadding.calculateStartPadding(layoutDirection),
+        top = 0.dp,
+        end = innerPadding.calculateEndPadding(layoutDirection),
+        bottom = innerPadding.calculateBottomPadding(),
+    )
 }
 
 /**

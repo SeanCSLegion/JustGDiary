@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -67,6 +66,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -535,14 +535,15 @@ private fun OptionCard(
     } else {
         scheme.onSurfaceVariant
     }
+    // 用 Material 的 selectable Surface：Surface 内部的 clip 在 selectable/ripple 之前，
+    // 按压与选中状态层才会贴合当前 20dp/28dp 选项卡形状；调用方 modifier 上的
+    // selectable（在 Surface clip 之前）会留下矩形 ripple。
     Surface(
+        selected = selected,
+        onClick = { onSelect(option) },
         modifier = Modifier
             .fillMaxWidth()
-            .selectable(
-                selected = selected,
-                onClick = { onSelect(option) },
-                role = Role.RadioButton,
-            ),
+            .semantics { role = Role.RadioButton },
         shape = shape,
         color = container,
         contentColor = content,

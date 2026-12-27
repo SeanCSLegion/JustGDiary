@@ -2,6 +2,7 @@
 
 - 状态：**设计完成，3.1.0 已落地**（2026-12-27）。方向已由用户确认；实现与测试索引见母本 §16。
 - 顶层母本：[expressive-design-system.md](expressive-design-system.md)。本文只定义设置页的结构、状态、弹层与验收；颜色/字号/形状/间距/动效不在这里重复造一套。
+- 3.1.0 后修补（未重新打包）见母本 §17：设置页按压反馈、状态栏沉浸与提醒卡展开/收起过渡。已上传的 3.1.0 APK 仍不包含这些修补。
 - 参考图：浅色 [首屏](design-proposal/settings-expressive-viewport.png) / [完整长图](design-proposal/settings-expressive-full.png)；深色 [首屏](design-proposal/settings-expressive-dark-viewport.png) / [完整长图](design-proposal/settings-expressive-dark-full.png)；全部图见 [design-proposal/README.md](design-proposal/README.md)。
 - 范围：设置页的视觉与弹层设计；不改数据、备份、权限、提醒、更新、设置保存与导入语义。主导航在 3.1.0 作为独立里程碑接入，见母本 §10.12；设置页本身不依赖导航结构变化。
 
@@ -82,6 +83,9 @@
 - 中部：20dp 圆角时间块，alarm 图标 + “提醒时间” + **36sp 大时间** + chevron。时间由 `DateFormats` 按设备格式输出。
 - 下部：仅在未授权通知时显示“通知权限 / 提醒需要此权限 / 未开启”行，值胶囊用 `secondaryContainer` 警告色；点击申请权限。
 - 关闭时：整个提醒卡降为 `quietCard`（不再占用全页焦点）；时间与通知权限行隐藏（保持现有行为），只保留关闭的 switch。这样关闭状态不会留下“全页最大但无用”的色块。
+- **开关过渡**：开启/关闭时不要直接替换 tone 或 `if` 增删行。整卡的容器/文字/图标/switch/
+  装饰颜色用同一 duration 插值（当前 220ms）；提醒时间行与通知权限行放在开关下方，用
+  从顶部展开/收起 + 淡入淡出；通知权限单独变化也走同一过渡。reduce-motion 全部直接落终态。
 
 ### 2.7 数据卡
 
@@ -123,6 +127,10 @@
 - 底部 32dp 圆角、handle、30sp 标题、“选择后立即生效”说明、40dp close。
 - 选项卡：58dp 预览（16dp 圆角）、16sp 标题、12sp 说明、29dp 检查圈。
 - 未选中 20dp 圆角；选中 28dp 圆角 + primaryContainer + check + 轻微阴影。**形变是选中反馈**，不只是换色。
+- **按压形状**：选项卡的 ripple/选中状态层必须贴合当前 20dp/28dp 形状。用 Material
+  `Surface(selected, onClick)`（或把 clip 放在 selectable 之前）；不要把 `selectable` 挂在
+  非可点击 Surface 的调用方 modifier 上，否则按压层会变成矩形。设置卡内整行点击同理，
+  使用母本 §6.1 的 `ShapedPressFeedback`，不要把 44dp 图标裁掉。
 - 选中后立即回调现有 setter，关闭面板；不新增“确定”按钮。主题切换后整页立即变为新 scheme，面板关闭时即可看到。
 - 语言和主题的取消/关闭不写回；无持久化副作用。
 - 周起始日仅两项；文案/值必须沿用已有周一/周日语义。
@@ -209,6 +217,8 @@
 6. 结果对话框：0.92→1 + alpha 弹簧；成功徽章一次 pop；不连续闪烁。
 7. Busy：进度环旋转；reduce-motion 使用静态环或纯文本。
 8. 所有新动效经 `rememberReduceMotion()`；reduce 时直接落终态；首页 600ms morph 不受设置页改动影响。
+9. 提醒开关（3.1.0 后修补已实现）：整卡色调过渡 + 条件行 expand/shrink + fade；通知权限行
+   单独显隐同样过渡。不要先换卡色再插入行，也不要给被隐藏的行留下可聚焦语义。
 
 ## 6. 大字号 / 英文 / 高对比 / 宽屏
 
@@ -217,6 +227,10 @@
 - **高对比**：使用现有 `LocalIncreasedContrast`；卡片边界（特别是彩卡）在需要时加 1.5dp 描边；不可只靠色彩的选中/错误/警告状态仍需 check/图标/文案。
 - **宽屏**：设置页保持单列，内容列最大 720dp 居中；Hero 图形和文字沿用同一列宽；不做两列/侧栏（至少 D1 不做）。横屏安全区/折叠屏以可用尺寸判断。
 - **深色**：见设计图；彩卡使用深色容器，提醒卡从 primary 切换为 primaryContainer；白卡变暗卡；页光保持品牌插画色。
+- **状态栏**：设置页顶部 Hero 可铺到状态栏下；背景层保持全宽出血，品牌 pill/标题/页光内容
+  在背景内部用 `WindowInsets.safeDrawing` 顶部 inset 下移。根导航只对本页去掉顶部
+  Scaffold padding（`AppTab.drawsBehindStatusBar`），左右/底部 inset 不变；不要把状态栏
+  padding 加在整页外层。
 
 ## 7. 无障碍与语义
 
@@ -226,6 +240,8 @@
 - 表单标签与输入框绑定；密码字段保持安全输入，不新增可复制明文；错误在字段下方说明。
 - 选择面板的选项有 selected/role；关闭按钮有 label；back 关闭时不改变选择。
 - 48dp 触控目标；按钮、开关、行在小屏和 2.0× 字号下仍可点。
+- 按压反馈与容器形状一致（母本 §6.1）；视觉圆小于触控区时保持 48dp 手势/语义节点，
+  ripple 画在视觉形状内；不裁内容，也不靠外层二次 clip 修补。
 - reduce-motion、字体缩放、深色与高对比是必测状态；不要只交付默认浅色截图。
 
 ## 8. 必须保留的行为
@@ -257,6 +273,11 @@
 - [x] 2.0×、高对比、深色、中文、弹层可滚动与导航标签 autoSize 均有截图基线；`SettingsCardContrastTest` 校验彩色卡片 supporting 文本对 fallback 浅/深色均 ≥ 4.5:1；既有开关/整行语义与 TalkBack 相关测试继续通过。真实设备 TalkBack 与动态色观感仍需人工抽检。
 - [x] 非设置页只出现 fallback 色板与 MotionScheme 带来的预期截图更新；新增 C31 导航与设置 baseline 均经人工检查，无文字裁切。
 - [x] 设置页保持单列 720dp 上限；手机与宽屏/折叠屏沿用同一窗口几何，未新增设备分支。
+
+3.1.0 后修补（未重新打包）另增：`RootTabInsetsTest`（设置页只去掉顶部 root inset）、
+`SettingsBodyInteractionTest` 的条件行显隐与选项 RadioButton 语义、以及
+`settings_hero_safe_top_inset` 预览（模拟 24dp 安全区）。完整清单和 main 验证计数见母本 §17；
+3.1.0 已发布 APK 仍是修补前构建。
 
 ## 11. 新文案与占位
 

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicText
@@ -29,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.cov.justdiary.ui.components.ShapedPressFeedback
 import com.cov.justdiary.ui.theme.JustDiaryElevation
 import com.cov.justdiary.ui.theme.LocalIncreasedContrast
 import com.cov.justdiary.ui.theme.LocalJustDiaryColors
@@ -64,6 +67,8 @@ internal fun ExpressiveNavigationBar(
     val tabs = AppTab.entries
     val reduceMotion = rememberReduceMotion()
     val shape = MaterialTheme.shapes.extraLargeIncreased
+    // 单个入口的按压/选中形状必须和选中胶囊一致；外层容器是 32dp，内部胶囊是 28dp。
+    val itemShape = MaterialTheme.shapes.extraLarge
     val increasedContrast = LocalIncreasedContrast.current
     val border = if (increasedContrast) {
         BorderStroke(JustDiaryElevation.borderWidthStrong, LocalJustDiaryColors.current.contentBorderStrong)
@@ -109,7 +114,7 @@ internal fun ExpressiveNavigationBar(
                         .offset(x = indicatorOffset)
                         .width(itemWidth)
                         .fillMaxHeight()
-                        .clip(MaterialTheme.shapes.extraLarge)
+                        .clip(itemShape)
                         .background(MaterialTheme.colorScheme.primaryContainer),
                 )
                 Row(modifier = Modifier.fillMaxSize()) {
@@ -120,41 +125,53 @@ internal fun ExpressiveNavigationBar(
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         }
-                        Column(
+                        val interactionSource = remember(tab) { MutableInteractionSource() }
+                        // 用覆盖层画 ripple，而不是直接 clip 内容：2× 标签会贴近
+                        // 入口矩形边缘，直接 clip 会把字形抗锯齿一起裁掉。
+                        ShapedPressFeedback(
+                            interactionSource = interactionSource,
+                            shape = itemShape,
                             modifier = Modifier
                                 .weight(1f)
-                                .fillMaxHeight()
-                                .selectable(
-                                    selected = isSelected,
-                                    onClick = { onSelect(tab) },
-                                    role = Role.Tab,
-                                ),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                                .fillMaxHeight(),
                         ) {
-                            Icon(
-                                imageVector = tab.icon,
-                                contentDescription = null,
-                                tint = contentColor,
-                                modifier = Modifier.size(24.dp),
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            BasicText(
-                                text = stringResource(tab.labelRes),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = contentColor,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                // 四个入口在 360dp 宽度下每格约 81dp；2× 字号时完整标签放不下。
-                                // 用 autoSize 保持完整可读，而不是裁掉 "Footprint" / "Settings"。
-                                autoSize = TextAutoSize.StepBased(
-                                    minFontSize = 7.sp,
-                                    maxFontSize = MaterialTheme.typography.labelSmall.fontSize,
-                                    stepSize = 0.5.sp,
-                                ),
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .selectable(
+                                        selected = isSelected,
+                                        interactionSource = interactionSource,
+                                        indication = null,
+                                        onClick = { onSelect(tab) },
+                                        role = Role.Tab,
+                                    ),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                            ) {
+                                Icon(
+                                    imageVector = tab.icon,
+                                    contentDescription = null,
+                                    tint = contentColor,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                BasicText(
+                                    text = stringResource(tab.labelRes),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = contentColor,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    // 四个入口在 360dp 宽度下每格约 81dp；2× 字号时完整标签放不下。
+                                    // 用 autoSize 保持完整可读，而不是裁掉 "Footprint" / "Settings"。
+                                    autoSize = TextAutoSize.StepBased(
+                                        minFontSize = 7.sp,
+                                        maxFontSize = MaterialTheme.typography.labelSmall.fontSize,
+                                        stepSize = 0.5.sp,
+                                    ),
+                                )
+                            }
                         }
                     }
                 }
