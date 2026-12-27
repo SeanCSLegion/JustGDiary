@@ -428,7 +428,7 @@ internal fun SettingsBody(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            SettingsHero(appVersion = state.appVersion, topInset = heroTopInset)
+            SettingsHero(topInset = heroTopInset)
         }
 
         // ---------------------------------------------------------- 通用

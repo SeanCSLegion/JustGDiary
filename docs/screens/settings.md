@@ -10,7 +10,8 @@
 
 ## 3.1.0 的 Expressive 外观
 
-- `SettingsBody` 使用 `LazyColumn`：顶部全宽 Hero（三容器渐变、品牌 pill、自动缩放的标题和“页光”图形），其下是**通用 / 时间 / 隐私 / 日记 / 提醒 / 数据 / 关于**七张卡片。卡片宽度上限 720dp，在宽屏中居中；Hero 背景保持全宽。设置顺序与行为不变。
+- `SettingsBody` 使用 `LazyColumn`：顶部全宽 Hero（三容器渐变、自动缩放的标题、“页光”图形与品牌 pill），其下是**通用 / 时间 / 隐私 / 日记 / 提醒 / 数据 / 关于**七张卡片。卡片宽度上限 720dp，在宽屏中居中；Hero 背景保持全宽。设置顺序与行为不变。
+- **品牌 pill**：所有页面统一为「页面图标 + JUSTDIARY」、不带版本；设置页使用齿轮图标。完整版本号只在关于卡的“检查更新”行右侧显示，Hero 不再生成/显示版本后缀。
 - 卡片色调由 `SettingsCardTone` 决定：通用/隐私/关于为安静纸面卡，时间用 `tertiaryContainer`，日记用 `secondaryContainer`，数据用 `primaryContainer`，提醒开启时用唯一的高对比焦点容器（浅色 `primary`，深色 `primaryContainer`）；提醒关闭后降回安静卡并隐藏时间/通知行，避免留下无用的最大色块。
 - 通用卡里，动态色 tile 在开启时显示渐变与 6 个角色色点，关闭时改为中性底与品牌三色点；色点只是预览，整行/开关才是操作。颜色角色、形状、间距与字号规范见 [Expressive 设计系统](../../.refactor/expressive-design-system.md) 和 [设置页设计](../../.refactor/expressive-settings-design.md)。
 - 数据卡里的“导出备份 / 导入备份”是大按钮；大字号时自动改为上下堆叠。定位状态、通知未授权、存储总量与更新状态继续用可见文字表达，不只靠颜色。
@@ -34,12 +35,12 @@
 
 以下改动已进入 `main`，但**没有升版本号、没有打新 tag、没有重新打包**；已发布的 3.1.0 APK 不包含它们。
 
-- **沉浸式顶栏**：设置页通过 `AppTab.Settings.drawsBehindStatusBar = true` 显式 opt-in。`RootScreen.tabContentPadding` 只去掉设置页的顶部 Scaffold inset，左右与底部 inset 保留；`SettingsHero` 的三容器渐变背景继续铺到状态栏下，品牌 pill、标题、支持句与页光通过 `WindowInsets.safeDrawing` 的顶部 inset 避让。其他标签页仍由 Scaffold 统一避让状态栏。见 [横屏与可变窗口](../landscape-and-foldables.md) 和设计系统 §7.4。
+- **沉浸式顶栏**：设置、搜索、足迹通过 `AppTab.drawsBehindStatusBar = true` 显式 opt-in（设置仍为齿轮品牌 pill + JUSTDIARY）。`RootScreen.tabContentPadding` 只去掉这三个目标页的顶部 Scaffold inset，左右与底部 inset 保留；三个 Hero / 渐变顶栏的全宽背景继续铺到状态栏下，内容在页面内部通过 `WindowInsets.safeDrawing` 的顶部 inset 避让。首页与日记页不在此 opt-in 范围，仍由 Scaffold 统一避让状态栏。见 [横屏与可变窗口](../landscape-and-foldables.md) 和设计系统 §7.4。
 - **按压反馈同形**：设置行（菜单行、值行、开关行）使用 `ShapedPressFeedback` 共享 `MutableInteractionSource`，按下时 ripple 只画在 16dp 圆角覆盖层上，不裁剪 44dp 图标等内容；选项卡用 Material `Surface(selected, onClick)`，圆角从 20dp 形变到 28dp 时 ripple 也跟随形状。主导航入口、日记阅读长按卡、首页日片段卡、编辑器格式栏按钮、待办行、Editor 菜单行已按同一规则修正。规则与反例见设计系统 §6.1。
 - **条件行过渡**：写日记提醒开关打开/关闭时，提醒卡的全部语义色（容器、文字、图标、switch、装饰）用 220ms 同曲线过渡；提醒时间行和通知权限行使用 `AnimatedVisibility` 从开关下方展开、向顶部收起并淡入淡出；通知权限单独变化时也过渡。reduce-motion 下颜色与显隐直接落终态。没有把条件内容做成会残留焦点的 `if` 切换。
 
 ## 验证索引
 
 - 截图基线：`app/src/screenshotTest/kotlin/com/cov/justdiary/ui/screenshot/C2SettingsPreviews.kt`（设置页 light / dark / 中文 / 高对比 / 2.0×，以及模拟 24dp 状态栏安全区的 Hero 预览）与 `AccessibilityDialogsPreviews.kt`（选项、口令、导入方式、镜像凭证、更新说明、结果、忙碌遮罩）。
-- 测试：`SettingsBodyInteractionTest`（选项即时回调、整行开关、选项卡 RadioButton 角色、提醒开关与通知权限行的显隐）、`SettingsSimplifiedCopyTest`（无折叠/无更新源、镜像凭证与存储汇总）、`SettingsCardContrastTest`（彩色卡片说明文字对比度）、`SettingsRowsA11yTest`（动作描述本地化）、`RootTabInsetsTest`（根 padding 只对设置页去掉顶部 inset）及既有的导入行为测试。
+- 测试：`SettingsBodyInteractionTest`（选项即时回调、整行开关、选项卡 RadioButton 角色、提醒开关与通知权限行的显隐）、`SettingsSimplifiedCopyTest`（无折叠/无更新源、镜像凭证与存储汇总）、`SettingsCardContrastTest`（彩色卡片说明文字对比度）、`SettingsRowsA11yTest`（动作描述本地化）、`BrandPillTest`（三个 Hero 均无版本、关于卡保留完整版本）、`RootTabInsetsTest`（根 padding 只对设置/搜索/足迹去掉顶部 inset）及既有的导入行为测试。
 - 主导航（`ExpressiveNavigationBar`）在 `ui/root/`，规范见设计系统 §10.12；设置页不随导航改动改变内容路由。

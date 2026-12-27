@@ -1,38 +1,65 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.cov.justdiary.ui.search
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,25 +69,35 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
-import com.cov.justdiary.ui.components.diaryOutlinedTextFieldColors
-import com.cov.justdiary.ui.components.DiaryHorizontalDivider
 import com.cov.justdiary.data.SearchFilterItem
 import com.cov.justdiary.data.SearchUiState
 import com.cov.justdiary.data.TimeRangeKind
@@ -69,25 +106,36 @@ import com.cov.justdiary.model.SearchResultItem
 import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.service.SearchUtil
 import com.cov.justdiary.ui.adaptive.LocalAdaptiveLayout
+import com.cov.justdiary.ui.components.AppIcons
 import com.cov.justdiary.ui.components.CountBadge
 import com.cov.justdiary.ui.components.DateRangeSheet
 import com.cov.justdiary.ui.components.DiaryCard
-import com.cov.justdiary.ui.components.EmptyState
+import com.cov.justdiary.ui.components.ExpressiveHeroShape
 import com.cov.justdiary.ui.components.FilterChipOption
+import com.cov.justdiary.ui.components.HiddenPageHeading
 import com.cov.justdiary.ui.components.InputPill
+import com.cov.justdiary.ui.components.PageHeroContent
+import com.cov.justdiary.ui.components.PageHeroTopBarTitle
+import com.cov.justdiary.ui.components.QuietCard
+import com.cov.justdiary.ui.components.expressiveHeroBrush
 import com.cov.justdiary.ui.components.rememberFilterChipShapes
-import com.cov.justdiary.ui.components.PageHeader
-import com.cov.justdiary.ui.components.SkeletonRows
+import com.cov.justdiary.ui.components.rememberPrimaryCtaButtonShapes
+import com.cov.justdiary.ui.theme.JustDiaryExpressiveType
+import com.cov.justdiary.ui.theme.JustDiaryMotion
+import com.cov.justdiary.ui.theme.LocalIncreasedContrast
+import com.cov.justdiary.ui.theme.LocalJustDiaryColors
+import com.cov.justdiary.ui.theme.LocalJustDiaryExpressiveColors
 import com.cov.justdiary.ui.theme.Spacing
 import com.cov.justdiary.ui.theme.rememberReduceMotion
 import java.time.Instant
 import java.time.LocalDate
 
 /**
- * 搜索页（2.0）：删除地点筛选，重排搜索框 / 时间筛选 / 条件摘要 / 结果。
+ * 搜索页：SearchHero 入口 → 紧凑搜索模式。
  *
- * 关键词行为与 1.5.8 保持一致：输入不查询，回车/搜索键提交为胶囊并立即查询；
- * 多词之间是"与"；已提交关键词可单独删除；「清除全部」清空关键词 + 时间。
+ * 查询语义与 2.x 完全一致：输入只更新 `keyword`，IME 搜索键才提交；多个关键词是 AND；
+ * 时间筛选立即生效；最近搜索只保存已提交关键词；FTS / 分页 / 旧结果取消逻辑在
+ * ViewModel 与 data 层保持不动。
  */
 @Composable
 fun SearchScreen(
@@ -107,6 +155,8 @@ fun SearchScreen(
     onRetry: () -> Unit = {},
     onOpenDiary: (String) -> Unit = {},
     onApplyCustomRange: (from: String, to: String) -> Unit = { _, _ -> },
+    /** 预览/测试用的聚焦入口；不改变生产默认的未聚焦状态。 */
+    searchFieldFocusRequester: FocusRequester? = null,
 ) {
     var showCustomRange by remember { mutableStateOf(false) }
     var searchFocused by remember { mutableStateOf(false) }
@@ -114,6 +164,13 @@ fun SearchScreen(
     val context = LocalContext.current
     val formats = remember(appLanguage) { DateFormats.forContext(context, appLanguage) }
     val split = LocalAdaptiveLayout.current.splitsMasterDetail
+    val largeText = LocalDensity.current.fontScale >= 1.5f
+    val expressive = LocalJustDiaryExpressiveColors.current
+    val reduceMotion = rememberReduceMotion()
+    val topInset = WindowInsets.safeDrawing
+        .only(WindowInsetsSides.Top)
+        .asPaddingValues()
+        .calculateTopPadding()
 
     if (showCustomRange) {
         DateRangeSheet(
@@ -126,205 +183,715 @@ fun SearchScreen(
         )
     }
 
-    val countLabel: String? = if (state.total > 0) resultCountLabel(state.total) else null
+    val expanded = !split &&
+        !state.hasAnyCondition &&
+        state.keyword.isEmpty() &&
+        !searchFocused &&
+        !largeText
+    val stackedCancel = largeText || LocalConfiguration.current.screenWidthDp < 320
+    val compactBarHeight = topInset + 82.dp + if (stackedCancel && searchFocused) 56.dp else 0.dp
+    val heroHeight = topInset + 228.dp
+    val animationSpec = tween<androidx.compose.ui.unit.Dp>(
+        durationMillis = if (reduceMotion) 0 else JustDiaryMotion.DefaultMs,
+    )
+    val backgroundHeight by animateDpAsState(
+        targetValue = if (expanded) heroHeight else compactBarHeight,
+        animationSpec = animationSpec,
+        label = "search-header-background",
+    )
+    val fieldTop by animateDpAsState(
+        targetValue = if (expanded) heroHeight - 30.dp else topInset + 4.dp,
+        animationSpec = animationSpec,
+        label = "search-field-top",
+    )
+    val headerHeight by animateDpAsState(
+        targetValue = if (expanded) heroHeight + 34.dp else compactBarHeight,
+        animationSpec = animationSpec,
+        label = "search-header-height",
+    )
 
-    @Composable
-    fun countBadge() {
-        val label = countLabel ?: return
-        CountBadge(
-            text = label,
-            modifier = Modifier.semantics(mergeDescendants = true) {
-                // 搜索结果是异步回来的：计数变化时让 TalkBack 礼貌播报一次。
-                liveRegion = LiveRegionMode.Polite
-            },
+    val showCount = state.total > 0 &&
+        state.items.isNotEmpty() &&
+        !state.hasError &&
+        !state.indexNotReady &&
+        !(state.loading && state.items.isEmpty())
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(expressive.page),
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            SearchHeader(
+                title = stringResource(R.string.search_title),
+                placeholder = stringResource(R.string.search_placeholder),
+                clearLabel = stringResource(R.string.search_time_clear),
+                cancelLabel = stringResource(R.string.cancel),
+                state = state,
+                expanded = expanded,
+                split = split,
+                searchFocused = searchFocused,
+                onFocusChanged = { searchFocused = it },
+                stackedCancel = stackedCancel,
+                topInset = topInset,
+                backgroundHeight = backgroundHeight,
+                fieldTop = fieldTop,
+                headerHeight = headerHeight,
+                onKeywordChange = onKeywordChange,
+                onCommitKeyword = onCommitKeyword,
+                onCancel = {
+                    onKeywordChange("")
+                    focusManager.clearFocus()
+                },
+                focusRequester = searchFieldFocusRequester,
+            )
+
+            if (split) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        modifier = Modifier
+                            .width(320.dp)
+                            .fillMaxHeight()
+                            .testTag("search_filter_column")
+                            .padding(start = Spacing.page, top = 12.dp, end = 8.dp),
+                    ) {
+                        SearchFilterCard(
+                            state = state,
+                            filterItems = filterItems,
+                            wrap = true,
+                            largeText = largeText,
+                            reduceMotion = reduceMotion,
+                            onTimeKindChange = onTimeKindChange,
+                            onShowCustomRange = { showCustomRange = true },
+                            onRemoveKeyword = onRemoveKeyword,
+                            onClearAll = onClearAll,
+                        )
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .padding(start = 8.dp, end = Spacing.page),
+                    ) {
+                        if (state.hasAnyCondition) {
+                            SearchResultsHeader(
+                                state = state,
+                                showCount = showCount,
+                                modifier = Modifier.padding(top = 12.dp),
+                            )
+                        }
+                        SearchResultsBody(
+                            state = state,
+                            history = history,
+                            formats = formats,
+                            onSelectHistory = onSelectHistory,
+                            onClearHistory = onClearHistory,
+                            onClearAll = onClearAll,
+                            onRetry = onRetry,
+                            onLoadMore = onLoadMore,
+                            onOpenDiary = onOpenDiary,
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                        )
+                    }
+                }
+            } else {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Box(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.page).padding(top = 12.dp)) {
+                        SearchFilterCard(
+                            state = state,
+                            filterItems = filterItems,
+                            wrap = largeText,
+                            largeText = largeText,
+                            reduceMotion = reduceMotion,
+                            onTimeKindChange = onTimeKindChange,
+                            onShowCustomRange = { showCustomRange = true },
+                            onRemoveKeyword = onRemoveKeyword,
+                            onClearAll = onClearAll,
+                        )
+                    }
+                    if (state.hasAnyCondition) {
+                        SearchResultsHeader(
+                            state = state,
+                            showCount = showCount,
+                            modifier = Modifier
+                                .padding(horizontal = Spacing.page)
+                                .padding(top = 12.dp, bottom = 4.dp),
+                        )
+                    }
+                    SearchResultsBody(
+                        state = state,
+                        history = history,
+                        formats = formats,
+                        onSelectHistory = onSelectHistory,
+                        onClearHistory = onClearHistory,
+                        onClearAll = onClearAll,
+                        onRetry = onRetry,
+                        onLoadMore = onLoadMore,
+                        onOpenDiary = onOpenDiary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.page),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchHeader(
+    title: String,
+    placeholder: String,
+    clearLabel: String,
+    cancelLabel: String,
+    state: SearchUiState,
+    expanded: Boolean,
+    split: Boolean,
+    searchFocused: Boolean,
+    onFocusChanged: (Boolean) -> Unit,
+    stackedCancel: Boolean,
+    topInset: androidx.compose.ui.unit.Dp,
+    backgroundHeight: androidx.compose.ui.unit.Dp,
+    fieldTop: androidx.compose.ui.unit.Dp,
+    headerHeight: androidx.compose.ui.unit.Dp,
+    onKeywordChange: (String) -> Unit,
+    onCommitKeyword: () -> Unit,
+    onCancel: () -> Unit,
+    focusRequester: FocusRequester?,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(headerHeight)
+            .testTag("search_header"),
+    ) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(backgroundHeight)
+                .clip(ExpressiveHeroShape)
+                .background(expressiveHeroBrush()),
+        ) {
+            if (expanded) {
+                PageHeroContent(
+                    title = title,
+                    tagline = stringResource(R.string.search_tagline),
+                    brandIcon = Icons.Filled.Search,
+                    topInset = topInset,
+                    minimumHeight = 0.dp,
+                    animatePageSun = false,
+                    modifier = Modifier.testTag("search_hero"),
+                )
+            } else if (split) {
+                PageHeroTopBarTitle(
+                    title = title,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = Spacing.page)
+                        .testTag("search_top_bar_title"),
+                )
+            } else {
+                HiddenPageHeading(title = title)
+            }
+        }
+        SearchFieldRow(
+            value = state.keyword,
+            placeholder = placeholder,
+            clearLabel = clearLabel,
+            cancelLabel = cancelLabel,
+            focused = searchFocused,
+            wide = split,
+            stackedCancel = stackedCancel,
+            onValueChange = onKeywordChange,
+            onFocusChanged = onFocusChanged,
+            onCommit = onCommitKeyword,
+            onClear = { onKeywordChange("") },
+            onCancel = onCancel,
+            focusRequester = focusRequester,
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset(y = fieldTop)
+                .testTag("search_field_row"),
         )
     }
+}
 
-    @Composable
-    fun searchField(modifier: Modifier = Modifier) {
+@Composable
+private fun SearchFieldRow(
+    value: String,
+    placeholder: String,
+    clearLabel: String,
+    cancelLabel: String,
+    focused: Boolean,
+    wide: Boolean,
+    stackedCancel: Boolean,
+    onValueChange: (String) -> Unit,
+    onFocusChanged: (Boolean) -> Unit,
+    onCommit: () -> Unit,
+    onClear: () -> Unit,
+    onCancel: () -> Unit,
+    focusRequester: FocusRequester?,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.padding(horizontal = Spacing.page),
+        verticalAlignment = Alignment.Top,
+    ) {
+        // 宽屏顶部 bar：左侧保留标题位置，搜索框仍与单列使用同一个字段组件。
+        Spacer(modifier = Modifier.width(if (wide) 120.dp else 0.dp))
+        if (stackedCancel) {
+            Column(modifier = Modifier.weight(1f)) {
+                SearchField(
+                    value = value,
+                    placeholder = placeholder,
+                    clearLabel = clearLabel,
+                    focused = focused,
+                    onValueChange = onValueChange,
+                    onFocusChanged = onFocusChanged,
+                    onCommit = onCommit,
+                    onClear = onClear,
+                    focusRequester = focusRequester,
+                )
+                if (focused) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                        SearchCancelAction(cancelLabel = cancelLabel, onCancel = onCancel)
+                    }
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SearchField(
+                    value = value,
+                    placeholder = placeholder,
+                    clearLabel = clearLabel,
+                    focused = focused,
+                    onValueChange = onValueChange,
+                    onFocusChanged = onFocusChanged,
+                    onCommit = onCommit,
+                    onClear = onClear,
+                    focusRequester = focusRequester,
+                    modifier = Modifier.weight(1f),
+                )
+                if (focused) {
+                    SearchCancelAction(cancelLabel = cancelLabel, onCancel = onCancel)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchField(
+    value: String,
+    placeholder: String,
+    clearLabel: String,
+    focused: Boolean,
+    onValueChange: (String) -> Unit,
+    onFocusChanged: (Boolean) -> Unit,
+    onCommit: () -> Unit,
+    onClear: () -> Unit,
+    focusRequester: FocusRequester?,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val expressive = LocalJustDiaryExpressiveColors.current
+    val increasedContrast = LocalIncreasedContrast.current
+    val justDiaryColors = LocalJustDiaryColors.current
+    val borderWidth = if (focused) 2.dp else if (increasedContrast) 1.5.dp else 1.dp
+    val borderColor = if (focused) {
+        scheme.primary
+    } else if (increasedContrast) {
+        justDiaryColors.contentBorderStrong
+    } else {
+        scheme.outlineVariant
+    }
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(64.dp)
+            .testTag("search_field"),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = expressive.quietCard,
+        contentColor = scheme.onSurface,
+        border = BorderStroke(borderWidth, borderColor),
+        shadowElevation = 1.dp,
+    ) {
         Row(
-            modifier = modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
-            OutlinedTextField(
-                colors = diaryOutlinedTextFieldColors(),
-                value = state.keyword,
-                onValueChange = onKeywordChange,
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(MaterialTheme.shapes.large)
+                    .background(scheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Search,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = scheme.onPrimaryContainer,
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 56.dp)
-                    .onFocusChanged { searchFocused = it.isFocused },
+                    .fillMaxHeight()
+                    .then(
+                        if (focusRequester != null) {
+                            Modifier.focusRequester(focusRequester)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .onFocusChanged { onFocusChanged(it.isFocused) }
+                    .semantics { contentDescription = placeholder },
                 singleLine = true,
-                shape = MaterialTheme.shapes.medium,
-                textStyle = MaterialTheme.typography.bodyLarge,
-                placeholder = { Text(PLACEHOLDER) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (state.keyword.isNotEmpty()) {
-                        IconButton(onClick = { onKeywordChange("") }) {
-                            Icon(Icons.Filled.Clear, contentDescription = CLEAR_LABEL)
+                textStyle = JustDiaryExpressiveType.fieldText().copy(color = scheme.onSurface),
+                cursorBrush = SolidColor(scheme.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(
+                    onSearch = { onCommit() },
+                    onDone = { onCommit() },
+                    onGo = { onCommit() },
+                ),
+                decorationBox = { innerTextField ->
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                        if (value.isEmpty()) {
+                            Text(
+                                text = placeholder,
+                                style = JustDiaryExpressiveType.fieldText(),
+                                color = scheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.clearAndSetSemantics {},
+                            )
                         }
+                        innerTextField()
                     }
                 },
-                keyboardActions = KeyboardActions(
-                    onSearch = { onCommitKeyword() },
-                    onDone = { onCommitKeyword() },
-                    onGo = { onCommitKeyword() },
-                ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             )
-            if (searchFocused) {
-                TextButton(
-                    onClick = {
-                        onKeywordChange("")
-                        focusManager.clearFocus()
-                    },
-                ) { Text(CANCEL_LABEL) }
-            }
-        }
-    }
-
-    @Composable
-    fun timeFilter(modifier: Modifier = Modifier) {
-        // C3 试点：未选中 8dp → 选中 full → 按下 8dp；reduce motion 下三态同 8dp。
-        // 必须用 shapes 重载并显式回传原 colors / horizontalArrangement，否则未选中会变 tonal
-        // 颜色、带勾选图标的间距会变成 compact 版。
-        val chipShapes = rememberFilterChipShapes()
-        Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
-            timeRangeOptions().forEach { (kind, label) ->
-                FilterChipOption(
-                    label = label,
-                    selected = state.timeKind == kind,
-                    onClick = {
-                        if (kind == TimeRangeKind.Custom) showCustomRange = true else onTimeKindChange(kind)
-                    },
-                    showCheck = true,
-                    chipShapes = chipShapes,
-                )
-            }
-        }
-    }
-
-    @Composable
-    fun summaryRow(modifier: Modifier = Modifier) {
-        val reduceMotion = rememberReduceMotion()
-        AnimatedVisibility(
-            visible = filterItems.isNotEmpty(),
-            enter = if (reduceMotion) fadeIn(snap()) else fadeIn(),
-            exit = if (reduceMotion) fadeOut(snap()) else fadeOut(),
-            modifier = modifier,
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 44.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
+            if (value.isNotEmpty()) {
+                IconButton(
+                    onClick = onClear,
+                    modifier = Modifier.size(48.dp),
                 ) {
-                    filterItems.forEach { item ->
-                        InputPill(
-                            text = item.label,
-                            onRemove = {
-                                when (item.kind) {
-                                    SearchFilterItem.Kind.Keyword -> onRemoveKeyword(item.label)
-                                    SearchFilterItem.Kind.Time -> onTimeKindChange(TimeRangeKind.All)
-                                }
-                            },
-                        )
-                    }
-                }
-                IconButton(onClick = onClearAll) {
-                    Icon(Icons.Filled.Clear, contentDescription = CLEAR_ALL_LABEL)
-                }
-            }
-        }
-    }
-
-    @Composable
-    fun results(modifier: Modifier = Modifier) {
-        Box(modifier = modifier.fillMaxSize()) {
-            when {
-                state.indexNotReady -> Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        text = PREPARING_LABEL,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    LinearProgressIndicator(
+                    Box(
                         modifier = Modifier
-                            .padding(top = Spacing.md)
-                            .width(160.dp),
-                    )
-                }
-
-                state.loading && state.items.isEmpty() -> Column(modifier = Modifier.fillMaxSize()) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    SkeletonRows()
-                }
-
-                state.hasError -> EmptyState(
-                    icon = Icons.Filled.Warning,
-                    text = ERROR_LABEL,
-                    hint = state.error,
-                    actionLabel = RETRY_LABEL,
-                    onAction = onRetry,
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
-
-                state.isEmpty && !state.hasAnyCondition -> Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = Spacing.xl),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    if (history.isNotEmpty()) {
-                        RecentSearches(
-                            history = history,
-                            onSelect = onSelectHistory,
-                            onClear = onClearHistory,
-                            modifier = Modifier.padding(horizontal = Spacing.page),
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(scheme.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = clearLabel,
+                            modifier = Modifier.size(18.dp),
+                            tint = scheme.onSurfaceVariant,
                         )
                     }
-                    EmptyState(
-                        icon = Icons.Filled.Search,
-                        text = START_TITLE,
-                        hint = START_HINT,
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchCancelAction(
+    cancelLabel: String,
+    onCancel: () -> Unit,
+) {
+    Surface(
+        onClick = onCancel,
+        modifier = Modifier.heightIn(min = 48.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        Box(
+            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 18.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text = cancelLabel, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun SearchFilterCard(
+    state: SearchUiState,
+    filterItems: List<SearchFilterItem>,
+    wrap: Boolean,
+    largeText: Boolean,
+    reduceMotion: Boolean,
+    onTimeKindChange: (TimeRangeKind) -> Unit,
+    onShowCustomRange: () -> Unit,
+    onRemoveKeyword: (String) -> Unit,
+    onClearAll: () -> Unit,
+) {
+    val chipShapes = rememberFilterChipShapes()
+    val selectedContainer = MaterialTheme.colorScheme.tertiaryContainer
+    val selectedContent = MaterialTheme.colorScheme.onTertiaryContainer
+    val conditionsEnter = if (reduceMotion) {
+        EnterTransition.None
+    } else {
+        expandVertically(expandFrom = Alignment.Top, animationSpec = tween(JustDiaryMotion.DefaultMs)) +
+            fadeIn(animationSpec = tween(JustDiaryMotion.DefaultMs))
+    }
+    val conditionsExit = if (reduceMotion) {
+        ExitTransition.None
+    } else {
+        shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = tween(JustDiaryMotion.DefaultMs)) +
+            fadeOut(animationSpec = tween(JustDiaryMotion.DefaultMs))
+    }
+    QuietCard(
+        modifier = Modifier.fillMaxWidth().testTag("search_filter_card"),
+        contentPadding = PaddingValues(12.dp),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            val chipContent: @Composable () -> Unit = {
+                timeRangeOptions().forEach { (kind, label) ->
+                    FilterChipOption(
+                        label = label,
+                        selected = state.timeKind == kind,
+                        onClick = {
+                            if (kind == TimeRangeKind.Custom) onShowCustomRange() else onTimeKindChange(kind)
+                        },
+                        showCheck = true,
+                        chipShapes = chipShapes,
+                        selectedContainerColor = selectedContainer,
+                        selectedContentColor = selectedContent,
                     )
                 }
-
-                state.isEmpty -> EmptyState(
-                    icon = Icons.Filled.Search,
-                    text = NO_RESULT_LABEL,
-                    actionLabel = CLEAR_ALL_LABEL,
-                    onAction = onClearAll,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
-
-                else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = Spacing.xs, bottom = Spacing.xl),
+            }
+            if (wrap) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
+                ) { chipContent() }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) { chipContent() }
+            }
+            AnimatedVisibility(
+                visible = filterItems.isNotEmpty(),
+                enter = conditionsEnter,
+                exit = conditionsExit,
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 10.dp)
+                            .height(1.dp)
+                            .background(MaterialTheme.colorScheme.outlineVariant),
+                    )
+                    if (largeText) {
+                        Column(modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                            ConditionPills(
+                                filterItems = filterItems,
+                                wrap = true,
+                                onRemoveKeyword = onRemoveKeyword,
+                                onTimeKindChange = onTimeKindChange,
+                            )
+                            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                                ClearAllFiltersAction(onClearAll = onClearAll)
+                            }
+                        }
+                    } else if (wrap) {
+                        Column(modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                            ConditionPills(
+                                filterItems = filterItems,
+                                wrap = true,
+                                onRemoveKeyword = onRemoveKeyword,
+                                onTimeKindChange = onTimeKindChange,
+                            )
+                            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                                ClearAllFiltersAction(onClearAll = onClearAll)
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(modifier = Modifier.weight(1f)) {
+                                ConditionPills(
+                                    filterItems = filterItems,
+                                    wrap = false,
+                                    onRemoveKeyword = onRemoveKeyword,
+                                    onTimeKindChange = onTimeKindChange,
+                                )
+                            }
+                            ClearAllFiltersAction(onClearAll = onClearAll)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ConditionPills(
+    filterItems: List<SearchFilterItem>,
+    wrap: Boolean,
+    onRemoveKeyword: (String) -> Unit,
+    onTimeKindChange: (TimeRangeKind) -> Unit,
+) {
+    val pills: @Composable () -> Unit = {
+        filterItems.forEach { item ->
+            InputPill(
+                text = item.label,
+                onRemove = {
+                    when (item.kind) {
+                        SearchFilterItem.Kind.Keyword -> onRemoveKeyword(item.label)
+                        SearchFilterItem.Kind.Time -> onTimeKindChange(TimeRangeKind.All)
+                    }
+                },
+                containerColor = when (item.kind) {
+                    SearchFilterItem.Kind.Keyword -> MaterialTheme.colorScheme.primaryContainer
+                    SearchFilterItem.Kind.Time -> MaterialTheme.colorScheme.tertiaryContainer
+                },
+                contentColor = when (item.kind) {
+                    SearchFilterItem.Kind.Keyword -> MaterialTheme.colorScheme.onPrimaryContainer
+                    SearchFilterItem.Kind.Time -> MaterialTheme.colorScheme.onTertiaryContainer
+                },
+            )
+        }
+    }
+    if (wrap) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) { pills() }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) { pills() }
+    }
+}
+
+@Composable
+private fun ClearAllFiltersAction(onClearAll: () -> Unit) {
+    TextButton(
+        onClick = onClearAll,
+        modifier = Modifier.heightIn(min = 48.dp),
+    ) {
+        Text(stringResource(R.string.search_clear_all))
+    }
+}
+
+@Composable
+private fun SearchResultsHeader(
+    state: SearchUiState,
+    showCount: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().heightIn(min = 32.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = stringResource(R.string.search_results_title),
+            modifier = Modifier.semantics { heading() },
+            style = JustDiaryExpressiveType.sectionLabel(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (showCount) {
+            CountBadge(
+                text = stringResource(R.string.search_result_days, state.total),
+                modifier = Modifier.semantics(mergeDescendants = true) {
+                    // 搜索结果是异步回来的：计数变化时让 TalkBack 礼貌播报一次。
+                    liveRegion = LiveRegionMode.Polite
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SearchResultsBody(
+    state: SearchUiState,
+    history: List<String>,
+    formats: DateFormats,
+    onSelectHistory: (String) -> Unit,
+    onClearHistory: () -> Unit,
+    onClearAll: () -> Unit,
+    onRetry: () -> Unit,
+    onLoadMore: () -> Unit,
+    onOpenDiary: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val listState = rememberLazyListState()
+    LazyColumn(
+        state = listState,
+        modifier = modifier,
+        contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (!state.hasAnyCondition) {
+            if (history.isNotEmpty()) {
+                item(key = "search-history") {
+                    RecentSearchesCard(
+                        history = history,
+                        onSelect = onSelectHistory,
+                        onClear = onClearHistory,
+                    )
+                }
+            }
+            item(key = "search-start") {
+                StartGuideCard()
+            }
+        } else {
+            when {
+                state.indexNotReady -> item(key = "search-preparing") { PreparingCard() }
+                state.loading && state.items.isEmpty() -> {
+                    item(key = "search-loading-progress") {
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth().height(3.dp),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        )
+                    }
+                    items(count = 2, key = { "search-skeleton-$it" }) { SearchSkeletonCard() }
+                }
+
+                state.hasError -> item(key = "search-error") {
+                    SearchErrorCard(message = state.error ?: "", onRetry = onRetry)
+                }
+
+                state.isEmpty -> item(key = "search-empty") {
+                    SearchNoResultCard(onClearAll = onClearAll)
+                }
+
+                else -> {
                     if (state.loading) {
-                        item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
+                        item(key = "search-loading-more") {
+                            LinearProgressIndicator(
+                                modifier = Modifier.fillMaxWidth().height(3.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                                trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            )
+                        }
                     }
                     items(state.items, key = { it.id }) { result ->
                         SearchResultRow(
@@ -334,61 +901,306 @@ fun SearchScreen(
                         )
                     }
                     if (state.hasMore) {
-                        item {
-                            TextButton(
-                                onClick = onLoadMore,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) { Text(LOAD_MORE_LABEL) }
+                        item(key = "search-load-more") {
+                            LoadMoreButton(onLoadMore = onLoadMore)
                         }
                     }
                 }
             }
         }
     }
+}
 
-    if (split) {
-        Row(modifier = modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier
-                    .width(340.dp)
-                    .fillMaxHeight()
-                    .padding(horizontal = Spacing.page, vertical = Spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+@Composable
+private fun RecentSearchesCard(
+    history: List<String>,
+    onSelect: (String) -> Unit,
+    onClear: () -> Unit,
+) {
+    QuietCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                PageHeader(title = TITLE, trailing = { countBadge() })
-                searchField()
-                timeFilter()
-                summaryRow()
+                Text(
+                    text = stringResource(R.string.search_history_title),
+                    style = JustDiaryExpressiveType.sectionLabel(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    onClick = onClear,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.search_history_clear))
+                }
             }
-            DiaryHorizontalDivider(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .width(1.dp),
-            )
-            Box(modifier = Modifier.weight(1f).padding(horizontal = Spacing.page, vertical = Spacing.sm)) {
-                results()
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                history.forEach { word ->
+                    val palette = MaterialTheme.colorScheme
+                    AssistChip(
+                        onClick = { onSelect(word) },
+                        label = {
+                            Text(
+                                text = word,
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        leadingIcon = {
+                            Icon(
+                                imageVector = AppIcons.History,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
+                        shape = CircleShape,
+                        colors = AssistChipDefaults.assistChipColors(
+                            containerColor = palette.surfaceContainerHigh,
+                            labelColor = palette.primary,
+                            leadingIconContentColor = palette.primary,
+                        ),
+                        elevation = AssistChipDefaults.assistChipElevation(
+                            elevation = 0.dp,
+                            pressedElevation = 0.dp,
+                            focusedElevation = 0.dp,
+                            hoveredElevation = 0.dp,
+                            draggedElevation = 0.dp,
+                            disabledElevation = 0.dp,
+                        ),
+                    )
+                }
             }
         }
-    } else {
-        Column(modifier = modifier.fillMaxSize()) {
-            PageHeader(title = TITLE, trailing = { countBadge() })
-            Column(
+    }
+}
+
+@Composable
+private fun StartGuideCard() {
+    QuietCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.page),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
             ) {
-                searchField()
-                timeFilter()
-                summaryRow()
+                Icon(
+                    imageVector = Icons.Filled.Search,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
             }
-            DiaryHorizontalDivider(modifier = Modifier.padding(top = Spacing.sm))
-            results(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = Spacing.page, vertical = Spacing.sm),
+            Text(
+                text = stringResource(R.string.search_start_title),
+                style = JustDiaryExpressiveType.listTitle(),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = stringResource(R.string.search_start_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
         }
+    }
+}
+
+@Composable
+private fun PreparingCard() {
+    QuietCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 24.dp)) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            StateMedallion(
+                icon = AppIcons.ManageSearch,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            Text(
+                text = stringResource(R.string.search_preparing),
+                modifier = Modifier.semantics { heading() },
+                style = JustDiaryExpressiveType.dialogTitle(),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth().height(3.dp),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SearchNoResultCard(onClearAll: () -> Unit) {
+    SearchStateCard(
+        icon = AppIcons.SearchOff,
+        iconContainer = MaterialTheme.colorScheme.surfaceContainerHigh,
+        iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+        title = stringResource(R.string.search_no_result),
+        body = stringResource(R.string.search_no_result_hint),
+        actionLabel = stringResource(R.string.search_clear_all),
+        onAction = onClearAll,
+    )
+}
+
+@Composable
+private fun SearchErrorCard(message: String, onRetry: () -> Unit) {
+    SearchStateCard(
+        icon = AppIcons.Error,
+        iconContainer = MaterialTheme.colorScheme.errorContainer,
+        iconTint = MaterialTheme.colorScheme.onErrorContainer,
+        title = stringResource(R.string.search_error),
+        body = message,
+        actionLabel = stringResource(R.string.search_retry),
+        onAction = onRetry,
+    )
+}
+
+@Composable
+private fun SearchStateCard(
+    icon: ImageVector,
+    iconContainer: androidx.compose.ui.graphics.Color,
+    iconTint: androidx.compose.ui.graphics.Color,
+    title: String,
+    body: String?,
+    actionLabel: String,
+    onAction: () -> Unit,
+) {
+    val shapes = rememberPrimaryCtaButtonShapes()
+    QuietCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 24.dp)) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            StateMedallion(icon = icon, containerColor = iconContainer, contentColor = iconTint)
+            Text(
+                text = title,
+                modifier = Modifier.semantics { heading() },
+                style = JustDiaryExpressiveType.dialogTitle(),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            if (!body.isNullOrBlank()) {
+                Text(
+                    text = body,
+                    style = JustDiaryExpressiveType.sheetBody(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(max = 300.dp),
+                )
+            }
+            Button(
+                onClick = onAction,
+                shapes = shapes,
+                modifier = Modifier.heightIn(min = 48.dp),
+                contentPadding = ButtonDefaults.ContentPadding,
+            ) {
+                Text(
+                    text = actionLabel,
+                    style = JustDiaryExpressiveType.buttonLabel(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StateMedallion(
+    icon: ImageVector,
+    containerColor: androidx.compose.ui.graphics.Color,
+    contentColor: androidx.compose.ui.graphics.Color,
+) {
+    Box(
+        modifier = Modifier
+            .size(56.dp)
+            .clip(CircleShape)
+            .background(containerColor),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(28.dp),
+            tint = contentColor,
+        )
+    }
+}
+
+@Composable
+private fun SearchSkeletonCard() {
+    QuietCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            SkeletonBlock(width = 96.dp, height = 20.dp, shape = CircleShape)
+            SkeletonBlock(widthFraction = 0.72f, height = 18.dp)
+            SkeletonBlock(widthFraction = 1f, height = 14.dp)
+            SkeletonBlock(widthFraction = 0.62f, height = 14.dp)
+        }
+    }
+}
+
+@Composable
+private fun SkeletonBlock(
+    width: androidx.compose.ui.unit.Dp? = null,
+    widthFraction: Float = 1f,
+    height: androidx.compose.ui.unit.Dp,
+    shape: androidx.compose.ui.graphics.Shape = MaterialTheme.shapes.small,
+) {
+    val base = Modifier
+        .let { if (width != null) it.width(width) else it.fillMaxWidth(widthFraction) }
+        .height(height)
+        .clip(shape)
+        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+    Box(modifier = base)
+}
+
+@Composable
+private fun LoadMoreButton(onLoadMore: () -> Unit) {
+    val shapes = rememberPrimaryCtaButtonShapes()
+    Button(
+        onClick = onLoadMore,
+        shapes = shapes,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.primary,
+        ),
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = 0.dp,
+            pressedElevation = 0.dp,
+            focusedElevation = 0.dp,
+            hoveredElevation = 0.dp,
+            disabledElevation = 0.dp,
+        ),
+        contentPadding = ButtonDefaults.ContentPadding,
+    ) {
+        Text(
+            text = stringResource(R.string.search_load_more),
+            style = JustDiaryExpressiveType.buttonLabel(),
+        )
     }
 }
 
@@ -403,14 +1215,15 @@ private fun SearchResultRow(
     val timeLabel = remember(result.updatedUtc, formats) {
         formats.timeOf(Instant.ofEpochMilli(result.updatedUtc))
     }
-    val description = remember(result) {
-        val body = (if (result.snippet.isNotEmpty()) result.snippet else result.summary)
+    val description = remember(result, dateLabel, timeLabel) {
+        val cleanSnippet = result.snippet
             .replace(SearchUtil.HIGHLIGHT_OPEN, "")
             .replace(SearchUtil.HIGHLIGHT_CLOSE, "")
             .trim()
         buildList {
             add(dateLabel)
-            if (body.isNotEmpty()) add(body)
+            if (result.summary.isNotBlank()) add(result.summary.trim())
+            if (cleanSnippet.isNotEmpty() && cleanSnippet != result.summary.trim()) add(cleanSnippet)
             add(timeLabel)
         }.joinToString(" · ")
     }
@@ -418,8 +1231,12 @@ private fun SearchResultRow(
     DiaryCard(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = Spacing.hitTarget),
+            .heightIn(min = Spacing.hitTarget)
+            .testTag("search_result_${result.id}"),
         onClick = onClick,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = LocalJustDiaryExpressiveColors.current.quietCard,
+        contentPadding = PaddingValues(16.dp),
         contentModifier = Modifier.clearAndSetSemantics { contentDescription = description },
     ) {
         Row(
@@ -432,7 +1249,12 @@ private fun SearchResultRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 ) {
-                    CountBadge(dateLabel, leading = Icons.Filled.DateRange)
+                    CountBadge(
+                        text = dateLabel,
+                        leading = AppIcons.CalendarMonth,
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    )
                     Text(
                         text = timeLabel,
                         style = MaterialTheme.typography.labelMedium,
@@ -441,7 +1263,7 @@ private fun SearchResultRow(
                 }
                 Text(
                     text = result.summary,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = JustDiaryExpressiveType.listTitle(),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -450,7 +1272,7 @@ private fun SearchResultRow(
                 if (result.snippet.isNotEmpty()) {
                     Text(
                         text = highlightSnippet(result.snippet),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -468,24 +1290,27 @@ private fun SearchResultRow(
 }
 
 @Composable
-private fun highlightSnippet(snippet: String): AnnotatedString {
+internal fun highlightSnippet(snippet: String): AnnotatedString {
     if (!snippet.contains(SearchUtil.HIGHLIGHT_OPEN)) return AnnotatedString(snippet)
-    val background = MaterialTheme.colorScheme.primaryContainer
+    val scheme = MaterialTheme.colorScheme
+    val increasedContrast = LocalIncreasedContrast.current
     val segments = SearchUtil.highlightSnippet(snippet)
     return buildAnnotatedString {
         segments.forEach { segment ->
             if (segment.hit) {
-                withStyle(SpanStyle(background = background)) { append(segment.text) }
+                withStyle(
+                    SpanStyle(
+                        background = scheme.secondaryContainer,
+                        fontWeight = FontWeight.Bold,
+                        textDecoration = if (increasedContrast) TextDecoration.Underline else null,
+                    ),
+                ) { append(segment.text) }
             } else {
                 append(segment.text)
             }
         }
     }
 }
-
-@Composable
-private fun resultCountLabel(total: Int): String =
-    stringResource(R.string.search_result_days, total)
 
 @Composable
 private fun timeRangeOptions(): List<Pair<TimeRangeKind, String>> = listOf(
@@ -495,67 +1320,3 @@ private fun timeRangeOptions(): List<Pair<TimeRangeKind, String>> = listOf(
     TimeRangeKind.ThisYear to stringResource(R.string.search_time_year),
     TimeRangeKind.Custom to stringResource(R.string.search_time_custom),
 )
-
-private val TITLE: String
-    @Composable get() = stringResource(R.string.search_title)
-private val PLACEHOLDER: String
-    @Composable get() = stringResource(R.string.search_placeholder)
-private val CLEAR_LABEL: String
-    @Composable get() = stringResource(R.string.search_time_clear)
-private val CLEAR_ALL_LABEL: String
-    @Composable get() = stringResource(R.string.search_clear_all)
-private val ERROR_LABEL: String
-    @Composable get() = stringResource(R.string.search_error)
-private val RETRY_LABEL: String
-    @Composable get() = stringResource(R.string.search_retry)
-private val PREPARING_LABEL: String
-    @Composable get() = stringResource(R.string.search_preparing)
-private val START_TITLE: String
-    @Composable get() = stringResource(R.string.search_start_title)
-private val START_HINT: String
-    @Composable get() = stringResource(R.string.search_start_hint)
-private val NO_RESULT_LABEL: String
-    @Composable get() = stringResource(R.string.search_no_result)
-private val LOAD_MORE_LABEL: String
-    @Composable get() = stringResource(R.string.search_load_more)
-private val CANCEL_LABEL: String
-    @Composable get() = stringResource(R.string.cancel)
-
-@Composable
-private fun RecentSearches(
-    history: List<String>,
-    onSelect: (String) -> Unit,
-    onClear: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.search_history_title),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = onClear) {
-                Text(stringResource(R.string.search_history_clear))
-            }
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
-            history.forEach { word ->
-                FilterChipOption(
-                    label = word,
-                    selected = false,
-                    onClick = { onSelect(word) },
-                )
-            }
-        }
-    }
-}

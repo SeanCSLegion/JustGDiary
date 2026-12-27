@@ -18,7 +18,6 @@ import com.cov.justdiary.data.TimeRangeKind
  */
 
 private val previewEmptySearchState = SearchUiState(
-    keyword = "quiet",
     keywords = listOf("quiet"),
     timeKind = TimeRangeKind.ThisMonth,
     total = 0,

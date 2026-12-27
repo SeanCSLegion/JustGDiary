@@ -1,6 +1,6 @@
 # 搜索页 Expressive 设计（Search）
 
-- 状态：**设计已确认（2026-12-27），未实现，未改应用代码。** 方向是“SearchHero 入口 → 紧凑搜索模式”。紧凑顶栏已按用户复核收紧：搜索框完整收进渐变顶栏，只有展开态 Hero 保留叠压；其余设计选择见 §12.1，用户已逐项确认。当前应用仍按 3.1.0 / main 的现有搜索实现运行。
+- 状态：**已实现（3.3.0，2026-12-27）**。方向是“SearchHero 入口 → 紧凑搜索模式”。紧凑顶栏按用户复核收紧：搜索框完整收进渐变顶栏，只有展开态 Hero 保留叠压；设计选择见 §12.1，用户已逐项确认。当前行为见 [docs/screens/search.md](../docs/screens/search.md) 与 §15 实现记录。
 - 顶层母本：[expressive-design-system.md](expressive-design-system.md)。颜色、字号、形状、间距、动效和按压反馈不在这里另造一套；本文只定义搜索页的结构、状态与验收。
 - 方法参考：[expressive-settings-design.md](expressive-settings-design.md)。只沿用“页面外衣与共享组件”的方法，不把设置页的行/卡结构照搬到搜索页。
 - 设计图索引：[design-proposal/README.md](design-proposal/README.md)。本文图片均为设计图，**不是 app 截图或截图基线**。
@@ -308,7 +308,7 @@ Hero 的收放动效与 reduce-motion 见 §8。
 
 ## 11. 文案资源提案
 
-### 11.1 新增（已确认，未实现）
+### 11.1 新增（已确认，已实现）
 
 | 资源名（建议） | 中文 | English | 用途 |
 |---|---|---|---|
@@ -393,3 +393,10 @@ Hero 的收放动效与 reduce-motion 见 §8。
 - 图片在本地 Chrome headless 下按 2.75× 渲染（393dp → 1081px 宽；宽屏 840×420 → 2310×1155）。字体目录 `design-proposal/fonts/` 只供本地渲染，不提交。
 - 设计图索引：[design-proposal/README.md](design-proposal/README.md)；母本采用说明：[expressive-design-system.md](expressive-design-system.md) §2/§12/§18。
 - 本轮**未修改应用代码、资源、版本号、release notes、测试或截图基线**；未打包、未上传。`python3 tools/verify_docs.py` 与 `git diff --check` 的最终结果见提交前验证记录。
+
+## 15. 实现记录（3.3.0，2026-12-27）
+
+- 搜索页按本规范实现 `SearchHero` 展开态、紧凑渐变顶栏、宽屏顶部 bar + 320dp 仅筛选左栏、筛选卡/条件行、结果标题行与计数条件、结果卡与高亮、开始/历史/加载/加载更多/无结果/错误/准备状态、日期面板新外衣；保留 `SearchViewModel`、`SearchFilters`、`SearchHistoryStore`、FTS/分页/取消与历史语义，`DateRangeSheet` 回调签名不变且仍只由搜索页调用。
+- 共享层新增/复用 `ExpressivePageHero`、`PageBrandPill`、`QuietCard`、`HiddenPageHeading`；搜索 Hero 使用搜索图标，品牌 pill 不带版本。搜索框在 Hero/紧凑/宽屏间保持同一个 `BasicTextField` 节点，非空输入失焦保持 compact；页面标题在 compact 单列视觉隐藏但保留 heading 语义。`AppTab.Search.drawsBehindStatusBar = true`，页面内部消费 `safeDrawing` 顶部。
+- 文案 `search_tagline`、`search_results_title`、`search_no_result_hint`、`search_time_hint` 已加入中英文；新增搜索页使用的 `search_off`、`manage_search`、`history` 图标与既有主题 token 一起接入。进度条 / 卡片 / 状态图标全部走主题语义角色，高对比与 reduce-motion 分支沿用共享规则。
+- 验证：`SearchScreenTest`、新增 `SearchExpressiveTest` / `SearchWideTest` / `DateRangeSheetTest`、既有 `SearchFiltersTest` / `SearchSqlTest` 与截图 `C33SearchExpressivePreviews` 等覆盖 Hero、失焦/空输入、宽屏 320dp、计数条件、状态、高亮、日期面板与 2.0×/高对比/reduce-motion。具体数量与截图清单见 `.refactor/STATE.md` 与 `docs/ui-audit/3.3.0/`。真机 TalkBack / 动态色 / 高对比 / reduce-motion 抽检仍待人工。

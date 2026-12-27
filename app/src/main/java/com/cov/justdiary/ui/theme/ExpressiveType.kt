@@ -94,6 +94,28 @@ object JustDiaryExpressiveType {
         ),
     )
 
+    /** 数据页唯一主数字（足迹设计新增，58/52sp、900、约 -4% 字距）。 */
+    @Composable
+    fun metricDisplay(): TextStyle = expressiveStyle(
+        TextStyle(
+            fontSize = 58.sp,
+            lineHeight = 52.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = (-2.3).sp,
+        ),
+    )
+
+    /** 数据页第二焦点数字（足迹设计新增，48/44sp、900）。 */
+    @Composable
+    fun metricFocus(): TextStyle = expressiveStyle(
+        TextStyle(
+            fontSize = 48.sp,
+            lineHeight = 44.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = (-1.9).sp,
+        ),
+    )
+
     @Composable
     fun actionTitle(): TextStyle = expressiveStyle(
         TextStyle(

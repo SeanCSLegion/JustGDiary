@@ -1,20 +1,30 @@
 package com.cov.justdiary.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -34,8 +44,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -47,17 +59,20 @@ import com.cov.justdiary.R
 import com.cov.justdiary.data.DayKeyInput
 import com.cov.justdiary.data.TimeRangeKind
 import com.cov.justdiary.ui.theme.JustDiaryElevation
+import com.cov.justdiary.ui.theme.JustDiaryExpressiveType
 import com.cov.justdiary.ui.theme.LocalIncreasedContrast
 import com.cov.justdiary.ui.theme.LocalJustDiaryColors
+import com.cov.justdiary.ui.theme.LocalJustDiaryExpressiveColors
+import com.cov.justdiary.ui.theme.Radius
 import com.cov.justdiary.ui.theme.Spacing
 import java.time.LocalDate
 
 /**
- * 自定义时间范围面板（搜索页与足迹页**共用同一个**）。
+ * 自定义时间范围面板（由搜索页调用）。
  *
- * 两处必须是**完全同构**的交互（规范 05 §1.6 / §2.2）：同一批快捷档、同样的起止输入、
- * 同样的动作顺序。此前两个页面各写了一份近似的拷贝 —— 第二次改动时必然分叉，
- * 所以在这里收成一个。
+ * 保留共享组件的回调语义：快捷范围 `onQuickPick`、确定 `onApply(from, to)`、
+ * 清除 `onClear`、关闭 `onDismiss`。视觉为 Expressive 外衣：tertiary 日历 medallion、
+ * 30sp 标题、副标题与统一 close；fields、快捷范围和校验语义不变。
  *
  * 起止两端**带校验**：格式不对或日期不存在时在对应输入框下报错、并禁用「确定」。
  * 不做校验的后果很隐蔽 —— 范围过滤是字符串比较，`2026-9-1` 会算出空区间，
@@ -92,13 +107,77 @@ fun DateRangeSheet(
     // colors / horizontalArrangement 以维持原 FilterChip 默认外观。
     val chipShapes = rememberFilterChipShapes()
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(modifier = Modifier.padding(horizontal = Spacing.xl)) {
-            Text(
-                text = stringResource(R.string.search_time_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+    val expressive = LocalJustDiaryExpressiveColors.current
+    val scheme = MaterialTheme.colorScheme
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(
+            topStart = Radius.extraLargeIncreased,
+            topEnd = Radius.extraLargeIncreased,
+        ),
+        containerColor = expressive.sheet,
+        contentColor = scheme.onSurface,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .imePadding()
+                .padding(start = 18.dp, end = 18.dp, bottom = 22.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(MaterialTheme.shapes.large)
+                        .background(scheme.tertiaryContainer),
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = AppIcons.CalendarMonth,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                        tint = scheme.onTertiaryContainer,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.search_time_title),
+                        modifier = Modifier.semantics { heading() },
+                        style = JustDiaryExpressiveType.sheetTitle(),
+                        color = scheme.onPrimaryContainer,
+                    )
+                    Text(
+                        text = stringResource(R.string.search_time_hint),
+                        style = JustDiaryExpressiveType.listSupporting(),
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                IconButton(onClick = onDismiss) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(scheme.surfaceContainerHigh),
+                        contentAlignment = androidx.compose.ui.Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.a11y_close),
+                            tint = scheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
             // 2.0× 字号下三枚 FilterChip 会超出一行，第三枚直接消失。FlowRow 允许换行；
             // 正常字号三枚仍在同一行，布局与之前一致。
             FlowRow(

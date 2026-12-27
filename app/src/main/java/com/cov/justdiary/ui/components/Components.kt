@@ -103,17 +103,39 @@ fun DiaryCard(
     contentModifier: Modifier = Modifier,
     /** 纸面语义色：首页条目用 `surfaceContainerLow`，日记阅读/编辑用 `quietCard`。 */
     color: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    /** 形状：内容条目保持 16dp；搜索页 Expressive 卡片使用 28dp。 */
+    shape: Shape = MaterialTheme.shapes.large,
     content: @Composable () -> Unit,
 ) {
     DiaryCardShell(
         modifier = modifier,
-        shape = MaterialTheme.shapes.large,
+        shape = shape,
         color = color,
         border = border,
         onClick = onClick,
         onLongClick = onLongClick,
         contentPadding = contentPadding,
         contentModifier = contentModifier,
+        content = content,
+    )
+}
+
+/**
+ * Expressive 安静卡片：28dp 圆角、quiet 表面、可选出高对比强描边。页面只传内容，
+ * 不再各自拼装圆角 / 表面角色。
+ */
+@Composable
+fun QuietCard(
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(Spacing.lg),
+    content: @Composable () -> Unit,
+) {
+    DiaryCardShell(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = LocalJustDiaryExpressiveColors.current.quietCard,
+        showBorder = true,
+        contentPadding = contentPadding,
         content = content,
     )
 }
@@ -323,6 +345,8 @@ fun InputPill(
     text: String,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
 ) {
     val removeLabel = stringResource(R.string.a11y_remove_item, text)
     InputChip(
@@ -340,9 +364,9 @@ fun InputPill(
             )
         },
         colors = InputChipDefaults.inputChipColors(
-            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            selectedTrailingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            selectedContainerColor = containerColor,
+            selectedLabelColor = contentColor,
+            selectedTrailingIconColor = contentColor,
         ),
         border = null,
     )
@@ -363,14 +387,25 @@ fun FilterChipOption(
     modifier: Modifier = Modifier,
     showCheck: Boolean = false,
     chipShapes: ChipShapes = rememberFilterChipShapes(),
+    selectedContainerColor: Color? = null,
+    selectedContentColor: Color? = null,
 ) {
+    val colors = if (selectedContainerColor != null || selectedContentColor != null) {
+        FilterChipDefaults.filterChipColors(
+            selectedContainerColor = selectedContainerColor ?: MaterialTheme.colorScheme.secondaryContainer,
+            selectedLabelColor = selectedContentColor ?: MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedLeadingIconColor = selectedContentColor ?: MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+    } else {
+        FilterChipDefaults.filterChipColors()
+    }
     FilterChip(
         selected = selected,
         onClick = onClick,
         label = { Text(label) },
         modifier = modifier,
         shapes = chipShapes,
-        colors = FilterChipDefaults.filterChipColors(),
+        colors = colors,
         horizontalArrangement = FilterChipDefaults.horizontalArrangement(),
         // 筛选 chip 的点击只改变形状/选中状态；所有交互态都不额外抬升阴影。
         elevation = FilterChipDefaults.filterChipElevation(
@@ -395,12 +430,14 @@ fun CountBadge(
     text: String,
     modifier: Modifier = Modifier,
     leading: ImageVector? = null,
+    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
 ) {
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        color = containerColor,
+        contentColor = contentColor,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),

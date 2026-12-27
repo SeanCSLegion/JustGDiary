@@ -327,19 +327,9 @@ private fun TabContent(
             LaunchedEffect(dataVersion, settingsVersion) { viewModel.reload() }
             FootprintScreen(
                 stats = state.stats,
-                layout = state.layout,
                 rebuilding = state.rebuilding,
-                customizing = state.customizing,
-                resetPrompt = state.resetPrompt,
                 appLanguage = container.settings.load().appLanguage,
                 weekStart = container.settings.load().weekStart,
-                onCustomize = viewModel::setCustomizing,
-                onToggleCard = viewModel::toggleCard,
-                onSetCardSize = viewModel::setCardSize,
-                onMoveCardTo = viewModel::moveCardTo,
-                onResetLayout = viewModel::resetLayout,
-                onRequestReset = viewModel::requestReset,
-                onDismissReset = viewModel::dismissReset,
                 modifier = modifier,
             )
         }

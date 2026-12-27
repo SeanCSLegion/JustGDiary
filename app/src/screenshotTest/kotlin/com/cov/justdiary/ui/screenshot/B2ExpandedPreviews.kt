@@ -12,9 +12,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -22,7 +24,6 @@ import com.android.tools.screenshot.PreviewTest
 import com.cov.justdiary.data.SearchFilterItem
 import com.cov.justdiary.data.SearchUiState
 import com.cov.justdiary.data.TimeRangeKind
-import com.cov.justdiary.data.FootprintLayoutDefaults
 import com.cov.justdiary.data.MonthBucket
 import com.cov.justdiary.data.MonthlyBest
 import com.cov.justdiary.data.DiaryTopBarState
@@ -438,7 +439,6 @@ fun HomeDayPanelLargeFontPreview() {
 // ---------------------------------------------------------------------- SearchScreen
 
 internal val previewSearchState = SearchUiState(
-    keyword = "morning",
     keywords = listOf("morning"),
     timeKind = TimeRangeKind.ThisMonth,
     total = 2,
@@ -476,6 +476,8 @@ internal fun SearchPreviewContent(
     reduceMotion: Boolean = false,
     state: SearchUiState = previewSearchState,
     filterItems: List<SearchFilterItem> = previewSearchFilters,
+    history: List<String> = emptyList(),
+    focusOnStart: Boolean = false,
 ) {
     PreviewFrame(
         dark = dark,
@@ -484,10 +486,18 @@ internal fun SearchPreviewContent(
         highContrast = highContrast,
         reduceMotion = reduceMotion,
     ) {
+        val focusRequester = remember { FocusRequester() }
+        LaunchedEffect(focusOnStart) {
+            if (focusOnStart) {
+                focusRequester.requestFocus()
+            }
+        }
         SearchScreen(
             state = state,
             filterItems = filterItems,
             appLanguage = AppSettings.LANGUAGE_EN,
+            history = history,
+            searchFieldFocusRequester = if (focusOnStart) focusRequester else null,
             modifier = Modifier.fillMaxSize(),
         )
     }
@@ -575,7 +585,7 @@ fun HomeDayPanelFontScale2Preview() {
     HomeDayPanelPreviewContent(dark = false)
 }
 
-private val previewFootprintStats = WritingStats(
+internal val previewFootprintStats = WritingStats(
     totalDays = 128,
     totalBlocks = 342,
     totalChars = 86420,
@@ -612,21 +622,23 @@ private val previewFootprintStats = WritingStats(
 )
 
 @Composable
-private fun FootprintPreviewContent(
+internal fun FootprintPreviewContent(
     dark: Boolean,
     highContrast: Boolean = false,
     heightDp: Int = 800,
     stats: WritingStats = previewFootprintStats,
+    widthDp: Int = 360,
+    reduceMotion: Boolean = false,
 ) {
     PreviewFrame(
         dark = dark,
-        widthDp = 360,
+        widthDp = widthDp,
         heightDp = heightDp,
         highContrast = highContrast,
+        reduceMotion = reduceMotion,
     ) {
         FootprintScreen(
             stats = stats,
-            layout = FootprintLayoutDefaults.DEFAULT,
             appLanguage = AppSettings.LANGUAGE_EN,
             modifier = Modifier.fillMaxSize(),
         )
@@ -638,7 +650,7 @@ private fun FootprintPreviewContent(
     name = "footprint_font_scale_2",
     group = "b6_accessibility",
     widthDp = 360,
-    heightDp = 2000,
+    heightDp = 2600,
     locale = "en-rUS",
     fontScale = 2f,
     uiMode = Configuration.UI_MODE_NIGHT_NO,
@@ -646,8 +658,8 @@ private fun FootprintPreviewContent(
 )
 @Composable
 fun FootprintFontScale2Preview() {
-    // 2000dp 高：同一张基线里既看顶部的短卡，也看下方所有 4 单位高卡的大字号排版。
-    FootprintPreviewContent(dark = false, heightDp = 2000)
+    // 高：同一张基线里覆盖单列后的全部六张卡与大字号排版。
+    FootprintPreviewContent(dark = false, heightDp = 2600)
 }
 
 @PreviewTest
@@ -679,13 +691,7 @@ fun SearchScreenHighContrastPreview() {
 )
 @Composable
 fun FootprintHighContrastPreview() {
-    // 高对比预览用较小的字符总数：1.0× 的 Overview 仍是原来的五列布局，86,420 在
-    // 360dp 预览里会被既有五列宽度裁掉（与本批高对比改动无关，已单独记录为后续风险）。
-    FootprintPreviewContent(
-        dark = false,
-        highContrast = true,
-        stats = previewFootprintStats.copy(totalChars = 8420),
-    )
+    FootprintPreviewContent(dark = false, highContrast = true, heightDp = 1500)
 }
 
 @PreviewTest

@@ -1,24 +1,31 @@
 package com.cov.justdiary.ui.footprint
 
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.ui.geometry.Offset
+import android.content.Context
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
-import com.cov.justdiary.data.FootprintCardId
-import com.cov.justdiary.data.FootprintLayoutDefaults
+import com.cov.justdiary.data.MonthBucket
+import com.cov.justdiary.data.MonthlyBest
 import com.cov.justdiary.data.WritingStats
+import com.cov.justdiary.model.AppSettings
+import com.cov.justdiary.ui.theme.JustDiaryTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -27,9 +34,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** 足迹 dashboard：默认 6 张卡、合并语义、自定义入口。 */
+/** 足迹 Expressive：固定六卡 bento、固定 8 桶、无自定义入口、空态与旧布局键无关。 */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w411dp-h891dp-mdpi")
+@Config(sdk = [35], qualifiers = "w411dp-h2400dp-mdpi")
 class FootprintScreenTest {
 
     @get:Rule
@@ -46,231 +53,225 @@ class FootprintScreenTest {
         distinctPlaces = 18,
         currentStreak = 6,
         longestStreak = 21,
+        byHour = listOf(
+            0, 0, 0, 0, 0, 1, 3, 6, 9, 12, 8, 5,
+            4, 3, 4, 5, 7, 10, 12, 8, 5, 3, 1, 0,
+        ),
+        byWeekday = listOf(8, 12, 15, 10, 18, 9, 7),
+        byMonth = List(12) { index ->
+            MonthBucket(
+                year = 2025 + (index + 9) / 12,
+                month = (index + 9) % 12 + 1,
+                days = 4 + (index * 3) % 10,
+                blocks = 8 + index,
+            )
+        },
+        monthlyBest = MonthlyBest(
+            bestMonth = 9,
+            bestValue = 14.0,
+            worstMonth = 2,
+            worstValue = 5.0,
+            yearsCovered = 3,
+            insufficientSample = false,
+            averageDaysPerMonth = 9.6,
+        ),
         thisMonthDays = 9,
         thisMonthBlocks = 12,
+        recent28 = List(28) { it % 4 != 0 },
     )
 
-    private fun setContent(onCustomize: (Boolean) -> Unit = {}) {
+    private fun setContent(
+        stats: WritingStats = this.stats,
+        fontScale: Float = 1f,
+        rebuilding: Boolean = false,
+    ) {
         rule.setContent {
-            FootprintScreen(
-                stats = stats,
-                layout = FootprintLayoutDefaults.DEFAULT,
-                appLanguage = "en",
-                onCustomize = onCustomize,
-            )
+            val base = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
+                JustDiaryTheme(themeMode = AppSettings.THEME_LIGHT, dynamicColor = false) {
+                    Box(Modifier.size(360.dp, 2400.dp)) {
+                        FootprintScreen(
+                            stats = stats,
+                            rebuilding = rebuilding,
+                            appLanguage = AppSettings.LANGUAGE_EN,
+                            weekStart = AppSettings.WEEK_START_MONDAY,
+                        )
+                    }
+                }
+            }
         }
     }
 
+    private fun bounds(tag: String) =
+        rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+
     @Test
-    fun `the default dashboard shows the cards`() {
+    fun `all six fixed cards are present in the designed order`() {
         setContent()
-        // 卡片是合并语义节点，标题文本不再单独可查；用卡片摘要确认前两张卡都在。
-        rule.onNodeWithContentDescription(
-            context.getString(R.string.footprint_a11y_overview, 128, 342, 86420, 57, 23),
-        ).assertIsDisplayed()
-        rule.onNodeWithContentDescription(
-            context.getString(R.string.footprint_a11y_streak, 6, 21),
-        ).assertIsDisplayed()
+        val tags = FootprintCard.entries.map(::footprintCardTestTag)
+        tags.forEach { rule.onNodeWithTag(it).assertExists() }
+        val tops = tags.map { bounds(it).top }
+        assertEquals(tops.sorted(), tops)
+        assertEquals(
+            listOf(
+                "footprint_card_Overview",
+                "footprint_card_Streak",
+                "footprint_card_MonthlyBest",
+                "footprint_card_TimeOfDay",
+                "footprint_card_Weekday",
+                "footprint_card_Monthly",
+            ),
+            tags,
+        )
     }
 
     @Test
-    fun `cards expose one merged summary for screen readers`() {
+    fun `base heights are fixed and there is no user layout state`() {
+        assertEquals(4, FootprintCard.Monthly.span)
+        assertEquals(260.dp, FootprintCard.Overview.baseHeight)
+        assertEquals(252.dp, FootprintCard.Streak.baseHeight)
+        assertEquals(252.dp, FootprintCard.MonthlyBest.baseHeight)
+        assertEquals(286.dp, FootprintCard.TimeOfDay.baseHeight)
+        assertEquals(286.dp, FootprintCard.Weekday.baseHeight)
+        assertEquals(280.dp, FootprintCard.Monthly.baseHeight)
+    }
+
+    @Test
+    fun `cards have no click or custom actions and no custom layout entry remains`() {
+        setContent()
+        FootprintCard.entries.forEach { card ->
+            val node = rule.onNodeWithTag(footprintCardTestTag(card)).fetchSemanticsNode()
+            assertFalse(
+                "${card.name} 不应可点击",
+                SemanticsActions.OnClick in node.config,
+            )
+            assertFalse(
+                "${card.name} 不应带自定义无障碍动作",
+                SemanticsActions.CustomActions in node.config,
+            )
+        }
+        rule.onNodeWithText(context.getString(R.string.footprint_title)).assertExists()
+        rule.onAllNodesWithText("Customize").assertCountEquals(0)
+        rule.onAllNodesWithText("Restore defaults").assertCountEquals(0)
+    }
+
+    @Test
+    fun `cards expose merged summaries covering the new visible values`() {
+        setContent()
+        val overview = rule.onNodeWithTag(footprintCardTestTag(FootprintCard.Overview))
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.ContentDescription].joinToString(" ")
+        assertTrue(overview.contains("128 days"))
+        assertTrue(overview.contains("342 entries"))
+        assertTrue(overview.contains("86420 characters"))
+        assertTrue(overview.contains("Distinct places: 18"))
+        assertTrue(overview.contains("entries this month: 12"))
+        assertTrue(overview.contains("characters per day: 675"))
+
+        val streak = rule.onNodeWithTag(footprintCardTestTag(FootprintCard.Streak))
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.ContentDescription].joinToString(" ")
+        assertTrue(streak.contains("current 6 days"))
+        assertTrue(streak.contains("longest 21 days"))
+        assertTrue(streak.contains("Recent 28 days: 21 days with entries"))
+    }
+
+    @Test
+    fun `cards are not clickable and expose one summary each`() {
         setContent()
         rule.onNodeWithContentDescription(
             context.getString(
                 R.string.footprint_a11y_overview,
                 128, 342, 86420, 57, 23,
             ),
+            substring = true,
         ).assertIsDisplayed()
+        rule.onNodeWithContentDescription(
+            context.getString(R.string.footprint_a11y_streak, 6, 21),
+            substring = true,
+        ).assertExists()
     }
 
     @Test
-    fun `the customize button reports its action`() {
-        var opened = false
-        setContent(onCustomize = { opened = it })
-        rule.onNodeWithContentDescription(context.getString(R.string.footprint_customize)).performClick()
-        assert(opened)
-    }
-
-    private val streakSummary = "Streak: current 6 days, longest 21 days"
-    private val overviewSummary = "Totals: 128 days, 342 entries, 86420 characters, 57 images, 23 places"
-
-    @Test
-    fun `edit mode offers a done button and inline hint instead of a sheet`() {
-        var opened = true
-        rule.setContent {
-            FootprintScreen(
-                stats = stats,
-                layout = FootprintLayoutDefaults.DEFAULT,
-                appLanguage = "en",
-                customizing = true,
-                onCustomize = { opened = it },
-            )
+    fun `empty stats keep all six cards with zero values and empty charts`() {
+        setContent(stats = FootprintViewModel.EMPTY_STATS)
+        FootprintCard.entries.forEach { card ->
+            rule.onNodeWithTag(footprintCardTestTag(card)).assertExists()
         }
-        rule.onNodeWithText(context.getString(R.string.footprint_edit_hint)).assertIsDisplayed()
-        rule.onNodeWithContentDescription(context.getString(R.string.footprint_done)).performClick()
-        assertEquals(false, opened)
-    }
-
-    @Test
-    fun `edit mode exposes drag alternatives as card custom actions`() {
-        val layoutState = mutableStateOf(FootprintLayoutDefaults.DEFAULT)
-        val moved = mutableListOf<Pair<FootprintCardId, FootprintCardId>>()
-        val toggled = mutableListOf<FootprintCardId>()
-        val resized = mutableListOf<Triple<FootprintCardId, Int, Int>>()
-        rule.setContent {
-            val state = remember { mutableStateOf(FootprintLayoutDefaults.DEFAULT) }
-            layoutState.value = state.value
-            FootprintScreen(
-                stats = stats,
-                layout = state.value,
-                appLanguage = "en",
-                customizing = true,
-                onToggleCard = { toggled += it },
-                onSetCardSize = { id, width, height ->
-                    resized += Triple(id, width, height)
-                    state.value = FootprintLayoutDefaults.setSize(state.value, id, width, height)
-                },
-                onMoveCardTo = { id, target ->
-                    moved += id to target
-                    state.value = FootprintLayoutDefaults.moveTo(state.value, id, target)
-                },
-            )
-        }
-
-        fun actions() = rule.onNodeWithContentDescription(streakSummary)
-            .fetchSemanticsNode().config[SemanticsActions.CustomActions]
-
-        val labels = actions().map { it.label }
-        assertTrue("缺少下移动作：$labels", "Move down" in labels)
-        assertTrue("缺少改尺寸动作：$labels", "Resize to 2×4" in labels)
-        assertTrue("缺少隐藏动作：$labels", "Hide Streak" in labels)
-
-        actions().first { it.label == "Move down" }.action()
-        assertEquals(FootprintCardId.Streak to FootprintCardId.MonthlyBest, moved.last())
-        rule.waitForIdle()
-        actions().first { it.label == "Resize to 2×4" }.action()
-        assertEquals(Triple(FootprintCardId.Streak, 2, 4), resized.last())
-        rule.waitForIdle()
-        actions().first { it.label == "Hide Streak" }.action()
-        assertEquals(FootprintCardId.Streak, toggled.last())
-    }
-
-    @Test
-    fun `long press dragging a card onto another reorders the page immediately`() {
-        val layoutState = mutableStateOf(FootprintLayoutDefaults.DEFAULT)
-        rule.setContent {
-            val state = remember { mutableStateOf(FootprintLayoutDefaults.DEFAULT) }
-            layoutState.value = state.value
-            FootprintScreen(
-                stats = stats,
-                layout = state.value,
-                appLanguage = "en",
-                customizing = true,
-                onMoveCardTo = { id, target ->
-                    state.value = FootprintLayoutDefaults.moveTo(state.value, id, target)
-                },
-            )
-        }
-
-        val from = rule.onNodeWithContentDescription(streakSummary)
-        val to = rule.onNodeWithContentDescription(overviewSummary)
-        val fromBounds = from.fetchSemanticsNode().boundsInRoot
-        val target = to.fetchSemanticsNode().boundsInRoot.center - fromBounds.topLeft
-        from.performTouchInput {
-            down(center)
-            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 150)
-            moveTo(target)
-            advanceEventTime(100)
-            up()
-        }
-        rule.waitForIdle()
-
-        assertEquals(
-            "拖到 Overview 上松手后应排到它前面",
-            listOf(
-                FootprintCardId.Streak, FootprintCardId.Overview, FootprintCardId.MonthlyBest,
-                FootprintCardId.TimeOfDay, FootprintCardId.Weekday, FootprintCardId.Monthly,
-            ),
-            layoutState.value.cards.map { it.id },
+        rule.onAllNodesWithText(
+            context.getString(R.string.footprint_empty_chart),
+            useUnmergedTree = true,
         )
+            .assertCountEquals(4)
+        rule.onAllNodesWithContentDescription("0 days", substring = true)
+            .assertCountEquals(3)
     }
 
     @Test
-    fun `dragging the corner handle changes the card to its next allowed size`() {
-        val layoutState = mutableStateOf(FootprintLayoutDefaults.DEFAULT)
-        rule.setContent {
-            val state = remember { mutableStateOf(FootprintLayoutDefaults.DEFAULT) }
-            layoutState.value = state.value
-            FootprintScreen(
-                stats = stats,
-                layout = state.value,
-                appLanguage = "en",
-                customizing = true,
-                onSetCardSize = { id, width, height ->
-                    state.value = FootprintLayoutDefaults.setSize(state.value, id, width, height)
-                },
+    fun `old local layout preferences do not affect the fixed page`() {
+        context.getSharedPreferences("footprint_layout", Context.MODE_PRIVATE)
+            .edit()
+            .putString(
+                "layout_v1",
+                """{"version":1,"cards":[{"id":"Monthly","visible":false,"width":4,"height":4}]}""",
             )
-        }
-
-        val density = context.resources.displayMetrics.density
-        val start = rule.onNodeWithContentDescription(streakSummary)
-        start.performTouchInput {
-            down(bottomRight - Offset(20f * density, 20f * density))
-            // 第一段只用来越过 touch slop（onDragStart 取的是越过后的位置）；
-            // 第二段才是手柄看到的真实拖动距离。
-            moveBy(Offset(30f * density, 30f * density))
-            advanceEventTime(20)
-            moveBy(Offset(50f * density, 50f * density))
-            advanceEventTime(20)
-            up()
-        }
-        rule.waitForIdle()
-
-        val resized = layoutState.value.config(FootprintCardId.Streak)!!
-        assertEquals(2, resized.width)
-        assertEquals("2×2 拖角标下一档应为 2×4", 4, resized.height)
+            .commit()
+        setContent()
+        val tops = FootprintCard.entries.map { bounds(footprintCardTestTag(it)).top }
+        assertEquals(tops.sorted(), tops)
+        rule.onAllNodesWithText("Customize").assertCountEquals(0)
+        rule.onNodeWithTag(footprintCardTestTag(FootprintCard.Monthly)).assertExists()
     }
 
     @Test
-    fun `hidden cards can be brought back from the inline edit footer`() {
-        val layoutState = mutableStateOf(
-            FootprintLayoutDefaults.DEFAULT.copy(
-                cards = FootprintLayoutDefaults.DEFAULT.cards.map {
-                    it.copy(visible = it.id == FootprintCardId.Overview)
-                },
-            ),
+    fun `time of day always aggregates into eight three hour buckets`() {
+        val buckets = timeOfDayBuckets(
+            WritingStats(byHour = (0 until 24).map { it + 1 }),
         )
-        val toggled = mutableListOf<FootprintCardId>()
-        rule.setContent {
-            val state = remember { mutableStateOf(layoutState.value) }
-            layoutState.value = state.value
-            FootprintScreen(
-                stats = stats,
-                layout = state.value,
-                appLanguage = "en",
-                customizing = true,
-                onToggleCard = { id ->
-                    toggled += id
-                    state.value = FootprintLayoutDefaults.toggle(state.value, id)
-                },
-            )
-        }
-
-        rule.onNode(hasScrollAction()).performScrollToNode(
-            hasContentDescription("Show Best months"),
-        )
-        rule.onNodeWithContentDescription("Show Best months").performClick()
-        assertEquals(FootprintCardId.MonthlyBest, toggled.last())
+        assertEquals(8, buckets.size)
+        assertEquals(listOf(6, 15, 24, 33, 42, 51, 60, 69), buckets)
     }
 
     @Test
-    fun `default fonts keep card heights while large text raises them`() {
-        assertEquals(140.dp, footprintCardHeightFor(units = 2, fontScale = 1f))
-        assertEquals(292.dp, footprintCardHeightFor(units = 4, fontScale = 1f))
-        assertEquals(140.dp, footprintCardHeightFor(units = 2, fontScale = 1.49f))
-        assertEquals(380.dp, footprintCardHeightFor(units = 2, fontScale = 1.5f))
-        assertEquals(380.dp, footprintCardHeightFor(units = 2, fontScale = 2f))
-        assertEquals(540.dp, footprintCardHeightFor(units = 4, fontScale = 2f))
+    fun `normal type keeps paired cards side by side and equal height`() {
+        setContent()
+        val streak = bounds(footprintCardTestTag(FootprintCard.Streak))
+        val best = bounds(footprintCardTestTag(FootprintCard.MonthlyBest))
+        assertEquals(streak.top, best.top, 0.5f)
+        assertTrue(streak.right <= best.left)
+        assertEquals(streak.height, best.height, 0.5f)
+    }
+
+    @Test
+    fun `large text switches paired cards to one equal-order column`() {
+        setContent(fontScale = 2f)
+        val streak = bounds(footprintCardTestTag(FootprintCard.Streak))
+        val best = bounds(footprintCardTestTag(FootprintCard.MonthlyBest))
+        assertEquals(streak.left, best.left, 0.5f)
+        assertTrue(streak.bottom <= best.top + 0.5f)
+        val time = bounds(footprintCardTestTag(FootprintCard.TimeOfDay))
+        val weekday = bounds(footprintCardTestTag(FootprintCard.Weekday))
+        assertEquals(time.left, weekday.left, 0.5f)
+        assertTrue(time.bottom <= weekday.top + 0.5f)
+    }
+
+    @Test
+    fun `footprint layout store and layout state classes are gone`() {
+        listOf(
+            "com.cov.justdiary.service.FootprintLayoutStore",
+            "com.cov.justdiary.data.FootprintLayout",
+            "com.cov.justdiary.data.FootprintLayoutDefaults",
+            "com.cov.justdiary.data.FootprintCardConfig",
+            "com.cov.justdiary.data.FootprintCardId",
+        ).forEach { name ->
+            var found = false
+            try {
+                Class.forName(name)
+                found = true
+            } catch (_: ClassNotFoundException) {
+                // expected
+            }
+            assertFalse("$name 应已移除", found)
+        }
     }
 }

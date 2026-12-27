@@ -191,6 +191,6 @@ fun SettingsChinesePreview() {
 @Composable
 fun SettingsHeroSafeTopInsetPreview() {
     PreviewFrame(dark = false, widthDp = 360, heightDp = 300) {
-        SettingsHero(appVersion = "3.1.0", topInset = 24.dp)
+        SettingsHero(topInset = 24.dp)
     }
 }

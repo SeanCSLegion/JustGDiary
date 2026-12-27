@@ -1,9 +1,9 @@
 # 足迹页 Expressive 设计（Footprint）
 
-- 状态：**设计已确认（2026-12-27）；未实现，未改应用代码。** 用户已确认取消卡片的全部自定义：排序、大小、隐藏/显示和布局入口都移除。六张卡片始终按本稿的固定顺序、宽度和基准大小显示；固定版式、时段粒度、可访问性增高/单列、数据字号、图标、文案和空数据态也都已逐项确认（§12）。
+- 状态：**已实现（3.3.0，2026-12-27）**。用户确认取消卡片的全部自定义：排序、大小、隐藏/显示和布局入口都已移除；`FootprintLayoutStore` / 本机布局状态与旧资源也已清理。六张卡片始终按本稿的固定顺序、宽度和基准大小显示；固定版式、时段粒度、可访问性增高/单列、数据字号、图标、文案和空数据态均已落地（§12、§16）。
 - 顶层母本：[expressive-design-system.md](expressive-design-system.md)。搜索页的设计：[expressive-search-design.md](expressive-search-design.md)。设置页的设计：[expressive-settings-design.md](expressive-settings-design.md)。
 - 设计图总索引：[design-proposal/README.md](design-proposal/README.md)。现有实现说明：[docs/screens/footprint.md](../docs/screens/footprint.md)（仍描述当前带自定义功能的应用，不是本设计已经落地的证明）。
-- 当前实现：[FootprintScreen.kt](../app/src/main/java/com/cov/justdiary/ui/footprint/FootprintScreen.kt)、[FootprintCards.kt](../app/src/main/java/com/cov/justdiary/ui/footprint/FootprintCards.kt)、[FootprintViewModel.kt](../app/src/main/java/com/cov/justdiary/ui/footprint/FootprintViewModel.kt)、[WritingStatsAggregator.kt](../app/src/main/java/com/cov/justdiary/data/WritingStatsAggregator.kt)、[FootprintLayout.kt](../app/src/main/java/com/cov/justdiary/data/FootprintLayout.kt)、[FootprintLayoutStore.kt](../app/src/main/java/com/cov/justdiary/service/FootprintLayoutStore.kt)。
+- 当前实现：[FootprintScreen.kt](../app/src/main/java/com/cov/justdiary/ui/footprint/FootprintScreen.kt)、[FootprintCards.kt](../app/src/main/java/com/cov/justdiary/ui/footprint/FootprintCards.kt)、[FootprintViewModel.kt](../app/src/main/java/com/cov/justdiary/ui/footprint/FootprintViewModel.kt)、[WritingStatsAggregator.kt](../app/src/main/java/com/cov/justdiary/data/WritingStatsAggregator.kt)。`FootprintLayout.kt` / `FootprintLayoutStore.kt` 已随自定义功能一起删除。
 
 ![足迹页浅色首屏（设计稿）](design-proposal/footprint-expressive-viewport.png)
 
@@ -32,9 +32,9 @@
 | 右下角缩放手柄、合法尺寸档位 | **移除**；大小由设计固定 |
 | 隐藏/显示卡片、已隐藏卡片区 | **移除**；六张卡始终全部显示 |
 | 「恢复默认」确认框 | **移除**；没有可恢复的用户布局 |
-| 本机 `FootprintLayoutStore` 布局保存 | **后续实现移除读取/保存**；旧的本机布局键不再影响页面，不涉及 `.jdiary` 或数据迁移 |
+| 本机 `FootprintLayoutStore` 布局保存 | **已移除读取/保存**；旧的本机布局键不再影响页面，不涉及 `.jdiary` 或数据迁移 |
 
-这是一次**产品行为变更**，不只是换皮肤；设计已确认，代码尚未实施。本文只完成设计记录与图稿。
+这是一次**产品行为变更**，不只是换皮肤；设计已确认并在 3.3.0 实施。
 
 ### 2.2 保持不变
 
@@ -185,7 +185,7 @@
 - **新增数据字号（已确认，待实现）**（写入共享 `JustDiaryExpressiveType`，不是足迹页私有样式）：
   - `metricDisplay`：58/52sp、900、约 -4% 字距；只用于一张数据页的主数字（本稿「累计」）。
   - `metricFocus`：48/44sp、900；用于同一页的第二焦点数字（本稿「连续记录」当前值）。
-  - 这两个角色已获确认并记入母本 §5.2；实现前保持“设计已确认、代码未实现”的标记。不要再退回现有 `displayLargeEmphasized`/`displayMediumEmphasized` 或 `displayNumber`，也不要各页面手写新的 sp 值。
+  - 这两个角色已获确认、记入母本 §5.2，并已在共享 `JustDiaryExpressiveType` 中实现（`metricDisplay` / `metricFocus`）。不要再退回现有 `displayLargeEmphasized`/`displayMediumEmphasized` 或 `displayNumber`，也不要各页面手写新的 sp 值。
 - 次级数字（累计的四项、最长连续、图表值）按现有 M3 `titleLarge`/`headlineSmall`/`titleMedium` 语气；用户见到的是现有字号的局部组合，不是另一套字体族。数字统一用等宽数字（tabular）和本地化千分位。
 - 所有字号仍走 `DynamicTypeMetrics` 的逐档封顶；2× 内容不得裁切。
 - 设计图用 Noto Sans SC / Material Symbols Rounded 渲染；实现继续用平台字体，不把字体打包进 APK。
@@ -274,9 +274,9 @@
 - 无障碍：现有 `footprint_a11y_*` 继续作为基础；新增可见值需同步语义，不在设计稿里伪称已有。
 - 配置：周起始、语言、时区与暗色/浅色、动态色/fallback 仍由现有设置与主题提供。
 
-### 11.3 移除候选（后续实现时清理）
+### 11.3 已移除（3.3.0）
 
-仅用于自定义/布局的资源与入口在代码移除后不再使用：`footprint_customize`、`footprint_reset`、`footprint_reset_title`、`footprint_reset_msg`、`footprint_reset_confirm`、`footprint_done`、`footprint_edit_title`、`footprint_edit_hint`、`footprint_hidden_cards`、`footprint_show`、`footprint_show_card`、`footprint_move_up`、`footprint_move_down`、`footprint_size_value`、`footprint_size_action`、`footprint_hide_card`。实现前需全局确认没有其他调用方。`FootprintLayout`/`FootprintLayoutStore` 与根容器中 `footprintLayout` 注入同样进入清理；旧的设备本地布局键保留也不会影响固定页面，无 `.jdiary` 迁移问题。
+仅用于自定义/布局的资源与入口已删除：`footprint_customize`、`footprint_reset`、`footprint_reset_title`、`footprint_reset_msg`、`footprint_reset_confirm`、`footprint_done`、`footprint_edit_title`、`footprint_edit_hint`、`footprint_hidden_cards`、`footprint_show`、`footprint_show_card`、`footprint_move_up`、`footprint_move_down`、`footprint_size_value`、`footprint_size_action`、`footprint_hide_card`。`FootprintLayout` / `FootprintLayoutStore` 与根容器中的 `footprintLayout` 注入同样已删除；旧的设备本地布局键保留也不会影响固定页面，无 `.jdiary` 迁移问题。
 
 ## 12. 已确认的设计决策（2026-12-27）
 
@@ -291,13 +291,12 @@
 
 ## 13. 后续实现边界
 
-- 本轮只提交设计规范、设计源和图片；**不改** `FootprintScreen`、`FootprintCards`、`FootprintViewModel`、`WritingStats*`、`FootprintLayout*`、AppContainer、资源、测试、截图基线、版本号或 release notes。
-- 未来实现的第一步是移除自定义：`FootprintScreen` 的 `layout/customizing/onCustomize/onToggleCard/onSetCardSize/onMoveCardTo/onResetLayout/onRequestReset/onDismissReset/resetPrompt` 等入口；手势、`BackHandler`、`ResizeHandle`、`FootprintEditFooter`、布局边框高亮和拖拽浮层；`FootprintViewModel` 的 layout/customizing/reset 状态与相关方法和 `FootprintLayoutStore` 注入。
+- 设计阶段只提交设计规范、设计源和图片；3.3.0 实现已移除 `FootprintScreen` 的 `layout/customizing/onCustomize/onToggleCard/onSetCardSize/onMoveCardTo/onResetLayout/onRequestReset/onDismissReset/resetPrompt` 等入口；手势、`BackHandler`、`ResizeHandle`、`FootprintEditFooter`、布局边框高亮和拖拽浮层；`FootprintViewModel` 的 layout/customizing/reset 状态与相关方法和 `FootprintLayoutStore` 注入。`WritingStats*` 未改。
 - 然后接入 UI：`FootprintHero`（或复用共享 Hero 配方）和六张固定 `Footprint` 数据卡；卡片顺序/span/基准高度来自固定常量，而不是用户配置；保留现有统计读取、重建和格式化实现。
 - 顶部沉浸：需要在根导航显式让 Footprint（以及已确认设计中的 Search）处理安全区；设计阶段没有改 `AppTab` 或 `RootScreen`。
 - 进一步共享：Hero 大字号/窄宽适配、数据字号、数据卡头与图表语言应回写母本；不要把这些规则复制到其他页面。
 - 迁移/数据：布局仅是设备本机偏好，不在 `.jdiary` 中；固定页面不再读取它，用户数据/日记/统计不受影响。旧键可以在实现时清理，不需要数据迁移。
-- 文档与测试：实现时更新 [docs/screens/footprint.md](../docs/screens/footprint.md)（目前仍描述自定义行为），删除/重写布局与编辑态测试，更新截图基线，并新增固定顺序/无自定义入口、空数据、重置周期、大字号/360dp 英文、宽屏、状态栏及无障碍检查。
+- 文档与测试：3.3.0 已更新 [docs/screens/footprint.md](../docs/screens/footprint.md)，删除布局/编辑态存储测试并重写为固定版式、无自定义入口、空数据、8 个 3 小时桶、大字号单列、旧布局键无效与存储清理测试；截图基线新增/更新首屏浅深、完整页浅深、宽屏、空数据、320dp、2.0×、高对比与 reduce-motion。
 
 ## 14. 验收清单（实现后对照）
 
@@ -339,3 +338,12 @@
 - 关键视觉检查：浅/深色、宽屏、空态逐张查看；360dp 英文用设计源本地检查，没有文字裁切（页面高度因文本换行由 1360dp 增至约 1419dp）。`fontScale ≥ 1.5` 的大字号单列/增高规则是设计规范，本轮未单独出 2× 设计图。示例数字以真实 `WritingStats` 字段生成，空态用零值/空数组/`monthlyBest=null`。
 - 颜色对比：用设计源示例色计算了主文字与图表柱对比；真实动态色/fallback 需由实现阶段的对比测试和真机复核。
 - 本轮未修改应用代码、资源、版本号、release notes、测试或截图基线；未打包、未上传。验证为 `python3 tools/verify_docs.py` 与 `git diff --check`（提交前执行）。字体目录不提交。
+
+## 16. 实现记录（3.3.0，2026-12-27）
+
+- `FootprintScreen` 改为 Hero + 固定六卡 bento 的 `LazyColumn`；`FootprintCards` 使用固定顺序与基准高度，成对卡在标准字号下等高，`fontScale ≥ 1.5` 或内容宽 `< 320dp` 时按同序单列；卡片不设置点击或自定义动作，整卡合并摘要覆盖可见值。`Footer` 不再有自定义、缩放、隐藏/显示或恢复默认。
+- `FootprintViewModel` 只保留统计读取、重建与旧值保留；`FootprintLayout` / `FootprintLayoutStore`、AppContainer 注入、相关字符串、布局/存储测试全部删除。旧的 `footprint_layout` 设备键保留但不被读取。
+- Hero 复用共享 `ExpressivePageHero`（行走图标品牌 pill、`footprint_tagline`、PageSun）；大字号下 PageSun 让位、文字获得整行宽度。`AppTab.Footprint.drawsBehindStatusBar = true`，页面内部消费 `safeDrawing` 顶部。
+- 共享 `JustDiaryExpressiveType` 新增 `metricDisplay`（58/52/900）与 `metricFocus`（48/44/900）；累计、连续、月度之最、8 桶时段、星期与 12 个月均使用既有 `WritingStats*` 字段。320dp 与大字号的 12 个月轴使用数字月份，360dp 正常字号保留短月份名并避免裁切；图表保留首次生长动画并对 reduce-motion 直接落终态。
+- 文案 `footprint_tagline` 与 `footprint_time_most`、图标 `insights` / `local_fire_department` / `emoji_events` / `calendar_view_week` 已加入；卡片摘要扩充了可见值、最近 28 天、逐月天数、月度最低/覆盖/月均等无障碍文本。
+- 验证：`FootprintScreenTest`、`FootprintTypographyFitTest`、既有 `WritingStatsAggregatorTest` / `WritingStatsPerformanceTest` 与原截图预览更新；新增 `C53FootprintExpressivePreviews` 覆盖完整页浅/深、宽屏、空数据、320dp、reduce-motion。具体测试/截图数量与逐张审查记录见 `.refactor/STATE.md` 与 `docs/ui-audit/3.3.0/`。真机 TalkBack / 动态色 / 高对比 / reduce-motion 抽检仍待人工。

@@ -29,7 +29,7 @@ enum class AppTab(
     val drawsBehindStatusBar: Boolean = false,
 ) {
     Home(R.string.tab_home, AppIcons.CalendarMonth),
-    Footprint(R.string.tab_footprint, AppIcons.DirectionsWalk),
-    Search(R.string.tab_search, Icons.Filled.Search),
+    Footprint(R.string.tab_footprint, AppIcons.DirectionsWalk, drawsBehindStatusBar = true),
+    Search(R.string.tab_search, Icons.Filled.Search, drawsBehindStatusBar = true),
     Settings(R.string.tab_settings, Icons.Filled.Settings, drawsBehindStatusBar = true),
 }
