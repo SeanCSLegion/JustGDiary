@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -64,6 +65,7 @@ import com.cov.justdiary.ui.components.DiaryImageCard
 import com.cov.justdiary.ui.components.LocationCard
 import com.cov.justdiary.ui.components.MarkerRow
 import com.cov.justdiary.ui.components.PillVariant
+import com.cov.justdiary.ui.components.rememberPrimaryCtaButtonShapes
 import com.cov.justdiary.ui.components.ReadLayout
 import com.cov.justdiary.ui.theme.EditorTypography
 import com.cov.justdiary.ui.theme.JustDiaryElevation
@@ -120,6 +122,8 @@ internal fun DayPanel(
     val dayKey = DateUtil.dayKeyOf(selectedDate)
     val isToday = dayKey == todayKey
     val isFuture = dayKey > todayKey
+    // C4：只给「写日记 / 继续写日记」主 CTA 按压 shape（静息 pill / 按下 8dp；reduce 同 pill）。
+    val ctaShapes = rememberPrimaryCtaButtonShapes()
 
     Column(modifier = modifier) {
         if (showHeader) {
@@ -218,7 +222,14 @@ internal fun DayPanel(
                                 // 这一天已经有内容，先让用户看到写过的内容；要接着写就在阅读页点
                                 // 顶栏的「写点什么」，那才是「新建片段」的入口（与 iOS 的
                                 // `openDiary` / `openEditor` 两个入口的分工一致）。
-                                Button(onClick = onOpenDay, modifier = Modifier.fillMaxWidth()) {
+                                Button(
+                                    onClick = onOpenDay,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shapes = ctaShapes,
+                                    // shapes 重载默认 contentPadding 是 small 版；显式回传普通 Button
+                                    // 的默认 padding，保持按钮的现有大小/内边距不变。
+                                    contentPadding = ButtonDefaults.ContentPadding,
+                                ) {
                                     Text(stringResource(R.string.index_continue_write))
                                 }
                             }
@@ -238,6 +249,7 @@ internal fun DayPanel(
 /** 空态：图标 + 一行说明 +（仅今天）写入口。垂直居中，不靠"顶到 56dp"的硬编码。 */
 @Composable
 internal fun DayEmptyState(isFuture: Boolean, isToday: Boolean, onWrite: () -> Unit) {
+    val ctaShapes = rememberPrimaryCtaButtonShapes()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -268,7 +280,12 @@ internal fun DayEmptyState(isFuture: Boolean, isToday: Boolean, onWrite: () -> U
             textAlign = TextAlign.Center,
         )
         if (isToday) {
-            Button(onClick = onWrite) { Text(stringResource(R.string.index_write)) }
+            Button(
+                onClick = onWrite,
+                shapes = ctaShapes,
+                // 同上：保持普通 Button 的默认 contentPadding / 尺寸不变。
+                contentPadding = ButtonDefaults.ContentPadding,
+            ) { Text(stringResource(R.string.index_write)) }
         }
     }
 }
