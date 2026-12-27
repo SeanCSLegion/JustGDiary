@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -229,6 +230,27 @@ class DiaryReadScreenTest {
         rule.onNodeWithText(str(R.string.index_continue_write)).performClick()
         assertEquals(1, writes)
         rule.onNodeWithText(str(R.string.index_write)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `bottom write CTA keeps its 48dp tap target after the C6 shape helper reuse`() {
+        var writes = 0
+        rule.setContent {
+            DiaryReadScreen(
+                dayTitle = "9月27日 周日",
+                blocks = emptyList(),
+                isToday = true,
+                showWriteButton = true,
+                onWrite = { writes++ },
+            )
+        }
+
+        rule.onNodeWithText(str(R.string.index_write))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertHasClickAction()
+            .performClick()
+        assertEquals(1, writes)
     }
 
     @Test

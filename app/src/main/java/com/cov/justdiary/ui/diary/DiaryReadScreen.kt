@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -103,6 +104,7 @@ import com.cov.justdiary.ui.components.ImagePreviewOrigin
 import com.cov.justdiary.ui.components.LocationCard
 import com.cov.justdiary.ui.components.MarkerRow
 import com.cov.justdiary.ui.components.ReadLayout
+import com.cov.justdiary.ui.components.rememberPrimaryCtaButtonShapes
 import com.cov.justdiary.ui.theme.DynamicTypeMetrics
 import com.cov.justdiary.ui.theme.EditorTypography
 import com.cov.justdiary.ui.theme.Radius
@@ -180,6 +182,8 @@ fun DiaryReadScreen(
         .contentColumn(ReadLayout.CONTENT_MAX_WIDTH.toFloat()).dp
     val listState = rememberLazyListState()
     val reduceMotion = rememberReduceMotion()
+    // C6：复用 C4 的主 CTA helper（静息 pill / 按下 8dp / reduce 不变形）。
+    val ctaShapes = rememberPrimaryCtaButtonShapes()
 
     // 命中定位：滚到命中的那张卡（iOS 是 `scrollTo(anchor: .center)`；
     // LazyColumn 没有 anchor 参数，用"视口 1/3 处"近似居中）
@@ -259,6 +263,10 @@ fun DiaryReadScreen(
                     Button(
                         onClick = onWrite,
                         modifier = Modifier.fillMaxWidth(),
+                        shapes = ctaShapes,
+                        // shapes 重载默认 contentPadding 是 small 版；显式回传普通 Button
+                        // 的默认 padding，保持与首页 CTA 相同的既有大小/内边距/颜色。
+                        contentPadding = ButtonDefaults.ContentPadding,
                     ) {
                         Text(
                             text = stringResource(
