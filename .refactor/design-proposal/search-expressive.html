@@ -164,9 +164,9 @@
       + '</header>';
   }
 
-  function compactHero() {
+  function compactTopbar(fieldHtml) {
     return '<h1 class="sr-only">' + T.title + '</h1>'
-      + '<header class="hero compact">' + statusbar() + '</header>';
+      + '<header class="compact-bar">' + statusbar() + fieldHtml + '</header>';
   }
 
   function searchField(cancel) {
@@ -311,8 +311,7 @@
     }
     if (sceneName === 'results') {
       return '<div class="screen">'
-        + compactHero()
-        + searchField(false)
+        + compactTopbar(searchField(false))
         + filters('month', { query: T.query, time: T.timeLabel })
         + '<main class="content">'
         + resultsHead(T.foundDays)
@@ -321,8 +320,7 @@
     }
     if (sceneName === 'focus') {
       return '<div class="screen">'
-        + compactHero()
-        + focusedSearchField()
+        + compactTopbar(focusedSearchField())
         + filters('all')
         + '<main class="content">'
         + historyCard() + startCard()
@@ -330,8 +328,7 @@
     }
     if (sceneName === 'empty') {
       return '<div class="screen">'
-        + compactHero()
-        + searchField(false)
+        + compactTopbar(searchField(false))
         + filters('month', { query: T.noResultQuery, time: T.timeLabel })
         + '<main class="content">'
         + resultsHead('')
@@ -340,8 +337,7 @@
     }
     if (sceneName === 'loading') {
       return '<div class="screen">'
-        + compactHero()
-        + searchField(false)
+        + compactTopbar(searchField(false))
         + filters('month', { query: T.query, time: T.timeLabel })
         + '<main class="content">'
         + resultsHead('')
@@ -351,8 +347,7 @@
     }
     if (sceneName === 'error') {
       return '<div class="screen">'
-        + compactHero()
-        + searchField(false)
+        + compactTopbar(searchField(false))
         + filters('month', { query: T.query, time: T.timeLabel })
         + '<main class="content">'
         + resultsHead('')
@@ -361,8 +356,7 @@
     }
     if (sceneName === 'preparing') {
       return '<div class="screen">'
-        + compactHero()
-        + searchField(false)
+        + compactTopbar(searchField(false))
         + filters('month', { query: T.query, time: T.timeLabel })
         + '<main class="content">'
         + resultsHead('')

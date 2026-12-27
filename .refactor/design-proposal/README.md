@@ -10,7 +10,7 @@
 
 ## 搜索页（设计提案，未实现）
 
-方向是“SearchHero 入口 → 紧凑搜索模式”，规范见 [expressive-search-design.md](../expressive-search-design.md)。截至本提案，应用仍运行现有搜索界面；这些图不是现有实现的截图，也不是待替换的截图基线。
+方向是“SearchHero 入口 → 紧凑搜索模式”，规范见 [expressive-search-design.md](../expressive-search-design.md)。2026-12-27 复核确认：**只有展开态 Hero 保留搜索框叠压；紧凑态搜索框完整收进渐变顶栏**，与宽屏顶部 bar 同构。截至本提案，应用仍运行现有搜索界面；这些图不是现有实现的截图，也不是待替换的截图基线。
 
 说明：
 
@@ -23,7 +23,7 @@
 |---|---|
 | [search-expressive-viewport.png](search-expressive-viewport.png) | 浅色展开态 SearchHero 首屏；无生效条件，最近搜索 + 开始引导；搜索框显示 placeholder |
 | [search-expressive-dark-viewport.png](search-expressive-dark-viewport.png) | 深色展开态首屏 |
-| [search-expressive-focus.png](search-expressive-focus.png) | 聚焦态：输入了 `morning` 但未提交，Hero 收起为紧凑头部；仍显示历史/开始引导，**尚未查询** |
+| [search-expressive-focus.png](search-expressive-focus.png) | 聚焦态：输入了 `morning` 但未提交，Hero 收起，搜索框完整收进渐变顶栏；仍显示历史/开始引导，**尚未查询** |
 | [search-expressive-results.png](search-expressive-results.png) | 结果态：输入框已清空，关键词/时间在条件胶囊里；结果标题行计数、高亮片段 |
 | [search-expressive-dark-results.png](search-expressive-dark-results.png) | 深色结果态 |
 | [search-expressive-empty.png](search-expressive-empty.png) | 无结果：中性 medallion、新提示、清除全部条件（不显示计数） |

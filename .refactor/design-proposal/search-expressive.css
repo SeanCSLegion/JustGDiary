@@ -39,6 +39,9 @@
   --card-shadow: 0 10px 30px rgba(65, 39, 108, .065), inset 0 0 0 1px rgba(50, 32, 90, .045);
   --search-shadow: 0 12px 32px rgba(65, 39, 108, .14), inset 0 0 0 1px rgba(76, 55, 120, .10);
   --active-shadow: 0 5px 12px rgba(65, 45, 190, .12);
+  --hero-gradient:
+    radial-gradient(circle at 86% 48%, rgba(255, 255, 255, .38) 0, rgba(255, 255, 255, 0) 36%),
+    linear-gradient(132deg, #E5DCFF 0%, #EADFFF 34%, #F8D9FF 64%, #D3F4F1 100%);
 }
 
 html.dark {
@@ -74,6 +77,9 @@ html.dark {
   --card-shadow: 0 14px 34px rgba(0, 0, 0, .24), inset 0 0 0 1px rgba(255, 255, 255, .055);
   --search-shadow: 0 14px 36px rgba(0, 0, 0, .34), inset 0 0 0 1px rgba(255, 255, 255, .08);
   --active-shadow: 0 5px 14px rgba(0, 0, 0, .22);
+  --hero-gradient:
+    radial-gradient(circle at 86% 48%, rgba(255, 255, 255, .11) 0, rgba(255, 255, 255, 0) 38%),
+    linear-gradient(132deg, #3B2BB5 0%, #562B78 34%, #7B294F 66%, #00504D 100%);
 }
 
 * { box-sizing: border-box; }
@@ -147,15 +153,8 @@ html.wide-mode body { width: 840px; }
   overflow: hidden;
   isolation: isolate;
   border-radius: 0 0 32px 32px;
-  background:
-    radial-gradient(circle at 86% 48%, rgba(255, 255, 255, .38) 0, rgba(255, 255, 255, 0) 36%),
-    linear-gradient(132deg, #E5DCFF 0%, #EADFFF 34%, #F8D9FF 64%, #D3F4F1 100%);
+  background: var(--hero-gradient);
   color: var(--on-primary-container);
-}
-html.dark .hero {
-  background:
-    radial-gradient(circle at 86% 48%, rgba(255, 255, 255, .11) 0, rgba(255, 255, 255, 0) 38%),
-    linear-gradient(132deg, #3B2BB5 0%, #562B78 34%, #7B294F 66%, #00504D 100%);
 }
 .hero-content { position: relative; z-index: 2; padding: 16px 24px 46px; }
 .brand-pill {
@@ -200,10 +199,17 @@ html.dark .hero {
   filter: drop-shadow(0 15px 18px rgba(72, 38, 150, .18));
 }
 html.dark .page-motif { filter: drop-shadow(0 18px 24px rgba(0, 0, 0, .33)); }
-.hero.compact { height: 78px; }
-.hero.compact .hero-content,
-.hero.compact .page-motif { display: none; }
-.hero.compact h1 { display: none; }
+
+/* 紧凑搜索模式：搜索框完整收进渐变顶栏，不再压在 Hero/顶栏的底边上。
+   与宽屏 wide-top 使用同一渐变、同一圆角、同一垂直节奏。 */
+.compact-bar {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 0 0 32px 32px;
+  background: var(--hero-gradient);
+  color: var(--on-primary-container);
+}
 
 /* ------------------------------------------------------------------ search field */
 .search-row {
@@ -212,8 +218,11 @@ html.dark .page-motif { filter: drop-shadow(0 18px 24px rgba(0, 0, 0, .33)); }
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: -30px 16px 0;
+  margin: 0 16px;
 }
+/* 只有展开态 Hero 的字段叠压 Hero 底边；叠压区只允许是被 Hero 留白隔开的装饰区。 */
+.hero + .search-row { margin-top: -30px; }
+.compact-bar .search-row { margin: 4px 16px 14px; }
 .search-field {
   flex: 1;
   min-width: 0;
@@ -614,15 +623,8 @@ html.dark .primary-btn { box-shadow: none; }
   isolation: isolate;
   overflow: hidden;
   border-radius: 0 0 32px 32px;
-  background:
-    radial-gradient(circle at 86% 48%, rgba(255, 255, 255, .30) 0, rgba(255, 255, 255, 0) 36%),
-    linear-gradient(132deg, #E5DCFF 0%, #EADFFF 34%, #F8D9FF 64%, #D3F4F1 100%);
+  background: var(--hero-gradient);
   color: var(--on-primary-container);
-}
-html.dark .wide-top {
-  background:
-    radial-gradient(circle at 86% 48%, rgba(255, 255, 255, .11) 0, rgba(255, 255, 255, 0) 38%),
-    linear-gradient(132deg, #3B2BB5 0%, #562B78 34%, #7B294F 66%, #00504D 100%);
 }
 .wide-top-row {
   display: flex;

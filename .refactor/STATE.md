@@ -796,7 +796,8 @@
 
 ## 搜索页 Expressive 设计（设计完成，未实现）
 
-- 2026-12-27：按用户“接下来进行搜索页的设计，但不要改代码，还是设置页类似的思路”的要求，完成 [expressive-search-design.md](expressive-search-design.md)、[design-proposal/README.md](design-proposal/README.md) 搜索章节、母本 §2/§12/§15/§18，以及 11 张搜索图稿和 3 个 HTML/CSS 源文件（`design-proposal/search-expressive.*`、`search-expressive-date-sheet.html`）。方向是 **SearchHero 入口 → 紧凑搜索模式**：Hero 只在无生效条件、搜索框未聚焦、字号正常且非宽屏时出现；进入搜索后只保留渐变条和同一个搜索框，标题仅保留语义；结果计数、高亮（`secondaryContainer` + 加粗）、独立的开始/加载/加载更多/无结果/错误/索引准备状态、共享日期面板外衣均已定义。设计图紫色为动态取色示例，实现只走主题角色/fallback；PageSun 用固定品牌插画色。
+- 2026-12-27：按用户“接下来进行搜索页的设计，但不要改代码，还是设置页类似的思路”的要求，完成 [expressive-search-design.md](expressive-search-design.md)、[design-proposal/README.md](design-proposal/README.md) 搜索章节、母本 §2/§12/§15/§18，以及 11 张搜索图稿和 3 个 HTML/CSS 源文件（`design-proposal/search-expressive.*`、`search-expressive-date-sheet.html`）。方向是 **SearchHero 入口 → 紧凑搜索模式**：Hero 只在无生效条件、搜索框未聚焦、字号正常且非宽屏时出现；进入搜索后保留渐变顶栏和同一个搜索框（后续复核收紧为完整收进栏内），标题仅保留语义；结果计数、高亮（`secondaryContainer` + 加粗）、独立的开始/加载/加载更多/无结果/错误/索引准备状态、共享日期面板外衣均已定义。设计图紫色为动态取色示例，实现只走主题角色/fallback；PageSun 用固定品牌插画色。
+- **2026-12-27 复核收紧**：用户指出紧凑顶栏与搜索框叠压的问题并确认“只保留展开态 Hero 的叠压”。已把紧凑态改为**搜索框完整收进渐变顶栏**，与宽屏顶部 bar 同构（同一渐变、32dp 底角、4dp/14dp 垂直留白）；只有展开态 Hero 保留 30dp 叠压。重新渲染全部受影响搜索图稿与日期面板，同步更新 [expressive-search-design.md](expressive-search-design.md) §3/§4/§8/§12/§13、design-proposal README、母本 §18 与顶部状态。仍是设计-only，无应用代码/测试/版本改动。
 - **范围**：只改设计记录与图稿。未修改应用源码、资源、版本号、release notes、测试或截图基线；未构建、未重新打包、未打 tag、未上传。已发布的 3.1.0 APK 与当前 main 的搜索实现保持原样。
 - **共享边界**：`DateRangeSheet` 仍是搜索/足迹共享组件，若采用新外衣两页同时生效；后续实现不改 `SearchViewModel`、`SearchFilters`、`SearchHistoryStore`、FTS/分页/取消逻辑。Search 顶部沉浸需要后续把该页纳入安全区 opt-in（本次未改 `AppTab`/`RootScreen`）。
 - **待用户确认**：compact 隐藏可视标题与小标题、宽屏顶部 bar/左栏 320dp 重排、计数移动、新文案（Hero 支持句、Results、无结果提示与可选日期面板副标题）、面板 medallion/关闭/副标题、半成品输入失焦后的 Hero 边界、PageSun 是否只保留一次性入场。详见 [expressive-search-design.md](expressive-search-design.md) §11/§12。
