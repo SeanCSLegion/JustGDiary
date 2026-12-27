@@ -640,6 +640,38 @@ fun FootprintHighContrastPreview() {
 
 @PreviewTest
 @Preview(
+    name = "footprint_light",
+    group = "c5_footprint",
+    widthDp = 360,
+    heightDp = 800,
+    locale = "en-rUS",
+    fontScale = 1f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun FootprintLightPreview() {
+    FootprintPreviewContent(dark = false)
+}
+
+@PreviewTest
+@Preview(
+    name = "footprint_dark",
+    group = "c5_footprint",
+    widthDp = 360,
+    heightDp = 800,
+    locale = "en-rUS",
+    fontScale = 1f,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+    showBackground = true,
+)
+@Composable
+fun FootprintDarkPreview() {
+    FootprintPreviewContent(dark = true)
+}
+
+@PreviewTest
+@Preview(
     name = "date_range_sheet_font_scale_2",
     group = "b6_accessibility",
     widthDp = 360,

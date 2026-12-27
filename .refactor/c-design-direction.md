@@ -1,11 +1,12 @@
-# JustDiary 3.0 设计方向与页面迁移计划（C1–C4）
+# JustDiary 3.0 设计方向与页面迁移计划（C1–C5）
 
-- **状态：C1 已确认；C2 已完成；C3 已完成；C4 已完成（2026-12-27）；C5–C7 未开始**。C 阶段未完成；本文件同时记录 C1 的确认结果、C2 的实施/验证（§9）、C3（§10）与 C4（§11）的实施/验证。
+- **状态：C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成（2026-12-27）；C6–C7 未开始**。C 阶段未完成；本文件同时记录 C1 的确认结果、C2–C5 的实施/验证（§9–§12）。
 - 记录时间：2026-12-27（Asia/Shanghai）；C1 开工基线 `0f1adfb`，C2 开工基线 `c60af9f`，C3 开工基线 `7cd91a0`（每轮均先核对 `git log` / `git status`，工作区干净）。
 - C1 范围（历史）：只新增/更新设计文档（本文件、[ROADMAP-3.0.md](ROADMAP-3.0.md)、[STATE.md](STATE.md)）；**未修改业务代码、资源、依赖、测试或 screenshot reference**，未运行 screenshot update，未开始 C2。
 - C2 范围（**已完成 2026-12-27**）：按用户确认执行主题入口、fallback secondary 角色、PageHeader Emphasized、Settings 四张静态预览与验证。结果见 §9、[c2-theme-settings-diff-report.md](c2-theme-settings-diff-report.md) 与 [c2-theme-settings-diff/](c2-theme-settings-diff/)。
 - C3 范围（**已完成 2026-12-27**）：Search 时间范围 `FilterChip` 与 DateRangeSheet 快选 chip 的 shape morph 试点、reduce-motion 门控、3 张 Search 新预览、`MotionScheme.expressive()` 局部评估（已回退）。结果见 §10、[c3-search-diff-report.md](c3-search-diff-report.md) 与 [c3-search-diff/](c3-search-diff/)。
-- C4 范围（**已完成 2026-12-27**）：`weekProgress.value` 三处组合期读取改 `derivedStateOf`（先测基线再改）、Home 主 CTA 按压 shape 试点、6 张 Home 月态预览；**未开始** C5。结果见 §11、[c4-home-report.md](c4-home-report.md) 与 [c4-home-diff/](c4-home-diff/)。
+- C4 范围（**已完成 2026-12-27**）：`weekProgress.value` 三处组合期读取改 `derivedStateOf`（先测基线再改）、Home 主 CTA 按压 shape 试点、6 张 Home 月态预览。结果见 §11、[c4-home-report.md](c4-home-report.md) 与 [c4-home-diff/](c4-home-diff/)。
+- C5 范围（**已完成 2026-12-27**）：Footprint 主连续记录数字 `displaySmallEmphasized`、1.0× Overview 五列长数字 fit、`footprint_light`/`footprint_dark` 两张新预览；**未开始** C6。结果见 §12、[c5-footprint-diff-report.md](c5-footprint-diff-report.md) 与 [c5-footprint-diff/](c5-footprint-diff/)。
 - 输入与依据：[README.md](../README.md)、[docs/app-current-state.md](../docs/app-current-state.md)、[docs/screens/](../docs/screens/)、[design-system-audit.md](design-system-audit.md) §1–§11（及 §13–§22 的 B 阶段结果）、[b-stage-final-report.md](b-stage-final-report.md)、[performance-baseline.md](performance-baseline.md)、[ROADMAP-3.0.md](ROADMAP-3.0.md)。
 - API 事实：2026-12-27 重新读取 `androidx.compose.material3:material3-android:1.5.0` 的 sources jar（与 B3 的 pin 一致；`gradle/libs.versions.toml:9`）。本文的稳定性判断以 1.5.0 源码上的 `@Experimental*` 注解为准，而不是以 KDoc 的 `@material3expressive` 标签为准。
 - 记号：`ui/...` 是 `app/src/main/java/com/cov/justdiary/ui/...` 的缩写；`§` 默认指本文，资料文档会写明文件名。
@@ -20,7 +21,7 @@
 2. **三个支柱**：① 纸面底盘，内容优先；② 表达有边，只在三个点；③ 每个人都能安静地读（dark / 动态色 / 高对比 / 2.0× / reduce motion / 宽屏与无障碍是底线）。
 3. **三个明确不做**：不做全局高饱和（不换主题色、不全局 expressive color）；不做全局弹簧（不全局开 `MotionScheme.expressive()`，不改 600ms morph）；不做「M3E 组件大赏」或借机重排页面（不引入 ButtonGroup / SplitButton / ToggleButton / FloatingToolbar / wavy progress / LoadingIndicator / SegmentedListItem / MaterialShapes 等）。
 4. **主题入口**：C2 把 `JustDiaryTheme` 的入口改成 **显式四参** 的 `MaterialExpressiveTheme(colorScheme = …, motionScheme = MotionScheme.standard(), shapes = JustDiaryShapes, typography = justDiaryTypography(fontScale))`。**不得零参、不得省 colorScheme/shapes/typography**；否则会回到 `expressiveLightColorScheme()` + `MotionScheme.expressive()` + `Shapes()` + `Typography()`，丢掉 dynamic color、深色与既有字体/形状。显式四参后与当前 `MaterialTheme` 等价、无视觉变化（1.5.0 的 `LocalUsingExpressiveTheme` 只在 `MaterialTheme.kt` 内部使用）。
-5. **普通字号外观**：**不是全局换肤，但有可枚举的局部变化**。会变的是：PageHeader 标题字重（`headlineMedium` → `headlineMediumEmphasized`，字级/行高不变）；Footprint 主连续记录数字字重（`displaySmall` → `displaySmallEmphasized`）；fallback 的 `secondaryContainer` / `onSecondaryContainer`（M3 基线紫 → 品牌蓝 tonal，C2 已确认修；只影响关闭动态色时的选中 chip、IconBadge、格式栏 active 等）；Search 被选中的筛选 chip 形状（8dp → full，未选中仍是 8dp；C3 已完成）；主 CTA 被按下时的形状（静息仍是 pill；C4 已完成 Home 试点 / C6 阅读页再复用）。正文、编辑器、字号、行高、间距、版式、其余颜色、卡片外壳、日历几何、600ms morph 均不变（§4.10 有逐项表）。
+5. **普通字号外观**：**不是全局换肤，但有可枚举的局部变化**。会变的是：PageHeader 标题字重（`headlineMedium` → `headlineMediumEmphasized`，字级/行高不变）；Footprint 主连续记录数字字重（`displaySmall` → `displaySmallEmphasized`；C5 已完成）；fallback 的 `secondaryContainer` / `onSecondaryContainer`（M3 基线紫 → 品牌蓝 tonal，C2 已确认修；只影响关闭动态色时的选中 chip、IconBadge、格式栏 active 等）；Search 被选中的筛选 chip 形状（8dp → full，未选中仍是 8dp；C3 已完成）；主 CTA 被按下时的形状（静息仍是 pill；C4 已完成 Home 试点 / C6 阅读页再复用）。正文、编辑器、字号、行高、间距、版式、其余颜色、卡片外壳、日历几何、600ms morph 均不变（§4.10 有逐项表）。
 6. **迁移顺序**：**Settings → Search → Home → Footprint → Diary/Editor**；用户建议的 Settings → Search → Home → Diary/Editor 主序不变，Footprint 作为低风险数据页插在 Home 之后、最高风险的 Diary/Editor 之前，Diary/Editor 仍为最后。理由见 §5.1。
 7. **Home 专项**：C4 必须修 `weekProgress.value` 的三处组合期读取（[HomeScreen.kt:850](../app/src/main/java/com/cov/justdiary/ui/home/HomeScreen.kt#L850)、[HomeScreen.kt:885](../app/src/main/java/com/cov/justdiary/ui/home/HomeScreen.kt#L885)、[HomeScreen.kt:1028](../app/src/main/java/com/cov/justdiary/ui/home/HomeScreen.kt#L1028)），用 `derivedStateOf` 把每帧重组降为只在阈值/交班点变化；测量方法、验收门槛与交班回归见 §5.4。
 8. **验证**：现有 27 张 static screenshot 是底线；建议按 C2–C6 扩到约 49 张（+22：Settings 4、Search 3、Home 6、Footprint 2、Diary/Editor 7），补 light/dark、fontScale 2.0、高对比、reduce motion、宽屏与空态。性能门槛采用 B6 的同一 AVD/数据/协议：不劣化 E1 / B1 / D2 / morph / 滚动；C4 另要求 HomeScreen 作用域重组次数显著下降且不随帧数增长。回滚靠每屏独立 commit 的 revert，不改数据库/备份/依赖，也不做运行时设计开关。详见 §6。
@@ -248,10 +249,10 @@
 | 卡片外壳 / 其余颜色 / 动态取色 / 暗色 / 间距 / 圆角 / 导航 / 弹层 | **不变** | dynamic 与 fallback 的其它角色、卡片 16dp、无阴影、Spacing、JustDiaryShapes、M3 默认控件与动效全部保持 | — |
 | fallback 的 `secondaryContainer` / `onSecondaryContainer`（关闭动态色时的选中 chip、IconBadge、格式栏 active 等） | **变（颜色）** | 从 M3 基线紫 → 品牌蓝 tonal：light 用 `PrimaryContainer` / `OnPrimaryContainer`（#DBEAFE / #001A41），dark 用对应 dark 角色（#00458F / #D6E3FF）；dynamic 开启时不受影响（仍跟壁纸） | C2 |
 | PageHeader 标题（Settings / Search / Footprint） | **变（字重）** | `headlineMedium` regular → `headlineMediumEmphasized` medium；28/36 与行高不变；视觉上标题更「实」一点 | C2 |
-| Footprint 主连续记录数字 | **变（字重）** | `displaySmall` regular → `displaySmallEmphasized` medium；36/44 不变 | C5 |
+| Footprint 主连续记录数字 | **变（字重）** | `displaySmall` regular → `displaySmallEmphasized` medium；36/44 不变 | C5 已完成 |
 | Search 被选中的筛选 chip | **变（仅选中态）** | 选中形状 8dp → full（pill）；未选中仍 8dp；颜色/勾选不变；只在选中时可见 | C3 已完成 |
 | Home/阅读页「写日记」主 CTA 按下时 | **变（仅按压态）** | 静息 pill 不变；按下 morph 到 8dp；`DefaultEffects` 无回弹 | C4 已完成（Home）/ C6 阅读页 |
-| 1.0× Footprint 五列长数字 | **修 bug，不是改版** | 仅长数值（如 `86,420`）完整显示；列数/行高/默认布局不变 | C5 |
+| 1.0× Footprint 五列长数字 | **修 bug，不是改版** | 仅长数值（如 `86,420`）完整显示；列数/行高/默认布局不变 | C5 已完成 |
 
 - **确认记录**：2026-12-27 用户接受两处 Emphasized 白名单与 fallback 的 secondary 修补（§7）。若之后想撤回字重，回退 PageHeader/Footprint 对应的少量改动即可；fallback 修补同样可单独回退。Chip/Button shape morph 都是交互态、静息不变；C3 已完成 Search，C4 已完成 Home（阅读页 C6）。
 - 任何未在上表列出的普通字号视觉差异，都视为回归，必须解释或回退（包括未计划截图 diff）。
@@ -282,7 +283,7 @@
 | **C2** | 主题入口 + Settings 试点 | `JustDiaryTheme` 显式四参 `MaterialExpressiveTheme`（standard motion）；fallback 的 `secondaryContainer` / `onSecondaryContainer` 用品牌蓝 tonal 修正；PageHeader 标题 Emphasized（并修正 `Typography` emphasized 基线构造）；补 Settings light/dark/2.0/HC 预览；验证主题 wiring、dynamic/dark 不丢、Settings 全流程与视觉无意外 diff。**结果：100 suites / 803 tests、31/31 screenshot、29 warning；16 张截图差异（12 旧 + 4 新）全部为预期。** | **已完成（2026-12-27）** |
 | **C3** | Search 迁移 | Search 时间范围 `FilterChip` shape morph（未选中/按下 8dp，选中 full；reduce 三态同 small，`colors` / `horizontalArrangement` 显式回传原值）；`DateRangeSheet` 快选 chip 共用 helper（实际是 `selected=false` 的动作 chip，无选中态/无视觉变化）；新增 `search_screen_font_scale_2` / `search_screen_empty` / `search_screen_reduce_motion`；`MotionScheme.expressive()` 局部评估后回退。**结果：101 suites / 807 tests、34/34 screenshot、29 warning；6 张 diff（4 旧 Search + 2 新变体）全部是选中 chip 四角轮廓，reduce 预览逐字节不变。** | **已完成（2026-12-27；`11d24ff`）** |
 | **C4** | Home 迁移（含 `weekProgress.value` 修复） | 三处组合期读取改 `derivedStateOf`；临时重组计数 + `morph-log` 5 轮前后对照；补 Home 月态 light/dark/2.0/HC/宽屏/reduce 预览；Home 主 CTA 按压 shape morph 试点；600ms + iOS morph 与几何不变。**结果：重组 43→4/循环（−90.70%）；四方向 fps 均 ≥ B6−10%，最长帧/合计墙钟无实质劣化；slow-morph 端点/0.5 顶栏通过；旧 34 张像素一致，新增 6 张 → 40；102 suites / 811 tests、29 warning。** | **已完成（2026-12-27；`bf6a651` / `1e4e425`）** |
-| **C5** | Footprint 迁移与跨屏收口 | PageHeader 已随 C2；Footprint 主数字 Emphasized；修 1.0× Overview 五列长数字裁切；补 Footprint light/dark 预览；B6/D1–D8 延后项给出最终去留；跨屏收口（只做低成本一致性，不合并外壳）。 | 未开始（C4 已完成，待开始） |
+| **C5** | Footprint 迁移与跨屏收口 | PageHeader 已随 C2；Footprint 主数字 Emphasized；修 1.0× Overview 五列长数字裁切；补 Footprint light/dark 预览；B6/D1–D8 延后项给出最终去留；跨屏收口（只做低成本一致性，不合并外壳）。**结果：86,420 从 lineRight 64dp/59dp（可见 86,42(）→ 19.5sp 时 160≤163px 完整；主 6 转 Medium；旧 40 张仅 2 张 Footprint 变化（仅主 6），新增 2 → 42/42；103 suites / 813 tests；29 warning。** | **已完成（2026-12-27；`cdd75a9`）** |
 | **C6** | Diary / Editor 迁移（最后） | 阅读页「写日记」按压 morph（仅在 C4 试点通过后复用）；补 Editor（light/dark/2.0/HC/宽屏）与 DiaryRead 宽屏/HC 预览；编辑器、正文排版、格式栏、IME、草稿、图片预览、分享、地点**不改**；E1 与全量 diary 测试回归。 | 未开始 |
 | **C7** | 全量验证与 3.0 收尾 | 约 49 张截图全量 validate；99+ 单测全绿；B6 性能协议复测（E1/B1/D2/morph/滚动）与 C4 重组结论；a11y 语义/触控回归；`verify_docs`；最终报告与 ROADMAP/STATE 收口。是否发版另行决定，不自动发布。 | 未开始 |
 
@@ -351,7 +352,7 @@
   - **预览**：新增 `home_month_light`、`home_month_dark`、`home_month_font_scale_2`、`home_month_high_contrast`、`home_split_wide`（840×420）、`home_month_reduce_motion` 共 6 张（真实 `HomeScreen` + 静态假状态；reduce 与 light 逐字节相同）。旧 34 张逐字节不变 → 总 **40/40 screenshot**。**既有问题**：`home_month_font_scale_2` 顶部有既有 2.0× 裁切（live 模拟器 font_scale=2.0 复现），本轮未修，记录于 C4 报告 §7。
   - 证据：[c4-home-recomposition-evidence.json](c4-home-recomposition-evidence.json)、[c4-home-report.md](c4-home-report.md)、[c4-home-slow-morph/](c4-home-slow-morph/)、[c4-home-diff/](c4-home-diff/)。
 
-#### Footprint（C5）
+#### Footprint（C5，已完成 2026-12-27）
 
 - **要改**
   - 主连续记录数字（`StreakStat` primary）使用 `displaySmallEmphasized`；PageHeader 已随 C2 变字重。
@@ -362,6 +363,13 @@
 - **验收**
   - `footprint_light` / `footprint_dark` 中 `86,420` 完整可见且不与他人重叠；其他数值、标签、卡高无意外变化；2.0× 与高对比原有基线保持或仅出现已审的字重 diff。
   - `FootprintScreenTest` + 既有大字号/高对比测试全绿；无新 warning；布局存储/拖拽行为不变。
+
+- **C5 结果（已完成）**
+  - **主数字字重**：[FootprintCards.kt](../app/src/main/java/com/cov/justdiary/ui/footprint/FootprintCards.kt) `StreakStat` 的 `primary=true` 从 `displaySmall`（regular 400）改为 `displaySmallEmphasized`（Medium 500，36/44）；`primary=false` 的 longest streak 仍 `headlineSmall`，标签/颜色/字号/行高不变。
+  - **1.0× 长数字 fit**：新增 `fitFootprintStatValueStyle(text, baseStyle, maxWidthPx, measurer)`；`StatCell` 用 `BoxWithConstraints` 取真实 cell 宽，先以 `TextMeasurer` 量 `titleLarge`（22/28），溢出才仅对该数字按 0.5sp 步进缩小（下限 12sp 兜底），**lineHeight 仍 28sp**，五列等宽 weight 不改。短数字原样返回 baseStyle；不改列数、卡高、布局、图表几何、2.0× 两列、高对比路径。实测：改前 `86,420` 需 64dp、cell 59dp（溢出 5dp/8.5%，显示 `86,42(`）；改后 screenshot 环境 19.5sp / 160≤163px 完整，mdpi NATIVE 20.5sp / lineRight 59≤59，短数字仍 22sp/28sp。证据 [overflow-measurement.json](c5-footprint-diff/overflow-measurement.json)。
+  - **新增 2 张预览**：`footprint_light`、`footprint_dark`（360×800，真实 `FootprintScreen` + 静态 `previewFootprintStats`，含 `totalChars=86420`）。旧 40 张中仅 `footprint_font_scale_2`（0.01%，仅主 6）、`footprint_high_contrast`（0.03%，仅主 6）变化；其余 38 张逐字节不变 → **42/42 screenshot**（6 类）。`footprint_light`/`dark` 的变化 = `86,420` fit（4,026/4,029px）＋主 6 字重；无裁切/重叠。详见 [c5-footprint-diff-report.md](c5-footprint-diff-report.md)。
+  - **测试**：新增 [FootprintTypographyFitTest.kt](../app/src/test/java/com/cov/justdiary/ui/footprint/FootprintTypographyFitTest.kt) 2 tests（NATIVE 图形下 360dp：长数字不溢出、短数字保持 titleLarge、五个 value 互不重叠；主 6 Medium、secondary 不变）。全量 **103 suites / 813 tests**（+1 suite / +2 tests）、29 warning、validate 42/42。
+  - **范围收口**：D1/D3–D8 仍不合并；CalendarDayGrid 大字号等 B6 延后项继续延后；本轮只做 Footprint 主数字 Emphasized + 长数字 fit + light/dark 预览，无其它改版。
 
 #### Diary / Editor（C6，最后）
 
@@ -454,11 +462,11 @@
   4. 不新增依赖（material3 1.5.0 已 pin）、不改 DB/schema/备份/权限/导出格式；不改 CI。
 - **C7**：全量上述门禁 + B6 性能协议 + 汇总报告。
 
-### 6.2 截图基线：C4 后 40 张 + 后续建议（C5–C6 约 +9，目标约 49）
+### 6.2 截图基线：C5 后 42 张 + 后续建议（C6 约 +7，目标约 49）
 
-**C4 后现状**：**40 张 reference**（旧 27 + C2 Settings 4 + C3 Search 3 + C4 Home 6）在 `app/src/screenshotTestDefaultDebug/reference/`；6 个 preview 源文件、40 个 `@PreviewTest`（B2 10 + smoke 2 + B3 6 + B6 9 + C2 Settings 4 + C3 Search 3 + C4 Home 6）。C4 补上完整 Home 月态 light/dark/2.0/HC/宽屏/reduce（真实 HomeScreen + 假状态）；仍缺：Editor 无预览、Home 周/年整屏无预览、Footprint 无 light/dark；宽屏仍只有 Search/Home 分栏。
+**C5 后现状**：**42 张 reference**（旧 27 + C2 Settings 4 + C3 Search 3 + C4 Home 6 + C5 Footprint 2）在 `app/src/screenshotTestDefaultDebug/reference/`；6 个 preview 源文件、42 个 `@PreviewTest`（B2 12 + smoke 2 + B3 6 + B6 9 + C2 Settings 4 + C3 Search 3 + C4 Home 6）。C5 补上 Footprint light/dark（含 86,420）。仍缺：Editor 无预览、Home 周/年整屏无预览；宽屏只有 Search/Home 分栏。
 
-**C1 建议的 22 张新增中，C2 的 4 张 + C3 的 3 张 + C4 的 6 张已完成；C5–C6 待补 9 张（名称可随实现微调）**：
+**C1 建议的 22 张新增中，C2 的 4 张 + C3 的 3 张 + C4 的 6 张 + C5 的 2 张已完成；C6 待补 7 张（名称可随实现微调）**：
 
 | 波次 | 新 preview（建议名） | 状态 / 目的 |
 |---|---|---|
@@ -473,7 +481,7 @@
 | C4（已完成） | `home_month_high_contrast` | 360×800；高对比 Home（HC 边框/对比） |
 | C4（已完成） | `home_split_wide` | 840×420；真实分栏（左连续月流 + 右 DayPanel 内容） |
 | C4（已完成） | `home_month_reduce_motion` | 360×800；reduce 静态，与 light 逐字节相同 |
-| C5 | `footprint_light`、`footprint_dark` | 1.0× 普通字号（含 `86,420`；验证裁切修复）；首次 dark |
+| C5（已完成） | `footprint_light`、`footprint_dark` | 360×800；1.0× 普通字号，真实 FootprintScreen + 假状态，含 `86,420`；验证 fit / 首次 dark |
 | C6 | `editor_light`、`editor_dark` | 首次 Editor 全屏基线 |
 | C6 | `editor_font_scale_2` | 2.0× 编辑器正文/格式栏/时间胶囊不裁切 |
 | C6 | `editor_high_contrast` | 高对比编辑器边界 |
@@ -490,12 +498,13 @@
 - **C2 实际 diff（已完成）**：旧 27 张中 **12 张变化**（PageHeader：Smoke 2、Footprint 2、Search 4；fallback：Search 4、DiaryFormatBar 2、UpgradeChips、UpgradeNavigationBar；Search 4 同时含两类）+ **4 张新 Settings 基线**（before→after）；其余 **15 张逐字节不变**。无未解释 diff。清单/百分比/bbox 与审查见 [c2-theme-settings-diff-report.md](c2-theme-settings-diff-report.md) §4；证据 [c2-theme-settings-diff/](c2-theme-settings-diff/)。**C2 没有** chip shape morph（C3）、没有主 CTA 按压 morph（C4）、没有 `MotionScheme.expressive()`。
 - **C3 实际 diff（已完成）**：总参考 **34 张**；变化 **6 张**（旧 Search light/dark/HC/wide 4 张 + 新 `search_screen_font_scale_2` / `search_screen_empty` 2 张），全部是选中 chip 四角轮廓 `8dp → full`（0.04–0.08%）；`search_screen_reduce_motion` 与 before 逐字节相同；`DateRangeSheet` 2 张、`m3_upgrade_chips` 与其它 25 张旧图逐字节不变。无未解释 diff。详见 [c3-search-diff-report.md](c3-search-diff-report.md) §4 与 [c3-search-diff/](c3-search-diff/)。
 - **C4 实际 diff（已完成）**：**旧 34 张全部逐字节不变**（含 `home_day_panel_*` CTA 静息态）；**新增 6 张 Home 基线** → 40 张。CTA 按压态不进 static，故无旧图差异。`home_month_reduce_motion` 与 `home_month_light` 相同。`home_month_font_scale_2` 既有 2.0× 裁切见 C4 报告 §7（live 复现，未修）。详见 [c4-home-report.md](c4-home-report.md) §7 与 [c4-home-diff/](c4-home-diff/)。
-- **后续 diff 预期**：C5 Footprint 主数字 Emphasized / 1.0× 长数字修复 + light/dark 预览；C6 仅 CTA helper 与新增 Editor 预览。其余 reference byte-identical；未解释 diff 按失败处理。
-- **diff 流程**（沿用 B6）：保存 before/after/diff 与 SHA → 人工审查（裁切/重叠/对比/层级/图注）→ 记录报告与接受的 diff → 才运行 `:app:updateDebugScreenshotTestDefaultTestSuite` 并提交 reference；随后 validate（含 `--rerun-tasks`）确认稳定。C2 已按此执行（16 张逐类审查后 update；validate 31/31）；C3 先以旧外观生成 3 张新基线再叠加 feature（6 张 diff 审查，validate 34/34）；C4 在 derived+CTA 后先 validate 旧 34/34 逐字节不变，再加入 6 张 Home 新基线并 validate 40/40。**C1 未执行任何 update，也未改 reference。**
+- **C5 实际 diff（已完成）**：before 42（C4 的 40 + 2 新 Footprint 旧外观基线）→ after 42；**4 张变化** = `footprint_light`（4,026 px / 0.18%）、`footprint_dark`（4,029 / 0.18%，两段：`86,420` + 主 `6`）、`footprint_font_scale_2`（679 / 0.01%，仅主 `6` 字重）、`footprint_high_contrast`（676 / 0.03%，仅主 `6` 字重）；**38 张逐字节不变**。无未解释 diff、无裁切/重叠。详见 [c5-footprint-diff-report.md](c5-footprint-diff-report.md)。
+- **后续 diff 预期**：C6 仅 CTA helper 与新增 Editor/DiaryRead 预览。其余 reference byte-identical；未解释 diff 按失败处理。
+- **diff 流程**（沿用 B6）：保存 before/after/diff 与 SHA → 人工审查（裁切/重叠/对比/层级/图注）→ 记录报告与接受的 diff → 才运行 `:app:updateDebugScreenshotTestDefaultTestSuite` 并提交 reference；随后 validate（含 `--rerun-tasks`）确认稳定。C2 已按此执行（16 张逐类审查后 update；validate 31/31）；C3 先以旧外观生成 3 张新基线再叠加 feature（6 张 diff 审查，validate 34/34）；C4 在 derived+CTA 后先 validate 旧 34/34 逐字节不变，再加入 6 张 Home 新基线并 validate 40/40；C5 先以旧外观生成 2 张新 Footprint 基线（42），再审查 4 张预期 diff 并 validate 42/42。**C1 未执行任何 update，也未改 reference。**
 
 ### 6.3 非截图的验证
 
-- **单测基线**：C1 起点 99 suites / 794 tests；C2 后 100/803；C3 后 101/807；**C4 后 102 suites / 811 tests（+1 suite / +4 tests：PrimaryCtaButtonShapesTest 3 + HomeCalendarNavigationTest 1）**。C5–C6 新增测试最少覆盖：1.0× 长数字 fit 的边界、Footer/Editor 预览相关断言、CTA helper 复用。预期总 suite/test 数增加，不减少。
+- **单测基线**：C1 起点 99 suites / 794 tests；C2 后 100/803；C3 后 101/807；C4 后 102/811；**C5 后 103 suites / 813 tests（+1 suite / +2 tests：FootprintTypographyFitTest）**。C6 新增测试最少覆盖：Footer/Editor 预览相关断言、CTA helper 复用；预期总 suite/test 数增加，不减少。
 - **既有行为测试**：`SettingsImportRobolectricTest` / `SettingsRowsA11yTest` / `SettingsEffectsTest`、`SearchScreenTest`、`HomeCalendarNavigationTest` / `HomeMotionTest` / `MonthA11yTest` / `HomeDayPanelTest` / `MonthFlowLayoutTest`、`FootprintScreenTest`、`DiaryReadScreenTest` / `DiaryFormatBarTest` / `DiarySearchBarKeyboardTest` / `DiaryDraftLifecycleTest` / `ShareSheetTest` / `EditReadPixelParityTest` 全部保持通过。
 - **无障碍**：现有 48dp/heading/paneTitle/onClickLabel/liveRegion/`clearAndSetSemantics` 等语义不回退；新控件（chip、CTA）保留 `selected`/`Role.Button`/可点击文本与点击标签；无新 icon 无描述。真机 TalkBack 仍 pending；高对比/大字号用预览与既有单测验证；不新增未验证的「已通过」断言。
 - **文档**：`python3 tools/verify_docs.py` PASS（所有链接仓库相对、目标存在）；本节与 ROADMAP/STATE 同步；C2–C6 各写结果与证据（diff 报告/哈希/测量 JSON）。维护文档（README / app-current-state / docs/screens）除非行为或架构真的变化，否则不改；纯视觉变化可在 `docs/screens` 相关句子必要时补一句，但不在 C1。
@@ -597,4 +606,19 @@
 - **Home 预览**：新增 `C4HomePreviews.kt` 6 张（真实 `HomeScreen` + 静态假状态，today=2026-09-28，`previewDayBlocks()`，flags 4 天，`LANGUAGE_EN`，locale en-rUS，dynamicColor=false）：`home_month_light` / `home_month_dark` / `home_month_font_scale_2` / `home_month_high_contrast`（360×800）、`home_split_wide`（840×420 真实分栏）、`home_month_reduce_motion`（360×800，`LocalReduceMotion=true`，与 light 逐字节同）。**旧 34 张逐字节不变 → 40/40 screenshot**（6 classes）。**既有 2.0× 裁切**：`home_month_font_scale_2` 顶部星期栏下有既有裁切片段；live 模拟器 font_scale=2.0 独立复现（`c4-home-diff/live-font2-home.png`），非 C4 引入，未改（超范围），已在报告 §7 记录。
 - **验证**：`./gradlew :app:assembleDebug :app:testDebugUnitTest --rerun-tasks --console=plain` → **BUILD SUCCESSFUL in 27s**；**102 suites / 811 tests / 0-0-0**（+1 suite / +4 tests：PrimaryCtaButtonShapesTest 3 + HomeCalendarNavigationTest 1）；截图 validate **40 tests / 0-0-0**；**29 条既有 warning**；`verify_docs` PASS；`git diff --check` 0。
 - 提交：`bf6a651 perf(home): derive week-morph layer state from thresholds`（HomeScreen + boundary test）；`1e4e425 feat(home): add primary CTA press shape pilot`（helper、2 CTA、tests）；`test(home): add home screenshot baselines`（6 预览/refs、证据、报告、本文与 ROADMAP）；随后 `chore: update refactor state`（STATE）。
-- 状态：**C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5–C7 未开始；C 阶段未完成。** 到此停下，不进入 C5。
+- 状态（C4 记录时）：C1 已确认；C2 已完成；C3 已完成；C4 已完成；当时 C5–C7 未开始。**C5 已于 2026-12-27 完成，见 §12。**
+
+---
+
+## 12. C5 实施与验证记录（已完成 2026-12-27）
+
+- 开工头 `36ed885`、工作区干净；只做 C5 Footprint。**未开始 C6**；未改 Home、Search、Settings、Diary/Editor、数据结构、布局持久化、拖拽/改尺寸、统计聚合、图表几何。
+- **先复现量化**：360dp、1.0× 下 Overview 内容宽 296dp（360−2×16 page−2×16 card padding），五列等宽 cell 59–60dp。Robolectric `@GraphicsMode(NATIVE)` + 真实 `FootprintCardBody` 的 `TextLayoutResult`：`86,420` `getLineRight=64dp` > `maxWidth=59dp`，`hasVisualOverflow=true`（溢出 5dp ≈8.5%，截图显示 `86,42(`）；`128/342/57/23` 的 lineRight 36/36/24/24 ≤ 各自 cell，22sp/28sp，fit。screenshot 渲染环境同样 `width=163/maxWidth=163, overflow=true`；2.0×（396px 两列）与 HC 的 8,420 本就 fit。证据 [c5-footprint-diff/overflow-measurement.json](c5-footprint-diff/overflow-measurement.json)。
+- **实现**：[FootprintCards.kt](../app/src/main/java/com/cov/justdiary/ui/footprint/FootprintCards.kt)
+  - `StreakStat` `primary=true` → `MaterialTheme.typography.displaySmallEmphasized`（36/44 Medium 500）；`primary=false` 仍 `headlineSmall`；标签/颜色/字号/行高不变。
+  - `fitFootprintStatValueStyle(text, baseStyle, maxWidthPx, measurer)`：先量 `titleLarge`，fit → 原样返回（短数字 0 变化）；溢出 → 仅该数字 0.5sp 步进缩小（下限 12sp），**lineHeight 保持 28sp**；`StatCell` 用 `BoxWithConstraints` 取真实 cell 宽并 `remember` style。列数、等宽 weight、卡高、布局、图表、2.0× 两列、高对比均未改。实测 after：screenshot env `86,420` 19.5sp/160≤163px，短数字仍 22sp；mdpi NATIVE 20.5sp/lineRight59≤59。
+- **预览/截图**：新增 `footprint_light`、`footprint_dark`（360×800，真实 `FootprintScreen` + 静态 `previewFootprintStats` 含 `totalChars=86420`）。before 42（C4 40 + 2 张旧外观新基线）→ after 42；**4 张变化**：light 4,026/0.18%、dark 4,029/0.18%（两段：`86,420` fit + 主 `6` 字重）、`footprint_font_scale_2` 679/0.01%（仅主 `6`）、`footprint_high_contrast` 676/0.03%（仅主 `6`）；**38 张逐字节不变**。2.0×/HC 仅字重、无布局变化。修正前后无裁切/重叠。证据 [c5-footprint-diff-report.md](c5-footprint-diff-report.md) 与 [c5-footprint-diff/](c5-footprint-diff/)。
+- **测试**：新增 [FootprintTypographyFitTest.kt](../app/src/test/java/com/cov/justdiary/ui/footprint/FootprintTypographyFitTest.kt)（NATIVE，w360dp-h800dp-mdpi，2 tests）：五值单行 `getLineRight<=maxWidth`、`86,420` 缩字号但 lineHeight 28、短值保持 titleLarge 22/28/regular、五个 bounds 不重叠；主 `6` Medium 36/44，secondary `21` 仍 headlineSmall regular。`FootprintScreenTest` 等既有全绿。**103 suites / 813 tests / 0-0-0**（+1 suite / +2 tests）；**29 条既有 warning**；截图 validate **42/42**；`verify_docs` PASS；`git diff --check` 0。
+- **范围收口**：D1/D3–D8 不合并、CalendarDayGrid 大字号等 B6 延后项继续延后；本轮只修 1.0× Footprint 长数字、主数字 Emphasized、补 light/dark 基线，未做其它改版。
+- 提交：`cdd75a9 feat(footprint): emphasize streak and fit long numbers`（FootprintCards、FootprintTypographyFitTest、2 张旧 Footprint refs）；`test(footprint): add footprint light dark baselines`（2 预览/refs、证据/报告、本文/ROADMAP）；随后 `chore: update refactor state`（STATE）。
+- 状态：**C1 已确认；C2 已完成；C3 已完成；C4 已完成；C5 已完成；C6–C7 未开始；C 阶段未完成。** 到此停下，不进入 C6。

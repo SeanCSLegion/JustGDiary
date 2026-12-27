@@ -1,0 +1,161 @@
+{
+ "report": ".refactor/c5-footprint-diff-report.md",
+ "title": "C5 Footprint Overview 1.0x long-number overflow: before/after TextLayoutResult measurements",
+ "condition": "1.0x font scale, 360dp screen -> Overview content width 296dp (360 - 2*16 page - 2*16 card padding), 5 equal-weight StatCells; measured with real FootprintCardBody on Robolectric @GraphicsMode(NATIVE), w360dp-h800dp-mdpi, locale=US",
+ "before_fix": {
+  "128": {
+   "maxWidthPx": 60,
+   "size": "36x28",
+   "lineRightPx": 36.0,
+   "hasVisualOverflow": false,
+   "fontSizeSp": 22.0,
+   "lineHeightSp": 28.0
+  },
+  "342": {
+   "maxWidthPx": 59,
+   "size": "36x28",
+   "lineRightPx": 36.0,
+   "hasVisualOverflow": false,
+   "fontSizeSp": 22.0,
+   "lineHeightSp": 28.0
+  },
+  "86,420": {
+   "maxWidthPx": 59,
+   "size": "59x28",
+   "lineRightPx": 64.0,
+   "hasVisualOverflow": true,
+   "didOverflowWidth": true,
+   "fontSizeSp": 22.0,
+   "lineHeightSp": 28.0,
+   "overflowDp": 5.0,
+   "visibleSinceInkClipped": "86,42("
+  },
+  "57": {
+   "maxWidthPx": 59,
+   "size": "24x28",
+   "lineRightPx": 24.0,
+   "hasVisualOverflow": false,
+   "fontSizeSp": 22.0,
+   "lineHeightSp": 28.0
+  },
+  "23": {
+   "maxWidthPx": 59,
+   "size": "24x28",
+   "lineRightPx": 24.0,
+   "hasVisualOverflow": false,
+   "fontSizeSp": 22.0,
+   "lineHeightSp": 28.0
+  }
+ },
+ "after_fix": {
+  "128": {
+   "maxWidthPx": 60,
+   "size": "36x28",
+   "lineRightPx": 36.0,
+   "hasVisualOverflow": false,
+   "fontSizeSp": 22.0,
+   "lineHeightSp": 28.0
+  },
+  "342": {
+   "maxWidthPx": 59,
+   "size": "36x28",
+   "lineRightPx": 36.0,
+   "hasVisualOverflow": false,
+   "fontSizeSp": 22.0,
+   "lineHeightSp": 28.0
+  },
+  "86,420": {
+   "maxWidthPx": 59,
+   "size": "59x28",
+   "lineRightPx": 59.0,
+   "hasVisualOverflow": false,
+   "didOverflowWidth": false,
+   "fontSizeSp": 20.5,
+   "lineHeightSp": 28.0
+  },
+  "57": {
+   "maxWidthPx": 59,
+   "size": "24x28",
+   "lineRightPx": 24.0,
+   "hasVisualOverflow": false,
+   "fontSizeSp": 22.0,
+   "lineHeightSp": 28.0
+  },
+  "23": {
+   "maxWidthPx": 59,
+   "size": "24x28",
+   "lineRightPx": 24.0,
+   "hasVisualOverflow": false,
+   "fontSizeSp": 22.0,
+   "lineHeightSp": 28.0
+  }
+ },
+ "screenshot_render_environment": {
+  "note": "Actual screenshot-test render (layoutlib); 360dp → 990px = 2.75x density. TextLayoutResult from temporary onTextLayout logging (removed before commit).",
+  "before": {
+   "128": {
+    "widthPx": 102,
+    "maxWidthPx": 162,
+    "overflow": false,
+    "fontSizeSp": 22.0
+   },
+   "342": {
+    "widthPx": 102,
+    "maxWidthPx": 163,
+    "overflow": false,
+    "fontSizeSp": 22.0
+   },
+   "86,420": {
+    "widthPx": 163,
+    "maxWidthPx": 163,
+    "overflow": true,
+    "fontSizeSp": 22.0
+   },
+   "57": {
+    "widthPx": 68,
+    "maxWidthPx": 163,
+    "overflow": false,
+    "fontSizeSp": 22.0
+   },
+   "23": {
+    "widthPx": 68,
+    "maxWidthPx": 163,
+    "overflow": false,
+    "fontSizeSp": 22.0
+   }
+  },
+  "after": {
+   "128": {
+    "widthPx": 102,
+    "maxWidthPx": 162,
+    "overflow": false,
+    "fontSizeSp": 22.0
+   },
+   "342": {
+    "widthPx": 102,
+    "maxWidthPx": 163,
+    "overflow": false,
+    "fontSizeSp": 22.0
+   },
+   "86,420": {
+    "widthPx": 160,
+    "maxWidthPx": 163,
+    "overflow": false,
+    "fontSizeSp": 19.5
+   },
+   "57": {
+    "widthPx": 68,
+    "maxWidthPx": 163,
+    "overflow": false,
+    "fontSizeSp": 22.0
+   },
+   "23": {
+    "widthPx": 68,
+    "maxWidthPx": 163,
+    "overflow": false,
+    "fontSizeSp": 22.0
+   }
+  },
+  "chosen_font_size_is_measurement_driven": "19.5sp at 2.75 density screenshot env; 20.5sp at mdpi native test -> no hardcoded font size; largest step (0.5sp) that fits the cell maxWidth; lineHeight stays 28sp."
+ }
+}

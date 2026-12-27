@@ -1,0 +1,58 @@
+{
+ "FootprintDarkPreview_footprint_dark_fab7a2a1_0.png": {
+  "changed": 4029,
+  "pct": 0.18,
+  "bbox": [
+   93,
+   323,
+   576,
+   821
+  ],
+  "size": [
+   990,
+   2200
+  ]
+ },
+ "FootprintFontScale2Preview_footprint_font_scale_2_fc621a5c_0.png": {
+  "changed": 679,
+  "pct": 0.01,
+  "bbox": [
+   93,
+   1446,
+   141,
+   1518
+  ],
+  "size": [
+   990,
+   5500
+  ]
+ },
+ "FootprintHighContrastPreview_footprint_high_contrast_e77f13e2_0.png": {
+  "changed": 676,
+  "pct": 0.03,
+  "bbox": [
+   93,
+   749,
+   141,
+   821
+  ],
+  "size": [
+   990,
+   2200
+  ]
+ },
+ "FootprintLightPreview_footprint_light_710748eb_0.png": {
+  "changed": 4026,
+  "pct": 0.18,
+  "bbox": [
+   93,
+   323,
+   576,
+   821
+  ],
+  "size": [
+   990,
+   2200
+  ]
+ }
+}
