@@ -1,0 +1,206 @@
+{
+  "changed": [
+    {
+      "file": "com/cov/justdiary/ui/screenshot/B2ExpandedPreviewsKt/CompactMonthTitleFontScale2Preview_compact_month_title_font_scale_2_bf7d4275_0.png",
+      "before_size": [
+        990,
+        303
+      ],
+      "after_size": [
+        990,
+        303
+      ],
+      "different_pixels": 5641,
+      "percent": 1.88,
+      "bbox": [
+        50,
+        174,
+        935,
+        229
+      ]
+    },
+    {
+      "file": "com/cov/justdiary/ui/screenshot/B2ExpandedPreviewsKt/DiaryFormatBarDarkPreview_diary_format_bar_dark_66c2d7fc_0.png",
+      "before_size": [
+        1133,
+        440
+      ],
+      "after_size": [
+        1133,
+        440
+      ],
+      "different_pixels": 34205,
+      "percent": 6.86,
+      "bbox": [
+        61,
+        165,
+        1075,
+        275
+      ]
+    },
+    {
+      "file": "com/cov/justdiary/ui/screenshot/B2ExpandedPreviewsKt/DiaryFormatBarLightPreview_diary_format_bar_light_a5cfbbcd_0.png",
+      "before_size": [
+        1133,
+        440
+      ],
+      "after_size": [
+        1133,
+        440
+      ],
+      "different_pixels": 34057,
+      "percent": 6.83,
+      "bbox": [
+        61,
+        165,
+        1075,
+        275
+      ]
+    },
+    {
+      "file": "com/cov/justdiary/ui/screenshot/C4HomePreviewsKt/HomeMonthFontScale2Preview_home_month_font_scale_2_0e0246de_0.png",
+      "before_size": [
+        990,
+        2200
+      ],
+      "after_size": [
+        990,
+        2200
+      ],
+      "different_pixels": 8305,
+      "percent": 0.38,
+      "bbox": [
+        50,
+        395,
+        935,
+        1957
+      ]
+    },
+    {
+      "file": "com/cov/justdiary/ui/screenshot/C4HomePreviewsKt/HomeSplitWidePreview_home_split_wide_0481b315_0.png",
+      "before_size": [
+        2310,
+        1155
+      ],
+      "after_size": [
+        2310,
+        1155
+      ],
+      "different_pixels": 4348,
+      "percent": 0.16,
+      "bbox": [
+        59,
+        115,
+        999,
+        1022
+      ]
+    },
+    {
+      "file": "com/cov/justdiary/ui/screenshot/C6DiaryPreviewsKt/EditorDarkPreview_editor_dark_3aa49250_0.png",
+      "before_size": [
+        990,
+        2200
+      ],
+      "after_size": [
+        990,
+        2200
+      ],
+      "different_pixels": 6804,
+      "percent": 0.31,
+      "bbox": [
+        199,
+        2068,
+        936,
+        2134
+      ]
+    },
+    {
+      "file": "com/cov/justdiary/ui/screenshot/C6DiaryPreviewsKt/EditorFontScale2Preview_editor_font_scale_2_ffea443b_0.png",
+      "before_size": [
+        990,
+        2200
+      ],
+      "after_size": [
+        990,
+        2200
+      ],
+      "different_pixels": 6805,
+      "percent": 0.31,
+      "bbox": [
+        199,
+        2068,
+        936,
+        2134
+      ]
+    },
+    {
+      "file": "com/cov/justdiary/ui/screenshot/C6DiaryPreviewsKt/EditorHighContrastPreview_editor_high_contrast_7b6e63c4_0.png",
+      "before_size": [
+        990,
+        2200
+      ],
+      "after_size": [
+        990,
+        2200
+      ],
+      "different_pixels": 6805,
+      "percent": 0.31,
+      "bbox": [
+        199,
+        2068,
+        936,
+        2134
+      ]
+    },
+    {
+      "file": "com/cov/justdiary/ui/screenshot/C6DiaryPreviewsKt/EditorLightPreview_editor_light_1d658f01_0.png",
+      "before_size": [
+        990,
+        2200
+      ],
+      "after_size": [
+        990,
+        2200
+      ],
+      "different_pixels": 6805,
+      "percent": 0.31,
+      "bbox": [
+        199,
+        2068,
+        936,
+        2134
+      ]
+    },
+    {
+      "file": "com/cov/justdiary/ui/screenshot/C6DiaryPreviewsKt/EditorWidePreview_editor_wide_0b2ed176_0.png",
+      "before_size": [
+        2310,
+        1650
+      ],
+      "after_size": [
+        2310,
+        1650
+      ],
+      "different_pixels": 30876,
+      "percent": 0.81,
+      "bbox": [
+        547,
+        1485,
+        1716,
+        1617
+      ]
+    }
+  ],
+  "new": [
+    "com/cov/justdiary/ui/screenshot/AccessibilityDialogsPreviewsKt/DialogExportPassphraseFontScale2Preview_dialog_export_passphrase_font_scale_2_da55c69c_0.png",
+    "com/cov/justdiary/ui/screenshot/AccessibilityDialogsPreviewsKt/DialogExportPassphraseHighContrastPreview_dialog_export_passphrase_high_contrast_e0786e4a_0.png",
+    "com/cov/justdiary/ui/screenshot/AccessibilityDialogsPreviewsKt/DialogImportCredentialsFontScale2Preview_dialog_import_credentials_font_scale_2_0ffd24a5_0.png",
+    "com/cov/justdiary/ui/screenshot/AccessibilityDialogsPreviewsKt/DialogImportModeFontScale2Preview_dialog_import_mode_font_scale_2_3578a47d_0.png",
+    "com/cov/justdiary/ui/screenshot/AccessibilityDialogsPreviewsKt/SnackbarFontScale2Preview_snackbar_font_scale_2_a2144349_0.png",
+    "com/cov/justdiary/ui/screenshot/AccessibilityDialogsPreviewsKt/SnackbarHighContrastPreview_snackbar_high_contrast_f883fe69_0.png"
+  ],
+  "deleted": [],
+  "before_count": 50,
+  "after_count": 56,
+  "unchanged": 40
+}

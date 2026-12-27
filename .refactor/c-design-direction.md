@@ -246,7 +246,7 @@
 - `DynamicTypeMetrics` 的逐档封顶（1.35–1.75）、`calendarSp` 半速、`TypeSize.ladder`、`EditorTypography` 与 `justDiaryTypography(fontScale)` 的 `scaledRole()` 全保留；`Emphasized` 角色在 B4 已全部走 `scaledRole()`，3.0 不改。**不新增裸 `sp` / `fontSize`**，不把新组件改成固定高。
 - 2.0× 验证面从既有 7 张扩到 Settings、Search、Home、Editor（+ 原有 DiaryRead/HomeDayPanel/Footprint/DateRangeSheet/HomeTopBar/DiaryTopBar/CompactMonthTitle）；新白名单（PageHeader、Footprint 主数字）与 chip/CTA 形状在 2.0× 下必须不裁切、不重叠。
 - 不动 B6 的既有大字号成果：Footprint 380/540 自适应、DateRangeSheet FlowRow/上下字段、compact 月标题 57dp、Editor 角标 `DynamicTypeMetrics`。
-- **明确延后**：`CalendarDayGrid` 大字号日号/固定行高、CalendarWeekdayHeader 常量、FormatButton 40→48dp 宽、单图卡 40dp min、M3 Dialog/Snackbar 大字号逐项——不在 3.0 迁移承诺内（§5.5）。
+- **明确延后（3.0.0 时）**：`CalendarDayGrid` 大字号日号/固定行高、CalendarWeekdayHeader 常量、FormatButton 40→48dp 宽、单图卡 40dp min、M3 Dialog/Snackbar 大字号逐项——不在 3.0.0 迁移承诺内（§5.5）；其中多数已在 3.0.1 补丁处理，见 §19。
 
 ### 4.10 本次是否改变普通字号下已有外观？
 
@@ -467,6 +467,8 @@
 | Baseline Profile / Macrobenchmark | **不做**（仍无 benchmark 模块/baseline-prof） | 3.0 性能门槛沿用 B6 的 debug + SwiftShader 装置，不把它们当 release/真机指标。 |
 | 真机验证（TalkBack / 对比度 / 系统大字号 / dynamic color / reduce motion） | **pending，按长期约定非阻塞、不写成已通过** | 用户真机反馈未到；自动流程不等真机。 |
 | B2 screenshot CI 接入 | **仍暂缓** | 不在 C1 恢复；本地 validate/update 与 review 流程照旧。 |
+
+> **3.0.1 更新（2026-12-27 用户指示）**：上表中 D1、D3–D8 与多项 B6 延后项（FormatButton 48dp、单图卡 48dp、月格 48dp、日历固定行高、年历语义、读屏动作、M3 Dialog / Snackbar 大字号与高对比）已在本轮补丁中完成，执行记录见 §19。上表保留为 3.0.0 发布时的决定；D9 / D10 仍不合并。
 
 ---
 
@@ -732,3 +734,14 @@
 - **截图**：before 52 → after **50**；4 张 Settings 基线更新（light/dark/2.0/HC，变化只在 Data/About 区域），2 张 advanced 删除，其余 46 张逐字节不变；详见 [settings-simplify-fix-report.md](settings-simplify-fix-report.md) 与 [settings-simplify-fix-diff/](settings-simplify-fix-diff/)。
 - 文档：`docs/screens/settings.md`、`docs/update-source-mirror.md`、`docs/release.md`、ROADMAP、本文件 §1.3/§14 注/§18、STATE；README 无旧描述，未改。提交：`fix(settings): remove advanced fold and simplify storage`，随后 `chore: update refactor state`（仅 STATE）。
 - 状态：**3.0.0 仍为已发布版本；QuickWriteFab、设置页纠正与后续待发布修复一起进入后续 3.0.1 补丁。** `Manual pass` 仍 pending。
+
+
+---
+
+## 19. 3.0.1 补丁：组件共享、无障碍收尾与清理（已完成 2026-12-27）
+
+- 起点 `c8b1da5`；本轮按用户指示完成 D1 卡片外壳、D3 对话框外壳、D4 空态、D5 图标按钮语义模板、D6 筛选 chip、D7 Snackbar 宿主 / 动作通道、D8 星期 / 月份格式化；D9 / D10 不合并。图标按钮与 Snackbar 只做最小安全共享，不强行合并三处宿主位置。
+- **无障碍 / 大字号**：FormatButton 全部 48×48dp（视觉圆 40dp，窄屏横向滚动）；单图最小高 48dp；月格最小行高 44→48dp；月流小标题与星期栏行盒固定为设计物理高度，修复 2.0× 溢出；年历标题 + 生肖独立语义、隐藏月标题不进入语义树；阅读条目卡补“选择”读屏动作；图片预览补放大 / 缩小 / 重置动作与状态描述；对话框按钮行可换行；Snackbar 在 ≥1.5× 且有 action 时动作换行；对话框与 Snackbar 高对比 1.5dp 强描边。**AnchoredMenu 焦点 / 背景隔离保留原样**（同窗口为保 IME，需真机评估）；TalkBack、真实高对比、动态色与大字号真机项仍 pending。
+- **清理**：零引用常量 / 别名、旧重载、测试专用 hook 与旧资源删除；测试改直调生产 API。`Lunar.clearCache`、故障注入 seam 等按审计保留。
+- **验证**：`./gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain` → **111 suites / 842 tests / 0-0-0**；截图 validate **9 suites / 56 tests（56/56）**；`verify_docs` PASS、`git diff --check` 0。截图 50→56：40 张不变、10 张更新（2 张格式栏 + 5 张 Editor + 2 张日历行盒 + 1 张分栏）、6 张新增（对话框 / Snackbar 大字号与高对比）。证据 [a11y-refactor-3.0.1-diff/](a11y-refactor-3.0.1-diff/)、报告 [a11y-refactor-3.0.1-report.md](a11y-refactor-3.0.1-report.md)。
+- 与已提交的 QuickWriteFab 真正悬浮、设置页移除折叠 / 精简存储一起以 **3.0.1 / 26** 补丁发布；发布验证见 [release-verification.txt](../docs/ui-audit/3.0.1/release-verification.txt)。

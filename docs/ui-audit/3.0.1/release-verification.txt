@@ -1,0 +1,58 @@
+3.0.1 release verification — 2026-12-27
+APK: app/build/outputs/apk/release/app-release.apk
+versionName: 3.0.1
+versionCode: 26
+size: PENDING publish build
+sha256: PENDING publish build
+AAB: app/build/outputs/bundle/release/app-release.aab (size / sha256 PENDING publish build)
+signing: expected same Signer #1 certificate SHA-256 885ef7ddaba8f4c17680ca92263a63bd8440b3de96667b75e91c9ab8d3b9dcb9 as 2.0.10 / 3.0.0 (to be re-verified by verify_release_apk.py)
+verify: PENDING publish build
+git: release commit / tag v3.0.1 PENDING
+
+Unit/Robolectric: 111 suites, 842 tests, 0 failures / 0 errors / 0 skipped (--rerun-tasks)
+Screenshot: 56/56 (9 suites) with --rerun-tasks after the version bump
+Warnings: 29 (same set as the 3.0.0 baseline)
+Tools:
+  verify_sqlite_schema.py -> PASS
+  verify_backup_contract.sh -> PASS
+  verify_docs.py -> PASS
+  python3 -m unittest discover -s tools -p 'test_*.py' -> 4 tests PASS
+Build/Upload: pending publishRelease
+
+Changes in 3.0.1 (relative to 3.0.0, including commits after the 3.0.0 tag):
+  - QuickWriteFab is now truly floating on Home month/week/split and DiaryRead:
+    the old full-width 88dp viewport band was removed and replaced with tail
+    scroll clearance; icon, label, size, colors, shape, elevation and display
+    rules are unchanged.
+  - Settings: Advanced folding, the secondary mirror-credential entry, update
+    source diagnostics, download-notification source text and storage category
+    details are removed; all settings are shown directly in the first-level
+    list, with "Update mirror credentials" directly under "Check for updates".
+    Internal update fallback and storage statistics are retained.
+  - Component sharing D1/D3-D8: card shell, dialog shell, empty state, icon
+    action semantics template, filter chip row, Snackbar host/action channel and
+    weekday/month formatting. D9/D10 remain unmerged.
+  - Accessibility: all 9 format buttons 48x48dp (40dp visual circle, horizontal
+    scroll kept); single-image minimum height 48dp; month-flow cell minimum
+    48dp; month-flow label and weekday header line boxes fixed to their design
+    height; year title/zodiac semantics and hidden month header removed from
+    semantics; long-press selection action; image zoom accessibility actions
+    with percentage state; dialog button FlowRow; Snackbar action on a new line
+    at fontScale >= 1.5; high-contrast borders on dialogs and Snackbar.
+  - Cleanup: zero-reference constants, aliases, old overloads, test-only hooks
+    and associated old resources/tests removed; tests now call production APIs.
+    No user-visible behavior change.
+  - Known remaining item: AnchoredMenu initial focus / background isolation is
+    intentionally unchanged to preserve IME behavior; it still needs a real
+    device evaluation. TalkBack, real high contrast, dynamic color and system
+    large-font checks remain pending and are not claimed as passed.
+  - Compatibility unchanged: database schema v6, backup formatVersion 2,
+    ContentDocument v3; no new migration; 2.x and 1.x data stay incompatible.
+  - Verification: 111 suites / 842 tests, 56/56 screenshots (9 suites), 29
+    warnings. Screenshot baseline 50 -> 56: 40 byte-identical, 10 updated
+    (2 format bars + 5 Editor + 2 calendar line-box + 1 split), 6 new
+    (2.0x and high-contrast dialog / Snackbar). Evidence:
+    .refactor/a11y-refactor-3.0.1-diff/ and .refactor/a11y-refactor-3.0.1-report.md.
+
+Mirror publish: PENDING publishRelease.
+Manual pass: pending (real-device checks not claimed).
