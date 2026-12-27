@@ -249,7 +249,7 @@ Hero 的收放动效与 reduce-motion 见 §8。
   - 不引入新字体族或为新页面单独造字号阶梯；设计图约 13sp 的 chip 标签按实现时现有 `FilterChipOption` 的 label 角色对齐，不因为 mock 的 13px 另造一个 chip token。
 - 形状：
   - Hero 底部圆角 32dp；卡片 28dp（`extraLarge`）；搜索框 28dp；图标块 16dp；chip 未选中/按下 8dp（`small`），选中 pill；地点/日记正文的内容形状不变。
-  - 主按钮为 pill，按下使用现有 M3E buttons shapes/`ShapedPressFeedback`；整卡点击的 ripple 必须与卡片 28dp 同形；所有圆形容器（清除、关闭）按圆形 ripple。
+  - 主按钮为 pill，按下使用现有 M3E buttons shapes；整卡点击与所有按钮、圆形容器（清除、关闭）**不绘制 ripple / 状态层**（母本 §6.1），静态阴影不随按压变化。
   - 2dp 级微调留在共享组件内，不在搜索页散落新 `RoundedCornerShape(数字)`。
 
 ### 8.3 间距

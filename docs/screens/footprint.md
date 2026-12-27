@@ -17,6 +17,7 @@
 - **最近 12 个月**：始终画 12 个月，柱顶在天数正常字号下保留当月天数，当前月 primary 实色与数字；头部 pill 显示本周月天数（`footprint_this_month_days_value`）。大字号 / 320dp 使用紧凑数字月份轴，避免 12 个长月份名重叠；空数据显示 `footprint_empty_chart` 且 pill 为 0。
 - **数据字号**：`JustDiaryExpressiveType` 中共享的 `metricDisplay`（58/52/900）与 `metricFocus`（48/44/900），均经过 `DynamicTypeMetrics` 逐档封顶。新增图标 `insights` / `local_fire_department` / `emoji_events` / `calendar_view_week`，其余复用 `directions_walk`、`schedule` 与 `calendar_month`。
 - **无障碍**：Hero 标题 heading；每张卡合并为一个 `contentDescription`，覆盖可见数值与结论（累计八项、连续当前/最长/28 天活跃、月度之最高低与覆盖/月均、时段峰值、星期峰值、12 个月逐月天数），图标、装饰圆、轨道、柱与日格不重复朗读。高对比下卡片 1.5dp 强描边，空/实心日格以形态区分；reduce-motion 下柱形直接终态。
+- **底部与按压**：底部主导航是覆盖层，页面视口延伸至导航下方，列表末端留 `LocalBottomDockClearance + 28dp`。页面卡片不可点击；主题全局关闭点击 ripple / 状态层。
 
 ## 不变边界
 

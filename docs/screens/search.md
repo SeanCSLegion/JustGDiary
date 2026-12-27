@@ -13,6 +13,7 @@
 - **独立状态**：开始引导与最近搜索；初始加载（细进度条 + 2 张骨架卡，无计数）；加载更多（保留已有结果与计数，末尾 tonal“加载更多”按钮）；无结果（`search_off`、`search_no_result` + `search_no_result_hint` + 清除全部条件）；错误（error 图标/容器、`search_error` + 真实错误信息 + 重试）；索引准备（primary 图标容器、`search_preparing` + 细进度条，无计数、无新动作）。状态卡标题保留 heading 语义。
 - **日期面板**：`DateRangeSheet` 仍是共享组件，当前只由搜索页调用；保留 `onQuickPick` / `onApply` / `onClear` / `onDismiss` 回调与日期校验、归一化语义。外衣为 tertiary 日历 medallion、30sp 标题、`search_time_hint` 副标题、统一 close，以及相同的时间字段、快捷范围、清除/确定动作。
 - **顶部沉浸**：`AppTab.Search.drawsBehindStatusBar = true`；渐变 Hero/顶栏背景从状态栏下开始铺满，内容在页面内部消费 `WindowInsets.safeDrawing` 顶部，左右/底部安全区仍由根导航下发。其他页面（含首页与日记）不受影响。
+- **悬浮底栏与按压**：底部主导航是覆盖层，搜索页内容可延伸到导航下方；历史 / 结果列表底部内容留白为 `LocalBottomDockClearance + 24dp`。所有按钮与整张结果卡点击时不绘制 ripple / 状态层，静态阴影不随按压变化。
 - **文案与资源**：`search_tagline`、`search_results_title`、`search_no_result_hint`、`search_time_hint`；其余复用既有资源。所有颜色走主题语义角色 / fallback，PageSun 使用固定品牌插画色；不写死设计源十六进制，不打包设计字体。
 
 ## 不变边界

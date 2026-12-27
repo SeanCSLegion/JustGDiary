@@ -4,16 +4,19 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import com.cov.justdiary.JustDiaryApplication
 import com.cov.justdiary.R
 import com.cov.justdiary.model.DateUtil
 import com.cov.justdiary.ui.components.HomeWriteFabTestTag
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,6 +63,17 @@ class DiaryWriteEntriesTest {
         rule.waitUntil(timeoutMillis = 10_000) {
             rule.onAllNodesWithTag(DiaryWriteTopBarTestTag).fetchSemanticsNodes().isNotEmpty()
         }
+        val topBar = rule.onNodeWithTag(DiaryTopBarTestTag).getUnclippedBoundsInRoot()
+        val list = rule.onNodeWithTag(DiaryReadListTestTag).getUnclippedBoundsInRoot()
+        assertTrue(
+            "阅读列表视口必须与悬浮顶栏同起点，不能被顶栏槽位向下挤" +
+                "（列表顶 ${list.top} / 顶栏顶 ${topBar.top}）",
+            kotlin.math.abs((list.top - topBar.top).value) <= 1f,
+        )
+        assertTrue(
+            "阅读列表应延伸到悬浮顶栏下方（列表底 ${list.bottom} / 顶栏底 ${topBar.bottom}）",
+            list.bottom > topBar.bottom + 20.dp,
+        )
         rule.onNodeWithTag(HomeWriteFabTestTag).assertDoesNotExist()
         rule.onNodeWithTag(DiaryWriteTopBarTestTag)
             .assertIsDisplayed()

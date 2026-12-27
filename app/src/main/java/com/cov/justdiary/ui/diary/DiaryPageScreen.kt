@@ -1,6 +1,7 @@
 package com.cov.justdiary.ui.diary
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.WindowInsets
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -293,33 +292,12 @@ fun DiaryPageScreen(
                 lifecycleOwner.lifecycle.addObserver(observer)
                 onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
             }
-            Scaffold(
-                modifier = Modifier.fillMaxSize(),
-                containerColor = page,
-                topBar = {
-                    DiaryTopBar(
-                        state = topBarState,
-                        onBack = {
-                            // 返回会取消还在进行的定位并移除临时占位；草稿本来就不含它。
-                            editorActions.cancelPendingLocation()
-                            flushEditorDraftNow()
-                            viewModel.handleBack(editorHasContent = editorActions.dirty)
-                        },
-                        onToggleSearch = { viewModel.setSearchVisible(!state.showSearch) },
-                        onWrite = viewModel::enterWrite,
-                        onShare = { shareNow(state) },
-                        onExitSelect = { viewModel.handleBack(editorHasContent = false) },
-                        onDeleteSelected = viewModel::confirmDeleteSelected,
-                        onInsertImage = editorActions::insertImage,
-                        onInsertLocation = editorActions::insertLocation,
-                        insertingLocation = editorActions.locatingLocation,
-                        onSave = editorActions::save,
-                        onTapBlank = editorActions::dismissKeyboard,
-                    )
-                },
-            ) { innerPadding ->
+            // 顶栏是覆盖层：不放进 Scaffold.topBar，内容视口从安全区顶部开始。
+            // 内容只把 DiaryTopBarHeight 当作初始留白（列表 contentPadding / 编辑页顶部
+            // padding），滚动时仍可从悬浮按钮下方经过。
+            Box(modifier = Modifier.fillMaxSize()) {
               if (state.isRead || state.selectMode) {
-                Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                Box(modifier = Modifier.fillMaxSize()) {
                     DiaryReadScreen(
                         dayTitle = dayTitle,
                         isToday = state.canEditToday,
@@ -376,6 +354,7 @@ fun DiaryPageScreen(
                         previewImageLoader = { src ->
                             container.mediaStore.imageOriginalAsync(src)?.asImageBitmap()
                         },
+                        contentPadding = PaddingValues(top = DiaryTopBarHeight),
                         // 读到底也能接着写（用户 2026-11-14）：与顶栏同一动作，只限当天。
                         showWriteButton = state.canEditToday,
                         onWrite = viewModel::enterWrite,
@@ -389,7 +368,9 @@ fun DiaryPageScreen(
                             hitCount = state.hits.size,
                             onSearchChange = viewModel::onSearchTextChange,
                             onSearchStep = viewModel::stepHit,
-                            modifier = Modifier.align(Alignment.TopCenter),
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = DiaryTopBarHeight),
                         )
                     }
                 }
@@ -403,7 +384,7 @@ fun DiaryPageScreen(
                     actions = editorActions,
                     initialDraft = state.editorDraft,
                     onDraftChanged = viewModel::onEditorDraftChanged,
-                    contentPadding = innerPadding,
+                    contentPadding = PaddingValues(top = DiaryTopBarHeight),
                     autoTime = state.settings.autoTime,
                     startTimeLabel = formats.timeOf(java.time.Instant.ofEpochMilli(state.startTimeUtc)),
                     onCheckLocationAccess = locationPermissionGate.checkLocationAccess,
@@ -434,6 +415,25 @@ fun DiaryPageScreen(
                     onDirtyChange = { editorDirty = it },
                 )
               }
+                DiaryTopBar(
+                    state = topBarState,
+                    onBack = {
+                        // 返回会取消还在进行的定位并移除临时占位；草稿本来就不含它。
+                        editorActions.cancelPendingLocation()
+                        flushEditorDraftNow()
+                        viewModel.handleBack(editorHasContent = editorActions.dirty)
+                    },
+                    onToggleSearch = { viewModel.setSearchVisible(!state.showSearch) },
+                    onWrite = viewModel::enterWrite,
+                    onShare = { shareNow(state) },
+                    onExitSelect = { viewModel.handleBack(editorHasContent = false) },
+                    onDeleteSelected = viewModel::confirmDeleteSelected,
+                    onInsertImage = editorActions::insertImage,
+                    onInsertLocation = editorActions::insertLocation,
+                    insertingLocation = editorActions.locatingLocation,
+                    onSave = editorActions::save,
+                    modifier = Modifier.align(Alignment.TopStart),
+                )
             }
         }
     }
@@ -592,10 +592,6 @@ private fun DiaryAlertDialog(
         },
     )
 }
-
-
-/** 顶栏高度（一次性提示要落在它下面）。与 `DiaryTopBar` 的 64dp 一致。 */
-private val DiaryTopBarHeight = 64.dp
 
 private val OK_LABEL: String
     @Composable get() = stringResource(R.string.ok)

@@ -172,7 +172,8 @@ private fun EditCoin() {
  * 首页写作胶囊的间距约定（月流 / 当日面板 / Snackbar）。
  *
  * FAB 距容器底 [BottomMargin]、滚到底的最后一条内容再留 [ContentGap]，
- * 这样「最后一条内容」滚到底时完整落在 FAB 上方；底部导航/系统栏的让位仍由各页面父层负责。
+ * 这样「最后一条内容」滚到底时完整落在 FAB 上方；底部悬浮导航覆盖层与系统栏的
+ * 让位由调用方通过 [LocalBottomDockClearance] 和根 Scaffold 的 inset padding 负责。
  */
 internal object HomeWriteFabDefaults {
     val HorizontalMargin: Dp = 16.dp

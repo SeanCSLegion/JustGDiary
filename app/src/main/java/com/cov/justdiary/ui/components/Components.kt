@@ -183,13 +183,10 @@ internal fun DiaryCardShell(
 
     if (onLongClick != null) {
         // Surface(onClick) 只支持单击；长按要把 combinedClickable 留在卡片语义节点上。
-        // 按压反馈因此改成共享 interactionSource：外层只负责手势/语义（indication=null），
-        // 内层覆盖层在 Surface 的 clip 内绘制 ripple。这样既保留自定义语义/长按动作，
-        // 又不会把卡片多裁一遍（会改变圆角抗锯齿）或让 ripple 变成矩形。
-        val interactionSource = remember { MutableInteractionSource() }
+        // 手势仍由 Surface 的 shape 裁剪；按压不绘制 ripple / 状态层。
         Surface(
             modifier = modifier.combinedClickable(
-                interactionSource = interactionSource,
+                interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onClick ?: {},
                 onLongClick = onLongClick,
@@ -201,12 +198,7 @@ internal fun DiaryCardShell(
             tonalElevation = tonalElevation,
             shadowElevation = shadowElevation,
         ) {
-            ShapedPressFeedback(
-                interactionSource = interactionSource,
-                shape = shape,
-            ) {
-                body()
-            }
+            body()
         }
     } else if (onClick != null) {
         Surface(

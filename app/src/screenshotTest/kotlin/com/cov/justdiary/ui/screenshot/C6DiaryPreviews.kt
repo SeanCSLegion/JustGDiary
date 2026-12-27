@@ -2,19 +2,22 @@ package com.cov.justdiary.ui.screenshot
 
 import android.content.res.Configuration
 import android.view.ContextThemeWrapper
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.cov.justdiary.R
 import com.cov.justdiary.data.DiaryTopBarState
 import com.cov.justdiary.ui.diary.DiaryTopBar
+import com.cov.justdiary.ui.diary.DiaryTopBarHeight
 import com.cov.justdiary.ui.diary.EditorActions
 import com.cov.justdiary.ui.diary.EditorScreen
 import com.cov.justdiary.ui.diary.ReadBlock
@@ -22,7 +25,7 @@ import com.cov.justdiary.ui.diary.ReadBlock
 /**
  * C6 Diary / Editor 静态基线（真实 `DiaryReadScreen` / `EditorScreen` + 固定假状态）。
  *
- * `EditorScreen` 的宿主顶栏在真实页面里由 `DiaryPageScreen` 的 Scaffold 提供；这里用同一
+ * `EditorScreen` 的宿主顶栏在真实页面里由 `DiaryPageScreen` 作为覆盖层提供；这里用同一
  * `DiaryTopBar`（编辑态）+ 真实 `EditorScreen` 重现布局，不接 ViewModel / 数据库 / 生命周期。
  * 编辑正文是真实 `EditorScreen`（含真实 EditText 桥）；如果 screenshot 引擎对 AndroidView
  * 有额外限制，会在 C6 报告中注明。
@@ -160,24 +163,7 @@ private fun EditorPreviewContent(
                 showSearch = false,
             )
         }
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            containerColor = MaterialTheme.colorScheme.background,
-            topBar = {
-                DiaryTopBar(
-                    state = topBarState,
-                    onBack = {},
-                    onToggleSearch = {},
-                    onWrite = {},
-                    onShare = {},
-                    onExitSelect = {},
-                    onDeleteSelected = {},
-                    onInsertImage = actions::insertImage,
-                    onInsertLocation = actions::insertLocation,
-                    onSave = actions::save,
-                )
-            },
-        ) { innerPadding ->
+        Box(modifier = Modifier.fillMaxSize()) {
             EditorScreen(
                 initialParts = previewEditorParts,
                 loadToken = 1,
@@ -185,10 +171,23 @@ private fun EditorPreviewContent(
                 isNewBlock = false,
                 startTimeUtc = 1_790_000_000_000L,
                 actions = actions,
-                contentPadding = innerPadding,
+                contentPadding = PaddingValues(top = DiaryTopBarHeight),
                 startTimeLabel = "09:41",
                 autoTime = true,
                 modifier = Modifier.fillMaxSize(),
+            )
+            DiaryTopBar(
+                state = topBarState,
+                onBack = {},
+                onToggleSearch = {},
+                onWrite = {},
+                onShare = {},
+                onExitSelect = {},
+                onDeleteSelected = {},
+                onInsertImage = actions::insertImage,
+                onInsertLocation = actions::insertLocation,
+                onSave = actions::save,
+                modifier = Modifier.align(Alignment.TopStart),
             )
         }
         }

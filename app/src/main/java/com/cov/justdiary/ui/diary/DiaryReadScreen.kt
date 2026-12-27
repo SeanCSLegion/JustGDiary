@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -72,6 +74,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -108,7 +111,6 @@ import com.cov.justdiary.ui.components.LocationCard
 import com.cov.justdiary.ui.components.lunarFullLabelOf
 import com.cov.justdiary.ui.components.MarkerRow
 import com.cov.justdiary.ui.components.ReadLayout
-import com.cov.justdiary.ui.components.ShapedPressFeedback
 import com.cov.justdiary.ui.components.DiaryTimeChip
 import com.cov.justdiary.ui.components.rememberPrimaryCtaButtonShapes
 import com.cov.justdiary.ui.theme.EditorTypography
@@ -122,7 +124,7 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 /**
- * 日记阅读页（只有内容区 —— 顶栏在 [DiaryTopBar]，由 `DiaryPageScreen` 的 `Scaffold` 提供）。
+ * 日记阅读页（只有内容区 —— 顶栏在 [DiaryTopBar]，由 `DiaryPageScreen` 作为覆盖层提供）。
  * 对应 iOS `Views/Diary/DiaryPageView.swift` 的阅读态 + `ReadTextView` / `MediaViews`。
  *
  * ## 结构
@@ -147,7 +149,8 @@ import java.time.LocalDate
  * @param blocks 这一天的片段（时间 + 地点 + 内容），按时间升序。
  * @param keyword 页内搜索关键词（空则不搜索）。计数与步进键在悬浮的 [DiarySearchBarOverlay] 上。
  * @param scrollTargetBlockId 需要滚动到的片段 id（由"上一个/下一个"设置）。
- * @param contentPadding `Scaffold` 给的顶栏 / 系统栏让位。
+ * @param contentPadding 列表内容的内边距（宿主把悬浮顶栏高度放在这里）。它不缩小列表
+ * 视口，因此滚动中的内容可以从悬浮顶栏 / 搜索栏下方经过。
  */
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
@@ -195,6 +198,7 @@ fun DiaryReadScreen(
     val columnWidth: Dp = LocalAdaptiveLayout.current
         .contentColumn(ReadLayout.CONTENT_MAX_WIDTH.toFloat()).dp
     val listState = rememberLazyListState()
+    val layoutDirection = LocalLayoutDirection.current
     val reduceMotion = rememberReduceMotion()
     // C6：复用 C4 的主 CTA helper（静息 pill / 按下 8dp / reduce 不变形）。
     val ctaShapes = rememberPrimaryCtaButtonShapes()
@@ -251,7 +255,6 @@ fun DiaryReadScreen(
         state = listState,
         modifier = Modifier
             .fillMaxSize()
-            .padding(contentPadding)
             // 页内搜索会拉起键盘：内容区要让开 IME，否则最后一张卡被键盘压住滚不上来
             .imePadding()
             .testTag(DiaryReadListTestTag)
@@ -259,10 +262,13 @@ fun DiaryReadScreen(
                 detectTapGestures { focusManager.clearFocus() }
             },
         contentPadding = PaddingValues(
-            // 顶部要让开悬浮搜索栏，否则第一张卡被压在它下面
-            top = 10.dp + if (showSearch) SearchBarMetrics.TotalHeight else 0.dp,
+            start = contentPadding.calculateStartPadding(layoutDirection),
+            // 初始内容让开悬浮顶栏与搜索栏；滚动时视口仍延伸到它们下方。
+            top = contentPadding.calculateTopPadding() + 10.dp +
+                if (showSearch) SearchBarMetrics.TotalHeight else 0.dp,
+            end = contentPadding.calculateEndPadding(layoutDirection),
             // 日记路由没有 FAB：只保留原有 32dp 列表底部留白。
-            bottom = 32.dp,
+            bottom = contentPadding.calculateBottomPadding() + 32.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(Spacing.card),
     ) {
@@ -675,34 +681,28 @@ private fun TodoRow(
     highlights: List<DiarySearch.Highlight>,
     onToggle: () -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    ShapedPressFeedback(
-        interactionSource = interactionSource,
-        shape = MaterialTheme.shapes.large,
+    MarkerRow(
+        isTodo = true,
+        done = done,
+        modifier = Modifier
+            .heightIn(min = Spacing.hitTarget)
+            .toggleable(
+                value = done,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Checkbox,
+            ) { onToggle() },
     ) {
-        MarkerRow(
-            isTodo = true,
-            done = done,
-            modifier = Modifier
-                .heightIn(min = Spacing.hitTarget)
-                .toggleable(
-                    value = done,
-                    interactionSource = interactionSource,
-                    indication = null,
-                    role = Role.Checkbox,
-                ) { onToggle() },
-        ) {
-            Text(
-                text = AnnotatedString(text).withHighlights(highlights),
-                style = EditorTypography.textStyleFor(ContentPartStyle.body),
-                color = if (done) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-                textDecoration = if (done) TextDecoration.LineThrough else null,
-            )
-        }
+        Text(
+            text = AnnotatedString(text).withHighlights(highlights),
+            style = EditorTypography.textStyleFor(ContentPartStyle.body),
+            color = if (done) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+            textDecoration = if (done) TextDecoration.LineThrough else null,
+        )
     }
 }
 

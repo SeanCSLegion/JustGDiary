@@ -4,8 +4,10 @@ import android.content.Context
 import android.os.Build
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -167,8 +169,15 @@ fun JustDiaryTheme(
             motionScheme = MotionScheme.expressive(),
             shapes = JustDiaryShapes,
             typography = justDiaryTypography(fontScale),
-            content = content,
-        )
+        ) {
+            // 用户明确要求取消所有点击时出现的阴影 / 状态层特效：
+            // 既覆盖 foundation 的默认 indication，也覆盖 Material 组件显式使用的 ripple()。
+            CompositionLocalProvider(
+                LocalIndication provides NoPressIndication,
+                LocalRippleConfiguration provides null,
+                content = content,
+            )
+        }
     }
 }
 

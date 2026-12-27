@@ -1,14 +1,14 @@
 package com.cov.justdiary.ui.diary
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -30,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -38,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.cov.justdiary.R
 import com.cov.justdiary.data.DiaryTopBarState
@@ -50,20 +50,26 @@ import com.cov.justdiary.ui.theme.LocalJustDiaryColors
 /** 阅读态顶栏写作胶囊的定位标签；仅用于测试，不进入无障碍朗读。 */
 internal const val DiaryWriteTopBarTestTag = "diary_write_top_bar"
 
-/** 日记页悬浮顶栏容器的定位标签；仅用于测试。 */
+/** 日记页悬浮顶栏的定位标签；仅用于测试。 */
 internal const val DiaryTopBarTestTag = "diary_top_bar"
 
+/** 日记悬浮顶栏的槽位高度；阅读列表只把它作为初始内容留白，不缩小滚动视口。 */
+internal val DiaryTopBarHeight = 64.dp
+
 /**
- * 日记页悬浮顶栏：不再是铺满整行的 `TopAppBar`，而是一个内容宽度的圆形 tonal 胶囊，
- * 居中浮在 64dp 顶栏槽位内；按钮本身不再各自带边框/阴影，避免叠出多层“工具栏”。
+ * 日记页悬浮顶栏：保留原有按钮位置（左侧返回 / 关闭，右侧搜索、分享、写日记或编辑动作），
+ * 但不再使用 `TopAppBar`，也不画整行底条。它作为透明覆盖层浮在页面内容上，只有按钮本身
+ * 有背景、描边与静态 2dp 阴影；空白处不拦截滚动，内容可从按钮下方经过。
  *
- * | 形态 | 排列（从左到右） |
- * | --- | --- |
- * | 阅读 | 返回 · 搜索 · 分享 · 写日记（仅当天） |
- * | 多选 | 关闭 · 现有已选计数 · 删除（空选禁用） |
- * | 编辑 | 返回 · 插入图片 · 插入地点 · 保存 |
+ * | 形态 | 左侧 | 右侧 |
+ * | --- | --- | --- |
+ * | 阅读 | `←` 返回 | `search` · `share` · 写日记（仅当天） |
+ * | 多选 | `close` 退出多选 + 标题「已选择 N 项」 | `delete`（空选禁用） |
+ * | 编辑 | `←` 返回 | `image` · `add_location` · 保存 |
  *
- * 48dp 触控、内容宽度自适应与 [DiaryTopBarState] 的形态判断保持不变。
+ * 48dp 触控、未激活按钮的 tonal 圆底、搜索激活 `primaryContainer`、保存 `primary`
+ * 实心圆、删除 `errorContainer` 与写作胶囊均沿用 3.2.0 之前的样式；点击时不再绘制
+ * ripple / 状态层，也不改变形状或阴影。
  */
 @Composable
 fun DiaryTopBar(
@@ -81,92 +87,69 @@ fun DiaryTopBar(
     /** 正在获取位置：按钮显示 18dp 进度并禁用重复点击。 */
     insertingLocation: Boolean = false,
     onSave: () -> Unit = {},
-    /** 点顶栏空白处（标题区）：收键盘（规范 §2.2）。 */
-    onTapBlank: () -> Unit = {},
 ) {
-    val increasedContrast = LocalIncreasedContrast.current
-    val justDiaryColors = LocalJustDiaryColors.current
-    val border = if (increasedContrast) {
-        BorderStroke(JustDiaryElevation.borderWidthStrong, justDiaryColors.contentBorderStrong)
-    } else {
-        BorderStroke(JustDiaryElevation.borderWidth, justDiaryColors.contentBorder)
-    }
-    Box(
+    Row(
         modifier = modifier
+            .testTag(DiaryTopBarTestTag)
             .fillMaxWidth()
-            // 顶栏槽位仍为 64dp，空白处仍可点按收键盘；可视容器只包住中间的内容宽度。
-            .pointerInput(onTapBlank) {
-                detectTapGestures { onTapBlank() }
-            }
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-        contentAlignment = Alignment.Center,
+            .height(DiaryTopBarHeight)
+            // 与原 TopAppBar 一致：按钮视觉距屏幕两侧 16dp。
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(
-            modifier = Modifier
-                .testTag(DiaryTopBarTestTag)
-                .heightIn(min = 56.dp),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = 0.dp,
-            // 固定悬浮阴影；点按时不改变高度、形状或阴影。
-            shadowElevation = JustDiaryElevation.floating,
-            border = border,
-        ) {
-            Row(
-                modifier = Modifier.padding(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-            ) {
-                when (state.mode) {
-                    DiaryTopBarState.Mode.Read -> {
-                        DiaryTopBarIconButton(
-                            icon = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = BACK_LABEL,
-                            onClick = onBack,
-                        )
-                        ReadActions(
-                            searchActive = state.searchActive,
-                            showWrite = state.showWrite,
-                            onToggleSearch = onToggleSearch,
-                            onWrite = onWrite,
-                            onShare = onShare,
-                        )
-                    }
+        when (state.mode) {
+            DiaryTopBarState.Mode.Read -> {
+                DiaryTopBarIconButton(
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = BACK_LABEL,
+                    onClick = onBack,
+                )
+                Spacer(Modifier.weight(1f))
+                ReadActions(
+                    searchActive = state.searchActive,
+                    showWrite = state.showWrite,
+                    onToggleSearch = onToggleSearch,
+                    onWrite = onWrite,
+                    onShare = onShare,
+                )
+            }
 
-                    DiaryTopBarState.Mode.Select -> {
-                        DiaryTopBarIconButton(
-                            icon = Icons.Filled.Close,
-                            contentDescription = EXIT_SELECT_LABEL,
-                            onClick = onExitSelect,
-                        )
-                        Text(
-                            text = stringResource(R.string.read_select_count, state.selectedCount),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        DiaryTopBarIconButton(
-                            icon = Icons.Filled.Delete,
-                            contentDescription = DELETE_SELECTED_LABEL,
-                            onClick = onDeleteSelected,
-                            enabled = state.canDeleteSelected,
-                            tone = DiaryTopBarTone.Destructive,
-                        )
-                    }
+            DiaryTopBarState.Mode.Select -> {
+                DiaryTopBarIconButton(
+                    icon = Icons.Filled.Close,
+                    contentDescription = EXIT_SELECT_LABEL,
+                    onClick = onExitSelect,
+                )
+                Text(
+                    text = stringResource(R.string.read_select_count, state.selectedCount),
+                    modifier = Modifier.padding(start = 12.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.weight(1f))
+                DiaryTopBarIconButton(
+                    icon = Icons.Filled.Delete,
+                    contentDescription = DELETE_SELECTED_LABEL,
+                    onClick = onDeleteSelected,
+                    enabled = state.canDeleteSelected,
+                    tone = DiaryTopBarTone.Destructive,
+                )
+            }
 
-                    DiaryTopBarState.Mode.Edit -> {
-                        DiaryTopBarIconButton(
-                            icon = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = BACK_LABEL,
-                            onClick = onBack,
-                        )
-                        EditActions(
-                            onInsertImage = onInsertImage,
-                            onInsertLocation = onInsertLocation,
-                            insertingLocation = insertingLocation,
-                            onSave = onSave,
-                        )
-                    }
-                }
+            DiaryTopBarState.Mode.Edit -> {
+                DiaryTopBarIconButton(
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = BACK_LABEL,
+                    onClick = onBack,
+                )
+                Spacer(Modifier.weight(1f))
+                EditActions(
+                    onInsertImage = onInsertImage,
+                    onInsertLocation = onInsertLocation,
+                    insertingLocation = insertingLocation,
+                    onSave = onSave,
+                )
             }
         }
     }
@@ -182,7 +165,7 @@ private fun ReadActions(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         DiaryTopBarIconButton(
             icon = Icons.Filled.Search,
@@ -210,7 +193,7 @@ private fun EditActions(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         DiaryTopBarIconButton(
             icon = AppIcons.Image,
@@ -248,19 +231,31 @@ private fun DiaryTopBarIconButton(
     showProgress: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
+    val justDiaryColors = LocalJustDiaryColors.current
+    val increasedContrast = LocalIncreasedContrast.current
     val disabledContent = colors.onSurface.copy(alpha = 0.38f)
-    // 外层悬浮胶囊提供边界与阴影；按钮只保留语义强调，不再各自叠一层边框/阴影。
     val container = when (tone) {
-        DiaryTopBarTone.Neutral -> Color.Transparent
-        DiaryTopBarTone.Active -> if (enabled) colors.primaryContainer else Color.Transparent
-        DiaryTopBarTone.Primary -> if (enabled) colors.primary else Color.Transparent
-        DiaryTopBarTone.Destructive -> if (enabled) colors.errorContainer else Color.Transparent
+        DiaryTopBarTone.Neutral, DiaryTopBarTone.Active -> when {
+            !enabled -> colors.surfaceContainerHigh
+            tone == DiaryTopBarTone.Active -> colors.primaryContainer
+            else -> colors.surfaceContainerHigh
+        }
+
+        DiaryTopBarTone.Primary -> if (enabled) colors.primary else colors.surfaceContainerHigh
+        DiaryTopBarTone.Destructive -> if (enabled) colors.errorContainer else colors.surfaceContainerHigh
     }
     val content = when (tone) {
         DiaryTopBarTone.Neutral -> if (enabled) colors.onSurface else disabledContent
         DiaryTopBarTone.Active -> if (enabled) colors.onPrimaryContainer else disabledContent
         DiaryTopBarTone.Primary -> if (enabled) colors.onPrimary else disabledContent
         DiaryTopBarTone.Destructive -> if (enabled) colors.onErrorContainer else disabledContent
+    }
+    val border = if (tone == DiaryTopBarTone.Primary) {
+        null
+    } else if (increasedContrast) {
+        BorderStroke(JustDiaryElevation.borderWidthStrong, justDiaryColors.contentBorderStrong)
+    } else {
+        BorderStroke(JustDiaryElevation.borderWidth, justDiaryColors.contentBorder)
     }
     Surface(
         onClick = onClick,
@@ -269,6 +264,10 @@ private fun DiaryTopBarIconButton(
         shape = CircleShape,
         color = container,
         contentColor = content,
+        tonalElevation = 0.dp,
+        // 静态悬浮阴影：按钮独立浮在内容上，按压不改变阴影或形状。
+        shadowElevation = JustDiaryElevation.floating,
+        border = border,
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (showProgress) {
@@ -305,6 +304,12 @@ private fun DiaryWriteAction(onClick: () -> Unit) {
     // 48dp 图标按钮，不裁掉标签，也保留“写日记”的 contentDescription。
     val fullWidth = 14.dp + 19.dp + 6.dp + labelWidth + 17.dp
     val colors = MaterialTheme.colorScheme
+    val justDiaryColors = LocalJustDiaryColors.current
+    val border = if (LocalIncreasedContrast.current) {
+        BorderStroke(JustDiaryElevation.borderWidthStrong, justDiaryColors.contentBorderStrong)
+    } else {
+        BorderStroke(JustDiaryElevation.borderWidth, justDiaryColors.contentBorder)
+    }
 
     BoxWithConstraints {
         val showLabel = fontScale < 1.5f &&
@@ -324,6 +329,9 @@ private fun DiaryWriteAction(onClick: () -> Unit) {
             shape = CircleShape,
             color = colors.primaryContainer,
             contentColor = colors.onPrimaryContainer,
+            tonalElevation = 0.dp,
+            shadowElevation = JustDiaryElevation.floating,
+            border = border,
         ) {
             if (showLabel) {
                 Row(
@@ -331,7 +339,7 @@ private fun DiaryWriteAction(onClick: () -> Unit) {
                         .height(48.dp)
                         .padding(start = 14.dp, end = 17.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     WriteIcon(size = 19.dp, color = colors.onPrimaryContainer)
                     Text(

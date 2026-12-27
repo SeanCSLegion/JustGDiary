@@ -40,6 +40,7 @@ import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.ui.components.AppIcons
 import com.cov.justdiary.ui.components.ExpressivePageHero
+import com.cov.justdiary.ui.components.LocalBottomDockClearance
 import com.cov.justdiary.ui.theme.JustDiaryEasing
 import com.cov.justdiary.ui.theme.JustDiaryMotion
 import com.cov.justdiary.ui.theme.LocalJustDiaryExpressiveColors
@@ -69,6 +70,7 @@ fun FootprintScreen(
         .asPaddingValues()
         .calculateTopPadding()
     var appeared by remember { mutableStateOf(false) }
+    val bottomDockClearance = LocalBottomDockClearance.current
     LaunchedEffect(Unit) { appeared = true }
     val progress by animateFloatAsState(
         targetValue = if (appeared || reduceMotion) 1f else 0f,
@@ -86,7 +88,7 @@ fun FootprintScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().testTag("footprint_scroll"),
-            contentPadding = PaddingValues(bottom = 28.dp),
+            contentPadding = PaddingValues(bottom = bottomDockClearance + 28.dp),
         ) {
             item(key = "footprint-hero") {
                 FootprintHero(topInset = topInset)

@@ -50,6 +50,7 @@ import com.cov.justdiary.ui.components.DiaryVerticalDivider
 import com.cov.justdiary.ui.components.AppSnackbarHost
 import com.cov.justdiary.ui.components.HomeWriteFab
 import com.cov.justdiary.ui.components.HomeWriteFabDefaults
+import com.cov.justdiary.ui.components.LocalBottomDockClearance
 import com.cov.justdiary.ui.components.showActionSnackbar
 import com.cov.justdiary.app.DebugFlags
 import com.cov.justdiary.model.DateUtil
@@ -595,6 +596,8 @@ fun HomeScreen(
         )
         var quickWriteFabHeightPx by remember { mutableIntStateOf(0) }
         val quickWriteFabHeight = with(LocalDensity.current) { quickWriteFabHeightPx.toDp() }
+        // 底部导航是覆盖层：页面视口可以延伸到它下面，只在滚动末端 / 固定按钮处让位。
+        val dockClearance = LocalBottomDockClearance.current
         val quickWriteContentClearance = if (quickWriteVisible) {
             HomeWriteFabDefaults.clearance(quickWriteFabHeight)
         } else {
@@ -847,7 +850,7 @@ fun HomeScreen(
                     onToday = ::goToday,
                     showHeader = true,
                     showLunar = showLunarHere,
-                    bottomContentPadding = quickWriteContentClearance,
+                    bottomContentPadding = dockClearance + quickWriteContentClearance,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
@@ -862,7 +865,7 @@ fun HomeScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize(),
-                // ⚠️ **这里不能加 `clipToBounds`**：`padding(Scaffold 的 innerPadding)`
+                // ⚠️ **这里不能加 `clipToBounds`**：`padding(根 Scaffold 的 innerPadding)`
                 // 把这一层压到状态栏下沿，一旦裁剪，年层放大后超出日区的那一条就切在那里
                 // （用户："月到年的第一排还是有被切的问题"）。不裁的话它可以一直画到窗口
                 // 顶部、从状态栏底下穿过去 —— 与 iOS 的 `hFull` 模型一致。
@@ -886,7 +889,7 @@ fun HomeScreen(
                         // C6.6 修正：FAB 真正悬浮在内容之上，不再缩短月流视口形成全宽空白带。
                         // bottomInset 只放宽滚动末端，不改 rowH / cell / restOffset / morph。
                         viewportH = viewportH,
-                        bottomInset = quickWriteContentClearance.value,
+                        bottomInset = (dockClearance + quickWriteContentClearance).value,
                         widthDp = calendarW,
                         heightDp = bandH,
                         titleHeight = titleH,
@@ -977,7 +980,7 @@ fun HomeScreen(
                             onDayClick = onWeekDayClick,
                             onPageWeek = ::pageWeek,
                             onOpenDay = { onOpenDay(selectedDate) },
-                            bottomContentPadding = quickWriteContentClearance,
+                            bottomContentPadding = dockClearance + quickWriteContentClearance,
                             modifier = Modifier.align(Alignment.TopCenter),
                         )
                     }
@@ -1114,14 +1117,14 @@ fun HomeScreen(
                     .align(Alignment.BottomEnd)
                     .padding(
                         end = HomeWriteFabDefaults.HorizontalMargin,
-                        bottom = HomeWriteFabDefaults.BottomMargin,
+                        bottom = dockClearance + HomeWriteFabDefaults.BottomMargin,
                     )
                     // 量实际高度，让列表尾部留白和 Snackbar 一起按 FAB 真实高度让位。
                     .onSizeChanged { quickWriteFabHeightPx = it.height },
             )
         }
 
-        // Snackbar 落在内容之上、底栏之上（底栏由 RootScreen 的 Scaffold 占位，不重叠）。
+        // Snackbar 落在内容之上、悬浮底栏之上（两者是同一覆盖层，不能互相压住）。
         // C6.6：FAB 可见时再抬到 FAB 上沿之上，两者互不遮挡（未来日期的 toast 用）。
         AppSnackbarHost(
             hostState = snackbarHostState,
@@ -1129,7 +1132,7 @@ fun HomeScreen(
                 .align(Alignment.BottomCenter)
                 .padding(16.dp)
                 .padding(
-                    bottom = if (quickWriteVisible) {
+                    bottom = dockClearance + if (quickWriteVisible) {
                         HomeWriteFabDefaults.snackbarBottomPadding(quickWriteFabHeight)
                     } else {
                         0.dp

@@ -72,7 +72,7 @@ class ExpressiveNavigationBarTest {
     }
 
     @Test
-    fun `navigation dock is a compact centered floating capsule instead of a full row`() {
+    fun `navigation dock keeps the original full-width button positions as a floating capsule`() {
         rule.setContent {
             JustDiaryTheme {
                 Box(
@@ -91,15 +91,17 @@ class ExpressiveNavigationBarTest {
         val dock = rule.onNodeWithTag(ExpressiveNavigationBarTestTag).getUnclippedBoundsInRoot()
         val rootWidth = root.right - root.left
         val dockWidth = dock.right - dock.left
-        assertEquals("悬浮导航宽度上限为 300dp", 300f, dockWidth.value, 1f)
-        assertTrue(
-            "悬浮导航左右应保留明显页面空间（实际 ${rootWidth.value - dockWidth.value}dp）",
-            rootWidth.value - dockWidth.value >= 24f,
+        assertEquals("悬浮导航保留原先左右各 12dp 的宽度", 336f, dockWidth.value, 1f)
+        assertEquals(
+            "悬浮导航两侧只保留原有 12dp 边距",
+            24f,
+            rootWidth.value - dockWidth.value,
+            0.5f,
         )
         assertEquals(
-            "悬浮导航应水平居中",
-            ((root.left + root.right) / 2).value,
-            ((dock.left + dock.right) / 2).value,
+            "悬浮导航不应再收窄居中，左缘恢复 12dp",
+            root.left.value + 12f,
+            dock.left.value,
             1f,
         )
     }

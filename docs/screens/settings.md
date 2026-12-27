@@ -31,16 +31,16 @@
 
 导入导出通过系统文件选择器完成；输入备份口令的弹窗在导入之后不持久化口令。旧版本备份格式会被拒绝并说明原因。变更时核对权限拒绝后的入口、跨进程设置恢复、提醒重排和导入失败回滚。设置写入仍走异步提交与设置副作用，不绕过原有 ViewModel/协调器。
 
-## 状态栏、按压反馈与条件行动画（3.1.0 后修补）
+## 状态栏、按压反馈与条件行动画（3.1.0 后修补；按压反馈于 3.3.1 更新）
 
 以下改动已进入 `main`，但**没有升版本号、没有打新 tag、没有重新打包**；已发布的 3.1.0 APK 不包含它们。
 
 - **沉浸式顶栏**：设置、搜索、足迹通过 `AppTab.drawsBehindStatusBar = true` 显式 opt-in（设置仍为齿轮品牌 pill + JUSTDIARY）。`RootScreen.tabContentPadding` 只去掉这三个目标页的顶部 Scaffold inset，左右与底部 inset 保留；三个 Hero / 渐变顶栏的全宽背景继续铺到状态栏下，内容在页面内部通过 `WindowInsets.safeDrawing` 的顶部 inset 避让。首页与日记页不在此 opt-in 范围，仍由 Scaffold 统一避让状态栏。见 [横屏与可变窗口](../landscape-and-foldables.md) 和设计系统 §7.4。
-- **按压反馈同形**：设置行（菜单行、值行、开关行）使用 `ShapedPressFeedback` 共享 `MutableInteractionSource`，按下时 ripple 只画在 16dp 圆角覆盖层上，不裁剪 44dp 图标等内容；选项卡用 Material `Surface(selected, onClick)`，圆角从 20dp 形变到 28dp 时 ripple 也跟随形状。主导航入口、日记阅读长按卡、首页日片段卡、编辑器格式栏按钮、待办行、Editor 菜单行已按同一规则修正。规则与反例见设计系统 §6.1。
+- **按压反馈（3.3.1 起无状态层）**：3.1.0 后曾为设置行、主导航等使用 `ShapedPressFeedback` 让 ripple 贴合圆角容器；3.3.1 按用户要求已全部移除。`JustDiaryTheme` 现在通过 `LocalIndication = NoPressIndication` 与 `LocalRippleConfiguration = null` 全局关闭 ripple / hover / focus 状态层，设置行的整行点击、`Role`、`toggleable` 语义与 48dp 触控区保持不变，按下不再出现任何阴影或明暗特效。卡片静态阴影与选中态不变。规则见设计系统 §6.1。
 - **条件行过渡**：写日记提醒开关打开/关闭时，提醒卡的全部语义色（容器、文字、图标、switch、装饰）用 220ms 同曲线过渡；提醒时间行和通知权限行使用 `AnimatedVisibility` 从开关下方展开、向顶部收起并淡入淡出；通知权限单独变化时也过渡。reduce-motion 下颜色与显隐直接落终态。没有把条件内容做成会残留焦点的 `if` 切换。
 
 ## 验证索引
 
 - 截图基线：`app/src/screenshotTest/kotlin/com/cov/justdiary/ui/screenshot/C2SettingsPreviews.kt`（设置页 light / dark / 中文 / 高对比 / 2.0×，以及模拟 24dp 状态栏安全区的 Hero 预览）与 `AccessibilityDialogsPreviews.kt`（选项、口令、导入方式、镜像凭证、更新说明、结果、忙碌遮罩）。
 - 测试：`SettingsBodyInteractionTest`（选项即时回调、整行开关、选项卡 RadioButton 角色、提醒开关与通知权限行的显隐）、`SettingsSimplifiedCopyTest`（无折叠/无更新源、镜像凭证与存储汇总）、`SettingsCardContrastTest`（彩色卡片说明文字对比度）、`SettingsRowsA11yTest`（动作描述本地化）、`BrandPillTest`（三个 Hero 均无版本、关于卡保留完整版本）、`RootTabInsetsTest`（根 padding 只对设置/搜索/足迹去掉顶部 inset）及既有的导入行为测试。
-- 主导航（`ExpressiveNavigationBar`）在 `ui/root/`，规范见设计系统 §10.12；设置页不随导航改动改变内容路由。
+- 主导航（`ExpressiveNavigationBar`）在 `ui/root/`，规范见设计系统 §10.12；设置页不随导航改动改变内容路由。3.3.1 起主导航是根页面覆盖层，不占整行；设置列表视口延伸至导航下方，滚动末端通过 `LocalBottomDockClearance + 24dp` 留白，保证最后一张卡片可完整滚出。

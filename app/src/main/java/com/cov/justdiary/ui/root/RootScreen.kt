@@ -35,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.Alignment
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cov.justdiary.ui.adaptive.AdaptiveLayoutHost
 import com.cov.justdiary.ui.adaptive.rememberAdaptiveLayout
@@ -46,6 +47,8 @@ import com.cov.justdiary.data.LunarVisibility
 import com.cov.justdiary.model.DateUtil
 import com.cov.justdiary.service.DateFormats
 import com.cov.justdiary.ui.diary.DiaryPageScreen
+import com.cov.justdiary.ui.components.FloatingDockDefaults
+import com.cov.justdiary.ui.components.LocalBottomDockClearance
 import com.cov.justdiary.ui.footprint.FootprintScreen
 import com.cov.justdiary.ui.footprint.FootprintViewModel
 import com.cov.justdiary.ui.home.HomeViewModel
@@ -59,7 +62,8 @@ import com.cov.justdiary.ui.theme.rememberReduceMotion
 
 /**
  * 根界面：主导航宿主。几何只在此读取一次并经 LocalAdaptiveLayout 下发；
- * 主导航使用 Expressive 悬浮胶囊（见 [ExpressiveNavigationBar]），横屏页面按窗口几何自适应。
+ * 主导航使用 Expressive 悬浮胶囊（见 [ExpressiveNavigationBar]），作为覆盖层浮在
+ * 标签页内容之上（不再放进 `Scaffold.bottomBar` 占位），横屏页面按窗口几何自适应。
  */
 @Composable
 fun RootScreen(modifier: Modifier = Modifier) {
@@ -152,14 +156,11 @@ fun RootScreen(modifier: Modifier = Modifier) {
         val layoutDirection = LocalLayoutDirection.current
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
         Scaffold(
-            bottomBar = {
-                ExpressiveNavigationBar(
-                    selected = selected,
-                    onSelect = { selectedName = it.name },
-                )
-            },
         ) { innerPadding ->
-            CompositionLocalProvider(LocalAdaptiveLayout provides adaptive) {
+            CompositionLocalProvider(
+                LocalAdaptiveLayout provides adaptive,
+                LocalBottomDockClearance provides FloatingDockDefaults.Clearance,
+            ) {
                 AnimatedContent(
                     targetState = selected,
                     transitionSpec = {
@@ -195,6 +196,12 @@ fun RootScreen(modifier: Modifier = Modifier) {
                 }
             }
         }
+        // 覆盖在标签页内容之上；后面的日记全屏路由会继续盖住它。
+        ExpressiveNavigationBar(
+            selected = selected,
+            onSelect = { selectedName = it.name },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
         // 将日记页作为覆盖路由保留在主页面之上。首页持续处于组合树内，
         // 普通返回与预测性返回都能露出真实日历，AnimatedVisibility 负责完整进退场。
         AnimatedVisibility(
@@ -234,7 +241,7 @@ fun RootScreen(modifier: Modifier = Modifier) {
 }
 
 /**
- * 根 Scaffold 下发给标签页的 padding。
+ * 根 Scaffold 下发给标签页的 padding（只含系统栏安全区，不再含底部导航占位）。
  *
  * [AppTab.drawsBehindStatusBar] 为 true 的页面去掉顶部 inset（不改变左右/底部），
  * 由该页面在自己的全宽背景内消费安全区。把这段逻辑集中在这里，避免各页面用

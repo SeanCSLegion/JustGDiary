@@ -114,6 +114,7 @@ import com.cov.justdiary.ui.components.ExpressiveHeroShape
 import com.cov.justdiary.ui.components.FilterChipOption
 import com.cov.justdiary.ui.components.HiddenPageHeading
 import com.cov.justdiary.ui.components.InputPill
+import com.cov.justdiary.ui.components.LocalBottomDockClearance
 import com.cov.justdiary.ui.components.PageHeroContent
 import com.cov.justdiary.ui.components.PageHeroTopBarTitle
 import com.cov.justdiary.ui.components.QuietCard
@@ -842,10 +843,11 @@ private fun SearchResultsBody(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
+    val bottomDockClearance = LocalBottomDockClearance.current
     LazyColumn(
         state = listState,
         modifier = modifier,
-        contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = bottomDockClearance + 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (!state.hasAnyCondition) {

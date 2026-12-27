@@ -1,6 +1,6 @@
 # JustDiary Expressive 设计系统（顶层母本）
 
-- 状态：**设计方向已确认并已落地**（2026-12-27）。**设置页（D1）与主导航已在 3.1.0 落地**；3.1.0 后的按压反馈、状态栏与条件行修补已进入 `main`（§17）。**搜索页（§18）与足迹页（§19）已在 3.3.0 实现**（2026-12-27；搜索紧凑顶栏已按用户复核收紧，足迹页取消全部卡片自定义并删除本机布局存储）。**首页（§20）与日记页（§21）已在 3.2.0 实现**。**全页 Hero 品牌 pill 统一为「页面图标 + JUSTDIARY」、不带版本，已在设置/搜索/足迹三个 Hero 落地；完整版本只在设置关于卡。** 其余界面按 §12 的顺序逐步复用。
+- 状态：**设计方向已确认并已落地**（2026-12-27）。**设置页（D1）与主导航已在 3.1.0 落地**；3.1.0 后的按压反馈、状态栏与条件行修补已进入 `main`（§17）。**搜索页（§18）与足迹页（§19）已在 3.3.0 实现**（2026-12-27；搜索紧凑顶栏已按用户复核收紧，足迹页取消全部卡片自定义并删除本机布局存储）。**首页（§20）与日记页（§21）已在 3.2.0 实现**。**全页 Hero 品牌 pill 统一为「页面图标 + JUSTDIARY」、不带版本，已在设置/搜索/足迹三个 Hero 落地；完整版本只在设置关于卡。** 3.3.1 起主导航与日记顶栏改为不占位的覆盖层、恢复原按钮位置，并全局移除点击 ripple / 状态层（§6.1、§10.12、§10.14）。其余界面按 §12 的顺序逐步复用。
 - 适用范围：Compose UI 的页面 Hero、卡片、按钮、选择器、底部面板、对话框、忙碌遮罩等“界面外衣”。
 - 不变范围：阅读正文、编辑器段落、分享长图、日历几何、首页 morph、数据库 / 备份 / 权限 / 更新 / 设置行为。它们继续以当前代码与 `docs/screens/` 为准。
 - 与 3.0 的关系：本文件是下一轮 Expressive 改版的**视觉母本**。它有意放宽 3.0“纸面 90%，表达 10%”对页面 chrome 的限制，把更鲜明的颜色、形状与动效放到导航、标题和设置类控件上；**3.0 对阅读/编辑内容的保护、DynamicTypeMetrics、动态色、深色、reduce-motion、无障碍和数据契约继续有效**。
@@ -30,7 +30,7 @@
 | 界面 | 表达强度 | 主要表达点 | 明确不做 |
 |---|---|---|---|
 | **设置** | 高（首个试点，3.1.0 已落地） | Hero、分区色卡、动态色 tile、提醒时间块、备份大按钮、整套 Expressive 弹层 | 不折叠设置项；不改权限、备份、更新语义 |
-| **主导航** | 高（3.1.0 已落地） | 悬浮胶囊、4 个固定入口、primaryContainer 选中胶囊、指示器弹簧滑动 | 不改路由/入口数量；不遮挡内容；不隐藏入口或新增手势 |
+| **主导航** | 高（3.1.0 已落地） | 悬浮胶囊、4 个固定入口、primaryContainer 选中胶囊、指示器弹簧滑动 | 不改路由/入口数量；覆盖层不占位，内容可从下方经过；不隐藏入口或新增手势 |
 | **首页** | 中（已实现，2026-12-27） | 两枚同款 tonal 胶囊、secondary 墨条标记、DayPanel 纸卡与时间胶囊、唯一 HomeWriteFab（见 §20） | 不改日历几何、三态 morph 的 600ms 曲线/阈值与状态机；不加 Hero/PageSun/背景渐变；DayPanel 底部 CTA 已按用户确认移除 |
 | **搜索** | 中（3.3.0 已实现） | SearchHero 入口→紧凑搜索模式；搜索框、筛选卡与条件胶囊、结果卡、结果区计数与独立状态卡；宽屏顶部 bar；日期面板外衣（见 §18） | 不改“提交才查询”、AND、范围、历史与分页语义；不加联想、排序、位置筛选或逐条历史删除 |
 | **足迹** | 高（3.3.0 已实现；已取消全部自定义） | FootprintHero；固定六卡 bento；焦点累计、青绿连续、莓粉月度之最、三张角色图表；数据字号（见 §19） | 不改统计口径；六张卡固定显示；无排序/尺寸/显隐/布局保存，卡片不可点、不新增动作 |
@@ -191,31 +191,32 @@ Hero、sheet title 使用较紧的负字距（约 -4%～-6%）；行标题约 -1
 - 筛选 chip：未选中 8dp、选中 pill、按下 8dp；reduce-motion 三态同形。
 - 允许的 2dp 级视觉微调由组件内部完成；不要在业务页面散落新的 `RoundedCornerShape(数字)`。
 
-### 6.1 按压反馈必须与容器同形
+### 6.1 点击不产生阴影 / 状态层
 
-**规则**：ripple / hover / focus 状态层必须落在与容器相同的 `Shape` 内；有圆角的
-Surface、胶囊、圆形按钮和卡片上出现矩形按压层，是视觉缺陷，不是“点击阴影”的正常表现。
+**规则**：2026-12-27 用户复核 3.3.0 后明确：导航栏、设置项以及所有可点击控件在按下时
+不应出现阴影、明暗状态层或水波纹特效。3.3.1 起全局关闭按压视觉反馈；点击后的选中、
+切页、弹层和业务结果仍照常发生。
 
-实现优先级（3.1.0 后按用户反馈补齐）：
+实现约定：
 
-1. 能用 Material 组件就用：带 `onClick` / `selected` / `checked` 的 `Surface`、`Button`、
-   `IconButton`、`FilterChip` 等内部已经把 `clip(shape)` 放在 `clickable/selectable` 之前。
-2. 自定义容器把 `clip(shape)` 写在交互节点之前，例如
-   `Modifier.clip(shape).clickable(...)`；不要把 `clickable/selectable` 写在
-   **非可点击 Surface** 的调用方 modifier 上，Surface 自己的 clip 在其后，会把 ripple 漏成矩形。
-3. 视觉形状小于触控区，或内容不能被圆角裁剪时，共享同一个 `MutableInteractionSource`：
-   交互节点只负责手势/语义（`indication = null`），在带形状的覆盖层上
-   `.indication(interactionSource, ripple())`。统一复用
-   [PressFeedback.kt](../app/src/main/java/com/cov/justdiary/ui/components/PressFeedback.kt)
-   的 `ShapedPressFeedback`（设置行、主导航；`FormatButton` 是 48dp 触控 / 40dp 视觉圆的同构
-   手写实现）。不要为了形状反馈把内容一起裁掉。
-4. 不要用外层再包一层 `clip(shape)` 来“修”已经正确的 Surface：这会改变卡片圆角的抗锯齿
-   （3.1.0 后修补已验证会出现 diff），还可能裁掉阴影；M3 Surface 自带 clip 时不需要第二层。
-5. 48dp 触控目标不因视觉形状缩小；语义/点击节点留在 48dp 的父层，视觉圆和 ripple 可以更小。
-6. 代码检查只看 modifier 顺序不够，还要实际按下（Compose 交互测试 / 真机）确认效果。
-
-已按此规则检查：主导航入口、设置行与选项卡、日记阅读卡（含长按选中）、首页日片段卡、
-编辑器格式栏按钮、待办行、Editor 菜单行。新增可点组件沿用同一条规则，不要每个页面重新发明。
+1. `JustDiaryTheme` 在 `MaterialExpressiveTheme` 内同时提供 `LocalIndication = NoPressIndication`
+   与 `LocalRippleConfiguration = null`。前者覆盖 foundation 的 `clickable` / `selectable` /
+   `toggleable` 默认指示，后者覆盖 Material 组件内部显式使用的 `ripple()`；实现见
+   [NoPressIndication.kt](../app/src/main/java/com/cov/justdiary/ui/theme/NoPressIndication.kt)
+   与 [Theme.kt](../app/src/main/java/com/cov/justdiary/ui/theme/Theme.kt)。
+2. 不要重新引入 `ShapedPressFeedback`、`.indication(..., ripple())` 或逐个按钮手写的 pressed /
+   focused 状态层。自定义交互节点可继续显式传 `indication = null`（Compose 要求同时传
+   `interactionSource`）；不要靠外层 `clip(shape)` 裁内容来隐藏状态层。
+3. 状态反馈依靠选中态、内容变化、弹层与无障碍语义；控件的 `role`、点击语义、48dp 触控区、
+   启用 / 禁用逻辑不因移除 ripple 而改变。圆角容器仍保持正确的形状裁剪与点击范围。
+4. 静态阴影用于表达层级（底部导航、悬浮顶栏按钮、FAB、卡片），不属于点击特效；所有
+   `default` / `pressed` / `focused` / `hovered` / `dragged` / `disabled` elevation 必须相同。
+   `HomeWriteFab`、`AssistPill`、`FilterChip` 等已显式固定交互态 elevation；主 `Button` 默认
+   按下 elevation 为 0。
+5. 验证：`ThemePressFeedbackTest` 锁定主题 locals，并在按下 Material `Surface` 时逐像素比较
+   保持完全一致（无 ripple / 状态层）；`RootTabNavigationTest`、`ExpressiveNavigationBarTest`、
+   `DiaryChromeTest`、`DiaryWriteEntriesTest` 锁定覆盖层不占位与按钮原位置；截图基线锁定
+   静态外观。不能只看 modifier 顺序，必须实际按下或做像素回归。
 
 ## 7. 间距、布局与响应式
 
@@ -276,7 +277,7 @@ Surface、胶囊、圆形按钮和卡片上出现矩形按压层，是视觉缺�
 
 不要给阅读正文卡加阴影或大圆角。深色下不要只靠阴影做层级；颜色容器 + 边框 + 表面亮度共同承担。
 
-首页/日记设计补充：顶栏胶囊与 48dp 圆形按钮使用 1dp raised 层次；条目纸卡与编辑器纸张保持 0dp 阴影和 16dp 圆角；DayCover 用颜色块/28dp 圆角而不是阴影；`HomeWriteFab` 使用 2dp `floating`。详情见 §20/§21。
+首页/日记设计补充：日记顶栏的 48dp 独立按钮与写作胶囊使用静态 2dp `floating` 层次；底部主导航使用 72dp 高容器与 `modal` 阴影；条目纸卡与编辑器纸张保持 0dp 阴影和 16dp 圆角；DayCover 用颜色块/28dp 圆角而不是阴影；`HomeWriteFab` 使用 2dp `floating`。所有阴影都不随点击变化。详情见 §20/§21。
 
 ## 9. 动效
 
@@ -381,12 +382,12 @@ Surface、胶囊、圆形按钮和卡片上出现矩形按压层，是视觉缺�
 
 设计图：[settings-expressive-navbar.png](design-proposal/settings-expressive-navbar.png)
 
-- **结构与位置**：`Scaffold` 的 `bottomBar` 内悬浮胶囊；外侧上下左右保留安全让位（左右至少 12dp、上 4dp、下 10dp，先消费 `WindowInsets.navigationBars`）。容器 72dp 高、32dp 圆角（`extraLargeIncreased`）、`surfaceContainerHigh`、1dp tonal elevation + modal shadow；正常字号宽度为 `min(可用宽 − 24dp, 300dp)` 并水平居中，大字号（`fontScale ≥ 1.3`）放宽到最多 336dp，避免四标签挤压；高对比下使用 1.5dp 强描边。横屏/折叠屏仍按窗口几何布局，不按设备分支。点击不再抬升阴影。
+- **结构与位置**：根页面 `Box` 中 `Alignment.BottomCenter` 的**覆盖层**，不再放进 `Scaffold.bottomBar`；`RootScreen` 的 Scaffold 只负责系统栏安全区，并通过 `LocalBottomDockClearance` 向标签页下发 86dp 的覆盖高度（72dp 容器 + 上 4dp + 下 10dp）。导航先消费 `WindowInsets.navigationBars`，左右各留 12dp；容器 72dp 高、32dp 圆角（`extraLargeIncreased`）、`surfaceContainerHigh`、1dp tonal elevation + 6dp modal shadow，高对比下使用 1.5dp 强描边。3.3.1 起恢复原先接近满宽的按钮位置（可用宽 − 24dp），不再收窄居中到 300dp / 336dp；横屏按窗口几何布局，不按设备分支。点击不抬升阴影、不绘制 ripple。
 - **入口**：4 个固定 `AppTab`（Journal / Footprint / Search / Settings），等宽；未选中图标与标签用 `onSurfaceVariant`，选中项落到 `primaryContainer` 胶囊并使用 `onPrimaryContainer`，标签加粗；整项仍保留 ≥48dp 触控尺寸。
 - **指示器**：宽度等于单个入口，位置随 `selected` 用 `spring(dampingRatio = 0.76, stiffness = 300)` 滑动；`rememberReduceMotion()` 为真时用 `snap()` 直接落位。
 - **标签与字号**：`labelSmall`；大字号下用 `BasicText` 的 `TextAutoSize.StepBased(min = 7sp)` 自动缩小，2.0× 时完整显示 “Footprint / Settings”，不裁字。选中项与未选中项使用同一文字语义，不靠图标单独表达选中。
-- **语义与边界**：整项 `selectable(role = Role.Tab)`，图标 `contentDescription = null`，标签作为可见文字；选中变化只切换内容，不改路由或 `Scaffold` 的 `innerPadding`。指示器在入口下层，不拦截点击。
-- **实现**：`ui/root/ExpressiveNavigationBar.kt`，由 `ui/root/RootScreen.kt` 接入；预览见 `C31ExpressivePreviews.kt`（light / dark / high-contrast / 2.0×）。
+- **语义与边界**：整项 `selectable(role = Role.Tab)`，图标 `contentDescription = null`，标签作为可见文字；选中变化只切换内容，导航不参与页面布局，不再改 `Scaffold.innerPadding`。内容视口延伸到导航下方，可滚动内容只在末端按 `LocalBottomDockClearance` 留白；首页 FAB / Snackbar 同样按该 clearance 停在导航上方。指示器在入口下层，不拦截点击。
+- **实现**：`ui/root/ExpressiveNavigationBar.kt` + `ui/components/FloatingDock.kt`（几何与 `LocalBottomDockClearance`），由 `ui/root/RootScreen.kt` 接入；预览见 `C31ExpressivePreviews.kt`（light / dark / high-contrast / 2.0×）。测试：`ExpressiveNavigationBarTest`、`RootTabNavigationTest`、`RootTabInsetsTest`。
 
 ### 10.13 数据卡与图表（足迹页，3.3.0 已实现）
 
@@ -406,7 +407,7 @@ Surface、胶囊、圆形按钮和卡片上出现矩形按压层，是视觉缺�
 
 - **条目卡 + 时间胶囊**：条目卡保持 16dp 圆角、12dp 内边距、1dp 轻描边、0dp 阴影；Home 使用 `surfaceContainerLow`，日记阅读使用 `quietCard`。首页与日记阅读的时间从纯文本改为 24dp 高的 `time chip`（`surfaceContainerHigh` 底、现有 `schedule` 图标、`onSurfaceVariant` 文字）；没有开始时间时不显示。正文、行高、图片、地点、引用和待办几何均由原组件负责，**不在本组件内重写**。
 - **首页写作胶囊（HomeWriteFab）**：仅首页月/周/分栏且选中今天、非 morph 时可见。64dp 高、28dp 圆角、2dp floating 阴影；`primaryContainer` 外底，左侧 48dp `primary` 圆章 + 现有编辑图标，标签沿用 `index_write` / `index_continue_write`。大字号或宽度不足时退为 64dp 图标按钮，动作与标签不变。日记阅读页不调用。按下不改变形状与阴影。
-- **悬浮顶栏 + 圆形按钮**：日记阅读 / 编辑使用 64dp 槽位内、56dp 高的内容宽度居中悬浮胶囊（`surfaceContainerHigh`、`extraLarge` / pill 形状、静态 2dp floating、高对比强描边），不再铺满整行。内部 48dp 控件在胶囊内透明底；激活用 `primaryContainer`，保存用 `primary` 实心 + `onPrimary`，删除用 `errorContainer`。所有按钮及筛选 chip 的交互态不增加阴影；不新增图标。
+- **悬浮顶栏 + 圆形按钮**：3.3.1 起日记阅读 / 编辑顶栏是安全区顶部的透明**覆盖层**（64dp 高），不再放入 `Scaffold.topBar`，也不使用居中胶囊；按钮恢复原先位置：左侧返回 / 关闭（多选时计数紧随其后），右侧搜索 / 分享 / 写日记或编辑动作。每个 48dp 按钮独立带 `surfaceContainerHigh` 中性圆底与描边，激活用 `primaryContainer`，保存用 `primary` 实心 + `onPrimary`，删除用 `errorContainer`，各带静态 2dp floating 阴影。阅读列表视口从安全区顶部开始，仅以 `contentPadding` 顶部 64dp 作为初始留白，滚动内容可从按钮下方经过；编辑页以 64dp 顶部 padding 从顶栏下开始。按钮点击不绘制 ripple / 状态层、不改变形状或阴影；不新增图标。
 
 ## 11. 无障碍与状态
 
@@ -487,7 +488,7 @@ versionCode/versionName、没有打新 tag、没有重新打包或上传**。因
 APK 仍是修补前的构建，下面的规则和代码以当前 `main` 为准。3.1.0 发布记录保持
 850 tests / 67 screenshots；首页/日记实现前的 main 为 **855 tests / 68 screenshots**。首页/日记实现后（2026-12-27）为 **860 tests / 71 screenshots**，见 §20/§21。
 
-- **按压反馈形状（通病）**：新增共享 `ui/components/PressFeedback.kt` 的
+- **按压反馈形状（通病；3.3.1 已整体移除，见 §6.1）**：当时新增共享 `ui/components/PressFeedback.kt` 的
   `ShapedPressFeedback`，用同一 `MutableInteractionSource` 把 ripple 画在带形状的覆盖层上，
   不裁内容。设置行（MenuRow/ValueRow/SwitchRow）、主导航、待办行、Editor 菜单行接入；
   设置选项卡（OptionCard）改用 Material `Surface(selected, onClick)`；日记阅读长按卡

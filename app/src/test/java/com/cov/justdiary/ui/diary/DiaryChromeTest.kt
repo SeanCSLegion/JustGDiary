@@ -93,7 +93,7 @@ class DiaryChromeTest {
     }
 
     @Test
-    fun `diary top toolbar is a compact centered floating capsule`() {
+    fun `diary top bar keeps back at left and actions at right instead of a centered capsule`() {
         rule.setContent {
             JustDiaryTheme(themeMode = AppSettings.THEME_LIGHT, dynamicColor = false) {
                 Box(
@@ -115,16 +115,19 @@ class DiaryChromeTest {
 
         val root = rule.onRoot().getUnclippedBoundsInRoot()
         val toolbar = rule.onNodeWithTag(DiaryTopBarTestTag).getUnclippedBoundsInRoot()
-        val rootWidth = root.right - root.left
-        val toolbarWidth = toolbar.right - toolbar.left
+        val back = rule.onNodeWithContentDescription(str(R.string.a11y_back))
+            .getUnclippedBoundsInRoot()
+        val write = rule.onNodeWithTag(DiaryWriteTopBarTestTag).getUnclippedBoundsInRoot()
+        assertEquals("返回按钮距左侧 16dp", (root.left + 16.dp).value, back.left.value, 1f)
+        assertEquals("写作入口距右侧 16dp", (root.right - 16.dp).value, write.right.value, 1f)
         assertTrue(
-            "悬浮顶栏不能再次占满整行（实际 ${toolbarWidth.value} / 根宽 ${rootWidth.value}）",
-            rootWidth.value - toolbarWidth.value >= 24f,
+            "返回与写作入口仍应分居左右，而不是收进居中胶囊（back=${back.left}, write=${write.left}）",
+            write.left.value - back.right.value > 100f,
         )
         assertEquals(
-            "悬浮顶栏应水平居中",
-            ((root.left + root.right) / 2).value,
-            ((toolbar.left + toolbar.right) / 2).value,
+            "顶栏覆盖层与根容器同宽",
+            root.right.value,
+            toolbar.right.value,
             1f,
         )
     }

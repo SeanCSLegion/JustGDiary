@@ -108,7 +108,7 @@ import kotlinx.coroutines.launch
  *
  * ```
  * ┌──────────────────────────────────────┐
- * │ ←(拦截)       [插图] [插入地点] [保存]  │  ← 顶栏在 DiaryPageScreen 的 Scaffold 里
+ * │ ←(拦截)       [插图] [插入地点] [保存]  │  ← 顶栏由 DiaryPageScreen 覆盖在上方
  * ├──────────────────────────────────────┤
  * │ ┌────────────────────────────────┐   │
  * │ │ ( 🕐 21:40 )                    │   │  ← 时间胶囊（auto_time 开才显示）
@@ -132,7 +132,7 @@ import kotlinx.coroutines.launch
  *
  * ## 宿主怎么驱动它
  *
- * 顶栏的「插入图片 / 插入地点 / 保存」属于宿主（`Scaffold` 的 `topBar`），
+ * 顶栏的「插入图片 / 插入地点 / 保存」属于宿主（`DiaryPageScreen` 的悬浮覆盖层），
  * 由 [EditorActions] 这个把手转发进来 —— 编辑器不需要把自己的状态提升出去。
  * 地点卡的定位与权限由宿主提供的 [onCaptureLocation] 完成，卡片插入仍发生在这里，
  * 因为只有编辑器知道当前光标位置。
@@ -445,7 +445,6 @@ fun EditorScreen(
         }
         actions.onFlushDraft = { latestOnDraftChanged(currentDraft()) }
         actions.onCancelPendingLocation = { locationJob?.cancel() }
-        actions.onDismissKeyboard = { dismissKeyboard(context, editText, focusManager) }
     }
 
     val currentLine = state.currentLine
@@ -751,7 +750,6 @@ class EditorActions {
     internal var onInsertImage: () -> Unit = {}
     internal var onInsertLocation: () -> Unit = {}
     internal var onSave: () -> Unit = {}
-    internal var onDismissKeyboard: () -> Unit = {}
     internal var onFlushDraft: () -> Unit = {}
     internal var onCancelPendingLocation: () -> Unit = {}
 
@@ -764,9 +762,6 @@ class EditorActions {
     fun insertImage() = onInsertImage()
     fun insertLocation() = onInsertLocation()
     fun save() = onSave()
-
-    /** 点顶栏空白 / 内容空白时收键盘（规范 §3.8）。 */
-    fun dismissKeyboard() = onDismissKeyboard()
 
     /**
      * 把编辑器当前内容立刻上报给宿主（同步更新 controller 的 pendingDraft 并重启 250ms 去抖）。

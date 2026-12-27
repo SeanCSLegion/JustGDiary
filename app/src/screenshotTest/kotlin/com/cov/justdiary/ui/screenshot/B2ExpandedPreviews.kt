@@ -4,11 +4,11 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -42,6 +42,7 @@ import com.cov.justdiary.ui.components.DateRangeSheet
 import com.cov.justdiary.ui.diary.DiaryFormatBar
 import com.cov.justdiary.ui.diary.DiaryReadScreen
 import com.cov.justdiary.ui.diary.DiaryTopBar
+import com.cov.justdiary.ui.diary.DiaryTopBarHeight
 import com.cov.justdiary.ui.diary.EditorBlockStyle
 import com.cov.justdiary.ui.diary.InlineFlags
 import com.cov.justdiary.ui.diary.ReadBlock
@@ -56,7 +57,6 @@ import com.cov.justdiary.ui.theme.JustDiaryColors
 import com.cov.justdiary.ui.theme.JustDiaryTheme
 import com.cov.justdiary.ui.theme.LocalIncreasedContrast
 import com.cov.justdiary.ui.theme.LocalJustDiaryColors
-import com.cov.justdiary.ui.theme.LocalJustDiaryExpressiveColors
 import com.cov.justdiary.ui.theme.LocalReduceMotion
 import java.time.LocalDate
 
@@ -194,21 +194,7 @@ internal fun DiaryReadPagePreview(
                 showSearch = false,
             )
         }
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            containerColor = LocalJustDiaryExpressiveColors.current.page,
-            topBar = {
-                DiaryTopBar(
-                    state = topBarState,
-                    onBack = {},
-                    onToggleSearch = {},
-                    onWrite = {},
-                    onShare = {},
-                    onExitSelect = {},
-                    onDeleteSelected = {},
-                )
-            },
-        ) { innerPadding ->
+        Box(modifier = Modifier.fillMaxSize()) {
             DiaryReadScreen(
                 dayTitle = dateFormats.dayTitle(previewDay),
                 blocks = blocks,
@@ -219,7 +205,18 @@ internal fun DiaryReadPagePreview(
                 selectMode = selectMode,
                 selectedIds = selectedIds,
                 showWriteButton = true,
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
+                contentPadding = PaddingValues(top = DiaryTopBarHeight),
+                modifier = Modifier.fillMaxSize(),
+            )
+            DiaryTopBar(
+                state = topBarState,
+                onBack = {},
+                onToggleSearch = {},
+                onWrite = {},
+                onShare = {},
+                onExitSelect = {},
+                onDeleteSelected = {},
+                modifier = Modifier.align(Alignment.TopCenter),
             )
         }
     }

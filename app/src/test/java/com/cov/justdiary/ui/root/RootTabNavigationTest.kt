@@ -1,16 +1,22 @@
 package com.cov.justdiary.ui.root
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import com.cov.justdiary.JustDiaryApplication
 import com.cov.justdiary.model.AppSettings
+import com.cov.justdiary.ui.components.HomeWriteFabTestTag
 import com.cov.justdiary.ui.home.HomeMonthContentViewportTestTag
 import com.cov.justdiary.ui.theme.JustDiaryTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,5 +67,39 @@ class RootTabNavigationTest {
         AppTab.entries.forEach { tab ->
             rule.onNode(hasText(tabLabel(tab)) and hasClickAction()).assertExists()
         }
+    }
+
+    @Test
+    fun `bottom navigation overlaps the full-height home viewport and fab stays above it`() {
+        rule.setContent {
+            JustDiaryTheme(themeMode = AppSettings.THEME_LIGHT, dynamicColor = false) {
+                RootScreen()
+            }
+        }
+        waitForTag(HomeMonthContentViewportTestTag)
+        waitForTag(HomeWriteFabTestTag)
+
+        val root = rule.onRoot().getUnclippedBoundsInRoot()
+        val viewport = rule.onNodeWithTag(HomeMonthContentViewportTestTag)
+            .getUnclippedBoundsInRoot()
+        val dock = rule.onNodeWithTag(ExpressiveNavigationBarTestTag)
+            .getUnclippedBoundsInRoot()
+        val fab = rule.onNodeWithTag(HomeWriteFabTestTag).getUnclippedBoundsInRoot()
+
+        assertTrue(
+            "底部导航必须覆盖在内容视口上，而不是排在视口下方（dock=${dock.top}..${dock.bottom}, " +
+                "viewport=${viewport.top}..${viewport.bottom}）",
+            dock.top < viewport.bottom && dock.bottom > viewport.top,
+        )
+        assertEquals(
+            "底部导航恢复原先左右各 12dp 的宽度",
+            12f,
+            (dock.left - root.left).value,
+            1f,
+        )
+        assertTrue(
+            "首页 FAB 必须停在悬浮导航上方（fab底 ${fab.bottom} / 导航顶 ${dock.top}）",
+            fab.bottom <= dock.top,
+        )
     }
 }

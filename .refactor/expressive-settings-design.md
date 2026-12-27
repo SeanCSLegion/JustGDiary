@@ -2,7 +2,7 @@
 
 - 状态：**设计完成，3.1.0 已落地**（2026-12-27）。方向已由用户确认；实现与测试索引见母本 §16。**2026-12-27 后续设计确认：全页 Hero 品牌 pill 统一为「页面图标 + JUSTDIARY」、不带版本；本页设计源/图稿已按新规则更新，3.1.0 当前代码仍是旧版本后缀，待后续实现。**
 - 顶层母本：[expressive-design-system.md](expressive-design-system.md)。本文只定义设置页的结构、状态、弹层与验收；颜色/字号/形状/间距/动效不在这里重复造一套。
-- 3.1.0 后修补（未重新打包）见母本 §17：设置页按压反馈、状态栏沉浸与提醒卡展开/收起过渡。已上传的 3.1.0 APK 仍不包含这些修补。
+- 3.1.0 后修补见母本 §17：设置页状态栏沉浸与提醒卡展开/收起过渡。3.1.0 后曾加入的 `ShapedPressFeedback` 已于 3.3.1 整体移除；当前所有可点控件不绘制 ripple / 状态层（母本 §6.1）。
 - 参考图：浅色 [首屏](design-proposal/settings-expressive-viewport.png) / [完整长图](design-proposal/settings-expressive-full.png)；深色 [首屏](design-proposal/settings-expressive-dark-viewport.png) / [完整长图](design-proposal/settings-expressive-dark-full.png)；全部图见 [design-proposal/README.md](design-proposal/README.md)。
 - 范围：设置页的视觉与弹层设计；不改数据、备份、权限、提醒、更新、设置保存与导入语义。主导航在 3.1.0 作为独立里程碑接入，见母本 §10.12；设置页本身不依赖导航结构变化。
 
@@ -127,10 +127,7 @@
 - 底部 32dp 圆角、handle、30sp 标题、“选择后立即生效”说明、40dp close。
 - 选项卡：58dp 预览（16dp 圆角）、16sp 标题、12sp 说明、29dp 检查圈。
 - 未选中 20dp 圆角；选中 28dp 圆角 + primaryContainer + check + 轻微阴影。**形变是选中反馈**，不只是换色。
-- **按压形状**：选项卡的 ripple/选中状态层必须贴合当前 20dp/28dp 形状。用 Material
-  `Surface(selected, onClick)`（或把 clip 放在 selectable 之前）；不要把 `selectable` 挂在
-  非可点击 Surface 的调用方 modifier 上，否则按压层会变成矩形。设置卡内整行点击同理，
-  使用母本 §6.1 的 `ShapedPressFeedback`，不要把 44dp 图标裁掉。
+- **按压反馈**：选项卡、设置卡内的整行点击都不绘制 ripple / 状态层（母本 §6.1）；选中形变、颜色与 check 仍表示状态。点击节点仍保持正确形状裁剪、`selected` / `Role` 语义和 48dp 触控目标；不要为了形状裁掉 44dp 图标内容。
 - 选中后立即回调现有 setter，关闭面板；不新增“确定”按钮。主题切换后整页立即变为新 scheme，面板关闭时即可看到。
 - 语言和主题的取消/关闭不写回；无持久化副作用。
 - 周起始日仅两项；文案/值必须沿用已有周一/周日语义。
@@ -240,8 +237,7 @@
 - 表单标签与输入框绑定；密码字段保持安全输入，不新增可复制明文；错误在字段下方说明。
 - 选择面板的选项有 selected/role；关闭按钮有 label；back 关闭时不改变选择。
 - 48dp 触控目标；按钮、开关、行在小屏和 2.0× 字号下仍可点。
-- 按压反馈与容器形状一致（母本 §6.1）；视觉圆小于触控区时保持 48dp 手势/语义节点，
-  ripple 画在视觉形状内；不裁内容，也不靠外层二次 clip 修补。
+- 按压不绘制 ripple / 状态层（母本 §6.1）；视觉圆小于触控区时仍保持 48dp 手势 / 语义节点；不裁内容，也不靠外层二次 clip 修补形状。
 - reduce-motion、字体缩放、深色与高对比是必测状态；不要只交付默认浅色截图。
 
 ## 8. 必须保留的行为

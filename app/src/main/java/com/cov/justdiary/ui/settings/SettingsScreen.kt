@@ -49,6 +49,7 @@ import com.cov.justdiary.R
 import com.cov.justdiary.data.ImportMode
 import com.cov.justdiary.model.AppSettings
 import com.cov.justdiary.service.DateFormats
+import com.cov.justdiary.ui.components.LocalBottomDockClearance
 import com.cov.justdiary.ui.theme.JustDiaryEasing
 import com.cov.justdiary.ui.theme.JustDiaryMotion
 import com.cov.justdiary.ui.theme.LocalJustDiaryExpressiveColors
@@ -349,6 +350,7 @@ internal fun SettingsBody(
         .only(WindowInsetsSides.Top)
         .asPaddingValues()
         .calculateTopPadding()
+    val bottomDockClearance = LocalBottomDockClearance.current
     val reduceMotion = rememberReduceMotion()
     val locationValueColors = when (state.locationPermission) {
         LocationPermissionState.NONE -> scheme.surfaceContainerHigh to scheme.onSurface
@@ -424,7 +426,8 @@ internal fun SettingsBody(
         modifier = Modifier
             .fillMaxSize()
             .background(expressive.page),
-        contentPadding = PaddingValues(bottom = 24.dp),
+        // 内容可以从悬浮底栏下方经过；只在滚动末端留出让最后一张卡完整露出的空间。
+        contentPadding = PaddingValues(bottom = bottomDockClearance + 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
