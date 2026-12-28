@@ -5,6 +5,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -178,6 +180,7 @@ fun HomeScreen(
     // 从 mode 初始化等价于"恢复时直接贴到终值"，零帧闪烁，且不影响正常动画。
     val yearProgress = remember { Animatable(if (mode == HomeViewMode.YEAR) 1f else 0f) }
     val weekProgress = remember { Animatable(if (mode == HomeViewMode.WEEK) 1f else 0f) }
+    val yearScrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
 
     // ---- 年态「上下滑翻年」的跟手位移与收尾动画 ----
@@ -316,6 +319,7 @@ fun HomeScreen(
         if (settingsVersion == 0) return@LaunchedEffect   // 首帧不重置
         yearProgress.snapTo(0f)
         weekProgress.snapTo(0f)
+        yearScrollState.scrollTo(0)
         weekMorphing = false
         yearMorphing = false
         weekSource = null
@@ -502,6 +506,7 @@ fun HomeScreen(
                 scope.launch {
                     runMorph("年→月", yearProgress, 0f)
                     yearMorphing = false
+                    yearScrollState.scrollTo(0)
                 }
             }
             HomeViewMode.MONTH -> Unit
@@ -535,6 +540,7 @@ fun HomeScreen(
         scope.launch {
             runMorph("年→月(点月)", yearProgress, 0f)
             yearMorphing = false
+            yearScrollState.scrollTo(0)
         }
     }
 
@@ -617,6 +623,14 @@ fun HomeScreen(
         // 于是 morph 的两个端点天然同源（切换时不会有半屏的错位）。
         val topBarH = if (split) 0f else CalendarLayout.HEADER_H
         val bandH = maxOf(0f, availableH - topBarH)
+        // 年历是固定 3×4 网格，必须直接使用底栏上方的有效高度；月 / 周仍保留原视口与
+        // 末端滚动让位。这里只改变年视图几何，不扩大为整个 Home 三态的视口收缩。
+        val yearBandH = CalendarLayout.yearAreaHeight(bandH, dockClearance.value)
+        val yearContentH = CalendarLayout.yearContentHeight(yearBandH)
+        val yearScrollable = yearContentH > yearBandH + 0.5f
+        val yearScrollOffsetDp: () -> Float = remember(yearScrollState, densityScale) {
+            { yearScrollState.value / densityScale }
+        }
         // 分栏（横屏）用紧凑的标题槽 / 星期栏：横屏只有 ~400dp 高，标题每多占 1dp
         // 就是从日期行里扣 1dp（与 iOS 的 `compactMonthTitleH` 同一组数）。
         val titleH = if (split) {
@@ -654,9 +668,9 @@ fun HomeScreen(
 
         // 年历的几何：年 morph 的终点是**当前月那张卡片的迷你网格**。
         // 两侧（年历页与 morph）必须用同一个函数算，否则收尾会跳。
-        val yearMiniGrid = remember(monthFirst.monthValue, calendarW, bandH) {
+        val yearMiniGrid = remember(monthFirst.monthValue, calendarW, yearContentH) {
             CalendarLayout.miniGridRect(
-                CalendarLayout.yearCardRect(monthFirst.monthValue, calendarW, bandH),
+                CalendarLayout.yearCardRect(monthFirst.monthValue, calendarW, yearContentH),
             )
         }
         val titleText: (LocalDate) -> String = remember(dateFormats, context) {
@@ -687,6 +701,7 @@ fun HomeScreen(
                 mode = HomeViewMode.MONTH
                 yearProgress.snapTo(0f)
                 weekProgress.snapTo(0f)
+                yearScrollState.scrollTo(0)
                 yearMorphing = false
                 weekMorphing = false
                 weekSource = null
@@ -694,10 +709,10 @@ fun HomeScreen(
         }
 
         // ---- 年态上下滑翻年：手写分页器（月态已经改成连续流，这套只剩年层在用）----
-        val pagerGesture = if (mode != HomeViewMode.YEAR || morphing) {
+        val pagerGesture = if (mode != HomeViewMode.YEAR || morphing || yearScrollable) {
             Modifier
         } else {
-            Modifier.pointerInput(mode, rowH, split) {
+            Modifier.pointerInput(mode, rowH, split, yearBandH) {
                 var accumulated = 0f
                 val tracker = VelocityTracker()
                 detectVerticalDragGestures(
@@ -718,7 +733,7 @@ fun HomeScreen(
                         val predictedEnd =
                             accumulated + velocity * CalendarLayout.DragPagerMath.PROJECTION_SECONDS
                         val target = CalendarLayout.DragPagerMath.decide(accumulated, predictedEnd, true, true)
-                        val pagePx = bandH * densityScale
+                        val pagePx = yearBandH * densityScale
                         // ⚠️ **方向必须留下来**（`stepOf`）：只用"要不要翻"会让两个方向都往前翻。
                         val step = CalendarLayout.stepOf(target)
                         val commitPx = -step * pagePx
@@ -743,11 +758,11 @@ fun HomeScreen(
                         tracker.addPosition(change.uptimeMillis, change.position)
                         accumulated = CalendarLayout.DragPagerMath.clampOffset(
                             accumulated + delta / densityScale,
-                            bandH,
+                            yearBandH,
                         )
                         dragOffsetPx = CalendarLayout.DragPagerMath.clampOffset(
                             accumulated * densityScale,
-                            bandH * densityScale,
+                            yearBandH * densityScale,
                         )
                     },
                 )
@@ -997,31 +1012,45 @@ fun HomeScreen(
                     // 这一层会跟着 `graphicsLayer` 的放大一起参与绘制，底部会露残留。
                     // 想省"年历首次排版"的开销，只能另找不参与命中测试的预热方式。
                     if (mode == HomeViewMode.YEAR && !yearMorphing) {
-                        Box(modifier = pagerGesture) {
-                            PagerViewport(
-                                bandH = bandH,
-                                offsetPx = { pageOffset() },
-                                showNext = dragNext,
-                                showPrev = dragPrev,
-                                page = { offsetYears ->
-                                    val neighbor = offsetYears != 0
-                                    YearLayer(
-                                        year = year + offsetYears,
-                                        selectedMonth = monthFirst.monthValue,
-                                        selectedKey = selectedKey,
-                                        todayKey = todayKey,
-                                        flags = flags,
-                                        weekStart = weekStart,
-                                        showLunar = showLunarHere,
-                                        yearHeight = bandH,
-                                        yearWidth = calendarW,
-                                        // 当前年跟着 morph；邻年恒为"年态已就位"
-                                        yearProgress = if (neighbor) ({ 1f }) else yearProgressReader,
-                                        dateFormats = dateFormats,
-                                        onMonthClick = { month -> openMonthFromYear(month) },
-                                    )
-                                },
+                        val yearPage: @Composable (Int) -> Unit = { offsetYears ->
+                            val neighbor = offsetYears != 0
+                            YearLayer(
+                                year = year + offsetYears,
+                                selectedMonth = monthFirst.monthValue,
+                                selectedKey = selectedKey,
+                                todayKey = todayKey,
+                                flags = flags,
+                                weekStart = weekStart,
+                                showLunar = showLunarHere,
+                                yearHeight = yearContentH,
+                                yearWidth = calendarW,
+                                // 当前年跟着 morph；邻年恒为"年态已就位"
+                                yearProgress = if (neighbor) ({ 1f }) else yearProgressReader,
+                                dateFormats = dateFormats,
+                                onMonthClick = { month -> openMonthFromYear(month) },
                             )
+                        }
+                        if (yearScrollable) {
+                            // 极矮窗口：按可读高度铺开 12 张卡片，由年视图自己垂直滚动，
+                            // 不把迷你月压到不可点，也不让底栏遮住最后三个月。
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(yearBandH.dp)
+                                    .clipToBounds()
+                                    .verticalScroll(yearScrollState),
+                                contentAlignment = Alignment.TopCenter,
+                            ) { yearPage(0) }
+                        } else {
+                            Box(modifier = pagerGesture) {
+                                PagerViewport(
+                                    bandH = yearBandH,
+                                    offsetPx = { pageOffset() },
+                                    showNext = dragNext,
+                                    showPrev = dragPrev,
+                                    page = yearPage,
+                                )
+                            }
                         }
                     }
 
@@ -1037,14 +1066,15 @@ fun HomeScreen(
                         monthKey = monthKey,
                         widthDp = calendarW,
                         heightDp = bandH,
+                        yearHeightDp = yearContentH,
+                        yearViewportHeightDp = yearBandH,
+                        yearScrollOffsetDp = yearScrollOffsetDp,
                         titleHeight = titleH,
                         weekdayHeight = weekdayH,
                         targetGrid = remember(yearMiniGrid, titleH, weekdayH) {
-                            CalendarLayout.Rect(
-                                x = yearMiniGrid.x,
-                                y = yearMiniGrid.y - (titleH + weekdayH),
-                                w = yearMiniGrid.w,
-                                h = yearMiniGrid.h,
+                            CalendarLayout.yearMorphTargetGrid(
+                                yearMiniGrid = yearMiniGrid,
+                                headerHeight = titleH + weekdayH,
                             )
                         },
                         weekStart = weekStart,

@@ -81,6 +81,8 @@ fun YearMonthMorph(
     weekdayHeight: Float,
     /** 目标：年历里那张迷你月的**网格**矩形（内容坐标，已减掉标题槽 + 星期栏）。 */
     targetGrid: CalendarLayout.Rect,
+    /** 年视图处于矮窗口滚动回退时的当前滚动偏移（dp）；正常窗口为 0。 */
+    yearScrollOffsetDp: () -> Float = { 0f },
     weekStart: String,
     selectedKey: String,
     todayKey: String,
@@ -140,10 +142,14 @@ fun YearMonthMorph(
             }
         }
         val source = CalendarLayout.Rect(0f, blockTopDp, widthDp, block.rowCount * layout.rowH)
+        val target = targetGrid.let { grid ->
+            val scroll = yearScrollOffsetDp()
+            if (scroll == 0f) grid else grid.copy(y = grid.y - scroll)
+        }
         return CalendarLayout.yearMonthGridMorph(
             progress = p,
             source = source,
-            target = targetGrid,
+            target = target,
             sourceMetrics = flowMetrics,
             showLunar = showLunar,
         )

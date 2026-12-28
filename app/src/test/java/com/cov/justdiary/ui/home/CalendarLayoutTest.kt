@@ -150,6 +150,39 @@ class CalendarLayoutTest {
     }
 
     @Test
+    fun `year area subtracts the floating dock clearance and never goes negative`() {
+        assertEquals(658f, CalendarLayout.yearAreaHeight(744f, 86f), 1e-3f)
+        assertEquals(0f, CalendarLayout.yearAreaHeight(60f, 86f), 1e-3f)
+        // 独立预览 / 未组合 Root 底栏时保持原几何。
+        assertEquals(744f, CalendarLayout.yearAreaHeight(744f, 0f), 1e-3f)
+
+        val bandH = 736f
+        val clearance = 86f
+        val yearH = CalendarLayout.yearAreaHeight(bandH, clearance)
+        val december = CalendarLayout.yearCardRect(12, 402f, yearH)
+        assertTrue(
+            "最后一张迷你月必须停在悬浮底栏上方",
+            december.maxY + CalendarLayout.YEAR_BOTTOM_PAD <= yearH + 1e-3f,
+        )
+        assertTrue(
+            "年历 + 底栏 clearance 不超出原日历带",
+            yearH + clearance <= bandH + 1e-3f,
+        )
+        // 仍满足可读的迷你月卡片高度（约 78dp 下沿）。
+        assertTrue(CalendarLayout.yearCardSize(402f, yearH).second >= 78f)
+    }
+
+    @Test
+    fun `very short year view keeps the readable content height for scrolling`() {
+        assertEquals(414f, CalendarLayout.YEAR_MIN_READABLE_HEIGHT, 1e-3f)
+        assertEquals(414f, CalendarLayout.yearContentHeight(210f), 1e-3f)
+        assertEquals(490f, CalendarLayout.yearContentHeight(490f), 1e-3f)
+        val card = CalendarLayout.yearCardRect(12, 402f, CalendarLayout.yearContentHeight(210f))
+        assertTrue(card.h >= CalendarLayout.YEAR_MIN_CARD_HEIGHT - 1e-3f)
+        assertTrue(card.maxY + CalendarLayout.YEAR_BOTTOM_PAD <= CalendarLayout.YEAR_MIN_READABLE_HEIGHT + 1e-3f)
+    }
+
+    @Test
     fun `landscape metrics are derived from the pane height`() {
         // 横屏分栏的日历面板只含紧凑标题 + 星期栏（没有大标题槽）
         val headerH = CalendarLayout.COMPACT_MONTH_TITLE_H + CalendarLayout.COMPACT_WEEKDAY_HEADER_H

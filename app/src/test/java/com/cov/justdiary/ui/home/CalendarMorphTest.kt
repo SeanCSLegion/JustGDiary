@@ -226,6 +226,44 @@ class CalendarMorphTest {
         assertEquals(4, CalendarLayout.weekRowIndex(LocalDate.of(2026, 9, 30), monthFirst, DateUtil.WEEK_START_MONDAY))
     }
 
+    @Test
+    fun `year morph target and zoom anchor share the dock adjusted year height`() {
+        val width = 402f
+        val bandH = 736f
+        val clearance = 86f
+        val yearHeight = CalendarLayout.yearAreaHeight(bandH, clearance)
+        val headerH = CalendarLayout.BIG_TITLE_H + CalendarLayout.WEEKDAY_HEADER_H
+
+        // 真实年层（YearLayer / YearCanvas）与缩略图目标都用同一张年历卡片矩形。
+        val card = CalendarLayout.yearCardRect(8, width, yearHeight)
+        val realMiniGrid = CalendarLayout.miniGridRect(card)
+        val morphTarget = CalendarLayout.yearMorphTargetGrid(realMiniGrid, headerH)
+        assertEquals(realMiniGrid.x, morphTarget.x, 1e-3f)
+        assertEquals(realMiniGrid.y - headerH, morphTarget.y, 1e-3f)
+        assertEquals(realMiniGrid.w, morphTarget.w, 1e-3f)
+        assertEquals(realMiniGrid.h, morphTarget.h, 1e-3f)
+        // morph 画布 bodyTop = headerH：目标网格映射回屏幕后与真实年层逐值一致。
+        assertEquals(realMiniGrid.y, headerH + morphTarget.y, 1e-3f)
+
+        // 缩放锚点按同一卡片矩形 / 同一个有效高度计算；不能再用底栏下沿的旧 bandH。
+        val oldCard = CalendarLayout.yearCardRect(8, width, bandH)
+        assertEquals(0.5f, (card.x + card.w / 2f) / width, 1e-3f)
+        assertTrue(
+            "扣掉底栏后锚点必须上移，否则 morph 会朝旧位置放大",
+            card.y + card.h / 2f < oldCard.y + oldCard.h / 2f,
+        )
+        assertTrue(
+            "最后一行仍停在底栏上方",
+            CalendarLayout.yearCardRect(12, width, yearHeight).maxY +
+                CalendarLayout.YEAR_BOTTOM_PAD <= yearHeight + 1e-3f,
+        )
+        // clearance = 0 的独立预览几何完全不变。
+        assertEquals(
+            CalendarLayout.yearCardRect(9, width, bandH),
+            CalendarLayout.yearCardRect(9, width, CalendarLayout.yearAreaHeight(bandH, 0f)),
+        )
+    }
+
     // --------------------------------------------------- 相邻月"各走各的路线"
 
     @Test

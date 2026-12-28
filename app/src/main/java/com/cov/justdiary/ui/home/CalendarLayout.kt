@@ -360,13 +360,21 @@ object CalendarLayout {
     fun fitCellHeight(gridH: Float, rows: Int): Float = gridH / rows.coerceAtLeast(1)
 
     /**
-     * 年历区高度：整屏（除顶栏外的全部可用高），与月历一致。
+     * 年历区高度：顶栏之外的全部可用高，再扣掉悬浮底栏的覆盖高度。
      *
-     * 早期版本给年历设了一个 470dp 的下限、并给它留出 `DAY_PANEL_MIN_H` ——
-     * 那是"月态下方面板"还在时的遗留。现在日记预览只在**周态**与**横屏分栏**出现，
-     * 年历也跟月历一样占满屏幕，12 张卡片随可用高均匀铺开（卡片高 = `yearCardSize` 公式）。
+     * 月 / 周是可滚动视口，底部只需滚动末端让位；年历是固定 3×4 网格，必须直接获得
+     * 底栏上方的**有效高度**。否则最下一排会落入 `LocalBottomDockClearance` 覆盖区。
+     * 独立预览 / 测试默认 clearance=0，保持原几何。
      */
-    fun yearAreaHeight(availableH: Float): Float = availableH.coerceAtLeast(0f)
+    fun yearAreaHeight(availableH: Float, dockClearance: Float = 0f): Float =
+        (availableH - dockClearance.coerceAtLeast(0f)).coerceAtLeast(0f)
+
+    /**
+     * 年历内容的几何高度：正常窗口等于底栏上方的有效高度；窗口过矮时保底到可读高度，
+     * 由年视图自己的垂直滚动承接（不压缩卡片、不遮挡最后三个月）。
+     */
+    fun yearContentHeight(availableH: Float): Float =
+        availableH.coerceAtLeast(YEAR_MIN_READABLE_HEIGHT)
 
     /**
      * morph 起点/终点用的月格度量。
@@ -562,6 +570,13 @@ object CalendarLayout {
      */
     const val YEAR_BOTTOM_PAD = 14f
 
+    /** 年历迷你月卡片的可读下限（与既有年历几何测试一致）。 */
+    const val YEAR_MIN_CARD_HEIGHT = 78f
+
+    /** 12 张迷你月在当前常量下保持可读所需的最小年历内容高度（414dp）。 */
+    const val YEAR_MIN_READABLE_HEIGHT =
+        YEAR_TITLE_H + YEAR_TOP_PAD + YEAR_SPACING * 3 + YEAR_BOTTOM_PAD + YEAR_MIN_CARD_HEIGHT * 4
+
     /** 年历卡片尺寸：`((w - 16*2 - 6*2)/3, (h - 62 - 8 - 6*3 - 底部余量)/4)`。 */
     fun yearCardSize(width: Float, height: Float): Pair<Float, Float> = Pair(
         (width - YEAR_PAD * 2 - YEAR_SPACING * 2) / 3f,
@@ -600,6 +615,17 @@ object CalendarLayout {
         y = card.y + MINI_PAD + MINI_TITLE_H,
         w = card.w - MINI_PAD * 2,
         h = card.h - MINI_PAD * 2 - MINI_TITLE_H,
+    )
+
+    /**
+     * 年↔月 morph 的目标网格（月内容坐标）：真实年层里的迷你网格上移
+     * 标题槽 + 星期栏，才能与月网格画在同一个内容坐标系里。
+     */
+    fun yearMorphTargetGrid(yearMiniGrid: Rect, headerHeight: Float): Rect = Rect(
+        x = yearMiniGrid.x,
+        y = yearMiniGrid.y - headerHeight,
+        w = yearMiniGrid.w,
+        h = yearMiniGrid.h,
     )
 
     // ------------------------------------------------------------------ 密度降级
