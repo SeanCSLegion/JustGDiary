@@ -13,16 +13,17 @@
 - `SettingsBody` 使用 `LazyColumn`：顶部全宽 Hero（三容器渐变、自动缩放的标题、“页光”图形与品牌 pill），其下是**通用 / 时间 / 隐私 / 日记 / 提醒 / 数据 / 关于**七张卡片。卡片宽度上限 720dp，在宽屏中居中；Hero 背景保持全宽。设置顺序与行为不变。
 - **品牌 pill**：所有页面统一为「页面图标 + JUSTDIARY」、不带版本；设置页使用齿轮图标。完整版本号只在关于卡的“检查更新”行右侧显示，Hero 不再生成/显示版本后缀。
 - 卡片色调由 `SettingsCardTone` 决定：通用/隐私/关于为安静纸面卡，时间用 `tertiaryContainer`，日记用 `secondaryContainer`，数据用 `primaryContainer`，提醒开启时用唯一的高对比焦点容器（浅色 `primary`，深色 `primaryContainer`）；提醒关闭后降回安静卡并隐藏时间/通知行，避免留下无用的最大色块。
+- 设置页分区卡是少描边规则的参照：普通对比度无静息描边，安静卡用 `quietCard` + 1dp 轻环境阴影，彩色/焦点卡用 `*Container` 且 0dp 阴影；高对比统一 1.5dp 强描边。无描边修订没有反向加重卡片阴影或灰边。
 - 通用卡里，动态色 tile 在开启时显示渐变与 6 个角色色点，关闭时改为中性底与品牌三色点；色点只是预览，整行/开关才是操作。颜色角色、形状、间距与字号规范见 [Expressive 设计系统](../../.refactor/expressive-design-system.md) 和 [设置页设计](../../.refactor/expressive-settings-design.md)。
 - 数据卡里的“导出备份 / 导入备份”是大按钮；大字号时自动改为上下堆叠。定位状态、通知未授权、存储总量与更新状态继续用可见文字表达，不只靠颜色。
 - 页光图形是装饰，不朗读；标题为 heading 语义。设置行整行可点，开关行整行 `toggleable`，Switch 本身不重复获得焦点；`fontScale ≥ 1.5` 时行右侧的值胶囊移到标题下方，避免挤压或截断。
 
 ## 弹层与结果
 
-- 语言、主题、周起始日使用底部单选择面板，选项带预览 tile；选中后立即调用原有 setter 并关闭。取消/返回不写回。
+- 语言、主题、周起始日使用底部单选择面板，选项带预览 tile；选中后立即调用原有 setter 并关闭。取消/返回不写回。3.3.3 起未选中选项去掉 1dp 静息描边，使用 `surfaceContainerLow` / 深色 `surfaceContainerHigh` 填充；选中项继续使用 `primaryContainer` + check 并保留状态轮廓，高对比下所有选项为 1.5dp 强描边。
 - 提醒时间使用 Material 3 Vibrant TimePicker 底部面板，12/24 小时制跟随系统；保存调用原有提醒时间 setter。
 - 导入方式仍是安全跳过 / 破坏性覆盖二选一，破坏性选项使用 `errorContainer` 并在上方保留警告说明；不改变 `ImportMode` 与冲突处理顺序。
-- 导出备份口令、导入口令、更新镜像凭证是统一的可滚动表单面板；输入框使用安全输入。导入结果、导出/导入失败、更新就绪/失败使用居中结果对话框；更新可用使用可滚动的内容面板；忙碌遮罩不可取消，reduce-motion 时进度环为静态弧。
+- 导出备份口令、导入口令、更新镜像凭证是统一的可滚动表单面板；输入框使用安全输入。3.3.3 起文字字段静息态无描边（`field` 填充），聚焦为 2dp `primary` 状态描边，错误态用 `error`，高对比静息/禁用为 1.5dp 强描边（与搜索框同法）。导入结果、导出/导入失败、更新就绪/失败使用居中结果对话框；更新可用使用可滚动的内容面板；忙碌遮罩不可取消，reduce-motion 时进度环为静态弧。
 - 口令/凭证不写日志、不保存明文口令；安全提示（口令不保存、忘记无法恢复、口令错误不导入任何内容、覆盖不可逆）必须保留，不因外观改版弱化。
 
 ## 既有数据行为
@@ -41,6 +42,6 @@
 
 ## 验证索引
 
-- 截图基线：`app/src/screenshotTest/kotlin/com/cov/justdiary/ui/screenshot/C2SettingsPreviews.kt`（设置页 light / dark / 中文 / 高对比 / 2.0×，以及模拟 24dp 状态栏安全区的 Hero 预览）与 `AccessibilityDialogsPreviews.kt`（选项、口令、导入方式、镜像凭证、更新说明、结果、忙碌遮罩）。
+- 截图基线：`app/src/screenshotTest/kotlin/com/cov/justdiary/ui/screenshot/C2SettingsPreviews.kt`（设置页 light / dark / 中文 / 高对比 / 2.0×，以及模拟 24dp 状态栏安全区的 Hero 预览）与 `AccessibilityDialogsPreviews.kt`（选项、口令、导入方式、镜像凭证、更新说明、结果、忙碌遮罩；3.3.3 新增设置选项面板浅/深/高对比）。
 - 测试：`SettingsBodyInteractionTest`（选项即时回调、整行开关、选项卡 RadioButton 角色、提醒开关与通知权限行的显隐）、`SettingsSimplifiedCopyTest`（无折叠/无更新源、镜像凭证与存储汇总）、`SettingsCardContrastTest`（彩色卡片说明文字对比度）、`SettingsRowsA11yTest`（动作描述本地化）、`BrandPillTest`（三个 Hero 均无版本、关于卡保留完整版本）、`RootTabInsetsTest`（根 padding 只对设置/搜索/足迹去掉顶部 inset）及既有的导入行为测试。
 - 主导航（`ExpressiveNavigationBar`）在 `ui/root/`，规范见设计系统 §10.12；设置页不随导航改动改变内容路由。3.3.1 起主导航是根页面覆盖层，不占整行；设置列表视口延伸至导航下方，滚动末端通过 `LocalBottomDockClearance + 24dp` 留白，保证最后一张卡片可完整滚出。

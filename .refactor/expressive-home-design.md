@@ -1,6 +1,6 @@
 # 首页 Expressive 设计（小调整）
 
-- 状态：**已实现（2026-12-27）；2026-12-28 无描边设计修订待实现。** 用户已确认：首页 DayPanel 底部写作 CTA 移除（A），首页只保留唯一的 `HomeWriteFab`；顶栏 tonal 胶囊、secondary 墨条、纸卡、时间胶囊、字重与 FAB 外观均已落地。实现与验证记录见 §6.1。**2026-12-28 新规则：优先用填充、层级与间距，普通对比度少用描边；本页的顶栏胶囊、DayPanel 纸卡、HomeWriteFab 与共享底栏的描边按 [描边规则与审计](expressive-outline-free-design.md) 收敛，旧设计图中仍有描边的部件以该修订为准。**
+- 状态：**已实现（2026-12-27）；2026-12-28 无描边修订与 issue #39 年视图遮挡修复已在 3.3.3 落地。** 用户已确认：首页 DayPanel 底部写作 CTA 移除（A），首页只保留唯一的 `HomeWriteFab`；顶栏 tonal 胶囊、secondary 墨条、纸卡、时间胶囊、字重与 FAB 外观均已落地。实现与验证记录见 §6.1。3.3.3 起普通对比度不画静息描边（顶栏胶囊、DayPanel 纸卡、HomeWriteFab 与共享底栏），以填充/间距/0–1dp 轻阴影区分；年历使用底栏上方的统一有效高度（§8）。旧设计图中仍有描边的部件以 [描边规则与审计](expressive-outline-free-design.md) 与当前实现为准。
 - 母本：[expressive-design-system.md](expressive-design-system.md)。
 - 设计图与源文件索引：[design-proposal/README.md](design-proposal/README.md)。
 - 设计源：[home-expressive.html](design-proposal/home-expressive.html) / [home-expressive.css](design-proposal/home-expressive.css)。场景参数：`scene=month|week|year|wide`，可加 `dark=1`、`lang=en`。
@@ -96,7 +96,7 @@
 - 年态继续隐藏左胶囊与 FAB；右上仍只有“今天”。年历 12 张迷你月继续没有卡片底，不用本轮设计重新加回。
 - 分栏继续不显示顶栏，右栏标题行使用同款紧凑“今天”；左栏月历、右栏 DayPanel 的宽度与分栏阈值不变。
 - 宽屏设计图只展示主内容，省略 3.1.0 底部 dock 以把 386dp 左栏 + 约 454dp 右栏的细节完整呈现；实际应用仍保留现有底部导航，FAB 位于导航上方。
-- **已知问题（2026-12-28，独立跟踪）**：3.3.2 的悬浮底栏会遮挡年视图最下一排 10–12 月。已建立 [issue #39](https://github.com/SeanCSLegion/JustGDiary/issues/39)，修复时需同步年历布局、`YearLayer`、年页位移和年↔月 morph 的目标矩形/锚点；它不属于本轮去描边改动，本规则明确不顺手改年历几何。
+- **年视图底栏遮挡（issue #39，3.3.3 修复）**：3.3.2 的悬浮底栏会遮挡年视图最下一排 10–12 月。3.3.3 让年历使用 `CalendarLayout.yearAreaHeight(bandH, dockClearance)` 作为统一有效高度，`YearLayer` / `YearCanvas` 的 `yearHeight`、`yearCardRect`、`yearMiniGrid`、`YearMonthMorph.targetGrid`、缩放锚点与 `PagerViewport` 年页位移/拖动比例全部同源；极矮窗口保底到可读高度并用年视图自身垂直滚动，正常窗口保留上下滑翻年。morph 时长/曲线不变，月/周滚动物理与分栏阈值不变；`LocalBottomDockClearance = 0` 预览保持原几何。
 
 ### 2.7 与全 App 的关系
 

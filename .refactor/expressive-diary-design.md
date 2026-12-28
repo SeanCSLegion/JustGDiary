@@ -1,6 +1,6 @@
 # 日记页 Expressive 设计（阅读大调整，编辑保持安静）
 
-- 状态：**已实现（2026-12-27；3.3.2 接入状态栏沉浸）；2026-12-28 无描边设计修订待实现。** 用户已确认：DayCover 保持 64sp 日号（复用现有 `heroDisplay`）与完整封面（A）；阅读 / 编辑外衣、纸卡、时间胶囊、圆形顶栏与日记 FAB 移除均已落地。3.3.1 起顶部工具条改为不占位的透明覆盖层，按钮恢复原先左右位置，并全局移除点击 ripple / 状态层（详见母本 §6.1 与本文 §2.1 / §4.1）。3.3.2 起阅读 / 多选 / 编辑视口从屏幕顶部开始，顶栏与初始内容单独避让顶部 inset，滚动内容可穿过状态栏与顶栏下方。实现与验证记录见 §8.1。**2026-12-28 新规则：顶栏圆钮/写作胶囊、DayCover、条目与编辑纸张、地点卡去掉普通静息描边，改为语义填充 + 1dp/2dp 已有静态层级；选择圆、选中卡状态边框和高对比强描边保留。详见 [描边规则与审计](expressive-outline-free-design.md)。**
+- 状态：**已实现（2026-12-27；3.3.2 接入状态栏沉浸；3.3.3 完成少描边修订）。** 用户已确认：DayCover 保持 64sp 日号（复用现有 `heroDisplay`）与完整封面（A）；阅读 / 编辑外衣、纸卡、时间胶囊、圆形顶栏与日记 FAB 移除均已落地。3.3.1 起顶部工具条改为不占位的透明覆盖层，按钮恢复原先左右位置，并全局移除点击 ripple / 状态层（详见母本 §6.1 与本文 §2.1 / §4.1）。3.3.2 起阅读 / 多选 / 编辑视口从屏幕顶部开始，顶栏与初始内容单独避让顶部 inset，滚动内容可穿过状态栏与顶栏下方。3.3.3 起顶栏圆钮/写作胶囊、条目与编辑纸张、地点卡普通态无描边，改用语义填充 + 1dp/2dp 已有静态层级；DayCover 普通态渐变无描边；选择圆、选中卡 2dp 状态边框和高对比 1.5dp 强描边保留。实现与验证记录见 §8.1，规则见 [描边规则与审计](expressive-outline-free-design.md)。
 - 母本：[expressive-design-system.md](expressive-design-system.md)。
 - 设计图与源文件索引：[design-proposal/README.md](design-proposal/README.md)。
 - 设计源：[diary-expressive.html](design-proposal/diary-expressive.html) / [diary-expressive.css](design-proposal/diary-expressive.css)。场景：`scene=read|empty|select|editor|wide|editor-wide`，可加 `dark=1`、`lang=en`。

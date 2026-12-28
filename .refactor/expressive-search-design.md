@@ -1,6 +1,6 @@
 # 搜索页 Expressive 设计（Search）
 
-- 状态：**已实现（3.3.0，2026-12-27；3.3.2 按验收反馈调整）；2026-12-28 无描边设计修订待实现。** 方向是“SearchHero 入口 → 紧凑搜索模式”。3.3.2 起：展开态 Hero 高度与设置 / 足迹同源，搜索框完整位于 Hero 下方 16dp、不再叠压；搜索框 / 筛选卡 / 搜索区域三段统一 16dp；Hero 内容与背景同步收放，PageSun 首次露出时入场一次。设计选择见 §12.1 与 §16，当前行为见 [docs/screens/search.md](../docs/screens/search.md) 与 §15 实现记录。**2026-12-28 新规则：普通对比度下搜索框静息、筛选卡/结果卡/状态卡、未选中时间 chip 与日期字段去描边；搜索框聚焦的 2dp 主色状态描边保留。按 [描边规则与审计](expressive-outline-free-design.md) 落地；旧设计图仍显示原描边，以该修订为准。**
+- 状态：**已实现（3.3.0，2026-12-27；3.3.2 按验收反馈调整；3.3.3 完成少描边修订）。** 方向是“SearchHero 入口 → 紧凑搜索模式”。3.3.2 起：展开态 Hero 高度与设置 / 足迹同源，搜索框完整位于 Hero 下方 16dp、不再叠压；搜索框 / 筛选卡 / 搜索区域三段统一 16dp；Hero 内容与背景同步收放，PageSun 首次露出时入场一次。3.3.3 起搜索框静息无描边、聚焦 2dp `primary`；筛选卡/结果卡/历史/状态卡普通无描边；未选中时间 chip 与日期字段使用填充、高对比保留 1.5dp 强描边。设计选择见 §12.1 与 §16，当前行为见 [docs/screens/search.md](../docs/screens/search.md) 与 §15 实现记录；旧设计图仍显示原描边，以 [描边规则与审计](expressive-outline-free-design.md) 为准。
 - 顶层母本：[expressive-design-system.md](expressive-design-system.md)。颜色、字号、形状、间距、动效和按压反馈不在这里另造一套；本文只定义搜索页的结构、状态与验收。
 - 方法参考：[expressive-settings-design.md](expressive-settings-design.md)。只沿用“页面外衣与共享组件”的方法，不把设置页的行/卡结构照搬到搜索页。
 - 设计图索引：[design-proposal/README.md](design-proposal/README.md)。本文图片均为设计图，**不是 app 截图或截图基线**。

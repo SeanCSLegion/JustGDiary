@@ -1,6 +1,6 @@
 # Expressive 少描边设计规则与描边审计（设计修订）
 
-- 状态：**设计修订完成（2026-12-28），尚未实现。** 当前 `main` 的 3.3.2 仍包含本文列出的普通对比度描边；本文件规定下一轮实现要收敛成什么样。
+- 状态：**已实现并随 3.3.3 / versionCode 32 发布（2026-12-28）。** §3 保留实现前的 3.3.2 审计作为历史清单，§7 记录实际落地、例外保留与验证；本文件与各页规范是实现依据。
 - 触发：2026-12-28 用户要求“尽可能少用描边”，并把设置页分区卡片作为参照。当前重点：足迹、搜索、首页，以及各类按钮；同一规则也适用于日记、设置选项和共享导航。
 - 母本：[expressive-design-system.md](expressive-design-system.md)。相关页面：[expressive-home-design.md](expressive-home-design.md)、[expressive-search-design.md](expressive-search-design.md)、[expressive-footprint-design.md](expressive-footprint-design.md)、[expressive-diary-design.md](expressive-diary-design.md)、[expressive-settings-design.md](expressive-settings-design.md)。
 
@@ -39,7 +39,7 @@
 | 地点卡、编辑纸张、空态卡 | 与内容条目卡同一规则：无描边，保持既有填充/圆角 | 1.5dp 强描边 |
 | 选项卡片（设置面板等） | 未选中去掉 1dp 描边，用 `surfaceContainerLow/High` 填充；选中继续保持 `primaryContainer` 和 check，选中状态轮廓可保留 | 1.5dp 强描边 |
 
-## 3. 当前实现审计（3.3.2）
+## 3. 实现前审计（3.3.2，已于 3.3.3 修复）
 
 以下为普通对比度下实际绘制描边的路径。高对比分支不列出，但实现时必须保留。
 
@@ -87,8 +87,16 @@
 - 去描边后如果元素“消失”，补语义填充或 0–1dp 环境阴影，不要把透明按钮直接裸露在背景上；不要把 1dp 描边简单换成 2dp 阴影。
 - 不加新文案、图标、token、数据字段或字体；不改尺寸/间距/点击范围；不恢复 ripple / 状态层；不改首页三态 morph 或日记编辑器内部行为。
 - 截图/测试需覆盖浅色、深色、高对比、2×、宽屏、搜索紧凑/宽、足迹空态等；高对比截图仍能看到强描边。视觉验收时重点看：无描边后卡片层次是否仍够清楚，搜索 chip 未选中态是否可辨，焦点/选中是否仍有非颜色线索。
-- 设计定稿后再落代码；当前 3.3.2 未实现本文修订。实现后同步各页 `docs/screens/*.md`、删除相应截图基线旧差异并更新 `STATE`。
+- 设计定稿后已落代码；3.3.3 完成并发布，各页 `docs/screens/*.md`、`.refactor` 状态、截图基线与 `STATE` 均已同步。旧 HTML/CSS 设计图稿仍保留原描边示意，不作为 app 资源或实现基线；以实现与设计规范为准。
 
 ## 6. 与首页年视图 issue 的关系
 
-年视图底部三个迷你月被悬浮底栏遮挡，是**布局/几何问题**，不是描边问题；见 [issue #39](https://github.com/SeanCSLegion/JustGDiary/issues/39)。处理时需要重新核对 `HomeScreen` 的年历布局、`YearLayer`、`YearMonthMorph` 目标矩形与分页位移，不得与本文的“去描边”混成一个提交。该 issue 不要求把年历整体改成无描边，只要求底部不被遮挡且 month↔year 动画端点一致。
+年视图底部三个迷你月被悬浮底栏遮挡，是**布局/几何问题**，不是描边问题；见 [issue #39](https://github.com/SeanCSLegion/JustGDiary/issues/39)。3.3.3 以独立实现修复：`yearAreaHeight` 扣除 `LocalBottomDockClearance`，`YearLayer` / `YearCanvas`、morph 目标、缩放锚点与年页位移共用同一有效高度；极矮窗口使用可读高度 + 年视图滚动回退。该 issue 不要求把年历整体改成无描边。
+
+## 7. 实现记录（3.3.3，2026-12-28）
+
+- **共享组件**：`DiaryCardShell` 普通分支默认无静息描边，仅保留显式状态描边与高对比 1.5dp 强描边；`DiaryCard` / `QuietCard` 以语义填充 + 1dp 轻环境阴影表达安静纸卡（彩色/焦点卡传 0dp）。`AssistPill` 各变体普通无描边、保留静态 1dp 层高，`PillVariant.Outlined` 改为 `surfaceContainerHigh` 填充；`FilterChipOption` 未选中用 `surfaceContainerHigh` 填充、普通/选中均无描边；`InputPill` 与 `HomeWriteFab` 普通无描边。高对比分支全部保留 1.5dp 强描边。
+- **各页**：首页 DayPanel 条目/地点卡、搜索筛选卡/结果/历史/状态卡与最近搜索胶囊、日期面板字段、足迹三张白色图表卡、日记阅读条目/空日/编辑纸张/地点卡/顶栏圆钮与写作胶囊、DayCover、设置选择面板未选中选项与设置文字字段均按规则收敛。搜索框静息无描边、聚焦 2dp `primary`；设置文字字段静息无描边、聚焦 2dp `primary`、高对比（含禁用）1.5dp 强描边；`ExpressiveNavigationBar` 去掉普通外圈。选中卡 2dp 轮廓、多选/复选/单选圈、日历今天圆环、足迹 28 天空心日格、分隔线/引用竖线等有语义的线全部保留。
+- **未改范围**：圆角、内边距、字号、正文排版、触控区、首页三态状态机、morph 时长（600ms）与曲线、数据模型、权限、备份、搜索语义、FTS/分页；未新增 ripple / 按压状态层。
+- **测试与截图**：新增 `OutlineFreeTest`（安静卡无描边/高对比强描边、未选中 chip 填充、搜索框静息/聚焦像素断言）、`HomeYearDockLayoutTest`（真实覆盖层底栏下的 12 月矩形、320dp / 500×600 小窗口 / 2× / 极矮窗口滚动回退）、`CalendarLayoutTest` 与 `CalendarMorphTest` 有效高度/目标矩形/锚点断言；截图新增 `home_year_dock_{light,dark,font_scale_2,320}`、`dialog_settings_option_{light,dark,high_contrast}`、`location_card_{light,high_contrast}`，并更新所有受影响的浅/深/高对比/2×/宽屏/搜索/足迹/日记/设置/导航基线后逐张审查。
+- **图稿边界**：`design-proposal` 的 HTML/CSS 与旧 PNG 中仍可见原描边，只是历史设计样张，不是 app 资源；当前实现与 `docs/screens/*.md`、本文件为准。

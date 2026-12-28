@@ -1,6 +1,6 @@
 # 设置页 Expressive 完整设计（D1）
 
-- 状态：**设计完成，3.1.0 已落地**（2026-12-27）；后续全页 Hero 品牌 pill 统一为「页面图标 + JUSTDIARY」、不带版本，已于 3.3.0 在设置/搜索/足迹三个 Hero 落地。方向已由用户确认；实现与测试索引见母本 §16。**2026-12-28 无描边规则（设计修订，尚未实现）：本页分区卡片本就是参照（安静卡 1dp 轻阴影、彩色卡纯色面、普通对比度无描边）；新增收敛项是选择面板未选中选项去掉 1dp 静息描边。设置页表单字段保持填充表面、静息无边框、聚焦主色状态描边。详见 [描边规则与审计](expressive-outline-free-design.md)。**
+- 状态：**设计完成，3.1.0 已落地**（2026-12-27）；后续全页 Hero 品牌 pill 统一为「页面图标 + JUSTDIARY」、不带版本，已于 3.3.0 在设置/搜索/足迹三个 Hero 落地。方向已由用户确认；实现与测试索引见母本 §16。3.3.3 已完成 [描边规则](expressive-outline-free-design.md) 的本页收敛：分区卡片保持参照样式（安静卡 1dp 轻阴影、彩色卡纯色面、普通对比度无描边）；选择面板未选中选项去掉 1dp 静息描边并保持填充；表单字段静息无边框、聚焦 2dp 主色、高对比 1.5dp 强描边；新增设置选项面板浅/深/高对比截图。
 - 顶层母本：[expressive-design-system.md](expressive-design-system.md)。本文只定义设置页的结构、状态、弹层与验收；颜色/字号/形状/间距/动效不在这里重复造一套。
 - 3.1.0 后修补见母本 §17：设置页状态栏沉浸与提醒卡展开/收起过渡。3.1.0 后曾加入的 `ShapedPressFeedback` 已于 3.3.1 整体移除；当前所有可点控件不绘制 ripple / 状态层（母本 §6.1）。
 - 参考图：浅色 [首屏](design-proposal/settings-expressive-viewport.png) / [完整长图](design-proposal/settings-expressive-full.png)；深色 [首屏](design-proposal/settings-expressive-dark-viewport.png) / [完整长图](design-proposal/settings-expressive-dark-full.png)；全部图见 [design-proposal/README.md](design-proposal/README.md)。
