@@ -1,0 +1,91 @@
+3.3.3 release verification — 2026-12-28
+APK: app/build/outputs/apk/release/JustGDiary-3.3.3.apk
+versionName: 3.3.3
+versionCode: 32
+size: 4765860 bytes
+sha256: a808b3bef3d80e3a858d8ec1448cfbc93851020f88d953c126439a5b707d4bab
+AAB: app/build/outputs/bundle/release/app-release.aab (7063992 bytes, sha256 cbc47b1f70f9fe6083c5370bd7415975d611c39988774580bceec0c38b54c7a5)
+signing: same certificate as 2.0.10 / 3.0.0 / 3.0.1 / 3.1.0 / 3.2.0 / 3.3.0 / 3.3.1 / 3.3.2 (Signer #1 SHA-256 885ef7ddaba8f4c17680ca92263a63bd8440b3de96667b75e91c9ab8d3b9dcb9; apksigner verified)
+verify: python3 tools/verify_release_apk.py -> APK verified: com.cov.justdiary 3.3.3 (versionCode 32), signed, 4,765,860 bytes
+git: feature commit 7ab45a1 (remove decorative resting outlines); feature commit 081c24d (keep year view above the floating dock); docs commit 51ebf4e; release commit a52286d9f6a9372413029d3d6c8b86eea4c3e0b1; lightweight tag v3.3.3 -> a52286d9f6a9372413029d3d6c8b86eea4c3e0b1 (origin/main and origin tag both confirmed at the same commit)
+unit: 126 suites, 888 tests, 0 failures / 0 errors / 0 skipped (post-version rerun)
+screenshot: 13 suites, 94/94 tests (post-version rerun; 56 reference images updated, 9 new: 4 Home year+dock, 3 Settings option sheets, 2 LocationCard)
+tools:
+  verify_sqlite_schema.py -> PASS (41 SQL constants, schema/FTS/delete checks)
+  verify_backup_contract.sh -> PASS (old backup rejection and 2.0 fixture)
+  verify_docs.py -> PASS
+  verify_release_apk.py -> PASS for the published 3.3.3 APK
+
+Build and publish:
+  ./gradlew publishRelease -PnotesFile=docs/release-notes/3.3.3.md
+  completed :app:testDebugUnitTest (up-to-date) / :app:assembleRelease /
+  :app:bundleRelease, then publisher ran docs / schema / backup-contract /
+  APK-verify checks, generated update.json, uploaded OSS APK first, used
+  V4-signed GET, created GitHub Release v3.3.3, and uploaded update.json last.
+  Result: PASS (no upload re-run was needed).
+  - OSS APK uploaded first; publisher V4-signed GET verified 4,765,860 bytes
+    / sha256 a808b3bef3d80e3a858d8ec1448cfbc93851020f88d953c126439a5b707d4bab.
+  - Independent V4-signed OSS GET: HTTP 200, same size / SHA-256,
+    byte-for-byte equal to local APK.
+  - GitHub Release v3.3.3 created with asset JustGDiary-3.3.3.apk:
+    size 4,765,860, digest sha256:a808b3bef3d80e3a858d8ec1448cfbc93851020f88d953c126439a5b707d4bab;
+    public asset download independently verified byte-for-byte equal to local APK.
+  - update.json uploaded last: version 3.3.3 / versionCode 32 / tag v3.3.3;
+    content-length 4,583 bytes; public SHA-256
+    4973f75da212072b6568a81e44b605651c16e9d1e73ddf080aa242f8c3b4880b;
+    Cache-Control: no-cache; public bytes equal local
+    app/build/outputs/update/update.json byte-for-byte. Manifest APK entries
+    point to both the OSS mirror URL and the GitHub fallback URL with the same
+    size and SHA-256:
+      https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/apk/JustGDiary-3.3.3.apk
+      https://github.com/SeanCSLegion/JustGDiary/releases/download/v3.3.3/JustGDiary-3.3.3.apk
+  - update.json: https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/update.json
+  - GitHub release: https://github.com/SeanCSLegion/JustGDiary/releases/tag/v3.3.3
+  - Old 3.3.2 unchanged: tag v3.3.2 remains 8b33f7f; GitHub release asset
+    remains 4,765,860 bytes / sha256
+    fbcc6d3e0caa8c6507d0f935537080bfd32399c1ff4082ebd402546fde99af29; OSS mirror
+    asset independently V4-signed GET returns the same size / SHA-256.
+
+Screenshot review (13 suites / 94 references):
+  Added:
+  - Home year with real floating dock: light, dark, 2.0x, 320dp.
+  - Settings option sheet: light, dark, high contrast.
+  - LocationCard: light, high contrast.
+  Updated 56 affected references across Home (month/week/year/split, 2.0x,
+  high contrast, reduce-motion), Search (hero/compact focus/results/empty/
+  loading/error/preparing/wide/2.0x/date sheet), Footprint (light/dark/wide/
+  empty/320dp/2.0x/reduce-motion), Diary (read/empty/select/high-contrast/
+  wide/editor light/dark/2.0x/high-contrast/wide), Settings dialogs, shared
+  smoke cards, nav light/dark/2.0x and Material3 upgrade previews.
+  Reviewed: normal cards/chips/buttons have no resting outlines and keep
+  semantic fill hierarchy; unselected chips retain surfaceContainerHigh fill;
+  search focus shows 2dp primary border; high-contrast screenshots retain
+  1.5dp strong borders on cards/chips/buttons/fields/navigation; year cards
+  all stay above the dock; no unexplained clipping or overlap.
+
+Changes in 3.3.3:
+  - Outline-free rule: shared DiaryCardShell/QuietCard, DayPanel entries and
+    LocationCard, AssistPill tonal/outlined, HomeWriteFab, Search filter/
+    result/history/state cards, filter chips (filled unselected), recent
+    history chips, SearchField resting/focus, date-range fields, Footprint
+    quiet chart cards, Diary DayCover/top-bar controls/entries/editor paper/
+    location card, Settings option cards/text fields and
+    ExpressiveNavigationBar ordinary branches. High contrast 1.5dp, focus
+    2dp primary, error, selection/radio/checkbox rings, today ring and
+    Footprint 28-day hollow cells remain.
+  - Issue #39: CalendarLayout.yearAreaHeight subtracts
+    LocalBottomDockClearance from bandH; YearLayer/YearCanvas yearHeight,
+    yearCardRect, yearMiniGrid, YearMonthMorph targetGrid, zoom anchor,
+    PagerViewport year page/drag ratio and HomeMorphLayers targets all use
+    the same effective height. Very short non-split windows fall back to the
+    414dp readable year content height with vertical scrolling and morph
+    offset handling; month/week viewports and drag physics are unchanged;
+    LocalBottomDockClearance = 0 preview geometry stays unchanged.
+  - Compatibility unchanged: database schema v6, backup formatVersion 2,
+    ContentDocument v3; no new migration, permission, dependency or bundled font.
+
+Manual pass remains pending (real device):
+  - 3.3.2 -> 3.3.3 in-app update check, download, SHA/version checks, install.
+  - TalkBack, real high contrast, dynamic color/fallback, reduce-motion,
+    2.0x / 320dp / IME, search/settings field focus, year swipe year paging,
+    month<->year morph endpoints and very-short-window scroll fallback.
