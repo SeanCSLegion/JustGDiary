@@ -243,7 +243,6 @@ internal fun FootprintCardSurface(
         shape = MaterialTheme.shapes.extraLarge,
         color = containerColor,
         contentColor = contentColor,
-        showBorder = quiet,
         contentPadding = PaddingValues(0.dp),
         shadowElevation = if (quiet) 1.dp else 0.dp,
     ) {

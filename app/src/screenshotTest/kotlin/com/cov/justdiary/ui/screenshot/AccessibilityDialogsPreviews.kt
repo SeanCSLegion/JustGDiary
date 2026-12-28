@@ -22,9 +22,12 @@ import com.cov.justdiary.ui.settings.BusyOverlay
 import com.cov.justdiary.ui.settings.ExportBackupDialog
 import com.cov.justdiary.ui.settings.ImportCredentialPassphraseDialog
 import com.cov.justdiary.ui.settings.ImportModeDialog
+import com.cov.justdiary.ui.settings.MenuOption
 import com.cov.justdiary.ui.settings.MirrorAuthDialog
+import com.cov.justdiary.ui.settings.OptionVisual
 import com.cov.justdiary.ui.settings.SettingsAlert
 import com.cov.justdiary.ui.settings.SettingsAlertDialog
+import com.cov.justdiary.ui.settings.SettingsOptionDialog
 import com.cov.justdiary.ui.settings.UpdateAvailableSheet
 
 /**
@@ -301,5 +304,98 @@ fun OverlayBusyLightPreview() {
 fun OverlayBusyFontScale2Preview() {
     PreviewFrame(dark = false, widthDp = 360, heightDp = 520) {
         BusyOverlay(kind = BusyKind.IMPORT)
+    }
+}
+
+private fun previewThemeOptions(): List<MenuOption> = listOf(
+    MenuOption(
+        label = "Follow system",
+        selected = true,
+        onSelect = {},
+        supportingText = "Use the device light or dark appearance",
+        visual = OptionVisual.ThemeSystem,
+    ),
+    MenuOption(
+        label = "Light",
+        selected = false,
+        onSelect = {},
+        supportingText = "Always use the light palette",
+        visual = OptionVisual.ThemeLight,
+    ),
+    MenuOption(
+        label = "Dark",
+        selected = false,
+        onSelect = {},
+        supportingText = "Always use the dark palette",
+        visual = OptionVisual.ThemeDark,
+    ),
+)
+
+@PreviewTest
+@Preview(
+    name = "dialog_settings_option_light",
+    group = "outline_free_revision",
+    widthDp = 360,
+    heightDp = 720,
+    locale = "en-rUS",
+    fontScale = 1f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun DialogSettingsOptionLightPreview() {
+    PreviewFrame(dark = false, widthDp = 360, heightDp = 720) {
+        SettingsOptionDialog(
+            title = "Theme",
+            options = previewThemeOptions(),
+            onDismiss = {},
+            onSelect = {},
+        )
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "dialog_settings_option_dark",
+    group = "outline_free_revision",
+    widthDp = 360,
+    heightDp = 720,
+    locale = "en-rUS",
+    fontScale = 1f,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+    showBackground = true,
+)
+@Composable
+fun DialogSettingsOptionDarkPreview() {
+    PreviewFrame(dark = true, widthDp = 360, heightDp = 720) {
+        SettingsOptionDialog(
+            title = "Theme",
+            options = previewThemeOptions(),
+            onDismiss = {},
+            onSelect = {},
+        )
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "dialog_settings_option_high_contrast",
+    group = "outline_free_revision",
+    widthDp = 360,
+    heightDp = 720,
+    locale = "en-rUS",
+    fontScale = 1f,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+    showBackground = true,
+)
+@Composable
+fun DialogSettingsOptionHighContrastPreview() {
+    PreviewFrame(dark = false, widthDp = 360, heightDp = 720, highContrast = true) {
+        SettingsOptionDialog(
+            title = "Theme",
+            options = previewThemeOptions(),
+            onDismiss = {},
+            onSelect = {},
+        )
     }
 }

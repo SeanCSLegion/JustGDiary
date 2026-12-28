@@ -69,7 +69,7 @@ internal fun HomeWriteFab(
     val border = if (LocalIncreasedContrast.current) {
         BorderStroke(JustDiaryElevation.borderWidthStrong, justDiaryColors.contentBorderStrong)
     } else {
-        BorderStroke(JustDiaryElevation.borderWidth, justDiaryColors.contentBorder)
+        null
     }
     // 用真实标签的测量宽度判断是否放得下：8 + 48 + 10 + label + 22 分别对应
     // 左内边距、圆章、间隔、标签和右内边距；放不下时整按钮退成 64dp 图标形态，

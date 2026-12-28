@@ -1,6 +1,5 @@
 package com.cov.justdiary.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,9 +26,6 @@ import com.cov.justdiary.R
 import com.cov.justdiary.model.ContentLocation
 import com.cov.justdiary.service.LocationCardRules
 import com.cov.justdiary.ui.theme.DynamicTypeMetrics
-import com.cov.justdiary.ui.theme.JustDiaryElevation
-import com.cov.justdiary.ui.theme.LocalIncreasedContrast
-import com.cov.justdiary.ui.theme.LocalJustDiaryColors
 import com.cov.justdiary.ui.theme.Radius
 
 /**
@@ -67,23 +63,12 @@ fun LocationCard(
     val precisionText = locPrecisionLabel(precision)
     val description = stringResource(R.string.location_card_a11y, address, precisionText)
     val fontScale = LocalDensity.current.fontScale
-    val increasedContrast = LocalIncreasedContrast.current
-    val justDiaryColors = LocalJustDiaryColors.current
     DiaryCardShell(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = LocationCardMetrics.minHeightDp(fontScale))
             .clearAndSetSemantics { contentDescription = description },
         shape = RoundedCornerShape(Radius.field),
-        // 地点卡沿用既有高对比规则：宽度加粗到 1.5dp，但保留 contentBorder 色。
-        border = BorderStroke(
-            width = if (increasedContrast) {
-                JustDiaryElevation.borderWidthStrong
-            } else {
-                JustDiaryElevation.borderWidth
-            },
-            color = justDiaryColors.contentBorder,
-        ),
         contentPadding = PaddingValues(0.dp),
     ) {
         Row(

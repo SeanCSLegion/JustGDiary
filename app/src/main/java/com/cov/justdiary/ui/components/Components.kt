@@ -73,8 +73,8 @@ import com.cov.justdiary.ui.theme.TypeSize
  * ## 设计语言
  *
  * 这些组件**按 Material 3 实现**（已确认：不模仿 iOS 的 Liquid Glass，见方案 §7）：
- * 内容面用 M3 的 surface 层级 + 描边，**不用阴影**（阴影只留给真正浮起的元素：
- * 格式栏、Snackbar、BottomSheet、FAB）。
+ * 内容面优先用 M3 的 surface 层级、语义填充与留白区分，普通对比度不画装饰性静息描边；
+ * 安静纸卡可带 1dp 轻环境阴影（高对比 / 焦点 / 选中态才保留描边）。
  *
  * 行为上仍与 iOS 对齐的部分：卡片在"增强对比度"下描边加粗（→ 1.5dp / 90%）。
  */
@@ -105,6 +105,8 @@ fun DiaryCard(
     color: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     /** 形状：内容条目保持 16dp；搜索页 Expressive 卡片使用 28dp。 */
     shape: Shape = MaterialTheme.shapes.large,
+    /** 安静纸卡的轻环境阴影；彩色/焦点卡由调用方传 0dp。 */
+    shadowElevation: Dp = JustDiaryElevation.raised,
     content: @Composable () -> Unit,
 ) {
     DiaryCardShell(
@@ -116,6 +118,7 @@ fun DiaryCard(
         onLongClick = onLongClick,
         contentPadding = contentPadding,
         contentModifier = contentModifier,
+        shadowElevation = shadowElevation,
         content = content,
     )
 }
@@ -134,7 +137,7 @@ fun QuietCard(
         modifier = modifier,
         shape = MaterialTheme.shapes.extraLarge,
         color = LocalJustDiaryExpressiveColors.current.quietCard,
-        showBorder = true,
+        shadowElevation = JustDiaryElevation.raised,
         contentPadding = contentPadding,
         content = content,
     )
@@ -144,8 +147,8 @@ fun QuietCard(
  * 共享卡片外壳：DiaryCard、首页 DayBlockCard、FootprintCardSlot 与 LocationCard
  * 都从这里取同一套 surfaceContainerLow / 高对比描边规则。
  *
- * 各调用点可以覆盖 shape、是否显示普通对比度描边、拖动 elevation 与内容 padding，
- * 但不再各自重复计算 `LocalIncreasedContrast` / `LocalJustDiaryColors`。
+ * 普通对比度默认无静息描边，靠语义填充与 0–1dp 环境阴影区分；高对比统一 1.5dp 强描边。
+ * 各调用点只覆盖 shape、显式状态描边、拖动 elevation 与内容 padding。
  */
 @Composable
 internal fun DiaryCardShell(
@@ -153,7 +156,6 @@ internal fun DiaryCardShell(
     shape: Shape = MaterialTheme.shapes.large,
     color: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
-    showBorder: Boolean = true,
     border: BorderStroke? = null,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
@@ -165,17 +167,14 @@ internal fun DiaryCardShell(
 ) {
     val increased = LocalIncreasedContrast.current
     val justDiaryColors = LocalJustDiaryColors.current
-    // 增强对比度：所有卡片都使用同一强描边；普通对比度由 showBorder 决定是否显示细描边。
-    val resolvedBorder = border ?: when {
-        increased -> BorderStroke(
+    // 增强对比度：所有卡片都使用同一强描边；普通对比度仅保留显式状态描边（选中/焦点等）。
+    val resolvedBorder = border ?: if (increased) {
+        BorderStroke(
             width = JustDiaryElevation.borderWidthStrong,
             color = justDiaryColors.contentBorderStrong,
         )
-        showBorder -> BorderStroke(
-            width = JustDiaryElevation.borderWidth,
-            color = justDiaryColors.contentBorder,
-        )
-        else -> null
+    } else {
+        null
     }
     val body: @Composable () -> Unit = {
         Box(modifier = Modifier.padding(contentPadding).then(contentModifier)) { content() }
@@ -230,7 +229,7 @@ internal fun DiaryCardShell(
 
 /** 顶栏胶囊的两种变体。 */
 enum class PillVariant {
-    /** 导航用：1dp `outlineVariant` 描边，中性。 */
+    /** 中性填充胶囊；普通对比度无描边，高对比 1.5dp 强描边。 */
     Outlined,
 
     /** 动作用：`surfaceContainerLow` 底 + 阴影，微微浮起。 */
@@ -268,7 +267,7 @@ fun AssistPill(
         )
 
         PillVariant.Outlined -> AssistChipDefaults.assistChipColors(
-            containerColor = Color.Transparent,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             labelColor = MaterialTheme.colorScheme.onSurface,
             leadingIconContentColor = MaterialTheme.colorScheme.onSurface,
         )
@@ -297,23 +296,15 @@ fun AssistPill(
         leadingIcon = leading?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(18.dp)) } },
         shape = shape,
         colors = colors,
-        border = if (variant == PillVariant.Elevated) {
-            null
-        } else {
-            AssistChipDefaults.assistChipBorder(
-                enabled = true,
-                borderColor = justDiaryColors.contentBorder,
-                borderWidth = if (increasedContrast) {
-                    JustDiaryElevation.borderWidthStrong
-                } else {
-                    JustDiaryElevation.borderWidth
-                },
+        border = if (increasedContrast) {
+            BorderStroke(
+                width = JustDiaryElevation.borderWidthStrong,
+                color = justDiaryColors.contentBorderStrong,
             )
-        },
-        elevation = if (variant == PillVariant.Outlined) {
-            null
         } else {
-            // 悬浮胶囊的层次是静态的：按下/悬停/拖拽都不再加阴影。
+            null
+        },
+        elevation = // 悬浮胶囊的层次是静态的：按下/悬停/拖拽都不再加阴影。
             AssistChipDefaults.assistChipElevation(
                 elevation = JustDiaryElevation.raised,
                 pressedElevation = JustDiaryElevation.raised,
@@ -321,8 +312,7 @@ fun AssistPill(
                 hoveredElevation = JustDiaryElevation.raised,
                 draggedElevation = JustDiaryElevation.raised,
                 disabledElevation = JustDiaryElevation.raised,
-            )
-        },
+            ),
     )
 }
 
@@ -341,6 +331,7 @@ fun InputPill(
     contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
 ) {
     val removeLabel = stringResource(R.string.a11y_remove_item, text)
+    val increasedContrast = LocalIncreasedContrast.current
     InputChip(
         selected = true,
         onClick = onRemove,
@@ -360,7 +351,14 @@ fun InputPill(
             selectedLabelColor = contentColor,
             selectedTrailingIconColor = contentColor,
         ),
-        border = null,
+        border = if (increasedContrast) {
+            BorderStroke(
+                width = JustDiaryElevation.borderWidthStrong,
+                color = LocalJustDiaryColors.current.contentBorderStrong,
+            )
+        } else {
+            null
+        },
     )
 }
 
@@ -382,14 +380,26 @@ fun FilterChipOption(
     selectedContainerColor: Color? = null,
     selectedContentColor: Color? = null,
 ) {
-    val colors = if (selectedContainerColor != null || selectedContentColor != null) {
-        FilterChipDefaults.filterChipColors(
-            selectedContainerColor = selectedContainerColor ?: MaterialTheme.colorScheme.secondaryContainer,
-            selectedLabelColor = selectedContentColor ?: MaterialTheme.colorScheme.onSecondaryContainer,
-            selectedLeadingIconColor = selectedContentColor ?: MaterialTheme.colorScheme.onSecondaryContainer,
+    val scheme = MaterialTheme.colorScheme
+    val selectedContainer = selectedContainerColor ?: scheme.secondaryContainer
+    val selectedContent = selectedContentColor ?: scheme.onSecondaryContainer
+    val colors = FilterChipDefaults.filterChipColors(
+        containerColor = scheme.surfaceContainerHigh,
+        labelColor = scheme.onSurface,
+        iconColor = scheme.onSurfaceVariant,
+        selectedContainerColor = selectedContainer,
+        selectedLabelColor = selectedContent,
+        selectedLeadingIconColor = selectedContent,
+        selectedTrailingIconColor = selectedContent,
+    )
+    val increasedContrast = LocalIncreasedContrast.current
+    val border = if (increasedContrast) {
+        BorderStroke(
+            width = JustDiaryElevation.borderWidthStrong,
+            color = LocalJustDiaryColors.current.contentBorderStrong,
         )
     } else {
-        FilterChipDefaults.filterChipColors()
+        null
     }
     FilterChip(
         selected = selected,
@@ -398,6 +408,7 @@ fun FilterChipOption(
         modifier = modifier,
         shapes = chipShapes,
         colors = colors,
+        border = border,
         horizontalArrangement = FilterChipDefaults.horizontalArrangement(),
         // 筛选 chip 的点击只改变形状/选中状态；所有交互态都不额外抬升阴影。
         elevation = FilterChipDefaults.filterChipElevation(

@@ -80,7 +80,7 @@ internal fun DayCover(
     val border = if (increasedContrast) {
         BorderStroke(JustDiaryElevation.borderWidthStrong, justDiaryColors.contentBorderStrong)
     } else {
-        BorderStroke(JustDiaryElevation.borderWidth, justDiaryColors.contentBorder)
+        null
     }
     val baseModifier = modifier
         .fillMaxWidth()
@@ -117,7 +117,7 @@ internal fun DayCover(
                     }
             },
         )
-        .border(border, shape)
+        .then(if (border != null) Modifier.border(border, shape) else Modifier)
         .testTag(DayCoverTestTag)
         .clearAndSetSemantics {
             contentDescription = a11yLabel

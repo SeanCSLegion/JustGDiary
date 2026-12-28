@@ -4,6 +4,8 @@ import android.text.format.DateFormat as AndroidDateFormat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -282,6 +284,33 @@ private fun ExpressiveTextField(
     val scheme = MaterialTheme.colorScheme
     val expressive = LocalJustDiaryExpressiveColors.current
     val highContrast = LocalIncreasedContrast.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
+    val fieldShape = MaterialTheme.shapes.largeIncreased
+    val fieldBorder = when {
+        !enabled -> if (highContrast) {
+            BorderStroke(
+                JustDiaryElevation.borderWidthStrong,
+                LocalJustDiaryColors.current.contentBorderStrong,
+            )
+        } else {
+            null
+        }
+        isError -> BorderStroke(
+            width = if (focused) 2.dp else if (highContrast) {
+                JustDiaryElevation.borderWidthStrong
+            } else {
+                1.dp
+            },
+            color = scheme.error,
+        )
+        focused -> BorderStroke(2.dp, scheme.primary)
+        highContrast -> BorderStroke(
+            JustDiaryElevation.borderWidthStrong,
+            LocalJustDiaryColors.current.contentBorderStrong,
+        )
+        else -> null
+    }
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = scheme.onSurface,
         unfocusedTextColor = scheme.onSurface,
@@ -293,14 +322,11 @@ private fun ExpressiveTextField(
         errorContainerColor = expressive.field,
         cursorColor = scheme.primary,
         errorCursorColor = scheme.error,
-        focusedBorderColor = scheme.primary,
-        unfocusedBorderColor = if (highContrast) {
-            LocalJustDiaryColors.current.contentBorderStrong
-        } else {
-            Color.Transparent
-        },
+        // 边线由外层按「静息无 / 聚焦 2dp 主色 / 错误 / 高对比 1.5dp」统一绘制。
+        focusedBorderColor = Color.Transparent,
+        unfocusedBorderColor = Color.Transparent,
         disabledBorderColor = Color.Transparent,
-        errorBorderColor = scheme.error,
+        errorBorderColor = Color.Transparent,
         focusedPlaceholderColor = scheme.onSurfaceVariant,
         unfocusedPlaceholderColor = scheme.onSurfaceVariant,
         errorPlaceholderColor = scheme.onSurfaceVariant,
@@ -318,11 +344,19 @@ private fun ExpressiveTextField(
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (fieldBorder != null) {
+                        Modifier.border(fieldBorder, fieldShape)
+                    } else {
+                        Modifier
+                    },
+                ),
             enabled = enabled,
             singleLine = true,
             isError = isError,
-            shape = MaterialTheme.shapes.largeIncreased,
+            shape = fieldShape,
             textStyle = JustDiaryExpressiveType.fieldText(),
             placeholder = placeholder?.let { text ->
                 {
@@ -335,6 +369,7 @@ private fun ExpressiveTextField(
             },
             visualTransformation = visualTransformation,
             keyboardOptions = keyboardOptions,
+            interactionSource = interactionSource,
             colors = fieldColors,
         )
         if (helperText != null) {
@@ -517,6 +552,7 @@ private fun OptionCard(
     val scheme = MaterialTheme.colorScheme
     val expressive = LocalJustDiaryExpressiveColors.current
     val selected = option.selected
+    val increasedContrast = LocalIncreasedContrast.current
     val shape = if (selected) {
         MaterialTheme.shapes.extraLarge
     } else {
@@ -548,10 +584,16 @@ private fun OptionCard(
         color = container,
         contentColor = content,
         tonalElevation = 0.dp,
-        border = if (selected) {
+        border = if (increasedContrast) {
+            BorderStroke(
+                JustDiaryElevation.borderWidthStrong,
+                LocalJustDiaryColors.current.contentBorderStrong,
+            )
+        } else if (selected) {
+            // 选中态轮廓保留；未选中态用填充与间距区分，不再画 1dp 装饰边框。
             BorderStroke(2.dp, scheme.primary.copy(alpha = .28f))
         } else {
-            BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = .35f))
+            null
         },
     ) {
         Row(

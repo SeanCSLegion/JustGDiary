@@ -125,6 +125,7 @@ import com.cov.justdiary.ui.components.expressiveHeroBrush
 import com.cov.justdiary.ui.components.rememberFilterChipShapes
 import com.cov.justdiary.ui.components.rememberPrimaryCtaButtonShapes
 import com.cov.justdiary.ui.theme.JustDiaryEasing
+import com.cov.justdiary.ui.theme.JustDiaryElevation
 import com.cov.justdiary.ui.theme.JustDiaryExpressiveType
 import com.cov.justdiary.ui.theme.JustDiaryMotion
 import com.cov.justdiary.ui.theme.LocalIncreasedContrast
@@ -608,13 +609,10 @@ private fun SearchField(
     val expressive = LocalJustDiaryExpressiveColors.current
     val increasedContrast = LocalIncreasedContrast.current
     val justDiaryColors = LocalJustDiaryColors.current
-    val borderWidth = if (focused) 2.dp else if (increasedContrast) 1.5.dp else 1.dp
-    val borderColor = if (focused) {
-        scheme.primary
-    } else if (increasedContrast) {
-        justDiaryColors.contentBorderStrong
-    } else {
-        scheme.outlineVariant
+    val border = when {
+        focused -> BorderStroke(2.dp, scheme.primary)
+        increasedContrast -> BorderStroke(1.5.dp, justDiaryColors.contentBorderStrong)
+        else -> null
     }
     Surface(
         modifier = modifier
@@ -624,7 +622,7 @@ private fun SearchField(
         shape = MaterialTheme.shapes.extraLarge,
         color = expressive.quietCard,
         contentColor = scheme.onSurface,
-        border = BorderStroke(borderWidth, borderColor),
+        border = border,
         shadowElevation = 1.dp,
     ) {
         Row(
@@ -1076,6 +1074,14 @@ private fun RecentSearchesCard(
                             labelColor = palette.primary,
                             leadingIconContentColor = palette.primary,
                         ),
+                        border = if (LocalIncreasedContrast.current) {
+                            BorderStroke(
+                                JustDiaryElevation.borderWidthStrong,
+                                LocalJustDiaryColors.current.contentBorderStrong,
+                            )
+                        } else {
+                            null
+                        },
                         elevation = AssistChipDefaults.assistChipElevation(
                             elevation = 0.dp,
                             pressedElevation = 0.dp,

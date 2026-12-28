@@ -79,7 +79,7 @@ internal fun ExpressiveNavigationBar(
     val border = if (increasedContrast) {
         BorderStroke(JustDiaryElevation.borderWidthStrong, LocalJustDiaryColors.current.contentBorderStrong)
     } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .28f))
+        null
     }
     Box(
         modifier = modifier

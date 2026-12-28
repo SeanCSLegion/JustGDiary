@@ -250,12 +250,10 @@ private fun DiaryTopBarIconButton(
         DiaryTopBarTone.Primary -> if (enabled) colors.onPrimary else disabledContent
         DiaryTopBarTone.Destructive -> if (enabled) colors.onErrorContainer else disabledContent
     }
-    val border = if (tone == DiaryTopBarTone.Primary) {
-        null
-    } else if (increasedContrast) {
+    val border = if (increasedContrast) {
         BorderStroke(JustDiaryElevation.borderWidthStrong, justDiaryColors.contentBorderStrong)
     } else {
-        BorderStroke(JustDiaryElevation.borderWidth, justDiaryColors.contentBorder)
+        null
     }
     Surface(
         onClick = onClick,
@@ -308,7 +306,7 @@ private fun DiaryWriteAction(onClick: () -> Unit) {
     val border = if (LocalIncreasedContrast.current) {
         BorderStroke(JustDiaryElevation.borderWidthStrong, justDiaryColors.contentBorderStrong)
     } else {
-        BorderStroke(JustDiaryElevation.borderWidth, justDiaryColors.contentBorder)
+        null
     }
 
     BoxWithConstraints {

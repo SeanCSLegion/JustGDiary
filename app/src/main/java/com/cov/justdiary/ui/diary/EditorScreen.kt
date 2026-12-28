@@ -827,7 +827,7 @@ private fun rememberLocationCardStyle(fontScale: Float): LocationCardStyle {
     val borderWidth = if (LocalIncreasedContrast.current) {
         JustDiaryElevation.borderWidthStrong
     } else {
-        JustDiaryElevation.borderWidth
+        0.dp
     }
     val pin = MaterialTheme.colorScheme.primary
     val text = MaterialTheme.colorScheme.onSurface

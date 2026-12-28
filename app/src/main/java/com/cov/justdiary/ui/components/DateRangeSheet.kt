@@ -14,7 +14,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.ui.Alignment
@@ -29,11 +28,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -306,7 +304,7 @@ internal fun RangeDayField(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 6.dp),
         )
-        OutlinedCard(
+        Surface(
             onClick = { picking = true },
             modifier = Modifier
                 .fillMaxWidth()
@@ -315,13 +313,15 @@ internal fun RangeDayField(
                     onClick(label = pickDateLabel, action = null)
                 },
             shape = MaterialTheme.shapes.medium,
+            color = LocalJustDiaryExpressiveColors.current.field,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             border = if (increasedContrast) {
                 BorderStroke(
                     JustDiaryElevation.borderWidthStrong,
                     justDiaryColors.contentBorderStrong,
                 )
             } else {
-                CardDefaults.outlinedCardBorder()
+                null
             },
         ) {
             Row(
@@ -330,7 +330,7 @@ internal fun RangeDayField(
                     .heightIn(min = Spacing.hitTarget)
                     .padding(horizontal = 14.dp)
                     // 卡片节点已经带着「字段名 + 当前日期」的完整描述；避免读屏再把
-                    // 日历图标 / 日期文本重复念一遍。点击仍由 OutlinedCard 自己处理。
+                    // 日历图标 / 日期文本重复念一遍。点击仍由 Surface 自己处理。
                     .clearAndSetSemantics {},
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
