@@ -246,7 +246,7 @@
   function historyCard() {
     let html = '<section class="card history-card">'
       + '<div class="card-head">'
-      + '<span class="section-pill"><span class="dot"></span>' + T.historyTitle + '</span>'
+      + '<span class="section-label">' + T.historyTitle + '</span>'
       + '<span class="text-action">' + T.historyClear + '</span>'
       + '</div><div class="history-chips">';
     T.history.forEach(function (word) {
@@ -257,7 +257,7 @@
   }
 
   function startCard() {
-    return '<section class="card state-card">'
+    return '<section class="card state-card start">'
       + '<div class="state-icon">' + icon('search') + '</div>'
       + '<h2 class="state-title">' + T.startTitle + '</h2>'
       + '<p class="state-hint">' + T.startHint + '</p>'
@@ -380,7 +380,7 @@
         + '</aside>'
         + '<main class="wide-results">'
         + resultsHead(T.foundDays)
-        + T.resultsData.map(resultCard).join('')
+        + '<div class="result-list">' + T.resultsData.map(resultCard).join('') + '</div>'
         + '</main></div></div>';
     }
     return '';

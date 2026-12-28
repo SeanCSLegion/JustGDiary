@@ -35,12 +35,10 @@
   --today-chip-bg: #5446D8;
   --today-chip-fg: #FFFFFF;
   --meta-chip: rgba(255, 255, 255, .58);
-  --meta-chip-border: rgba(255, 255, 255, .46);
-  --card-border-strong: rgba(84, 70, 216, .20);
   --field-bg: #FFFBFF;
   --icon-bubble: #F0EAF9;
-  --icon-bubble-border: rgba(65, 44, 112, .08);
-  --top-shadow: 0 3px 10px rgba(46, 29, 88, .06);
+  --card-shadow: 0 2px 8px rgba(45, 29, 88, .06);
+  --top-shadow: 0 6px 14px rgba(46, 29, 88, .12);
   --sheet-shadow: 0 0 0 rgba(0, 0, 0, 0);
   --bar-shadow: 0 2px 8px rgba(45, 29, 88, .09);
   --chip-ink: #4D4758;
@@ -76,12 +74,10 @@ html.dark {
   --today-chip-bg: #C4BFFF;
   --today-chip-fg: #2A1A9A;
   --meta-chip: rgba(255, 255, 255, .10);
-  --meta-chip-border: rgba(255, 255, 255, .12);
-  --card-border-strong: rgba(255, 255, 255, .18);
   --field-bg: #201A29;
   --icon-bubble: #2C2538;
-  --icon-bubble-border: rgba(255, 255, 255, .075);
-  --top-shadow: 0 3px 12px rgba(0, 0, 0, .18);
+  --card-shadow: 0 2px 10px rgba(0, 0, 0, .20);
+  --top-shadow: 0 6px 16px rgba(0, 0, 0, .28);
   --bar-shadow: 0 4px 16px rgba(0, 0, 0, .24);
   --chip-ink: #CFC3DB;
 }
@@ -156,12 +152,11 @@ body {
   justify-content: center;
   background: var(--icon-bubble);
   color: var(--on-surface);
-  border: 1px solid var(--icon-bubble-border);
   box-shadow: var(--top-shadow);
 }
 .icon-button .ms { font-size: 24px; }
-.icon-button.primary { background: var(--primary); color: var(--on-primary); border-color: transparent; }
-.icon-button.error { background: var(--error-container); color: var(--on-error-container); border-color: transparent; }
+.icon-button.primary { background: var(--primary); color: var(--on-primary); }
+.icon-button.error { background: var(--error-container); color: var(--on-error-container); }
 .write-pill {
   height: 48px;
   padding: 0 17px 0 14px;
@@ -176,7 +171,6 @@ body {
   font-weight: 700;
   white-space: nowrap;
   box-shadow: var(--top-shadow);
-  border: 1px solid var(--outline-soft);
 }
 .write-pill .ms { font-size: 19px; }
 .select-count { flex: 1; font-size: 16px; line-height: 1; font-weight: 700; color: var(--on-surface); }
@@ -209,9 +203,7 @@ body {
   border-radius: 28px;
   background: var(--cover-gradient);
   color: var(--on-primary-container);
-  border: 1px solid rgba(255, 255, 255, .32);
 }
-html.dark .day-cover { border-color: rgba(255, 255, 255, .08); }
 .day-cover::before {
   content: '';
   position: absolute;
@@ -286,8 +278,8 @@ html.dark .day-cover { border-color: rgba(255, 255, 255, .08); }
   height: 24px;
   padding: 0 9px;
   border-radius: 12px;
-  background: var(--meta-chip);
-  border: 1px solid var(--meta-chip-border);
+  background: var(--surface-high);
+  color: var(--chip-ink);
   font-size: 11px;
   line-height: 1;
   font-weight: 700;
@@ -299,7 +291,7 @@ html.dark .day-cover { border-color: rgba(255, 255, 255, .08); }
   padding: 12px;
   border-radius: 16px;
   background: var(--card);
-  border: 1px solid var(--outline-soft);
+  box-shadow: var(--card-shadow);
 }
 .time-chip {
   width: fit-content;
@@ -374,7 +366,7 @@ html.dark .day-cover { border-color: rgba(255, 255, 255, .08); }
   padding: 24px 20px 22px;
   border-radius: 16px;
   background: var(--card);
-  border: 1px solid var(--outline-soft);
+  box-shadow: var(--card-shadow);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -445,7 +437,7 @@ html.dark .day-cover { border-color: rgba(255, 255, 255, .08); }
   padding: 12px;
   border-radius: 16px;
   background: var(--card);
-  border: 1px solid var(--outline-soft);
+  box-shadow: var(--card-shadow);
 }
 .editor-title { margin: 8px 0 0; font-size: 28px; line-height: 36px; font-weight: 700; letter-spacing: -.025em; }
 .editor-body { margin: 8px 0 0; font-size: 16px; line-height: 24px; }
@@ -478,7 +470,6 @@ html.dark .day-cover { border-color: rgba(255, 255, 255, .08); }
   border-radius: 28px;
   overflow: hidden;
   background: var(--surface-high);
-  border: 1px solid var(--outline-soft);
   box-shadow: var(--bar-shadow);
 }
 .format-row { display: flex; align-items: center; height: 48px; width: max-content; min-width: 100%; }

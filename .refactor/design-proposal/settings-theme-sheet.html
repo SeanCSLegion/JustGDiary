@@ -112,13 +112,12 @@ body { font-family: 'Noto Sans SC', sans-serif; background: #231A38; -webkit-fon
   padding: 10px 13px 10px 10px;
   border-radius: 20px;
   background: #F6F0FC;
-  box-shadow: inset 0 0 0 1px rgba(50, 32, 90, .045);
   transition: all .25s cubic-bezier(.2, .8, .2, 1);
 }
 .option.selected {
   background: var(--primary-container);
   border-radius: 28px;
-  box-shadow: inset 0 0 0 2px rgba(84, 70, 216, .28), 0 8px 22px rgba(74, 54, 168, .10);
+  box-shadow: inset 0 0 0 2px rgba(84, 70, 216, .28);
 }
 .preview {
   width: 58px; height: 58px;
@@ -147,7 +146,6 @@ body { font-family: 'Noto Sans SC', sans-serif; background: #231A38; -webkit-fon
 .preview-light {
   background: #FFF2DC;
   color: #C46A18;
-  box-shadow: inset 0 0 0 1px rgba(134, 84, 20, .07);
 }
 .preview-light::after {
   content: '';
@@ -159,7 +157,6 @@ body { font-family: 'Noto Sans SC', sans-serif; background: #231A38; -webkit-fon
 .preview-dark {
   background: #211838;
   color: #DAD0FF;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
 }
 .preview-dark::after {
   content: '';
@@ -185,7 +182,7 @@ body { font-family: 'Noto Sans SC', sans-serif; background: #231A38; -webkit-fon
   flex: none;
   display: flex; align-items: center; justify-content: center;
 }
-.option.selected .check { background: var(--primary); color: #fff; box-shadow: 0 4px 9px rgba(65, 45, 190, .25); }
+.option.selected .check { background: var(--primary); color: #fff; }
 .option.selected .check .ms { font-size: 18px; font-variation-settings: 'FILL' 1, 'wght' 700; }
 .option:not(.selected) .check {
   background: transparent;

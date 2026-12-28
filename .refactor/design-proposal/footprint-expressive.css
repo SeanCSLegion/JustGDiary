@@ -29,7 +29,7 @@
   --error-container: #FFDAD6;
   --on-error-container: #410002;
   --outline-variant: #CAC4D0;
-  --card-shadow: 0 12px 32px rgba(65, 39, 108, .07), inset 0 0 0 1px rgba(50, 32, 90, .045);
+  --card-shadow: 0 4px 12px rgba(65, 39, 108, .06);
   --hero-gradient:
     radial-gradient(circle at 86% 48%, rgba(255, 255, 255, .38) 0, rgba(255, 255, 255, 0) 36%),
     linear-gradient(132deg, #E5DCFF 0%, #EADFFF 34%, #F8D9FF 64%, #D3F4F1 100%);
@@ -64,7 +64,7 @@ html.dark {
   --error-container: #93000A;
   --on-error-container: #FFDAD6;
   --outline-variant: #4A4556;
-  --card-shadow: 0 14px 34px rgba(0, 0, 0, .24), inset 0 0 0 1px rgba(255, 255, 255, .055);
+  --card-shadow: 0 4px 14px rgba(0, 0, 0, .20);
   --hero-gradient:
     radial-gradient(circle at 86% 48%, rgba(255, 255, 255, .11) 0, rgba(255, 255, 255, 0) 38%),
     linear-gradient(132deg, #3B2BB5 0%, #562B78 34%, #7B294F 66%, #00504D 100%);
@@ -204,12 +204,12 @@ html.dark .page-motif { filter: drop-shadow(0 18px 24px rgba(0, 0, 0, .33)); }
 .fp-content {
   max-width: 720px;
   margin: 0 auto;
-  padding: 16px 16px 0;
+  padding: 16px 16px 28px;
 }
 .fp-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 16px;
   align-items: stretch;
 }
 .span-4 { grid-column: span 4; }
@@ -224,7 +224,6 @@ html.dark .page-motif { filter: drop-shadow(0 18px 24px rgba(0, 0, 0, .33)); }
   flex-direction: column;
   background: var(--surface);
   color: var(--on-surface);
-  box-shadow: var(--card-shadow);
   isolation: isolate;
   min-width: 0;
 }
@@ -235,7 +234,7 @@ html.dark .page-motif { filter: drop-shadow(0 18px 24px rgba(0, 0, 0, .33)); }
   pointer-events: none;
   z-index: 0;
 }
-.quiet-card { background: var(--surface); color: var(--on-surface); }
+.quiet-card { background: var(--surface); color: var(--on-surface); box-shadow: var(--card-shadow); }
 
 /* 角色卡：视觉焦点 / 彩色卡。文字一律使用 on 角色，层次靠字号与字重。 */
 .focus-card {

@@ -149,12 +149,11 @@ body { font-family: 'Noto Sans SC', sans-serif; background: #231A38; -webkit-fon
   padding: 10px 13px 10px 10px;
   border-radius: var(--radius-tile);
   background: #F6F0FC;
-  box-shadow: inset 0 0 0 1px rgba(50, 32, 90, .045);
 }
 .option.selected {
   background: var(--primary-container);
   border-radius: var(--radius-card);
-  box-shadow: inset 0 0 0 2px rgba(84, 70, 216, .28), 0 8px 22px rgba(74, 54, 168, .10);
+  box-shadow: inset 0 0 0 2px rgba(84, 70, 216, .28);
 }
 .preview {
   width: 58px; height: 58px;
@@ -186,7 +185,7 @@ body { font-family: 'Noto Sans SC', sans-serif; background: #231A38; -webkit-fon
   align-items: center;
   justify-content: center;
 }
-.option.selected .check { background: var(--primary); color: #fff; box-shadow: 0 4px 9px rgba(65, 45, 190, .25); }
+.option.selected .check { background: var(--primary); color: #fff; }
 .option.selected .check .ms { font-size: 18px; font-variation-settings: 'FILL' 1, 'wght' 700; }
 .option:not(.selected) .check {
   background: transparent;
@@ -216,9 +215,8 @@ body { font-family: 'Noto Sans SC', sans-serif; background: #231A38; -webkit-fon
   display: flex;
   align-items: center;
   gap: 10px;
-  box-shadow: inset 0 0 0 1.5px transparent;
 }
-.field-box.focus { background: #F8F2FE; box-shadow: inset 0 0 0 2px var(--primary); }
+.field-box.focus { box-shadow: inset 0 0 0 2px var(--primary); }
 .field-box.error { box-shadow: inset 0 0 0 1.5px var(--error); }
 .field-input { flex: 1; min-width: 0; font-size: 16px; line-height: 1.2; font-weight: 500; letter-spacing: 0.055em; color: var(--on-surface); }
 .field-input.placeholder { color: #8C8299; letter-spacing: 0; font-weight: 400; }
@@ -251,7 +249,6 @@ body { font-family: 'Noto Sans SC', sans-serif; background: #231A38; -webkit-fon
 .time-box.selected {
   background: var(--primary-container);
   color: var(--on-primary-container);
-  box-shadow: inset 0 0 0 2px rgba(84, 70, 216, .22);
 }
 .time-colon { font-size: 36px; line-height: 1; font-weight: 800; color: #3B2B78; }
 .ampm { display: flex; flex-direction: column; gap: 6px; margin-left: 2px; }
@@ -265,7 +262,7 @@ body { font-family: 'Noto Sans SC', sans-serif; background: #231A38; -webkit-fon
   line-height: 1;
   font-weight: 800;
 }
-.ampm-pill.selected { background: var(--primary); color: #fff; box-shadow: 0 4px 10px rgba(65, 45, 190, .2); }
+.ampm-pill.selected { background: var(--primary); color: #fff; }
 .dial {
   position: relative;
   width: 244px; height: 244px;
@@ -290,7 +287,6 @@ body { font-family: 'Noto Sans SC', sans-serif; background: #231A38; -webkit-fon
   background: var(--primary);
   color: #fff;
   font-weight: 800;
-  box-shadow: 0 6px 14px rgba(65, 45, 190, .26);
 }
 .dial-hand {
   position: absolute;
@@ -324,11 +320,10 @@ body { font-family: 'Noto Sans SC', sans-serif; background: #231A38; -webkit-fon
   line-height: 1.2;
   font-weight: 700;
   letter-spacing: -0.01em;
-  box-shadow: 0 9px 20px rgba(49, 29, 156, .19);
 }
 .primary-btn .ms { font-size: 22px; }
 .primary-btn.disabled { background: #E5DCF0; color: #9A91A6; box-shadow: none; }
-.primary-btn.danger { background: var(--error); color: #fff; box-shadow: 0 9px 20px rgba(120, 0, 0, .18); }
+.primary-btn.danger { background: var(--error); color: #fff; }
 .text-actions { display: flex; justify-content: center; align-items: center; gap: 4px; margin-top: 5px; }
 .text-btn {
   padding: 12px 15px;
@@ -363,10 +358,9 @@ body { font-family: 'Noto Sans SC', sans-serif; background: #231A38; -webkit-fon
   padding: 12px 14px 12px 11px;
   border-radius: var(--radius-tile);
   background: #F6F0FC;
-  box-shadow: inset 0 0 0 1px rgba(50, 32, 90, .045);
 }
-.choice-card.safe { background: var(--primary-container); box-shadow: inset 0 0 0 2px rgba(84, 70, 216, .18); }
-.choice-card.danger { background: var(--error-container); box-shadow: inset 0 0 0 2px rgba(186, 26, 26, .18); }
+.choice-card.safe { background: var(--primary-container); }
+.choice-card.danger { background: var(--error-container); }
 .choice-card .icon-badge { width: 44px; height: 44px; border-radius: var(--radius-icon); flex: none; display: flex; align-items: center; justify-content: center; }
 .choice-card .icon-badge .ms { font-size: 24px; }
 .choice-card.safe .icon-badge { background: rgba(255,255,255,.58); color: #2A1B92; }

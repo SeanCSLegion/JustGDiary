@@ -1,6 +1,6 @@
 # 首页 Expressive 设计（小调整）
 
-- 状态：**已实现（2026-12-27）；2026-12-28 无描边修订与 issue #39 年视图遮挡修复已在 3.3.3 落地。** 用户已确认：首页 DayPanel 底部写作 CTA 移除（A），首页只保留唯一的 `HomeWriteFab`；顶栏 tonal 胶囊、secondary 墨条、纸卡、时间胶囊、字重与 FAB 外观均已落地。实现与验证记录见 §6.1。3.3.3 起普通对比度不画静息描边（顶栏胶囊、DayPanel 纸卡、HomeWriteFab 与共享底栏），以填充/间距/0–1dp 轻阴影区分；年历使用底栏上方的统一有效高度（§8）。旧设计图中仍有描边的部件以 [描边规则与审计](expressive-outline-free-design.md) 与当前实现为准。
+- 状态：**已实现（2026-12-27）；2026-12-28 无描边修订与 issue #39 年视图遮挡修复已在 3.3.3 落地，设计源与 PNG 已按实现同步。** 用户已确认：首页 DayPanel 底部写作 CTA 移除（A），首页只保留唯一的 `HomeWriteFab`；顶栏 tonal 胶囊、secondary 墨条、纸卡、时间胶囊、字重与 FAB 外观均已落地。实现与验证记录见 §6.1。3.3.3 起普通对比度不画静息描边（顶栏胶囊、DayPanel 纸卡、HomeWriteFab 与共享底栏），以填充/间距/0–1dp 轻阴影区分；年历使用底栏上方的统一有效高度（§8）。设计图仍是概念样张，非 app 资源或像素基线；规则见 [描边规则与审计](expressive-outline-free-design.md)。
 - 母本：[expressive-design-system.md](expressive-design-system.md)。
 - 设计图与源文件索引：[design-proposal/README.md](design-proposal/README.md)。
 - 设计源：[home-expressive.html](design-proposal/home-expressive.html) / [home-expressive.css](design-proposal/home-expressive.css)。场景参数：`scene=month|week|year|wide`，可加 `dark=1`、`lang=en`。
@@ -95,7 +95,7 @@
 
 - 年态继续隐藏左胶囊与 FAB；右上仍只有“今天”。年历 12 张迷你月继续没有卡片底，不用本轮设计重新加回。
 - 分栏继续不显示顶栏，右栏标题行使用同款紧凑“今天”；左栏月历、右栏 DayPanel 的宽度与分栏阈值不变。
-- 宽屏设计图只展示主内容，省略 3.1.0 底部 dock 以把 386dp 左栏 + 约 454dp 右栏的细节完整呈现；实际应用仍保留现有底部导航，FAB 位于导航上方。
+- 宽屏设计图只展示主内容，省略当前悬浮底部 dock 以把 386dp 左栏 + 约 454dp 右栏的细节完整呈现；实际应用仍保留现有底部导航，FAB 位于导航上方。
 - **年视图底栏遮挡（issue #39，3.3.3 修复）**：3.3.2 的悬浮底栏会遮挡年视图最下一排 10–12 月。3.3.3 让年历使用 `CalendarLayout.yearAreaHeight(bandH, dockClearance)` 作为统一有效高度，`YearLayer` / `YearCanvas` 的 `yearHeight`、`yearCardRect`、`yearMiniGrid`、`YearMonthMorph.targetGrid`、缩放锚点与 `PagerViewport` 年页位移/拖动比例全部同源；极矮窗口保底到可读高度并用年视图自身垂直滚动，正常窗口保留上下滑翻年。morph 时长/曲线不变，月/周滚动物理与分栏阈值不变；`LocalBottomDockClearance = 0` 预览保持原几何。
 
 ### 2.7 与全 App 的关系
@@ -105,15 +105,15 @@
 - 顶栏“年份 / 月份 / 今天”的 tonal 胶囊与导航选中项、搜索/足迹 Hero 的品牌 pill 使用同一容器色语言；圆角、文字和按压反馈来自母本，不另造一套。
 - 写作 FAB 的编辑图标、`primaryContainer` 写作文案胶囊与日记阅读的“写日记”、底部“继续写日记”是同一套视觉语义：写是一个动作，不是多套按钮。
 - DayPanel 的 EntryCard / time chip 与日记阅读共用；首页白纸用 `surfaceContainerLow`，日记浅紫页面用 `quietCard`，表面亮度随页面层级变化，形状和排版纪律不变。
-- 不改 3.1.0 底部导航，也不把设置页的彩色卡片、搜索页的 Hero 或 PageSun 复制进日历页。
+- 不改当前悬浮底部导航，也不把设置页的彩色卡片、搜索页的 Hero 或 PageSun 复制进日历页。
 
 ## 3. 状态与入口
 
 | 视图 | 顶栏 | 当天内容 | 写作入口 | 底部 dock |
 |---|---|---|---|---|
-| 月态 | 左年份胶囊 + 右今天胶囊 | 竖屏不显示 DayPanel | FAB（选中今天时） | 3.1.0 不变 |
-| 周态 | 左月份/回月胶囊 + 右今天胶囊 | DayPanel 与条目 | FAB（选中今天时）；无底部 CTA | 3.1.0 不变 |
-| 年态 | 只显示今天胶囊 | 无 | 隐藏 | 3.1.0 不变 |
+| 月态 | 左年份胶囊 + 右今天胶囊 | 竖屏不显示 DayPanel | FAB（选中今天时） | 当前悬浮导航 |
+| 周态 | 左月份/回月胶囊 + 右今天胶囊 | DayPanel 与条目 | FAB（选中今天时）；无底部 CTA | 当前悬浮导航 |
+| 年态 | 只显示今天胶囊 | 无 | 隐藏 | 当前悬浮导航 |
 | 宽屏分栏 | 隐藏顶栏 | 右栏标题 + 条目 | 右栏右下 FAB（选中今天时） | 实际仍有；设计图省略 |
 
 保留的入口语义：
@@ -169,10 +169,10 @@
 
 ## 7. 图稿
 
-- 浅色月态：[home-expressive-month.png](design-proposal/home-expressive-month.png)（393×852@2.75×，含 3.1.0 dock 作为位置上下文）
+- 浅色月态：[home-expressive-month.png](design-proposal/home-expressive-month.png)（393×852@2.75×，含 3.3.1 起的悬浮 dock 作为位置上下文）
 - 浅色周态：[home-expressive-week.png](design-proposal/home-expressive-week.png)（同上；含条目与唯一写作入口）
 - 浅色年态：[home-expressive-year.png](design-proposal/home-expressive-year.png)（无 FAB；年历无卡片底）
 - 深色月态：[home-expressive-dark-month.png](design-proposal/home-expressive-dark-month.png)
 - 英文宽屏分栏：[home-expressive-wide.png](design-proposal/home-expressive-wide.png)（840×420@2.75×；省略底部 dock）
 
-设计源是 HTML/CSS 样张，不是 Compose 截图或资源；日期、农历、内容、数字均为示例。状态栏与底部 dock 是设计图上下文，带 dock 的图不表示要改 3.1.0 导航。
+设计源是 HTML/CSS 样张，不是 Compose 截图或资源；日期、农历、内容、数字均为示例。状态栏与底部 dock 是设计图上下文；设计源与 PNG 已于 2026-12-28 按 3.3.3 实现同步（含年历底栏上方的有效高度与普通态无描边）。带 dock 的图只展示相对位置，不表示新增功能。

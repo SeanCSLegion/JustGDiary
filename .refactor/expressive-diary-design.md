@@ -1,6 +1,6 @@
 # 日记页 Expressive 设计（阅读大调整，编辑保持安静）
 
-- 状态：**已实现（2026-12-27；3.3.2 接入状态栏沉浸；3.3.3 完成少描边修订）。** 用户已确认：DayCover 保持 64sp 日号（复用现有 `heroDisplay`）与完整封面（A）；阅读 / 编辑外衣、纸卡、时间胶囊、圆形顶栏与日记 FAB 移除均已落地。3.3.1 起顶部工具条改为不占位的透明覆盖层，按钮恢复原先左右位置，并全局移除点击 ripple / 状态层（详见母本 §6.1 与本文 §2.1 / §4.1）。3.3.2 起阅读 / 多选 / 编辑视口从屏幕顶部开始，顶栏与初始内容单独避让顶部 inset，滚动内容可穿过状态栏与顶栏下方。3.3.3 起顶栏圆钮/写作胶囊、条目与编辑纸张、地点卡普通态无描边，改用语义填充 + 1dp/2dp 已有静态层级；DayCover 普通态渐变无描边；选择圆、选中卡 2dp 状态边框和高对比 1.5dp 强描边保留。实现与验证记录见 §8.1，规则见 [描边规则与审计](expressive-outline-free-design.md)。
+- 状态：**已实现（2026-12-27；3.3.2 接入状态栏沉浸；3.3.3 完成少描边修订），设计源与 PNG 已按实现同步。** 用户已确认：DayCover 保持 64sp 日号（复用现有 `heroDisplay`）与完整封面（A）；阅读 / 编辑外衣、纸卡、时间胶囊、圆形顶栏与日记 FAB 移除均已落地。3.3.1 起顶部工具条改为不占位的透明覆盖层，按钮恢复原先左右位置，并全局移除点击 ripple / 状态层（详见母本 §6.1 与本文 §2.1 / §4.1）。3.3.2 起阅读 / 多选 / 编辑视口从屏幕顶部开始，顶栏与初始内容单独避让顶部 inset，滚动内容可穿过状态栏与顶栏下方。3.3.3 起顶栏圆钮/写作胶囊、条目与编辑纸张、地点卡普通态无描边，改用语义填充 + 1dp/2dp 已有静态层级；DayCover 普通态渐变无描边；选择圆、选中卡 2dp 状态边框和高对比 1.5dp 强描边保留。实现与验证记录见 §8.1，规则见 [描边规则与审计](expressive-outline-free-design.md)；图稿仍是概念样张，真实像素基线以截图参考为准。
 - 母本：[expressive-design-system.md](expressive-design-system.md)。
 - 设计图与源文件索引：[design-proposal/README.md](design-proposal/README.md)。
 - 设计源：[diary-expressive.html](design-proposal/diary-expressive.html) / [diary-expressive.css](design-proposal/diary-expressive.css)。场景：`scene=read|empty|select|editor|wide|editor-wide`，可加 `dark=1`、`lang=en`。
@@ -176,4 +176,4 @@
 - 英文宽屏阅读：[diary-expressive-read-wide.png](design-proposal/diary-expressive-read-wide.png)（840×420@2.75×）
 - 英文宽屏编辑：[diary-expressive-editor-wide.png](design-proposal/diary-expressive-editor-wide.png)（840×600@2.75×）
 
-设计源里的日期、农历、写作内容、片段时间均为示例；设计图不是 app 截图或资源。3.3.2 起日记路由已接入状态栏沉浸：阅读 / 多选 / 编辑外层只消费左右与底部安全区，顶栏、页内搜索浮条、编辑顶部留白与 Snackbar 各自叠加顶部 inset；`DiaryImmersiveInsetTest` 锁住阅读列表视口从 0 开始与顶栏位置。
+设计源里的日期、农历、写作内容、片段时间均为示例；设计图不是 app 截图或资源。设计源与 PNG 已于 2026-12-28 按 3.3.3 实现同步（含 3.3.1 顶栏位置、3.3.2 状态栏沉浸与 3.3.3 普通态去描边）。3.3.2 起日记路由已接入状态栏沉浸：阅读 / 多选 / 编辑外层只消费左右与底部安全区，顶栏、页内搜索浮条、编辑顶部留白与 Snackbar 各自叠加顶部 inset；`DiaryImmersiveInsetTest` 锁住阅读列表视口从 0 开始与顶栏位置。

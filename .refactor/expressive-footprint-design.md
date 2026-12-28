@@ -1,6 +1,6 @@
 # 足迹页 Expressive 设计（Footprint）
 
-- 状态：**已实现（3.3.0，2026-12-27；3.3.2 间距对齐设置页；3.3.3 完成少描边修订）。** 用户确认取消卡片的全部自定义：排序、大小、隐藏/显示和布局入口都已移除；`FootprintLayoutStore` / 本机布局状态与旧资源也已清理。六张卡片始终按本稿的固定顺序、宽度和基准大小显示；固定版式、时段粒度、可访问性增高/单列、数据字号、图标、文案和空数据态均已落地（§12、§16）。3.3.2 起六卡横纵间距改为 16dp，与设置页分区间距一致；3.3.3 起三张白色安静卡去掉普通描边，使用 `quietCard` 填充 + 1dp 轻环境阴影，彩色/焦点卡无普通描边与阴影，高对比保留 1.5dp 强描边；“最近 28 天”空心日格数据线保留。旧图稿描边以 [描边规则与审计](expressive-outline-free-design.md) 与当前实现为准。
+- 状态：**已实现（3.3.0，2026-12-27；3.3.2 间距对齐设置页；3.3.3 完成少描边修订）。** 用户确认取消卡片的全部自定义：排序、大小、隐藏/显示和布局入口都已移除；`FootprintLayoutStore` / 本机布局状态与旧资源也已清理。六张卡片始终按本稿的固定顺序、宽度和基准大小显示；固定版式、时段粒度、可访问性增高/单列、数据字号、图标、文案和空数据态均已落地（§12、§16）。3.3.2 起六卡横纵间距改为 16dp，与设置页分区间距一致；3.3.3 起三张白色安静卡去掉普通描边，使用 `quietCard` 填充 + 1dp 轻环境阴影，彩色/焦点卡无普通描边与阴影，高对比保留 1.5dp 强描边；“最近 28 天”空心日格数据线保留。设计源与 PNG 已于 2026-12-28 按 3.3.2/3.3.3 实现同步；图稿仍是概念样张，真实像素基线以截图参考为准。
 - 顶层母本：[expressive-design-system.md](expressive-design-system.md)。搜索页的设计：[expressive-search-design.md](expressive-search-design.md)。设置页的设计：[expressive-settings-design.md](expressive-settings-design.md)。
 - 设计图总索引：[design-proposal/README.md](design-proposal/README.md)。现有实现说明：[docs/screens/footprint.md](../docs/screens/footprint.md)（仍描述当前带自定义功能的应用，不是本设计已经落地的证明）。
 - 当前实现：[FootprintScreen.kt](../app/src/main/java/com/cov/justdiary/ui/footprint/FootprintScreen.kt)、[FootprintCards.kt](../app/src/main/java/com/cov/justdiary/ui/footprint/FootprintCards.kt)、[FootprintViewModel.kt](../app/src/main/java/com/cov/justdiary/ui/footprint/FootprintViewModel.kt)、[WritingStatsAggregator.kt](../app/src/main/java/com/cov/justdiary/data/WritingStatsAggregator.kt)。`FootprintLayout.kt` / `FootprintLayoutStore.kt` 已随自定义功能一起删除。
@@ -286,7 +286,7 @@
 4. **图标**：确认新增 `insights`、`local_fire_department`、`emoji_events`、`calendar_view_week`；其余 `directions_walk`、`schedule`、`calendar_month` 复用现有。
 5. **新文案**：确认采用 `footprint_tagline` 与 `footprint_time_most` 的中英文及资源名。
 6. **无数据体验**：确认保留六张卡片（零值、空心日格与 `footprint_empty_chart`），不新增写作 CTA；如以后要改成首次使用空页，属于新的产品行为，需另行确认。
-7. **品牌 pill**：所有页面统一为「页面图标 + JUSTDIARY」、**不带版本**；设置页也跟随这一规则，完整版本只在关于卡显示。设置页的旧版本 pill 设计源/图稿要一起更新，代码实现待后续。
+7. **品牌 pill**：所有页面统一为「页面图标 + JUSTDIARY」、**不带版本**；设置页也跟随这一规则，完整版本只在关于卡显示。设置页旧版本 pill 与三个 Hero 的版本后缀已随 3.3.0 移除，设计源、图稿与实现一致。
 8. **Hero 和文字**：保留 64sp Hero、PageSun 与静态支持句；卡片不叠压 Hero；Home 和 Diary 设计沿用同一套品牌 pill、Hero 渐变和卡片规则（见后续设计记录）。
 
 ## 13. 后续实现边界
@@ -325,19 +325,19 @@
 - [ ] 底部导航、状态栏和导航条 insets 正常；页面可滚动到底且不被 dock 遮挡；顶部沉浸 opt-in 只作用于需要的页面。
 - [ ] 实现后更新截图基线（已有 light/dark/2×/高对比参考；规划新增 360dp 英文、宽屏、空态）、相关测试和 `docs/screens/footprint.md`。本轮没有代码/测试/截图基线变更。
 
-## 15. 设计资产与验证记录（2026-12-27）
+## 15. 设计资产与验证记录（2026-12-27 初版；2026-12-28 按 3.3.3 同步）
 
 - 设计图：
   - [footprint-expressive-viewport.png](design-proposal/footprint-expressive-viewport.png)（浅色首屏，393×852@2.75×，1081×2343）
-  - [footprint-expressive-full.png](design-proposal/footprint-expressive-full.png)（浅色完整页面，393×1360@2.75×，1081×3740）
+  - [footprint-expressive-full.png](design-proposal/footprint-expressive-full.png)（浅色完整页面，393×1400@2.75×，1081×3850）
   - [footprint-expressive-dark-viewport.png](design-proposal/footprint-expressive-dark-viewport.png)（深色首屏）
   - [footprint-expressive-dark-full.png](design-proposal/footprint-expressive-dark-full.png)（深色完整页面）
-  - [footprint-expressive-wide.png](design-proposal/footprint-expressive-wide.png)（英文宽屏，840×1360@2.75×，2310×3740；内容列最大 720）
-  - [footprint-expressive-empty.png](design-proposal/footprint-expressive-empty.png)（中文无数据态完整页面，1081×3740）
+  - [footprint-expressive-wide.png](design-proposal/footprint-expressive-wide.png)（英文宽屏，840×1400@2.75×，2310×3850；内容列最大 720）
+  - [footprint-expressive-empty.png](design-proposal/footprint-expressive-empty.png)（中文无数据态完整页面，1081×3850）
 - 设计源：[footprint-expressive.html](design-proposal/footprint-expressive.html)、[footprint-expressive.css](design-proposal/footprint-expressive.css)。场景参数：`scene=viewport|full|empty|wide`，`dark=1`、`lang=en`；`width=360` 是本地窄屏检查参数（用于验证英文换行和卡片等高增长，不是产品开关）。
-- 关键视觉检查：浅/深色、宽屏、空态逐张查看；360dp 英文用设计源本地检查，没有文字裁切（页面高度因文本换行由 1360dp 增至约 1419dp）。`fontScale ≥ 1.5` 的大字号单列/增高规则是设计规范，本轮未单独出 2× 设计图。示例数字以真实 `WritingStats` 字段生成，空态用零值/空数组/`monthlyBest=null`。
+- 关键视觉检查：浅/深色、宽屏、空态逐张查看；360dp 英文用设计源本地检查，没有文字裁切（页面高度因文本换行由标准宽度的 1400dp 增至 1459dp）。3.3.2 的 16dp 横纵间距 / 28dp 底部留白与 3.3.3 的安静卡轻阴影已回写并重新渲染。`fontScale ≥ 1.5` 的大字号单列/增高规则是设计规范，本设计阶段未单独出 2× 设计图。示例数字以真实 `WritingStats` 字段生成，空态用零值/空数组/`monthlyBest=null`。
 - 颜色对比：用设计源示例色计算了主文字与图表柱对比；真实动态色/fallback 需由实现阶段的对比测试和真机复核。
-- 本轮未修改应用代码、资源、版本号、release notes、测试或截图基线；未打包、未上传。验证为 `python3 tools/verify_docs.py` 与 `git diff --check`（提交前执行）。字体目录不提交。
+- 设计阶段与 2026-12-28 图稿同步均未修改应用代码、资源、版本号、release notes、测试或截图基线；未打包、未上传。图稿用 Chrome headless 按原视口 2.75× 重新渲染；文档验证为 `python3 tools/verify_docs.py` 与 `git diff --check`（提交前执行）。字体目录不提交。
 
 ## 16. 实现记录（3.3.0，2026-12-27）
 

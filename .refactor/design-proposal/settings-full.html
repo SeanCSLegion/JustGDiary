@@ -180,7 +180,7 @@ main { padding-top: 16px; }
 .card-white {
   background: var(--surface);
   color: var(--on-surface);
-  box-shadow: 0 10px 30px rgba(65, 39, 108, .055);
+  box-shadow: 0 4px 12px rgba(65, 39, 108, .06);
 }
 .card-time {
   background: var(--tertiary-container);
@@ -219,7 +219,7 @@ main { padding-top: 16px; }
   --pill-fg: #FFFFFF;
   --label-bg: rgba(255,255,255,.17);
   --label-fg: #FFFFFF;
-  box-shadow: 0 16px 34px rgba(49, 32, 145, .22);
+  box-shadow: 0 4px 12px rgba(49, 32, 145, .10);
 }
 .card-reminder::after {
   width: 190px; height: 190px; border-radius: 50%;
@@ -322,7 +322,6 @@ main { padding-top: 16px; }
   height: 34px;
   border-radius: 999px;
   background: var(--primary);
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,.035);
 }
 .switch .thumb {
   position: absolute;
@@ -395,7 +394,6 @@ main { padding-top: 16px; }
   padding: 11px 12px;
   border-radius: var(--radius-tile);
   background: rgba(255,255,255,.13);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
 }
 .time-tile .icon-badge { background: rgba(255,255,255,.15); color: currentColor; }
 .time-copy { flex: 1; min-width: 0; }
@@ -426,9 +424,9 @@ main { padding-top: 16px; }
 .action-btn .action-copy { min-width: 0; }
 .action-btn .action-title { font-size: var(--type-action-title); line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
 .action-btn .action-sub { margin-top: 3px; font-size: var(--type-action-sub); line-height: 1.25; font-weight: 500; }
-.action-export { background: var(--primary); color: var(--on-primary); box-shadow: 0 7px 16px rgba(49, 29, 156, .18); }
+.action-export { background: var(--primary); color: var(--on-primary); }
 .action-export .action-sub { color: color-mix(in srgb, currentColor 73%, transparent); }
-.action-import { background: rgba(255,255,255,.69); color: var(--on-primary-container); box-shadow: inset 0 0 0 1px rgba(24,0,95,.07); }
+.action-import { background: rgba(255,255,255,.58); color: var(--on-primary-container); }
 .action-import .action-sub { color: color-mix(in srgb, currentColor 63%, transparent); }
 
 /* ---------- footer ---------- */
@@ -472,7 +470,7 @@ html.dark .hero {
     linear-gradient(132deg, #3B2BB5 0%, #562B78 34%, #7B294F 66%, #00504D 100%);
 }
 html.dark .page-motif { filter: drop-shadow(0 18px 24px rgba(0,0,0,.35)); }
-html.dark .card-white { box-shadow: 0 12px 34px rgba(0,0,0,.22); }
+html.dark .card-white { box-shadow: 0 4px 14px rgba(0,0,0,.20); }
 html.dark .card {
   --divider: rgba(255,255,255,.10);
   --pill-bg: #2D2638;
@@ -514,7 +512,6 @@ html.dark .card-reminder .switch .thumb { background: var(--on-primary); color: 
 html.dark .action-import {
   background: rgba(255,255,255,.14);
   color: var(--on-primary-container);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.10);
 }
 </style>
 <script>
@@ -732,7 +729,7 @@ window.addEventListener('load', () => {
       <div class="row">
         <div class="icon-badge tertiary"><span class="ms">system_update</span></div>
         <div class="row-text"><div class="row-title">检查更新</div></div>
-        <div class="row-trailing"><span class="value-pill">3.0.0</span><span class="ms chevron">chevron_right</span></div>
+        <div class="row-trailing"><span class="value-pill">3.3.3</span><span class="ms chevron">chevron_right</span></div>
       </div>
       <div class="row">
         <div class="icon-badge secondary"><span class="ms">key</span></div>

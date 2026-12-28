@@ -188,7 +188,8 @@
     const months = [];
     for (let m = 1; m <= 12; m++) months.push(miniMonth(2026, m));
     return '<main class="main"><section class="year-main">' +
-      '<div class="year-head"><div class="year-title">' + t.yearTitle + '</div><div class="zodiac">' + t.zodiac + '</div></div>' +
+      '<div class="year-head"><div class="year-title">' + t.yearTitle + '</div>' +
+      (lang === 'zh' ? '<div class="zodiac">' + t.zodiac + '</div>' : '') + '</div>' +
       '<div class="year-grid">' + months.join('') + '</div></section></main>';
   }
   function wideView() {

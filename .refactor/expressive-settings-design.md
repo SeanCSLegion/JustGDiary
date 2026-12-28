@@ -1,6 +1,6 @@
 # 设置页 Expressive 完整设计（D1）
 
-- 状态：**设计完成，3.1.0 已落地**（2026-12-27）；后续全页 Hero 品牌 pill 统一为「页面图标 + JUSTDIARY」、不带版本，已于 3.3.0 在设置/搜索/足迹三个 Hero 落地。方向已由用户确认；实现与测试索引见母本 §16。3.3.3 已完成 [描边规则](expressive-outline-free-design.md) 的本页收敛：分区卡片保持参照样式（安静卡 1dp 轻阴影、彩色卡纯色面、普通对比度无描边）；选择面板未选中选项去掉 1dp 静息描边并保持填充；表单字段静息无边框、聚焦 2dp 主色、高对比 1.5dp 强描边；新增设置选项面板浅/深/高对比截图。
+- 状态：**设计完成，3.1.0 已落地**（2026-12-27）；后续全页 Hero 品牌 pill 统一为「页面图标 + JUSTDIARY」、不带版本，已于 3.3.0 在设置/搜索/足迹三个 Hero 落地。方向已由用户确认；实现与测试索引见母本 §16。3.3.3 已完成 [描边规则](expressive-outline-free-design.md) 的本页收敛：分区卡片保持参照样式（安静卡 1dp 轻阴影、彩色卡纯色面、普通对比度无描边）；选择面板未选中选项去掉 1dp 静息描边并保持填充；表单字段静息无边框、聚焦 2dp 主色、高对比 1.5dp 强描边；新增设置选项面板浅/深/高对比截图。设计源与全部相关 PNG 已于 2026-12-28 按 3.3.3 实现同步；提醒时间面板是 Material 3 TimePicker vibrant 的静态示意，高对比 1.5dp 强描边由实现与截图基线覆盖。
 - 顶层母本：[expressive-design-system.md](expressive-design-system.md)。本文只定义设置页的结构、状态、弹层与验收；颜色/字号/形状/间距/动效不在这里重复造一套。
 - 3.1.0 后修补见母本 §17：设置页状态栏沉浸与提醒卡展开/收起过渡。3.1.0 后曾加入的 `ShapedPressFeedback` 已于 3.3.1 整体移除；当前所有可点控件不绘制 ripple / 状态层（母本 §6.1）。
 - 参考图：浅色 [首屏](design-proposal/settings-expressive-viewport.png) / [完整长图](design-proposal/settings-expressive-full.png)；深色 [首屏](design-proposal/settings-expressive-dark-viewport.png) / [完整长图](design-proposal/settings-expressive-dark-full.png)；全部图见 [design-proposal/README.md](design-proposal/README.md)。
@@ -285,7 +285,7 @@
 - 导入方式副标题：“有冲突时如何处理”；warning 标题/正文见 §3.3。
 - 结果对话框：“备份已经合并到本机。”；统计标签“新增/跳过/覆盖”；恢复徽标。
 - 忙碌：“请保持应用在前台，完成后会显示结果。”
-- 更新内容中的 3.1.0/说明是示意，必须替换为真实更新数据/发布说明；不要写死到生产。
+- 更新内容中的 3.3.3/说明是示意，必须替换为真实更新数据/发布说明；不要写死到生产。
 - 语言选项的英文说明“English”、主题选项的“自动切换浅色与深色”等；如实现时觉得重复，可在不改变层级的前提下精简。
 
 ## 12. 设计图与来源
