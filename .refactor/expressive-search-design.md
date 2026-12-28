@@ -1,6 +1,6 @@
 # 搜索页 Expressive 设计（Search）
 
-- 状态：**已实现（3.3.0，2026-12-27；3.3.2 按验收反馈调整）**。方向是“SearchHero 入口 → 紧凑搜索模式”。3.3.2 起：展开态 Hero 高度与设置 / 足迹同源，搜索框完整位于 Hero 下方 16dp、不再叠压；搜索框 / 筛选卡 / 搜索区域三段统一 16dp；Hero 内容与背景同步收放，PageSun 首次露出时入场一次。设计选择见 §12.1 与 §16，当前行为见 [docs/screens/search.md](../docs/screens/search.md) 与 §15 实现记录。
+- 状态：**已实现（3.3.0，2026-12-27；3.3.2 按验收反馈调整）；2026-12-28 无描边设计修订待实现。** 方向是“SearchHero 入口 → 紧凑搜索模式”。3.3.2 起：展开态 Hero 高度与设置 / 足迹同源，搜索框完整位于 Hero 下方 16dp、不再叠压；搜索框 / 筛选卡 / 搜索区域三段统一 16dp；Hero 内容与背景同步收放，PageSun 首次露出时入场一次。设计选择见 §12.1 与 §16，当前行为见 [docs/screens/search.md](../docs/screens/search.md) 与 §15 实现记录。**2026-12-28 新规则：普通对比度下搜索框静息、筛选卡/结果卡/状态卡、未选中时间 chip 与日期字段去描边；搜索框聚焦的 2dp 主色状态描边保留。按 [描边规则与审计](expressive-outline-free-design.md) 落地；旧设计图仍显示原描边，以该修订为准。**
 - 顶层母本：[expressive-design-system.md](expressive-design-system.md)。颜色、字号、形状、间距、动效和按压反馈不在这里另造一套；本文只定义搜索页的结构、状态与验收。
 - 方法参考：[expressive-settings-design.md](expressive-settings-design.md)。只沿用“页面外衣与共享组件”的方法，不把设置页的行/卡结构照搬到搜索页。
 - 设计图索引：[design-proposal/README.md](design-proposal/README.md)。本文图片均为设计图，**不是 app 截图或截图基线**。
@@ -118,8 +118,8 @@ Hero 的收放动效与 reduce-motion 见 §8。
 
 | 元素 | 设计 |
 |---|---|
-| 容器 | 64dp 高、28dp 圆角（`extraLarge`），quiet 表面（浅色白纸/深色深表面），静息 1dp outlineVariant 边框 + 轻阴影；在渐变上必须保持不透明与可读 |
-| 焦点 | 2dp `primary` 边框；光标用 primary；不在焦点时依赖占位符表达“可输入” |
+| 容器 | 64dp 高、28dp 圆角（`extraLarge`），quiet 表面（浅色白纸/深色深表面）；**静息不描边**，用填充与轻阴影分层；在渐变上必须保持不透明与可读 |
+| 焦点 | 聚焦时允许 2dp `primary` 作为状态提示；光标用 primary；不在焦点时依赖占位符表达“可输入”；高对比保留强描边 |
 | 图标块 | 40dp、16dp 圆角、`primaryContainer` 底、onPrimaryContainer 搜索图标；图标是装饰，字段本身要有可读名称 |
 | 文字 | 16sp/500 `fieldText`；placeholder 用 `search_placeholder`，足够对比度；单行，不裁切文本 |
 | 清除输入 | 有输入时显示现有清除动作用于清空 `keyword`；40dp 视觉圆、48dp 触控、圆形按压层。它**不执行查询，也不关闭键盘** |
@@ -130,14 +130,15 @@ Hero 的收放动效与 reduce-motion 见 §8。
 - 搜索框在展开/紧凑/宽屏顶部条中是同一套组件与语义；不要把“Hero 里一个框、紧凑里一个框”做成两份。展开态字段完整位于 Hero 下方并留 16dp；紧凑态和宽屏是字段完整位于渐变顶栏内的工具栏层次，不能混用。
 - 键盘动作与输入法状态不变；设计不引入自动查询、防抖或输入时刷新结果。
 - IME 可见时，紧凑头部、条件行和结果列表仍需能看到和操作；字段不被键盘/底部导航遮挡。
+- **2026-12-28 无描边修订**：搜索框静息 1dp 描边移除（聚焦的 2dp `primary` 仍保留）；筛选卡、历史/开始引导/结果/状态卡使用 `QuietCard` 的填充 + 1dp 轻环境阴影，不加普通描边；未选中时间 chip 用 `surfaceContainerHigh` 填充而非透明 + 线框，选中态继续用 `tertiaryContainer` + check；日期面板的日期字段从 `OutlinedCard` 改为填充字段，快捷 chips 同规则。高对比描边与输入焦点描边保留。
 
 ## 6. 筛选卡与结果区
 
 ### 6.1 筛选卡
 
-- 28dp quiet 卡片；作为**控制托盘**内边距 12dp（比内容卡的 16dp 更紧）；3.3.2 起与搜索区域之间留 16dp，与搜索框到筛选卡的节奏一致。
+- 28dp quiet 卡片；作为**控制托盘**内边距 12dp（比内容卡的 16dp 更紧）；3.3.2 起与搜索区域之间留 16dp，与搜索框到筛选卡的节奏一致。普通对比度无描边，用 `quietCard` 填充 + 1dp 轻环境阴影。
 - 时间 chip 行：全部时间 / 本周 / 本月 / 今年 / 自定义；顺序与文案不变。
-  - 未选中：约 36dp 高、8dp 圆角、surfaceContainerHigh 底、onSurface 文案；按下仍是 8dp。
+  - 未选中：约 36dp 高、8dp 圆角、surfaceContainerHigh 底、onSurface 文案；**无描边**；按下仍是 8dp。
   - 选中：`tertiaryContainer` 底、onTertiaryContainer、胶囊形，出现 check；形状从 8dp 到 pill 的形变沿用现有 `rememberFilterChipShapes()` 和 `FilterChipOption` 规则（母本 §6）。
   - 窄屏单列：维持横向滚动；宽屏左栏：自动换行，不把“今年/自定义”藏在横向滚动外。
   - 2× 字号：允许 chip 组换行；至少保证当前选中项不会被滚出可视区（具体实现见 §9 大字号约束）。
@@ -159,7 +160,7 @@ Hero 的收放动效与 reduce-motion 见 §8。
 
 ### 6.3 结果卡
 
-- 28dp quiet 卡片、16dp 内边距、整卡可点（`Surface(onClick)` / 现有 `DiaryCard` 语义，ripple 贴合 28dp，规则见母本 §6.1），最小触控 48dp。
+- 28dp quiet 卡片、16dp 内边距、整卡可点（规则见母本 §6.1），最小触控 48dp；普通对比度无描边，用 quiet 填充 + 1dp 轻环境阴影。
 - 内部层次：
   1. 日期徽章：`tertiaryContainer`/onTertiaryContainer，日历图标 + 格式化日期；旁边是 12sp 级的时间小字（onSurfaceVariant）。
   2. 摘要/标题：16sp/600（`listTitle`），最多 2 行；沿用现有摘要语义（优先摘要，来自 `state` 的真实展示值）。
@@ -227,12 +228,12 @@ Hero 的收放动效与 reduce-motion 见 §8。
 | 页面/Hero 背景 | primaryContainer → secondaryContainer → tertiaryContainer 渐变（沿用母本的三容器渐变）；页面底 quiet 背景 | 浅色/深色都由主题生成 |
 | Hero 文本/图标 | onPrimaryContainer 等相应容器上的 on 角色 | 深色模式使用深色容器和浅色 on 角色 |
 | 品牌 PageSun | 固定品牌插画色 | 不随动态色重算（母本 §3） |
-| 搜索框 | quiet 表面；outlineVariant 边框；focus 2dp primary | 搜索图标块 primaryContainer/onPrimaryContainer |
+| 搜索框 | quiet 表面；静息无描边（填充 + 轻阴影分层）；focus 2dp primary | 搜索图标块 primaryContainer/onPrimaryContainer |
 | 关键词胶囊 | primaryContainer/onPrimaryContainer | 关键词 = primary |
 | 时间 chip/时间胶囊 | 选中与时间胶囊 tertiaryContainer/onTertiaryContainer；未选中 surfaceContainerHigh/onSurface | 时间 = tertiary |
 | 结果高亮 | secondaryContainer 背景 + 粗体；高对比再加下划线/更强区别 | 命中 = secondary，不能只靠颜色 |
 | 结果日期徽章 | tertiaryContainer/onTertiaryContainer | 与时间筛选同系，但只作日期标识 |
-| 结果卡/卡片 | quietCard（浅色 surfaceContainerLowest，深色 surfaceContainerLow） | 卡片之间靠表面亮度/轻微边线，不堆阴影 |
+| 结果卡/卡片 | quietCard（浅色 surfaceContainerLowest，深色 surfaceContainerLow） | 无普通描边；用卡片填充 + 1dp 轻环境阴影与 16dp 间距分层，不堆厚阴影 |
 | 状态图标 | 无结果中性；错误 errorContainer；准备 primaryContainer | 与状态语义绑定 |
 | 主按钮/动作 | primary/onPrimary（主）；tonal 次级按钮用 surfaceContainerHigh/primary 文字 | 加载更多是次级动作 |
 | 文字 | onSurface / onSurfaceVariant | 次要文字与时间用 onSurfaceVariant，保证 4.5:1 左右（按母本验证规则） |
@@ -266,18 +267,18 @@ Hero 的收放动效与 reduce-motion 见 §8。
 | 条件行出现/消失 | `AnimatedVisibility` 展开/收起（方向从 chip 行下方开始）+ fade；关键词/时间胶囊的变化同理，不直接 `if` 增删 | 终态直接切换 |
 | 最近搜索卡/开始引导的显隐 | 同上；卡片增高可动画，但字段和内容语义先稳定 | 直接落位 |
 | 时间 chip 选中 | 8dp → pill + check，沿用 `rememberFilterChipShapes()`；按下回 8dp | 形状保持既定 reduce-motion 分支（现有 helper 的全 small 规则） |
-| 搜索框焦点 | 边框 1dp → 2dp primary；光标随焦点；不做弹跳/循环 | 直接换边 |
+| 搜索框焦点 | 静息无描边；聚焦出现 2dp primary 状态描边（光标随焦点）；不做弹跳/循环 | 直接换状态；高对比保留强描边 |
 | 结果/加载状态切换 | 内容直接替换为终态，可保留系统/现有页面切换；不新增卡片交错入场或整屏 spinner | 同上，不丢内容 |
 | PageSun | 第一次真正露出 Hero 时播放一次母本页扇入场；**任何状态切换不重复播放** | 静止终态 |
 
-按压反馈统一遵循母本 §6.1：搜索框清除/取消、chip、整张结果卡、主/次按钮都使用与容器同形的 ripple；不能出现矩形按压层，也不能为了形状裁掉内容。
+按压反馈统一遵循母本 §6.1：3.3.1 起搜索框清除/取消、chip、整张结果卡、主/次按钮都不绘制 ripple / 状态层；不要为了形状裁掉内容。静态阴影不随按压变化。
 
 ## 9. 响应式、窗口与系统区域
 
 - **紧凑单列**：`fontScale` 正常、宽度不足分栏条件；Hero expanded 条件见 §3。屏幕底部由根导航留出空间；搜索框/结果列表不被底部 dock 遮挡。键盘可见时结果区可滚动。
 - **大字号（fontScale ≥ 1.5）**：
   - 头部固定 compact；标题保留 heading 语义，视觉隐藏；不放大 64sp Hero。
-  - 搜索框字段保持单行可编辑与边框/光标；取消/清除仍可点；空间不足时允许动作换行，优先保留字段可读和现有行为，不裁切。
+  - 搜索框字段保持单行可编辑、光标与焦点状态（静息不描边）；取消/清除仍可点；空间不足时允许动作换行，优先保留字段可读和现有行为，不裁切。
   - 时间 chips 与条件胶囊在单列下可换行（或至少保证选中项/已选条件可在首屏内到达）；不要把选中 chip 永久藏在横向滚动外。宽屏左栏始终换行。
   - 卡片高度随文本增长；日期徽章、时间、标题、片段不固定高度；正文片段仍遵守最多两行，但字放大后可见字符减少是可接受的，不要用固定高度裁切。
   - 状态标题/说明/按钮随 DynamicTypeMetrics 和现有 `Text` 适配规则缩放；空态图标不遮挡文字。
@@ -296,9 +297,9 @@ Hero 的收放动效与 reduce-motion 见 §8。
 - **选中状态**：时间 chip 选中同时有 check + tertiaryContainer + pill 形变，不只靠颜色。
 - **结果**：整卡一次点击打开当天，合并语义包含日期、摘要、片段（去掉高亮标记）、时间；chevron/装饰图标不朗读；计数 polite live region；错误/无结果/准备状态切换要让读屏获得结果（按现有结果页策略避免重复播报）。
 - **历史**：历史项是动作按钮语义，读作“散步，搜索”，不是“已选中/未选中”的 FilterChip；只读最近搜索的清除全部动作。
-- **触控**：所有可交互元素至少 48dp（视觉 chip 可以 36dp，但触控区 48dp）；搜索框清除、sheet close 等按现有 48dp 触控约定；卡片点击区不因内边距缩小。
+- **触控**：所有可交互元素至少 48dp（视觉 chip 可以 36dp，但触控区 48dp）；搜索框清除、sheet close 等按现有 48dp 触控约定；卡片点击区不因内边距缩小。去描边不得缩小触控或删掉未选中态填充。
 - **高对比**：
-  - 卡片/字段/chip 用现有 `LocalIncreasedContrast` 规则加 1.5dp 强描边或更强 on 色；不要因高对比把布局撑破。
+  - 卡片/字段/chip 用现有 `LocalIncreasedContrast` 规则加 1.5dp 强描边或更强 on 色；这是无描边规则的明确例外，不要因为普通态去描边把高对比描边一起删掉；不要因高对比把布局撑破。
   - 结果高亮必须同时改变字重（并在高对比加强下划线/区别），不能只靠 secondaryContainer 颜色或颜色深浅。
   - 搜索框 focus、时间 chip 选中、错误图标都有非颜色线索（边框厚度/图标/文字）。
 - **深色**：卡片、字段、状态床使用深色角色；不要硬编码白底/黑字；PageSun 的固定品牌色在深色里保留，但投影/层次按设计图用深色容器处理。
@@ -382,7 +383,7 @@ Hero 的收放动效与 reduce-motion 见 §8。
 
 - [ ] light/dark、fontScale 2.0、高对比、reduce motion、英文（至少宽屏）截图验证无裁切/重叠；不把选中项滚出可视区。
 - [ ] 计数 polite live region；结果整卡合并语义；历史为动作芯片语义；图标装饰不朗读；标题层级正确。
-- [ ] 所有可点元素 ≥48dp；ripple 与 36dp/28dp/圆形等容器形状一致。
+- [ ] 所有可点元素 ≥48dp；3.3.1 起所有控件不绘制 ripple / 状态层；去除静息描边后未选中 chip 仍有可见填充，高对比仍有 1.5dp 强描边。
 - [x] 状态栏沉浸背景铺到状态栏下，内容避让 safeDrawing；键盘/底部导航不遮挡字段与结果。
 - [ ] Hero/条件行/历史卡动效在 reduce motion 下直接落位，不重建输入框、不丢内容。
 - [ ] 不修改 `docs/screens/search.md` 之外未约定的行为；实现时更新文档、测试和截图基线。当前设计阶段不改代码/测试/截图基线。

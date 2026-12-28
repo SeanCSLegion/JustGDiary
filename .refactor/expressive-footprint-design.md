@@ -1,6 +1,6 @@
 # 足迹页 Expressive 设计（Footprint）
 
-- 状态：**已实现（3.3.0，2026-12-27；3.3.2 间距对齐设置页）**。用户确认取消卡片的全部自定义：排序、大小、隐藏/显示和布局入口都已移除；`FootprintLayoutStore` / 本机布局状态与旧资源也已清理。六张卡片始终按本稿的固定顺序、宽度和基准大小显示；固定版式、时段粒度、可访问性增高/单列、数据字号、图标、文案和空数据态均已落地（§12、§16）。3.3.2 起六卡横纵间距改为 16dp，与设置页分区间距一致。
+- 状态：**已实现（3.3.0，2026-12-27；3.3.2 间距对齐设置页）；2026-12-28 无描边设计修订待实现。** 用户确认取消卡片的全部自定义：排序、大小、隐藏/显示和布局入口都已移除；`FootprintLayoutStore` / 本机布局状态与旧资源也已清理。六张卡片始终按本稿的固定顺序、宽度和基准大小显示；固定版式、时段粒度、可访问性增高/单列、数据字号、图标、文案和空数据态均已落地（§12、§16）。3.3.2 起六卡横纵间距改为 16dp，与设置页分区间距一致。**2026-12-28 新规则：三张白色安静卡去掉普通 1dp 描边，改用参考设置页的 quietCard 填充 + 1dp 轻环境阴影；焦点/彩色卡本就无普通描边，保持不变；“最近 28 天”的空心日格是数据编码线，保留。详见 [描边规则与审计](expressive-outline-free-design.md)。**
 - 顶层母本：[expressive-design-system.md](expressive-design-system.md)。搜索页的设计：[expressive-search-design.md](expressive-search-design.md)。设置页的设计：[expressive-settings-design.md](expressive-settings-design.md)。
 - 设计图总索引：[design-proposal/README.md](design-proposal/README.md)。现有实现说明：[docs/screens/footprint.md](../docs/screens/footprint.md)（仍描述当前带自定义功能的应用，不是本设计已经落地的证明）。
 - 当前实现：[FootprintScreen.kt](../app/src/main/java/com/cov/justdiary/ui/footprint/FootprintScreen.kt)、[FootprintCards.kt](../app/src/main/java/com/cov/justdiary/ui/footprint/FootprintCards.kt)、[FootprintViewModel.kt](../app/src/main/java/com/cov/justdiary/ui/footprint/FootprintViewModel.kt)、[WritingStatsAggregator.kt](../app/src/main/java/com/cov/justdiary/data/WritingStatsAggregator.kt)。`FootprintLayout.kt` / `FootprintLayoutStore.kt` 已随自定义功能一起删除。
@@ -114,7 +114,7 @@
 - 背景：`tertiaryContainer`，内容用 onTertiaryContainer；顶部右侧一枚低透明度装饰圆。
 - 头部：`local_fire_department` 图标 + 「连续记录 / Streak」。
 - 数值：`currentStreak` 为主数字（约 48sp/900，`metricFocus`），下方「当前连续 / Current」；右侧 `longestStreak` 为较小数字（约 24sp，现有 headline 语气）+「最长连续 / Longest」。当前与最长均直接来自现有统计。
-- 「最近 28 天」：`recent28` 的 7×4 网格，从旧到新；有记录日用实心填充（onTertiaryContainer），未记录日用空心描边（同一前景色，1px 内描边），不单靠颜色深浅区分。网格只作节奏图示，不逐格加点击或焦点。
+- 「最近 28 天」：`recent28` 的 7×4 网格，从旧到新；有记录日用实心填充（onTertiaryContainer），未记录日用空心描边（同一前景色，1px 内描边，**属于必要的数据编码线，不随本轮去描边移除**），不单靠颜色深浅区分。网格只作节奏图示，不逐格加点击或焦点。
 - 空数据：两个数字为 0、网格全部空心；保持卡片。
 - 该卡原先只在加高时显示最近 28 天网格；固定版始终显示，避免这件有价值的图变成隐藏变体。
 - 无障碍：现有 Current/Longest 摘要保留；建议补上“最近 28 天中 N 天有记录”的摘要（或把网格定义为装饰并在摘要中说明），不让网格成为纯视觉信息。网格本身不成为独立可操作元素。
@@ -194,7 +194,7 @@
 
 - 卡片 28dp（`extraLarge`）；Hero 底部 32dp；卡片内 16dp 内边距；卡片间距 16dp（3.3.2 起）；页面左右 16dp；内容列最大 720dp。
 - 卡片头图标容器 36dp、12dp 圆角（`medium`）；图标 20dp。月度之最内嵌 tile 16dp（`large`）；28 天格 4dp（`extraSmall`）；图表柱、轨道、pill 全圆角。
-- 只有卡片表面使用轻量 `card-shadow`（无边框/1px tonal edge），焦点与彩色卡靠色块层次，不加厚阴影；装饰圆限制在卡片圆角内。
+- 三张白色安静卡普通对比度**无描边**，只用 quietCard 填充和轻量 `card-shadow`（参考设置页安静卡）；焦点与彩色卡靠色块层次，不叠描边或厚阴影；高对比才加 1.5dp 强描边。装饰圆限制在卡片圆角内。
 - 不再出现用户拖拽/缩放的尺寸档位、角标、编辑按钮或恢复默认的半径/尺寸。
 - 所有尺寸来自母本 §6/§7 映射；不新增一套只有足迹页拥有的圆角/间距。
 

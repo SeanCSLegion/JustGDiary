@@ -1,10 +1,10 @@
 # JustDiary Expressive 设计系统（顶层母本）
 
-- 状态：**设计方向已确认并已落地**（2026-12-27）。**设置页（D1）与主导航已在 3.1.0 落地**；3.1.0 后的按压反馈、状态栏与条件行修补已进入 `main`（§17）。**搜索页（§18）与足迹页（§19）已在 3.3.0 实现**（2026-12-27；搜索紧凑顶栏已按用户复核收紧，足迹页取消全部卡片自定义并删除本机布局存储）。**首页（§20）与日记页（§21）已在 3.2.0 实现**。**全页 Hero 品牌 pill 统一为「页面图标 + JUSTDIARY」、不带版本，已在设置/搜索/足迹三个 Hero 落地；完整版本只在设置关于卡。** 3.3.1 起主导航与日记顶栏改为不占位的覆盖层、恢复原按钮位置，并全局移除点击 ripple / 状态层（§6.1、§10.12、§10.14）。3.3.2 起三页 Hero 高度同源、搜索框不与 Hero 叠压、三段顶部间距与足迹卡片间距统一 16dp，日记页也接入状态栏沉浸。其余界面按 §12 的顺序逐步复用。
+- 状态：**设计方向已确认并已落地**（2026-12-27）。**设置页（D1）与主导航已在 3.1.0 落地**；3.1.0 后的按压反馈、状态栏与条件行修补已进入 `main`（§17）。**搜索页（§18）与足迹页（§19）已在 3.3.0 实现**（2026-12-27；搜索紧凑顶栏已按用户复核收紧，足迹页取消全部卡片自定义并删除本机布局存储）。**首页（§20）与日记页（§21）已在 3.2.0 实现**。**全页 Hero 品牌 pill 统一为「页面图标 + JUSTDIARY」、不带版本，已在设置/搜索/足迹三个 Hero 落地；完整版本只在设置关于卡。** 3.3.1 起主导航与日记顶栏改为不占位的覆盖层、恢复原按钮位置，并全局移除点击 ripple / 状态层（§6.1、§10.12、§10.14）。3.3.2 起三页 Hero 高度同源、搜索框不与 Hero 叠压、三段顶部间距与足迹卡片间距统一 16dp，日记页也接入状态栏沉浸。**2026-12-28 新增“尽可能少用描边”规则，详见 §22 与 [描边审计](expressive-outline-free-design.md)；当前 3.3.2 普通对比度仍有待清理的描边。** 其余界面按 §12 的顺序逐步复用。
 - 适用范围：Compose UI 的页面 Hero、卡片、按钮、选择器、底部面板、对话框、忙碌遮罩等“界面外衣”。
 - 不变范围：阅读正文、编辑器段落、分享长图、日历几何、首页 morph、数据库 / 备份 / 权限 / 更新 / 设置行为。它们继续以当前代码与 `docs/screens/` 为准。
 - 与 3.0 的关系：本文件是下一轮 Expressive 改版的**视觉母本**。它有意放宽 3.0“纸面 90%，表达 10%”对页面 chrome 的限制，把更鲜明的颜色、形状与动效放到导航、标题和设置类控件上；**3.0 对阅读/编辑内容的保护、DynamicTypeMetrics、动态色、深色、reduce-motion、无障碍和数据契约继续有效**。
-- 完整设置页设计见 [expressive-settings-design.md](expressive-settings-design.md)；搜索页设计见 [expressive-search-design.md](expressive-search-design.md)；足迹页设计见 [expressive-footprint-design.md](expressive-footprint-design.md)；首页设计见 [expressive-home-design.md](expressive-home-design.md)；日记页设计见 [expressive-diary-design.md](expressive-diary-design.md)；主导航设计图见 [settings-expressive-navbar.png](design-proposal/settings-expressive-navbar.png)；全部设计图见 [design-proposal/README.md](design-proposal/README.md)。
+- 完整设置页设计见 [expressive-settings-design.md](expressive-settings-design.md)；搜索页设计见 [expressive-search-design.md](expressive-search-design.md)；足迹页设计见 [expressive-footprint-design.md](expressive-footprint-design.md)；首页设计见 [expressive-home-design.md](expressive-home-design.md)；日记页设计见 [expressive-diary-design.md](expressive-diary-design.md)；本轮新增规则与代码审计见 [expressive-outline-free-design.md](expressive-outline-free-design.md)；主导航设计图见 [settings-expressive-navbar.png](design-proposal/settings-expressive-navbar.png)；全部设计图见 [design-proposal/README.md](design-proposal/README.md)。
 
 ![设置页首屏](design-proposal/settings-expressive-viewport.png)
 
@@ -280,9 +280,9 @@ Hero、sheet title 使用较紧的负字距（约 -4%～-6%）；行标题约 -1
 | Bottom sheet / 对话框 | 6dp 或组件默认 |
 | 拖拽中的卡片 | 既有规则（8dp 阴影 + 4dp tonal） |
 
-不要给阅读正文卡加阴影或大圆角。深色下不要只靠阴影做层级；颜色容器 + 边框 + 表面亮度共同承担。
+不要给阅读正文卡加阴影或大圆角。深色下不要只靠阴影做层级；普通对比度优先靠颜色容器、表面亮度、间距与 0–1dp 轻阴影承担层级，**不要用静息描边补边界**；只有高对比、焦点、选择等必要状态才保留描边（§22）。
 
-首页/日记设计补充：日记顶栏的 48dp 独立按钮与写作胶囊使用静态 2dp `floating` 层次；底部主导航使用 72dp 高容器与 `modal` 阴影；条目纸卡与编辑器纸张保持 0dp 阴影和 16dp 圆角；DayCover 用颜色块/28dp 圆角而不是阴影；`HomeWriteFab` 使用 2dp `floating`。所有阴影都不随点击变化。详情见 §20/§21。
+首页/日记设计补充：日记顶栏的 48dp 独立按钮与写作胶囊使用静态 2dp `floating` 层次；底部主导航使用 72dp 高容器与 `modal` 阴影；条目纸卡与编辑器纸张保持 16dp 圆角，普通对比度用静息无描边的填充面（安静卡可带 1dp 轻阴影）；DayCover 用颜色块/28dp 圆角而不是阴影；`HomeWriteFab` 使用 2dp `floating`。所有阴影都不随点击变化。详情见 §20/§21 与 §22。
 
 ## 9. 动效
 
@@ -387,7 +387,7 @@ Hero、sheet title 使用较紧的负字距（约 -4%～-6%）；行标题约 -1
 
 设计图：[settings-expressive-navbar.png](design-proposal/settings-expressive-navbar.png)
 
-- **结构与位置**：根页面 `Box` 中 `Alignment.BottomCenter` 的**覆盖层**，不再放进 `Scaffold.bottomBar`；`RootScreen` 的 Scaffold 只负责系统栏安全区，并通过 `LocalBottomDockClearance` 向标签页下发 86dp 的覆盖高度（72dp 容器 + 上 4dp + 下 10dp）。导航先消费 `WindowInsets.navigationBars`，左右各留 12dp；容器 72dp 高、32dp 圆角（`extraLargeIncreased`）、`surfaceContainerHigh`、1dp tonal elevation + 6dp modal shadow，高对比下使用 1.5dp 强描边。3.3.1 起恢复原先接近满宽的按钮位置（可用宽 − 24dp），不再收窄居中到 300dp / 336dp；横屏按窗口几何布局，不按设备分支。点击不抬升阴影、不绘制 ripple。
+- **结构与位置**：根页面 `Box` 中 `Alignment.BottomCenter` 的**覆盖层**，不再放进 `Scaffold.bottomBar`；`RootScreen` 的 Scaffold 只负责系统栏安全区，并通过 `LocalBottomDockClearance` 向标签页下发 86dp 的覆盖高度（72dp 容器 + 上 4dp + 下 10dp）。导航先消费 `WindowInsets.navigationBars`，左右各留 12dp；容器 72dp 高、32dp 圆角（`extraLargeIncreased`）、`surfaceContainerHigh`、1dp tonal elevation + 6dp modal shadow。**2026-12-28 新规则：普通对比度不再画外圈描边；高对比下保留 1.5dp 强描边（§22）。** 3.3.1 起恢复原先接近满宽的按钮位置（可用宽 − 24dp），不再收窄居中到 300dp / 336dp；横屏按窗口几何布局，不按设备分支。点击不抬升阴影、不绘制 ripple。
 - **入口**：4 个固定 `AppTab`（Journal / Footprint / Search / Settings），等宽；未选中图标与标签用 `onSurfaceVariant`，选中项落到 `primaryContainer` 胶囊并使用 `onPrimaryContainer`，标签加粗；整项仍保留 ≥48dp 触控尺寸。
 - **指示器**：宽度等于单个入口，位置随 `selected` 用 `spring(dampingRatio = 0.76, stiffness = 300)` 滑动；`rememberReduceMotion()` 为真时用 `snap()` 直接落位。
 - **标签与字号**：`labelSmall`；大字号下用 `BasicText` 的 `TextAutoSize.StepBased(min = 7sp)` 自动缩小，2.0× 时完整显示 “Footprint / Settings”，不裁字。选中项与未选中项使用同一文字语义，不靠图标单独表达选中。
@@ -410,9 +410,9 @@ Hero、sheet title 使用较紧的负字距（约 -4%～-6%）；行标题约 -1
 
 设计详情见 [expressive-home-design.md](expressive-home-design.md) 与 [expressive-diary-design.md](expressive-diary-design.md)。这些共享外观约定已落地：
 
-- **条目卡 + 时间胶囊**：条目卡保持 16dp 圆角、12dp 内边距、1dp 轻描边、0dp 阴影；Home 使用 `surfaceContainerLow`，日记阅读使用 `quietCard`。首页与日记阅读的时间从纯文本改为 24dp 高的 `time chip`（`surfaceContainerHigh` 底、现有 `schedule` 图标、`onSurfaceVariant` 文字）；没有开始时间时不显示。正文、行高、图片、地点、引用和待办几何均由原组件负责，**不在本组件内重写**。
+- **条目卡 + 时间胶囊**：条目卡保持 16dp 圆角、12dp 内边距，**普通对比度无描边**；Home 使用 `surfaceContainerLow`，日记阅读使用 `quietCard`，安静卡以 1dp 轻环境阴影/填充区分（对照设置页分区卡）。高对比下保留 1.5dp 强描边。首页与日记阅读的时间从纯文本改为 24dp 高的 `time chip`（`surfaceContainerHigh` 底、现有 `schedule` 图标、`onSurfaceVariant` 文字）；没有开始时间时不显示。正文、行高、图片、地点、引用和待办几何均由原组件负责，**不在本组件内重写**。
 - **首页写作胶囊（HomeWriteFab）**：仅首页月/周/分栏且选中今天、非 morph 时可见。64dp 高、28dp 圆角、2dp floating 阴影；`primaryContainer` 外底，左侧 48dp `primary` 圆章 + 现有编辑图标，标签沿用 `index_write` / `index_continue_write`。大字号或宽度不足时退为 64dp 图标按钮，动作与标签不变。日记阅读页不调用。按下不改变形状与阴影。
-- **悬浮顶栏 + 圆形按钮**：3.3.1 起日记阅读 / 编辑顶栏是安全区顶部的透明**覆盖层**（64dp 高），不再放入 `Scaffold.topBar`，也不使用居中胶囊；按钮恢复原先位置：左侧返回 / 关闭（多选时计数紧随其后），右侧搜索 / 分享 / 写日记或编辑动作。每个 48dp 按钮独立带 `surfaceContainerHigh` 中性圆底与描边，激活用 `primaryContainer`，保存用 `primary` 实心 + `onPrimary`，删除用 `errorContainer`，各带静态 2dp floating 阴影。3.3.2 起阅读 / 多选列表视口从屏幕顶部（y=0）开始，`contentPadding` 顶部为 `topInset + 64dp`，滚动内容可穿过状态栏与按钮下方；编辑页以 `topInset + 64dp` 顶部 padding 从顶栏下开始，页面背景延伸到状态栏与覆盖层下。按钮点击不绘制 ripple / 状态层、不改变形状或阴影；不新增图标。
+- **悬浮顶栏 + 圆形按钮**：3.3.1 起日记阅读 / 编辑顶栏是安全区顶部的透明**覆盖层**（64dp 高），不再放入 `Scaffold.topBar`，也不使用居中胶囊；按钮恢复原先位置：左侧返回 / 关闭（多选时计数紧随其后），右侧搜索 / 分享 / 写日记或编辑动作。每个 48dp 按钮独立带 `surfaceContainerHigh` 中性圆底，激活用 `primaryContainer`，保存用 `primary` 实心 + `onPrimary`，删除用 `errorContainer`，各带静态 2dp floating 阴影；**普通对比度不画描边，高对比下保留 1.5dp 强描边（§22）**。3.3.2 起阅读 / 多选列表视口从屏幕顶部（y=0）开始，`contentPadding` 顶部为 `topInset + 64dp`，滚动内容可穿过状态栏与按钮下方；编辑页以 `topInset + 64dp` 顶部 padding 从顶栏下开始，页面背景延伸到状态栏与覆盖层下。按钮点击不绘制 ripple / 状态层、不改变形状或阴影；不新增图标。
 
 ## 11. 无障碍与状态
 
@@ -461,6 +461,7 @@ Hero、sheet title 使用较紧的负字距（约 -4%～-6%）；行标题约 -1
 4. ~~Hero 品牌标签跟随 `major.minor`（当前 `JUSTDIARY 3.1`）~~ —— 此项已被 2026-12-27 的复核决定取代：**所有页面统一为「页面图标 + JUSTDIARY」、不带版本**；完整版本只在关于卡显示。设置、搜索、足迹三个 Hero 已在 3.3.0 统一实现。
 5. 页光的固定金色与品牌插画色已接受为品牌资产；页面 UI 继续只走动态色/fallback 语义角色。
 6. 悬浮的“写日记 / 继续写日记”FAB **只在首页保留**；日记页不显示 FAB（用户 2026-12-27 确认，已实现）。首页 DayPanel 里与 FAB 重复的底部写作 CTA 已按用户确认移除（A）；日记阅读的顶部写入口与底部 CTA 数量不变。
+7. **尽可能少用描边（2026-12-28 确认）**：普通对比度下，卡片、按钮、胶囊、chip、圆形图标按钮、FAB、悬浮主导航和输入框静息态不再使用装饰性描边，改用语义填充容器、留白、圆角与 0–1dp 轻阴影；设置页分区卡片是参照。高对比、输入焦点、选择状态和必要的数据编码描边保留（§22）。当前 3.3.2 尚未实现该修订。
 
 ## 15. 资料索引
 
@@ -469,6 +470,7 @@ Hero、sheet title 使用较紧的负字距（约 -4%～-6%）；行标题约 -1
 - 足迹页设计（3.3.0 已实现）：[expressive-footprint-design.md](expressive-footprint-design.md)
 - 首页设计（已实现，2026-12-27）：[expressive-home-design.md](expressive-home-design.md)
 - 日记页设计（已实现，2026-12-27）：[expressive-diary-design.md](expressive-diary-design.md)
+- 少描边规则与 3.3.2 代码审计（设计修订，未实现）：[expressive-outline-free-design.md](expressive-outline-free-design.md)
 - 设计图与源文件：[design-proposal/README.md](design-proposal/README.md)
 - 页光矢量：[brand-page-sun.svg](design-proposal/brand-page-sun.svg)
 - 主导航设计图：[settings-expressive-navbar.png](design-proposal/settings-expressive-navbar.png)
@@ -675,3 +677,15 @@ DayCover 保持 64sp 日号（复用现有 `heroDisplay`）与完整封面（A�
 - **备选方向（未采用）**：若评审认为 64sp 日号过强，DayCover 可取现有 `pageDisplay` / 40sp
   并减小封面；用户已确认采用 A（64sp 日期封面 + 完整封面），因为它是阅读态“大调整”的
   单一焦点，且不影响正文。
+
+## 22. 尽可能少用描边（2026-12-28 设计修订，尚未实现）
+
+用户新规则：**普通对比度下，能用填充、色面、留白和层级说明关系，就不要画一圈描边**。设置页分区卡片是参照：白色安静卡直接使用 `quietCard` 加 1dp 轻环境阴影，彩色卡使用 `*Container` 色面且不叠描边，整体靠 16dp 间距组织。当前 3.3.2 仍有静息描边，见 [描边审计](expressive-outline-free-design.md) 的组件与代码路径清单。
+
+- **默认无描边**：卡片、按钮、胶囊、筛选 chip、圆形图标按钮、FAB、悬浮主导航、输入框静息态和页面卡片都不再画装饰性外框。需要视觉分隔时先用容器色/表面层级/间距，必要时才用 0–1dp 的环境阴影；**不要用更厚的阴影或更亮的描边替代描边**。现有 FAB 2dp、底栏/对话框 6dp 等层级阴影保留。
+- **状态描边例外**：高对比仍用 1.5dp 强描边；输入字段静息无描边、聚焦允许 2dp `primary`（搜索框与设置文字字段同法）；复选框/单选框、多选圈、选中卡片轮廓、日历“今天”环、足迹 28 天空心日格等必须表达状态或数据的轮廓保留。分隔线、引用竖条、图表基线不属于元件描边。
+- **交互控件**：筛选 chip 未选中态若不再用轮廓，必须补 `surfaceContainerHigh` 等填充，不能变成透明；顶栏胶囊优先使用 `Tonal` / `Elevated`，不再用 `Outlined`；圆形顶栏按钮用 tonal 填充 + 静态 2dp 阴影；HomeWriteFab 去普通描边、保留 `primaryContainer` 与 2dp 阴影；导航胶囊去普通外圈描边。设置选择面板中未选中选项的 1dp 静息描边也清理，选中态仍可用容器色 + check。
+- **范围**：首页 DayPanel 卡片、Today/年份胶囊、HomeWriteFab；搜索框静息态、筛选卡、结果/状态卡、FilterChip 与日期面板字段；足迹白色图表卡与共享卡片；日记顶栏圆钮/写作胶囊、DayCover、条目与编辑纸张、地点卡；共享底栏；设置页选择选项与同一批共享组件。高对比分支、正文排版、几何、触控尺寸、圆角、内边距与无 ripple 规则全部不变。
+- **不添加新的视觉噪声**：本次只移除装饰性静息描边，不新增文案、图标、数据字段、字体、token、点击反馈或动效；不改变首页三态逻辑/morph，也不改变日记阅读与编辑器的内部行为。输入/选中的现有非颜色线索必须保留；不允许为了“无描边”降低可访问性。
+- **验收**：浅/深色、高对比、2×、宽屏、搜索紧凑/宽、足迹空态都要复核；高对比仍可见强描边；去描边后不能出现“消失的按钮/透明 chip”或卡片层次丢失。截图基线在实现时更新并逐张审查。详细组件清单、替换方式和代码定位见 [expressive-outline-free-design.md](expressive-outline-free-design.md)。
+- **不在本规则内**：首页年视图最下一排被悬浮底栏遮挡（布局/几何）单独记录在 [issue #39](https://github.com/SeanCSLegion/JustGDiary/issues/39)，不要与去描边一起顺手改年历高度或 morph 端点。

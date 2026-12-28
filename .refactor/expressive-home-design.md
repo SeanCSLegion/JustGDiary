@@ -1,6 +1,6 @@
 # 首页 Expressive 设计（小调整）
 
-- 状态：**已实现（2026-12-27）。** 用户已确认：首页 DayPanel 底部写作 CTA 移除（A），首页只保留唯一的 `HomeWriteFab`；顶栏 tonal 胶囊、secondary 墨条、纸卡、时间胶囊、字重与 FAB 外观均已落地。实现与验证记录见 §6.1。
+- 状态：**已实现（2026-12-27）；2026-12-28 无描边设计修订待实现。** 用户已确认：首页 DayPanel 底部写作 CTA 移除（A），首页只保留唯一的 `HomeWriteFab`；顶栏 tonal 胶囊、secondary 墨条、纸卡、时间胶囊、字重与 FAB 外观均已落地。实现与验证记录见 §6.1。**2026-12-28 新规则：优先用填充、层级与间距，普通对比度少用描边；本页的顶栏胶囊、DayPanel 纸卡、HomeWriteFab 与共享底栏的描边按 [描边规则与审计](expressive-outline-free-design.md) 收敛，旧设计图中仍有描边的部件以该修订为准。**
 - 母本：[expressive-design-system.md](expressive-design-system.md)。
 - 设计图与源文件索引：[design-proposal/README.md](design-proposal/README.md)。
 - 设计源：[home-expressive.html](design-proposal/home-expressive.html) / [home-expressive.css](design-proposal/home-expressive.css)。场景参数：`scene=month|week|year|wide`，可加 `dark=1`、`lang=en`。
@@ -38,7 +38,7 @@
 月态与周态仍是左“年份 / 月份”、右“今天”两枚胶囊，位置、文本和动作不变。它们的**结构、内边距、字重和高度**保持一致，补上此前缺失的“同款”感：
 
 - 视觉高度 44dp、圆角 22dp，触控/布局下限仍为 48dp；正常字号下整条顶栏仍是 64dp。
-- 两枚都使用 `primaryContainer` 底与 `onPrimaryContainer` 文字，1dp raised 层次与清晰边界；不再一枚用描边、一枚用另一种填充。
+- 两枚都使用 `primaryContainer` 底与 `onPrimaryContainer` 文字；普通对比度**不再画描边**，由实心 tonal 填充与 1dp 轻层高区分（高对比保留 1.5dp 强描边）。
 - 左枚保留 `chevron_left`，表示进年历或回月历；右枚继续**不加日历图标**（遵循此前“今天按钮不要日历图标”的迭代决定）。
 - 文字 14sp/700、单行、不省略；日期格式、`contentDescription` 与 `stateDescription` 语义不变。
 - 宽屏分栏的“今天”胶囊使用同一结构的紧凑版（38dp 视觉高度，仍不小于 48dp 触控）；顶部栏本来就在分栏时隐藏。
@@ -63,7 +63,7 @@
 条目卡统一成轻量的“纸卡”：
 
 - 容器圆角 16dp、内边距 12dp；内容区域几何、字号与动作都不因本轮改动而改变。Home 的条目保持 `surfaceContainerLow` 的浅底，叠在白色日历上；在日记阅读页同样的组件改用白纸叠在浅紫页面底上。
-- 普通对比度下加 1dp 极轻描边，不使用阴影；高对比沿用 1.5dp 强描边。
+- 普通对比度下无描边；使用 `surfaceContainerLow` 填充与 1dp 轻环境阴影（参照设置页安静卡），不依赖外框；高对比沿用 1.5dp 强描边。
 - 片段开始时间改成 24dp 高的 `time chip`：`surfaceContainerHigh` 底、`onSurfaceVariant` 文本、14dp `schedule` 图标；没有开始时间时不渲染，保持既有“自动记录时间关闭”语义。
 - 内容段落、引用、列表、图片的绘制和点击行为继续复用现有 `ReadLayout` / 阅读组件，不重写文本排版。首页 DayPanel 的现有“图片只显示第一张 + 角标”等规则不变。
 
@@ -71,7 +71,7 @@
 
 用新的 **Expressive writing capsule** 替换现有 Extended FAB 外衣，而不是再加一个按钮：
 
-- 64dp 高、28dp 圆角、2dp 现有 `floating` 阴影；外层 `primaryContainer` / `onPrimaryContainer`，左侧 48dp 实心 `primary` 圆章、`onPrimary` 编辑图标，右侧 15sp/700 标签。
+- 64dp 高、28dp 圆角、2dp 现有 `floating` 阴影；外层 `primaryContainer` / `onPrimaryContainer`，左侧 48dp 实心 `primary` 圆章、`onPrimary` 编辑图标，右侧 15sp/700 标签。普通对比度不画描边；高对比才加 1.5dp 强描边。
 - 标签继续按当前可写内容使用现有 `index_write` / `index_continue_write`；动作仍是直接进入编辑。
 - 只存在于首页的月/周/分栏、选中日为当天且非 morph 的时机，沿用现有 QuickWrite 可见性函数；年态、非当天、morph 中继续隐藏。
 - 按下时不改变形状，也不增加阴影（静息与按下都是同一个 28dp 形状、同一档静态 2dp `floating`）；避免阴影轮廓随按压变化。FAB 的显示/隐藏时机不新增额外动画或延迟，避免和 600ms morph 抢画。
@@ -96,6 +96,7 @@
 - 年态继续隐藏左胶囊与 FAB；右上仍只有“今天”。年历 12 张迷你月继续没有卡片底，不用本轮设计重新加回。
 - 分栏继续不显示顶栏，右栏标题行使用同款紧凑“今天”；左栏月历、右栏 DayPanel 的宽度与分栏阈值不变。
 - 宽屏设计图只展示主内容，省略 3.1.0 底部 dock 以把 386dp 左栏 + 约 454dp 右栏的细节完整呈现；实际应用仍保留现有底部导航，FAB 位于导航上方。
+- **已知问题（2026-12-28，独立跟踪）**：3.3.2 的悬浮底栏会遮挡年视图最下一排 10–12 月。已建立 [issue #39](https://github.com/SeanCSLegion/JustGDiary/issues/39)，修复时需同步年历布局、`YearLayer`、年页位移和年↔月 morph 的目标矩形/锚点；它不属于本轮去描边改动，本规则明确不顺手改年历几何。
 
 ### 2.7 与全 App 的关系
 

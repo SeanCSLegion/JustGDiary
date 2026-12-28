@@ -8,8 +8,11 @@
 - [expressive-footprint-design.md](../expressive-footprint-design.md)（足迹页设计）
 - [expressive-home-design.md](../expressive-home-design.md)（首页设计）
 - [expressive-diary-design.md](../expressive-diary-design.md)（日记页设计）
+- [expressive-outline-free-design.md](../expressive-outline-free-design.md)（少描边规则与 3.3.2 代码审计）
 
 设置页/主导航图对应 3.1.0；首页与日记页对应 3.2.0；**搜索页与足迹页对应 3.3.0，均已在应用实现**。品牌 pill 全页规则统一为“页面图标 + JUSTDIARY、不带版本”，设置/搜索/足迹三个 Hero 已在 3.3.0 同步。设计图用来评审视觉和交互状态，不是 app 截图或资源；实际截图见测试基线。竖屏设计图默认以 393dp 逻辑宽度、2.75× 渲染生成（1081px 宽）；宽屏图以 840dp 逻辑宽度渲染：搜索 840×420（2310×1155）、足迹 840×1360（2310×3740）、首页 840×420（2310×1155）、日记阅读 840×420（2310×1155）、日记编辑 840×600（2310×1650）。
+
+> **2026-12-28 排版/描边修订说明**：本目录页面图稿反映各页初版或 3.3.0 设计；3.3.1 的悬浮导航/日记顶栏、3.3.2 的 Hero 与间距调整以实现记录和对应设计规范为准。用户新增“尽可能少用描边”规则后，页面图稿中仍可见的卡片、按钮描边均已被 [少描边规范与审计](../expressive-outline-free-design.md) 取代；这些图片不是去描边后的实现基线，后续如重出图需按该规则执行。
 
 ## 搜索页（3.3.0 已实现）
 

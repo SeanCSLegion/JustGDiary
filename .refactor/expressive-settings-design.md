@@ -1,6 +1,6 @@
 # 设置页 Expressive 完整设计（D1）
 
-- 状态：**设计完成，3.1.0 已落地**（2026-12-27）。方向已由用户确认；实现与测试索引见母本 §16。**2026-12-27 后续设计确认：全页 Hero 品牌 pill 统一为「页面图标 + JUSTDIARY」、不带版本；本页设计源/图稿已按新规则更新，3.1.0 当前代码仍是旧版本后缀，待后续实现。**
+- 状态：**设计完成，3.1.0 已落地**（2026-12-27）；后续全页 Hero 品牌 pill 统一为「页面图标 + JUSTDIARY」、不带版本，已于 3.3.0 在设置/搜索/足迹三个 Hero 落地。方向已由用户确认；实现与测试索引见母本 §16。**2026-12-28 无描边规则（设计修订，尚未实现）：本页分区卡片本就是参照（安静卡 1dp 轻阴影、彩色卡纯色面、普通对比度无描边）；新增收敛项是选择面板未选中选项去掉 1dp 静息描边。设置页表单字段保持填充表面、静息无边框、聚焦主色状态描边。详见 [描边规则与审计](expressive-outline-free-design.md)。**
 - 顶层母本：[expressive-design-system.md](expressive-design-system.md)。本文只定义设置页的结构、状态、弹层与验收；颜色/字号/形状/间距/动效不在这里重复造一套。
 - 3.1.0 后修补见母本 §17：设置页状态栏沉浸与提醒卡展开/收起过渡。3.1.0 后曾加入的 `ShapedPressFeedback` 已于 3.3.1 整体移除；当前所有可点控件不绘制 ripple / 状态层（母本 §6.1）。
 - 参考图：浅色 [首屏](design-proposal/settings-expressive-viewport.png) / [完整长图](design-proposal/settings-expressive-full.png)；深色 [首屏](design-proposal/settings-expressive-dark-viewport.png) / [完整长图](design-proposal/settings-expressive-dark-full.png)；全部图见 [design-proposal/README.md](design-proposal/README.md)。
@@ -126,7 +126,7 @@
 
 - 底部 32dp 圆角、handle、30sp 标题、“选择后立即生效”说明、40dp close。
 - 选项卡：58dp 预览（16dp 圆角）、16sp 标题、12sp 说明、29dp 检查圈。
-- 未选中 20dp 圆角；选中 28dp 圆角 + primaryContainer + check + 轻微阴影。**形变是选中反馈**，不只是换色。
+- 未选中 20dp 圆角、surfaceContainerLow/High 填充、**普通对比度无描边**；选中 28dp 圆角 + primaryContainer + check + 轻微阴影，可保留主色状态轮廓。**形变是选中反馈**，不只是换色；高对比模式下未选中/选中都保留 1.5dp 强描边。
 - **按压反馈**：选项卡、设置卡内的整行点击都不绘制 ripple / 状态层（母本 §6.1）；选中形变、颜色与 check 仍表示状态。点击节点仍保持正确形状裁剪、`selected` / `Role` 语义和 48dp 触控目标；不要为了形状裁掉 44dp 图标内容。
 - 选中后立即回调现有 setter，关闭面板；不新增“确定”按钮。主题切换后整页立即变为新 scheme，面板关闭时即可看到。
 - 语言和主题的取消/关闭不写回；无持久化副作用。
