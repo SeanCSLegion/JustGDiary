@@ -1,0 +1,68 @@
+3.3.4 release verification — 2026-12-30
+APK: app/build/outputs/apk/release/JustGDiary-3.3.4.apk
+versionName: 3.3.4
+versionCode: 33
+size: 4765860 bytes
+sha256: f04e1e1840d420caa6bef48562e15aada02d09850de27e526a564fdc1f282d95
+AAB: app/build/outputs/bundle/release/app-release.aab (7067794 bytes, sha256 b0a5a3e4fd2f14f0b07d35b4d80ed587d169161e5c015567956bcb9e1fad9180)
+signing: same certificate as 2.0.10 / 3.0.0 / 3.0.1 / 3.1.0 / 3.2.0 / 3.3.0 / 3.3.1 / 3.3.2 / 3.3.3 (Signer #1 SHA-256 885ef7ddaba8f4c17680ca92263a63bd8440b3de96667b75e91c9ab8d3b9dcb9; apksigner verified)
+verify: python3 tools/verify_release_apk.py -> APK verified: com.cov.justdiary 3.3.4 (versionCode 33), signed, 4,765,860 bytes
+git: fix commit f231a84 (use built-in authoritative lunar calendar table, issue #40); lightweight tag v3.3.4 -> f231a84 (origin/main and origin tag both confirmed at the same commit)
+unit: 126 suites, 895 tests, 0 failures / 0 errors / 0 skipped
+screenshot: testDebugScreenshotTestDefaultTestSuite passed; no screenshot baselines changed
+tools:
+  verify_docs.py -> PASS
+  verify_sqlite_schema.py -> PASS (41 SQL constants, schema/FTS/delete checks)
+  verify_backup_contract.sh -> PASS (old backup rejection and 2.0 fixture)
+  verify_release_apk.py -> PASS for the published 3.3.4 APK
+
+Lunar calendar verification:
+  - Root cause: platform ICU ChineseCalendar shifts 2027-02-06 to lunar 12/30
+    (authoritative: 2027-02-06 is 正月初一), and shifts 2030-02-03 to 01-01
+    one day early; confirmed directly on Android 17 API 37 emulator and
+    ICU4J 78.3.
+  - Built-in 1900–2100 lunar table compared day-by-day with HKO official
+    calendars T1901c–T2100c: 73,049 dates, 0 differences.
+  - Table entries corrected at 1933, 2057 and 2097 month boundaries.
+  - Device verification via justdiary://editor deep links:
+      2027-02-05 -> 丙午年腊月廿九
+      2027-02-06 -> 丁未年正月初一
+      2030-02-03 -> 庚戌年正月初一
+  - Added JVM tests for 2027/2030 CNY, leap months, ordinary month/year
+    boundaries, historical/future month-boundary corrections, out-of-range
+    fallback and year zodiac output.
+
+Build and publish:
+  ./gradlew publishRelease -PnotesFile=docs/release-notes/3.3.4.md
+  First attempt aborted in preflight before any upload because the working
+  tree was reported dirty; after confirming git status clean, the retry
+  completed :app:testDebugUnitTest / :app:assembleRelease / :app:bundleRelease,
+  ran docs / schema / backup-contract / APK-verify checks, generated
+  update.json, uploaded the OSS APK first, used a V4-signed GET, created
+  GitHub Release v3.3.4, and uploaded update.json last. Result: PASS.
+  - OSS APK uploaded first; publisher V4-signed GET verified 4,765,860 bytes
+    / sha256 f04e1e1840d420caa6bef48562e15aada02d09850de27e526a564fdc1f282d95.
+  - GitHub Release v3.3.4 created with asset JustGDiary-3.3.4.apk:
+    size 4,765,860, digest sha256:f04e1e1840d420caa6bef48562e15aada02d09850de27e526a564fdc1f282d95;
+    independently checked via gh release view.
+  - update.json uploaded last: version 3.3.4 / versionCode 33 / tag v3.3.4;
+    content-length 3,123 bytes; public SHA-256
+    30b16a430f2c24ae721fe48e7971d223f244e7c6dc874c0e0399a356a6f45b1d;
+    Cache-Control: no-cache; public bytes equal local
+    app/build/outputs/update/update.json byte-for-byte. Manifest APK entries
+    point to both the OSS mirror URL and the GitHub fallback URL with the same
+    size and SHA-256:
+      https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/apk/JustGDiary-3.3.4.apk
+      https://github.com/SeanCSLegion/JustGDiary/releases/download/v3.3.4/JustGDiary-3.3.4.apk
+  - update.json: https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/update.json
+  - GitHub release: https://github.com/SeanCSLegion/JustGDiary/releases/tag/v3.3.4
+  - issue #40 closed after release verification, fix version 3.3.4 / 33.
+
+Compatibility:
+  - Database schema v6, backup formatVersion 2, ContentDocument v3 unchanged;
+    no new migration, permission, dependency or bundled font.
+
+Manual pass remains pending (real device):
+  - 3.3.3 -> 3.3.4 in-app update check, download, SHA/version checks, install.
+  - Verify 2027-02-06 / 2027-02-07 / 2030-02-03 lunar labels on a physical
+    device, plus month/year cells, DayPanel and DayCover.
