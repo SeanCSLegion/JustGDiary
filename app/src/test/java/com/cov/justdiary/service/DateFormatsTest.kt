@@ -67,6 +67,13 @@ class DateFormatsTest {
     }
 
     @Test
+    fun `chinese year zodiac follows the built-in lunar table`() {
+        assertEquals("丙午马年", zhFormats().yearZodiac(2026))
+        assertEquals("丁未羊年", zhFormats().yearZodiac(2027))
+        assertEquals("庚戌狗年", zhFormats().yearZodiac(2030))
+    }
+
+    @Test
     fun `chinese relative day labels match the ios strings`() {
         val f = zhFormats()
         assertEquals("今天", f.relativeDayLabel(day, day))

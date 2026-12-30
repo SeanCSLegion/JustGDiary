@@ -62,7 +62,7 @@ class DateFormats(
     } else {
         runCatching {
             Lunar.yearZodiacLabel(
-                Lunar.ChineseCalendarProvider
+                Lunar.TableCalendarProvider
                     .lunarDateOf(LocalDate.of(value, 6, 1), java.time.ZoneId.systemDefault())
                     .cycleYear,
             )

@@ -6,4 +6,4 @@ import java.time.ZoneId
 
 /** 该日期的农历全称（干支年 + 闰月 + 日），如「丙午年八月初四」。 */
 internal fun lunarFullLabelOf(date: LocalDate): String =
-    Lunar.fullLabel(Lunar.ChineseCalendarProvider.lunarDateOf(date, ZoneId.systemDefault()))
+    Lunar.fullLabel(Lunar.TableCalendarProvider.lunarDateOf(date, ZoneId.systemDefault()))

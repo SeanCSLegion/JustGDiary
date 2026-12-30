@@ -9,9 +9,9 @@ import java.time.ZoneId
 /**
  * 农历测试。
  *
- * 名称表与干支/生肖是**纯逻辑**，逐条断言；"公历 → 农历"的换算依赖平台 ICU 日历，
- * 因此通过 [Lunar.LunarCalendarProvider] 注入固定值，让绘制逻辑也能在 JVM 上验证。
- * （`ChineseCalendarProvider` 的正确性只能在设备上验证，已记入实施记录。）
+ * 名称表、干支/生肖与内置历表换算都是**纯逻辑**，逐条断言；显示逻辑另外通过
+ * [Lunar.LunarCalendarProvider] 注入固定值验证。真实换算回归以香港天文台历表为准，
+ * 覆盖平台 ICU 此前算错的春节与闰月边界（issue #40）。
  */
 class LunarTest {
 
@@ -98,5 +98,120 @@ class LunarTest {
         val label = Lunar.dayLabelOf(LocalDate.of(2026, 9, 15), shanghai, provider)
         assertEquals("十五", label)
         assertTrue(label.isNotEmpty())
+    }
+
+    @Test
+    fun `table fixes the 2027 spring festival that platform icu shifted one day late`() {
+        assertEquals(
+            Lunar.LunarDate(43, 12, 29, false),
+            Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(2027, 2, 5), shanghai),
+        )
+        assertEquals(
+            Lunar.LunarDate(44, 1, 1, false),
+            Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(2027, 2, 6), shanghai),
+        )
+        assertEquals("廿九", Lunar.dayLabelOf(LocalDate.of(2027, 2, 5), shanghai))
+        assertEquals(
+            "丙午年腊月廿九",
+            Lunar.fullLabel(Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(2027, 2, 5), shanghai)),
+        )
+        assertEquals("丁未年正月初一", Lunar.fullLabel(Lunar.LunarDate(44, 1, 1, false)))
+        assertEquals(
+            Lunar.LunarDate(44, 1, 2, false),
+            Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(2027, 2, 7), shanghai),
+        )
+    }
+
+    @Test
+    fun `table fixes the 2030 spring festival that platform icu shifted one day early`() {
+        assertEquals(
+            Lunar.LunarDate(46, 12, 30, false),
+            Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(2030, 2, 2), shanghai),
+        )
+        assertEquals(
+            Lunar.LunarDate(47, 1, 1, false),
+            Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(2030, 2, 3), shanghai),
+        )
+        assertEquals("庚戌年正月初一", Lunar.fullLabel(Lunar.LunarDate(47, 1, 1, false)))
+        assertEquals(
+            Lunar.LunarDate(47, 1, 2, false),
+            Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(2030, 2, 4), shanghai),
+        )
+    }
+
+    @Test
+    fun `table carries leap months from the official calendar`() {
+        assertEquals(
+            Lunar.LunarDate(37, 4, 1, true),
+            Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(2020, 5, 23), shanghai),
+        )
+        assertEquals("闰四月", Lunar.dayLabelOf(LocalDate.of(2020, 5, 23), shanghai))
+        assertEquals(
+            Lunar.LunarDate(40, 2, 1, true),
+            Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(2023, 3, 22), shanghai),
+        )
+        assertEquals(
+            Lunar.LunarDate(42, 6, 1, true),
+            Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(2025, 7, 25), shanghai),
+        )
+        assertEquals("乙巳年闰六月初一", Lunar.fullLabel(Lunar.LunarDate(42, 6, 1, true)))
+    }
+
+    @Test
+    fun `table handles ordinary months and lunar new year boundaries`() {
+        assertEquals(
+            Lunar.LunarDate(43, 11, 22, false),
+            Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(2026, 12, 30), shanghai),
+        )
+        assertEquals("廿二", Lunar.dayLabelOf(LocalDate.of(2026, 12, 30), shanghai))
+        assertEquals(
+            "丙午年冬月廿二",
+            Lunar.fullLabel(Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(2026, 12, 30), shanghai)),
+        )
+
+        // 2026-02-16 是乙巳年腊月廿九，次日进入丙午年正月初一。
+        assertEquals(
+            Lunar.LunarDate(42, 12, 29, false),
+            Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(2026, 2, 16), shanghai),
+        )
+        assertEquals(
+            Lunar.LunarDate(43, 1, 1, false),
+            Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(2026, 2, 17), shanghai),
+        )
+        assertEquals("丙午年正月初一", Lunar.fullLabel(Lunar.LunarDate(43, 1, 1, false)))
+
+        // 内置历表覆盖的第一天：1900-01-31 是农历 1900 年正月初一。
+        assertEquals(
+            Lunar.LunarDate(37, 1, 1, false),
+            Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(1900, 1, 31), shanghai),
+        )
+    }
+
+    @Test
+    fun `table follows hko at corrected historical and future month boundaries`() {
+        // 1933 年闰五月为 30 天；2057 年九月从初八对齐；2097 年六月只有 29 天。
+        assertEquals(
+            Lunar.LunarDate(10, 5, 30, true),
+            Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(1933, 7, 22), shanghai),
+        )
+        assertEquals(
+            Lunar.LunarDate(14, 9, 8, false),
+            Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(2057, 10, 5), shanghai),
+        )
+        assertEquals(
+            Lunar.LunarDate(54, 7, 1, false),
+            Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(2097, 8, 7), shanghai),
+        )
+    }
+
+    @Test
+    fun `dates outside the table still return a valid lunar date`() {
+        val before = Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(1800, 1, 1), shanghai)
+        val after = Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(2200, 1, 1), shanghai)
+        for (value in listOf(before, after)) {
+            assertTrue(value.month in 1..12)
+            assertTrue(value.day in 1..30)
+            assertTrue(value.cycleYear in 1..60)
+        }
     }
 }
