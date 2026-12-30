@@ -40,6 +40,9 @@ Holiday and solar-term verification:
       2026-09-25 -> 丙午年中秋
       2027-01-01 -> 丙午年元旦
       2026-05-01 -> 丙午年五一
+  - The published release-signed APK (versionCode 34) was installed on the
+    Android 17 emulator and the same DayCover checks passed; 2026-09-07 and
+    2026-09-23 also showed 丙午年白露 and 丙午年秋分.
   - Reviewed updated screenshots: month grid shows 白露/秋分/中秋/国庆/寒露,
     week strip shows 国庆, 2.0x and wide split layouts keep labels inside the
     cells without clipping or extra rows.
