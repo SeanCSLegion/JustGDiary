@@ -1,0 +1,82 @@
+3.3.5 release verification — 2026-12-30
+APK: app/build/outputs/apk/release/JustGDiary-3.3.5.apk
+versionName: 3.3.5
+versionCode: 34
+size: 4765860 bytes
+sha256: 105f6bf76ceb8d180076ce341d779421ec3315ce6b1a4fdd6180f25559003a58
+AAB: app/build/outputs/bundle/release/app-release.aab (7068863 bytes, sha256 ea3bec94739290a69595443a2dd86e10853cd813c684bfb3909fff4c4ead5e03)
+signing: same certificate as 2.0.10 / 3.0.0 / 3.0.1 / 3.1.0 / 3.2.0 / 3.3.0 / 3.3.1 / 3.3.2 / 3.3.3 / 3.3.4 (Signer #1 SHA-256 885ef7ddaba8f4c17680ca92263a63bd8440b3de96667b75e91c9ab8d3b9dcb9; apksigner verified)
+verify: python3 tools/verify_release_apk.py -> APK verified: com.cov.justdiary 3.3.5 (versionCode 34), signed, 4,765,860 bytes
+git: feature commit 110b57a (overlay statutory holidays and solar terms); lightweight tag v3.3.5 -> 110b57a (origin/main and origin tag both confirmed at the same commit)
+unit: 126 suites, 899 tests, 0 failures / 0 errors / 0 skipped
+screenshot: 94/94 tests passed; 7 baselines updated (Home month light/dark/high-contrast/2.0x/reduce-motion, Home split wide, Home week light)
+tools:
+  verify_docs.py -> PASS
+  verify_sqlite_schema.py -> PASS (41 SQL constants, schema/FTS/delete checks)
+  verify_backup_contract.sh -> PASS (old backup rejection and 2.0 fixture)
+  verify_release_apk.py -> PASS for the published 3.3.5 APK
+
+Holiday and solar-term verification:
+  - Solar-term source: HKO official calendars T1901c–T2100c, 200 years x
+    24 terms = 4,800 dates. Every year has all 24 terms in the expected fixed
+    month; the embedded Kotlin table was compared value-by-value with the
+    HKO extraction (4,800/4,800 match).
+  - Coverage: 元旦, 除夕, 春节, 清明, 五一, 端午, 中秋, 国庆 and all 24 solar
+    terms. Only the primary festival date is marked; multi-day holiday ranges
+    and make-up workdays are not expanded.
+  - Rules: lunar festivals do not apply in leap months; 除夕 is computed as
+    the last day of the lunar year (廿九 or 三十); fixed Gregorian holidays
+    use Jan 1 / May 1 / Oct 1; 清明 comes from the solar-term table.
+  - Priority on collisions: lunar festival > fixed statutory holiday > solar
+    term. Tests lock 2019-02-04 as 除夕 (not 立春) and 2020-10-01 as 中秋
+    (not 国庆).
+  - Labels replace existing text in place; no extra row is added. Grid labels
+    are two-character short names; full labels keep the sexagenary year and
+    replace month/day (e.g. 丁未年春节, 丙午年冬至, 丙午年国庆).
+  - Emulator DayCover checks via justdiary deep links:
+      2027-02-06 -> 丁未年春节
+      2026-12-22 -> 丙午年冬至
+      2026-10-01 -> 丙午年国庆
+      2026-09-25 -> 丙午年中秋
+      2027-01-01 -> 丙午年元旦
+      2026-05-01 -> 丙午年五一
+  - Reviewed updated screenshots: month grid shows 白露/秋分/中秋/国庆/寒露,
+    week strip shows 国庆, 2.0x and wide split layouts keep labels inside the
+    cells without clipping or extra rows.
+
+Build and publish:
+  ./gradlew publishRelease -PnotesFile=docs/release-notes/3.3.5.md
+  The Gradle run built and ran tests, but its publisher preflight reported a
+  dirty working tree before any upload; git status was clean immediately
+  afterward. The retry used the already-built and verified artifacts:
+      python3 tools/publish_release.py --notes-file docs/release-notes/3.3.5.md --skip-tests --skip-build
+  That run completed docs / schema / backup-contract / APK-verify checks,
+  generated update.json, uploaded the OSS APK first, used a V4-signed GET,
+  created GitHub Release v3.3.5, and uploaded update.json last. Result: PASS.
+  - OSS APK uploaded first; publisher V4-signed GET verified 4,765,860 bytes
+    / sha256 105f6bf76ceb8d180076ce341d779421ec3315ce6b1a4fdd6180f25559003a58.
+  - GitHub Release v3.3.5 created with asset JustGDiary-3.3.5.apk:
+    size 4,765,860, digest sha256:105f6bf76ceb8d180076ce341d779421ec3315ce6b1a4fdd6180f25559003a58;
+    independently checked via gh release view.
+  - update.json uploaded last: version 3.3.5 / versionCode 34 / tag v3.3.5;
+    content-length 3,799 bytes; public SHA-256
+    ee2d1719bab03584f0abe001bc74fb7b9ab4fed29bbbd54d3f52d28acb003e0a;
+    Cache-Control: no-cache; public bytes equal local
+    app/build/outputs/update/update.json byte-for-byte. Manifest APK entries
+    point to both the OSS mirror URL and the GitHub fallback URL with the same
+    size and SHA-256:
+      https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/apk/JustGDiary-3.3.5.apk
+      https://github.com/SeanCSLegion/JustGDiary/releases/download/v3.3.5/JustGDiary-3.3.5.apk
+  - update.json: https://justdiary-updates-android.oss-cn-hangzhou.aliyuncs.com/justdiary/update.json
+  - GitHub release: https://github.com/SeanCSLegion/JustGDiary/releases/tag/v3.3.5
+
+Compatibility:
+  - Database schema v6, backup formatVersion 2, ContentDocument v3 unchanged;
+    no new migration, permission, dependency or bundled font. Existing 3.3.4
+    release asset remains unchanged.
+
+Manual pass remains pending (real device):
+  - 3.3.4 -> 3.3.5 in-app update check, download, SHA/version checks, install.
+  - Physical-device check of 2027-02-06 (春节), 2026-12-22 (冬至) and
+    2026-10-01 (国庆) labels in month/year grids, DayPanel and DayCover, plus
+    TalkBack / large font / dark / high-contrast basic pass.

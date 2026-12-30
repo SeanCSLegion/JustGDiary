@@ -1,6 +1,6 @@
 # 应用内更新：对象存储镜像下载源
 
-状态：**3.3.4 已发布，待真机验证**。关联 issue：[#31](https://github.com/SeanCSLegion/JustGDiary/issues/31)。
+状态：**3.3.5 已发布，待真机验证**。关联 issue：[#31](https://github.com/SeanCSLegion/JustGDiary/issues/31)。
 
 本文记录应用内更新的对象存储镜像方案。更新器先读镜像里的 `update.json` 和 APK；镜像不可用时回退现有 GitHub API。阿里云默认公网域名禁止匿名下载 `.apk`，所以镜像 APK 的 GET 请求使用 OSS V4 `Authorization` 请求头签名，RAM 只读凭证在应用内填写，默认只保存在本机（可用备份口令加密后随 `.jdiary` 备份）。GitHub Releases 保留为备用源。
 
@@ -164,6 +164,7 @@ justdiary/
 
 ### 仍需手动完成
 
+- [ ] 在手机上从 3.3.4 检查更新到 3.3.5，验证农历标签中的法定节假日与二十四节气（2027-02-06 应为「丁未年春节」、2026-12-22 应为「丙午年冬至」、2026-10-01 应为「丙午年国庆」，并抽检月/年历日格、周条、DayPanel 与 DayCover），以及更新下载、SHA-256、安装和 TalkBack / 大字号 / 深色 / 高对比的基本体验；3.3.5 的 Manual pass 仍 **pending**。
 - [ ] 在手机上从 3.3.3 检查更新到 3.3.4，验证农历日期修复（2027-02-06 应为丁未年正月初一、2027-02-07 为初二、2030-02-03 为庚戌年正月初一；并抽检月/年历日格、DayPanel 与日记 DayCover），以及更新下载、SHA-256、安装和 TalkBack / 大字号 / 深色 / 高对比的基本体验；3.3.4 的 Manual pass 仍 **pending**。
 - [ ] 在手机上从 3.3.2 检查更新到 3.3.3，验证无描边修订（浅 / 深色卡片与 chip 层次、搜索框 / 设置字段聚焦描边、高对比强描边）、首页年视图底栏上方 12 个月与上下翻年 / 月↔年动画、微小窗口滚动回退，以及 TalkBack、真实高对比、动态色、reduce-motion、2.0× / 320dp / IME；3.3.3 的 Manual pass 仍 **pending**。
 - [ ] 在手机上从 3.3.1 检查更新到 3.3.2，验证搜索 Hero 收放 / PageSun 一次性入场、展开态搜索框与 Hero / 筛选卡的 16dp 间距、紧凑态与宽屏间距、足迹卡片 16dp 间距，以及长日记滚动时卡片穿过状态栏下沿、顶栏按钮仍在安全区下方；并复核 TalkBack、真实高对比、动态色、reduce-motion、2.0× / 320dp / IME；3.3.2 的 Manual pass 仍 **pending**。
