@@ -2,7 +2,7 @@
 
 ## 版本
 
-根目录 [`version.properties`](../version.properties) 是版本号唯一来源。每次发布递增 `VERSION_CODE`，并按语义化版本更新 `VERSION_NAME`。当前仓库值为 `3.3.4` / `33`。
+根目录 [`version.properties`](../version.properties) 是版本号唯一来源。每次发布递增 `VERSION_CODE`，并按语义化版本更新 `VERSION_NAME`。当前仓库值为 `3.3.5` / `34`。
 
 ## 签名与构建
 

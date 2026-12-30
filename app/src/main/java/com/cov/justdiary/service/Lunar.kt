@@ -16,7 +16,8 @@ import java.time.ZoneId
  * 范围内结果只由公历日期决定，不受设备 ICU、语言或时区影响。
  *
  * 范围外仍回退平台 ICU；若回退失败，则使用最近的边界日期，避免日期绘制或选择崩溃，
- * 但不对 1900–2100 之外的精度作保证。
+ * 但不对 1900–2100 之外的精度作保证。显示标签还会由 [LunarEvents] 覆盖中国大陆法定
+ * 节假日与二十四节气；覆盖只替换文字，不改变日期换算。
  *
  * ## 可测性
  *
@@ -223,12 +224,29 @@ object Lunar {
         }
     }
 
-    /** 便捷入口：取某天的农历日名（月格绘制用）。 */
+    /** 便捷入口：取某天的农历日名，法定节假日/节气会覆盖普通日名（月格绘制用）。 */
     fun dayLabelOf(
         date: LocalDate,
         zone: ZoneId = ZoneId.systemDefault(),
         provider: LunarCalendarProvider = TableCalendarProvider,
-    ): String = dayLabel(provider.lunarDateOf(date, zone))
+    ): String {
+        val lunar = provider.lunarDateOf(date, zone)
+        return LunarEvents.labelOf(date, lunar, provider, zone) ?: dayLabel(lunar)
+    }
+
+    /**
+     * 完整显示标签：普通日期保持“干支年 + 月 + 日”；有节假日/节气时保留干支年，
+     * 用覆盖文字替换月日部分（例如「丁未年春节」「丙午年冬至」）。
+     */
+    fun fullLabelOf(
+        date: LocalDate,
+        zone: ZoneId = ZoneId.systemDefault(),
+        provider: LunarCalendarProvider = TableCalendarProvider,
+    ): String {
+        val lunar = provider.lunarDateOf(date, zone)
+        val event = LunarEvents.labelOf(date, lunar, provider, zone)
+        return if (event != null) sexagenary(lunar.cycleYear) + "年" + event else fullLabel(lunar)
+    }
 
     /**
      * [dayLabelOf] 的缓存版 —— **绘制路径请一律用它**。

@@ -91,12 +91,8 @@ class LunarTest {
     @Test
     fun `month canvas numbers are stable for the design month`() {
         // 设计文档里的示例：2026-09-15
-        val provider = Lunar.LunarCalendarProvider { date, _ ->
-            // 只是构造一个确定的农历值，验证组合逻辑
-            Lunar.LunarDate(cycleYear = 43, month = 8, day = date.dayOfMonth, isLeapMonth = false)
-        }
-        val label = Lunar.dayLabelOf(LocalDate.of(2026, 9, 15), shanghai, provider)
-        assertEquals("十五", label)
+        val label = Lunar.dayLabelOf(LocalDate.of(2026, 9, 15), shanghai)
+        assertEquals("初五", label)
         assertTrue(label.isNotEmpty())
     }
 
@@ -110,11 +106,10 @@ class LunarTest {
             Lunar.LunarDate(44, 1, 1, false),
             Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(2027, 2, 6), shanghai),
         )
-        assertEquals("廿九", Lunar.dayLabelOf(LocalDate.of(2027, 2, 5), shanghai))
-        assertEquals(
-            "丙午年腊月廿九",
-            Lunar.fullLabel(Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(2027, 2, 5), shanghai)),
-        )
+        assertEquals("除夕", Lunar.dayLabelOf(LocalDate.of(2027, 2, 5), shanghai))
+        assertEquals("丙午年除夕", Lunar.fullLabelOf(LocalDate.of(2027, 2, 5), shanghai))
+        assertEquals("春节", Lunar.dayLabelOf(LocalDate.of(2027, 2, 6), shanghai))
+        assertEquals("丁未年春节", Lunar.fullLabelOf(LocalDate.of(2027, 2, 6), shanghai))
         assertEquals("丁未年正月初一", Lunar.fullLabel(Lunar.LunarDate(44, 1, 1, false)))
         assertEquals(
             Lunar.LunarDate(44, 1, 2, false),
@@ -132,6 +127,8 @@ class LunarTest {
             Lunar.LunarDate(47, 1, 1, false),
             Lunar.TableCalendarProvider.lunarDateOf(LocalDate.of(2030, 2, 3), shanghai),
         )
+        assertEquals("春节", Lunar.dayLabelOf(LocalDate.of(2030, 2, 3), shanghai))
+        assertEquals("庚戌年春节", Lunar.fullLabelOf(LocalDate.of(2030, 2, 3), shanghai))
         assertEquals("庚戌年正月初一", Lunar.fullLabel(Lunar.LunarDate(47, 1, 1, false)))
         assertEquals(
             Lunar.LunarDate(47, 1, 2, false),
@@ -213,5 +210,79 @@ class LunarTest {
             assertTrue(value.day in 1..30)
             assertTrue(value.cycleYear in 1..60)
         }
+    }
+
+    @Test
+    fun `statutory holidays replace the ordinary lunar labels`() {
+        assertEquals("元旦", Lunar.dayLabelOf(LocalDate.of(2027, 1, 1), shanghai))
+        assertEquals("丙午年元旦", Lunar.fullLabelOf(LocalDate.of(2027, 1, 1), shanghai))
+        assertEquals("除夕", Lunar.dayLabelOf(LocalDate.of(2026, 2, 16), shanghai))
+        assertEquals("乙巳年除夕", Lunar.fullLabelOf(LocalDate.of(2026, 2, 16), shanghai))
+        assertEquals("春节", Lunar.dayLabelOf(LocalDate.of(2026, 2, 17), shanghai))
+        assertEquals("丙午年春节", Lunar.fullLabelOf(LocalDate.of(2026, 2, 17), shanghai))
+        assertEquals("五一", Lunar.dayLabelOf(LocalDate.of(2026, 5, 1), shanghai))
+        assertEquals("丙午年五一", Lunar.fullLabelOf(LocalDate.of(2026, 5, 1), shanghai))
+        assertEquals("端午", Lunar.dayLabelOf(LocalDate.of(2026, 6, 19), shanghai))
+        assertEquals("丙午年端午", Lunar.fullLabelOf(LocalDate.of(2026, 6, 19), shanghai))
+        assertEquals("中秋", Lunar.dayLabelOf(LocalDate.of(2026, 9, 25), shanghai))
+        assertEquals("丙午年中秋", Lunar.fullLabelOf(LocalDate.of(2026, 9, 25), shanghai))
+        assertEquals("国庆", Lunar.dayLabelOf(LocalDate.of(2026, 10, 1), shanghai))
+        assertEquals("丙午年国庆", Lunar.fullLabelOf(LocalDate.of(2026, 10, 1), shanghai))
+    }
+
+    @Test
+    fun `all solar terms use the hko china-standard-time dates`() {
+        val terms = listOf(
+            "2026-01-05" to "小寒",
+            "2026-01-20" to "大寒",
+            "2026-02-04" to "立春",
+            "2026-02-18" to "雨水",
+            "2026-03-05" to "惊蛰",
+            "2026-03-20" to "春分",
+            "2026-04-05" to "清明",
+            "2026-04-20" to "谷雨",
+            "2026-05-05" to "立夏",
+            "2026-05-21" to "小满",
+            "2026-06-05" to "芒种",
+            "2026-06-21" to "夏至",
+            "2026-07-07" to "小暑",
+            "2026-07-23" to "大暑",
+            "2026-08-07" to "立秋",
+            "2026-08-23" to "处暑",
+            "2026-09-07" to "白露",
+            "2026-09-23" to "秋分",
+            "2026-10-08" to "寒露",
+            "2026-10-23" to "霜降",
+            "2026-11-07" to "立冬",
+            "2026-11-22" to "小雪",
+            "2026-12-07" to "大雪",
+            "2026-12-22" to "冬至",
+        )
+        for ((date, term) in terms) {
+            assertEquals(term, Lunar.dayLabelOf(LocalDate.parse(date), shanghai))
+        }
+        assertEquals("丙午年冬至", Lunar.fullLabelOf(LocalDate.of(2026, 12, 22), shanghai))
+
+        // 历表首尾年份也使用同一份节气数据。
+        assertEquals("小寒", Lunar.dayLabelOf(LocalDate.of(1901, 1, 6), shanghai))
+        assertEquals("冬至", Lunar.dayLabelOf(LocalDate.of(2100, 12, 22), shanghai))
+    }
+
+    @Test
+    fun `lunar holidays win same day collisions with terms and fixed holidays`() {
+        // 2019-02-04 同时是除夕和立春；2020-10-01 同时是中秋和国庆。
+        assertEquals("除夕", Lunar.dayLabelOf(LocalDate.of(2019, 2, 4), shanghai))
+        assertEquals("戊戌年除夕", Lunar.fullLabelOf(LocalDate.of(2019, 2, 4), shanghai))
+        assertEquals("中秋", Lunar.dayLabelOf(LocalDate.of(2020, 10, 1), shanghai))
+        assertEquals("庚子年中秋", Lunar.fullLabelOf(LocalDate.of(2020, 10, 1), shanghai))
+    }
+
+    @Test
+    fun `leap months do not take regular lunar festival labels`() {
+        val leapProvider = Lunar.LunarCalendarProvider { _, _ -> Lunar.LunarDate(42, 5, 5, true) }
+        assertEquals(
+            "初五",
+            Lunar.dayLabelOf(LocalDate.of(2025, 6, 29), shanghai, leapProvider),
+        )
     }
 }
